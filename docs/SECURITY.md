@@ -1,0 +1,5 @@
+# Segurança e privacidade
+
+Esta versão usa somente dados fictícios. Afiliação religiosa pode revelar dado pessoal sensível. Os campos de demonstração avisam para não inserir informações reais; não há cadastro público de contato, credenciais, tokens ou aconselhamento confidencial. O perfil demonstrativo e o seletor de organização são navegação, não autenticação. O futuro administrador SaaS não deve ler informações pastorais por padrão.
+
+Antes de um piloto com dados reais, implementar autenticação (Supabase Auth ou equivalente), memberships e RBAC no servidor, RLS por organização e função, auditoria de ações, controles específicos para registros pastorais, minimização, política de retenção e exclusão, exportação por titular, avaliação de bases legais e consentimento quando aplicável, proteção contra abuso e revisão jurídica/LGPD. Validar autorização em toda consulta e mutação; testar isolamento entre organizações com usuários reais e políticas no banco. Documentar incidentes e acesso administrativo excepcional.
