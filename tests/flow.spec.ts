@@ -3,6 +3,10 @@ test("área piloto bloqueia visitante sem sessão",async({page})=>{
   await page.goto("/area");
   await expect(page).toHaveURL(/\/login\?next=%2Farea/);
 });
+test("administração global bloqueia visitante sem sessão",async({page})=>{
+  await page.goto("/platform");
+  await expect(page).toHaveURL(/\/login\?next=%2Fplatform/);
+});
 test("visitante, cuidado, presença, conversão e restauração",async({page})=>{
   await page.goto("/");
   await page.getByRole("link",{name:"Explorar demonstração"}).first().click();
