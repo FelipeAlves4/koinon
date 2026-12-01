@@ -13,6 +13,12 @@ npm run dev
 
 Abra [http://localhost:3000](http://localhost:3000). Use **Explorar demonstração**; não há conta ou senha. A seleção de perfil é ilustrativa e não concede permissão real.
 
+## Acesso piloto
+
+O ambiente autenticado fica em `/login`. Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` em `.env.local` (o arquivo é ignorado pelo Git). O login usa Supabase Auth SSR, com cookies de sessão renovados em `src/proxy.ts`. A rota `/area` exige sessão e consulta exclusivamente o vínculo ativo da própria conta sob RLS; não há seletor de organização ou perfil no cliente.
+
+O ambiente `/demo/*` permanece público, local e separado, com dados fictícios. Ele não compartilha armazenamento, permissões ou dados com o ambiente autenticado.
+
 ```bash
 npm run lint
 npm run typecheck
@@ -34,7 +40,9 @@ npm run build
 | `/demo/gestor/frequencia` | Presença |
 | `/demo/gestor/comunicacao` | Koinon Connect |
 | `/demo/gestor/relatorios`, `/configuracoes` | Relatórios e dados locais |
-| `/demo/lider`, `/demo/comunidade`, `/demo/admin` | Demais ambientes |
+| `/demo/lider`, `/demo/comunidade`, `/demo/admin` | Demais ambientes demonstrativos |
+| `/login` | Login SSR do ambiente piloto |
+| `/area` | Área piloto, protegida por sessão e vínculo ativo |
 
 ## Fluxo recomendado
 
@@ -61,7 +69,7 @@ O fluxo integral é coberto por `tests/flow.spec.ts`; as regras de domínio e a 
 
 ## Limitações desta fase
 
-- Não há autenticação, segurança multi-tenant real, backend ou sincronização entre dispositivos.
+- Os módulos autenticados ainda são somente leitura; as escritas permanecem bloqueadas pelas políticas RLS da fundação piloto.
 - O portal público aceita apenas uma simulação local com nome fictício. Não há coleta pública nem envio de contatos reais.
 - Mensagens podem ser copiadas, mas não são enviadas. Links do WhatsApp para telefones demonstrativos permanecem bloqueados.
 - A agenda mensal e semanal mostram o recorte de novembro de 2026. A lista inclui todos os eventos.
