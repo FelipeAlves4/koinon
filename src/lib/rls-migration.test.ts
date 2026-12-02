@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const sql = readFileSync("supabase/migrations/20261201190000_koinon_multitenant_operations.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261202122326_koinon_multitenant_operations.sql", "utf8");
 describe("migration RLS multiempresa", () => {
   it("usa helpers privados, sem políticas circulares diretas", () => {
     expect(sql).toContain("create schema if not exists koinon_private");
