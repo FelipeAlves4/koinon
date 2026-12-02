@@ -19,4 +19,6 @@ export interface Event { id: string; orgId: string; congregationId: string; titl
 export interface Registration { id: string; orgId: string; eventId: string; personId: string; }
 export interface Attendance { id: string; orgId: string; eventId: string; personId: string; date: string; }
 export interface Template { id: string; orgId: string; title: string; category: string; body: string; }
-export interface DemoData { version: 1; organizations: Organization[]; congregations: Congregation[]; people: Person[]; visits: Visit[]; journeys: Journey[]; history: JourneyHistory[]; tasks: Task[]; contacts: Contact[]; ministries: Ministry[]; groups: Group[]; events: Event[]; registrations: Registration[]; attendance: Attendance[]; templates: Template[]; }
+export interface DemoData { version: 1; organizations: Organization[]; congregations: Congregation[]; people: Person[]; visits: Visit[]; journeys: Journey[]; history: JourneyHistory[]; tasks: Task[]; contacts: Contact[]; ministries: Ministry[]; groups: Group[]; events: Event[]; registrations: Registration[]; attendance: Attendance[]; templates: Template[]; campaigns?: Campaign[]; }
+
+export interface Campaign { id:string; orgId:string; title:string; body:string; dueDate:string; recipients:{personId:string;status:"pending"|"simulated"}[]; }

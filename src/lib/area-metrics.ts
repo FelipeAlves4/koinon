@@ -1,0 +1,3 @@
+export type CountResult={count:number|null;error:unknown};
+export type OperationalMetrics={people:number;members:number;visitors:number;journeys:number;pending:number};
+export function resolveMetrics(results:CountResult[]):{metrics:OperationalMetrics;unavailable:boolean}{if(results.length!==5||results.some(r=>r.error||r.count===null))return {metrics:{people:0,members:0,visitors:0,journeys:0,pending:0},unavailable:true};const [people,members,visitors,journeys,pending]=results;return {metrics:{people:people.count!,members:members.count!,visitors:visitors.count!,journeys:journeys.count!,pending:pending.count!},unavailable:false}}
