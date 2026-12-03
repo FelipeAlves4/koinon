@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const sql = readFileSync("supabase/migrations/20261203164903_koinon_care.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261203180713_koinon_care.sql", "utf8");
 
 describe("Koinon Care migration", () => {
   it("protege tarefas e históricos com RLS e vínculo gestor ativo", () => {
