@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-const sql = readFileSync("supabase/migrations/20261202160000_people_operations.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261203162843_people_operations.sql", "utf8");
 describe("People operations", () => {
   it("valida e isola toda escrita pelo gestor ativo", () => {
     expect(sql).toContain("assert_people_manager(p_organization_id)");

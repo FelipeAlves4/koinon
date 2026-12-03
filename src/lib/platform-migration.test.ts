@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-const sql = readFileSync("supabase/migrations/20261202150000_platform_administration.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261203162640_platform_administration.sql", "utf8");
 describe("operações da administração global", () => {
   it("mantém privilégios em funções privadas e APIs públicas invocadoras", () => {
     expect(sql).toContain("function koinon_private.create_organization");
