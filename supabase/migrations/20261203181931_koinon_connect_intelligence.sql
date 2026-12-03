@@ -59,6 +59,11 @@ begin
  for v_key,v_value in select key,value from jsonb_each(p_payload) loop
   if jsonb_typeof(v_value)<>'string' or char_length(trim(v_value#>>'{}'))=0 then raise exception 'invalid connect field type'; end if;
  end loop;
+ select id,user_id,conversation_id,action_name,payload into v_old from public.connect_pending_actions where organization_id=p_organization_id and nonce=p_request_id;
+ if found then
+  if v_old.user_id<>auth.uid() or v_old.conversation_id<>p_conversation_id or v_old.action_name<>p_action_name or v_old.payload<>p_payload then raise exception 'request conflict';end if;
+  return v_old.id;
+ end if;
  if p_action_name='create_person' then
   if p_payload->>'status' not in ('membro','visitante') then raise exception 'invalid person status'; end if;
   perform koinon_private.validate_person(p_payload->>'name',p_payload->>'status',null,null,(p_payload->>'congregation_id')::uuid,p_organization_id);
@@ -77,11 +82,6 @@ begin
   if not exists(select 1 from public.journeys j join public.people p on p.organization_id=j.organization_id and p.id=j.person_id where j.id=(p_payload->>'journey_id')::uuid and j.organization_id=p_organization_id and p.status<>'arquivado') then raise exception 'active journey required';end if;
  elsif p_action_name='complete_task' then
   if not exists(select 1 from public.care_tasks t join public.people p on p.organization_id=t.organization_id and p.id=t.person_id where t.id=(p_payload->>'task_id')::uuid and t.organization_id=p_organization_id and t.status='pendente' and p.status<>'arquivado') then raise exception 'pending task required';end if;
- end if;
- select id,user_id,conversation_id,action_name,payload into v_old from public.connect_pending_actions where organization_id=p_organization_id and nonce=p_request_id;
- if found then
-  if v_old.user_id<>auth.uid() or v_old.conversation_id<>p_conversation_id or v_old.action_name<>p_action_name or v_old.payload<>p_payload then raise exception 'request conflict';end if;
-  return v_old.id;
  end if;
  update public.connect_pending_actions set status='expired' where conversation_id=p_conversation_id and status='pending' and expires_at<=now();
  if exists(select 1 from public.connect_pending_actions where conversation_id=p_conversation_id and status='pending') then raise exception 'resolve previous pending action';end if;
