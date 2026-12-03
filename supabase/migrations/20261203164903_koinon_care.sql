@@ -84,41 +84,42 @@ begin
  end if;
 end$$;
 create or replace function koinon_private.start_care_journey(p_person_id uuid,p_organization_id uuid,p_assigned_user_id uuid default null) returns uuid language plpgsql security definer set search_path='' as $$
-declare v_journey_id uuid;
+declare v_journey_id uuid; v_assignee uuid;
 begin
  perform koinon_private.assert_care_person(p_organization_id,p_person_id);
- perform koinon_private.assert_care_assignee(p_organization_id,p_assigned_user_id);
+ v_assignee:=coalesce(p_assigned_user_id,auth.uid()); perform koinon_private.assert_care_assignee(p_organization_id,v_assignee);
  select id into v_journey_id from public.journeys where organization_id=p_organization_id and person_id=p_person_id for update;
  if v_journey_id is not null then return v_journey_id; end if;
  insert into public.journeys(organization_id,person_id,assigned_user_id,stage,started_at,updated_at,created_by)
- values(p_organization_id,p_person_id,p_assigned_user_id,'primeira-visita',now(),now(),auth.uid()) returning id into v_journey_id;
+ values(p_organization_id,p_person_id,v_assignee,'primeira-visita',now(),now(),auth.uid()) returning id into v_journey_id;
  insert into public.care_journey_history(organization_id,journey_id,person_id,actor_user_id,action,to_stage)
  values(p_organization_id,v_journey_id,p_person_id,auth.uid(),'journey_started','primeira-visita');
  return v_journey_id;
 end$$;
 create or replace function koinon_private.move_care_journey(p_journey_id uuid,p_organization_id uuid,p_stage text,p_due_date date default null,p_assigned_user_id uuid default null) returns void language plpgsql security definer set search_path='' as $$
-declare v_old_stage text; v_person_id uuid; v_old_assignee uuid; v_old_due_date date;
+declare v_old_stage text; v_person_id uuid; v_old_assignee uuid; v_old_due_date date; v_new_assignee uuid;
 begin
  if p_stage is null or p_stage not in ('primeira-visita','contato-pendente','contato-realizado','integracao','discipulado','integrado') then raise exception 'invalid care stage'; end if;
- perform koinon_private.assert_people_manager(p_organization_id); perform koinon_private.assert_care_assignee(p_organization_id,p_assigned_user_id);
+ perform koinon_private.assert_people_manager(p_organization_id);
  select j.stage,j.person_id,j.assigned_user_id,j.due_date into v_old_stage,v_person_id,v_old_assignee,v_old_due_date from public.journeys j where j.id=p_journey_id and j.organization_id=p_organization_id for update;
  if not found then raise exception 'journey not found'; end if;
+ v_new_assignee:=coalesce(p_assigned_user_id,v_old_assignee,auth.uid()); perform koinon_private.assert_care_assignee(p_organization_id,v_new_assignee);
  perform koinon_private.assert_care_person(p_organization_id,v_person_id);
- update public.journeys set stage=p_stage,due_date=p_due_date,assigned_user_id=p_assigned_user_id,updated_at=now(),last_interaction_at=now() where id=p_journey_id and organization_id=p_organization_id;
+ update public.journeys set stage=p_stage,due_date=p_due_date,assigned_user_id=v_new_assignee,updated_at=now(),last_interaction_at=now() where id=p_journey_id and organization_id=p_organization_id;
  if v_old_stage is distinct from p_stage then insert into public.care_journey_history(organization_id,journey_id,person_id,actor_user_id,action,from_stage,to_stage) values(p_organization_id,p_journey_id,v_person_id,auth.uid(),'stage_changed',v_old_stage,p_stage); end if;
- if v_old_assignee is distinct from p_assigned_user_id then insert into public.care_journey_history(organization_id,journey_id,person_id,actor_user_id,action,details) values(p_organization_id,p_journey_id,v_person_id,auth.uid(),'responsible_changed',jsonb_build_object('assigned_user_id',p_assigned_user_id)); end if;
+ if v_old_assignee is distinct from v_new_assignee then insert into public.care_journey_history(organization_id,journey_id,person_id,actor_user_id,action,details) values(p_organization_id,p_journey_id,v_person_id,auth.uid(),'responsible_changed',jsonb_build_object('assigned_user_id',v_new_assignee)); end if;
  if v_old_due_date is distinct from p_due_date then insert into public.care_journey_history(organization_id,journey_id,person_id,actor_user_id,action,details) values(p_organization_id,p_journey_id,v_person_id,auth.uid(),'due_date_changed',jsonb_build_object('due_date',p_due_date)); end if;
 end$$;
 create or replace function koinon_private.save_care_task(p_task_id uuid,p_organization_id uuid,p_person_id uuid,p_journey_id uuid,p_title text,p_priority text default 'media',p_due_date date default null,p_assigned_user_id uuid default null) returns uuid language plpgsql security definer set search_path='' as $$
-declare v_task_id uuid; v_action text;
+declare v_task_id uuid; v_action text; v_assignee uuid;
 begin
- perform koinon_private.assert_care_person(p_organization_id,p_person_id); perform koinon_private.assert_care_assignee(p_organization_id,p_assigned_user_id);
+ perform koinon_private.assert_care_person(p_organization_id,p_person_id); v_assignee:=coalesce(p_assigned_user_id,auth.uid()); perform koinon_private.assert_care_assignee(p_organization_id,v_assignee);
  if p_title is null or char_length(trim(p_title)) not between 1 and 180 or p_priority not in ('baixa','media','alta') then raise exception 'invalid care task'; end if;
  if p_journey_id is not null and not exists(select 1 from public.journeys j where j.id=p_journey_id and j.organization_id=p_organization_id and j.person_id=p_person_id) then raise exception 'journey does not match person'; end if;
  if p_task_id is null then
-   insert into public.care_tasks(organization_id,person_id,journey_id,title,priority,due_date,assigned_user_id,created_by) values(p_organization_id,p_person_id,p_journey_id,trim(p_title),p_priority,p_due_date,p_assigned_user_id,auth.uid()) returning id into v_task_id; v_action='task_created';
+   insert into public.care_tasks(organization_id,person_id,journey_id,title,priority,due_date,assigned_user_id,created_by) values(p_organization_id,p_person_id,p_journey_id,trim(p_title),p_priority,p_due_date,v_assignee,auth.uid()) returning id into v_task_id; v_action='task_created';
  else
-   update public.care_tasks set title=trim(p_title),priority=p_priority,due_date=p_due_date,assigned_user_id=p_assigned_user_id,updated_at=now() where id=p_task_id and organization_id=p_organization_id and status='pendente' returning id into v_task_id;
+   update public.care_tasks set title=trim(p_title),priority=p_priority,due_date=p_due_date,assigned_user_id=v_assignee,updated_at=now() where id=p_task_id and organization_id=p_organization_id and status='pendente' returning id into v_task_id;
    if v_task_id is null then raise exception 'pending task not found'; end if; v_action='task_updated';
  end if;
  insert into public.care_task_history(organization_id,task_id,actor_user_id,action,details) values(p_organization_id,v_task_id,auth.uid(),v_action,jsonb_build_object('title',trim(p_title),'priority',p_priority,'due_date',p_due_date));
