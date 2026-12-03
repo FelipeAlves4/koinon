@@ -40,8 +40,9 @@ create or replace function koinon_private.create_organization(
 declare v_id uuid;
 begin
   perform koinon_private.assert_platform_administrator();
-  if char_length(trim(coalesce(p_name,''))) not between 1 and 160 then raise exception 'invalid organization name'; end if;
-  if p_plan_code not in ('essential','professional','premium') then raise exception 'invalid plan'; end if;
+  if p_name is null or char_length(trim(p_name)) not between 1 and 160 then raise exception 'invalid organization name'; end if;
+  if (p_trading_name is not null and char_length(trim(p_trading_name)) > 160) or (p_responsible_name is not null and char_length(trim(p_responsible_name)) > 160) or (p_contact_email is not null and (char_length(trim(p_contact_email)) > 254 or trim(p_contact_email) !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')) or (p_contact_phone is not null and char_length(trim(p_contact_phone)) > 32) or (p_city is not null and char_length(trim(p_city)) > 100) or (p_state is not null and trim(p_state) !~ '^[A-Za-z]{2}$') then raise exception 'invalid organization fields'; end if;
+  if p_plan_code is null or p_plan_code not in ('essential','professional','premium') then raise exception 'invalid plan'; end if;
   insert into public.organizations(name,trading_name,responsible_name,contact_email,contact_phone,city,state,plan_code,status)
   values(trim(p_name),nullif(trim(p_trading_name),''),nullif(trim(p_responsible_name),''),nullif(trim(lower(p_contact_email)),''),nullif(trim(p_contact_phone),''),nullif(trim(p_city),''),nullif(upper(trim(p_state)),''),p_plan_code,'pending') returning id into v_id;
   insert into public.platform_audit_log(actor_user_id,action,organization_id,details)
@@ -56,8 +57,9 @@ create or replace function koinon_private.update_organization(
 ) returns void language plpgsql security definer set search_path='' as $$
 begin
   perform koinon_private.assert_platform_administrator();
-  if p_organization_id is null or char_length(trim(coalesce(p_name,''))) not between 1 and 160 then raise exception 'invalid organization data'; end if;
-  if p_plan_code not in ('essential','professional','premium') then raise exception 'invalid plan'; end if;
+  if p_organization_id is null or p_name is null or char_length(trim(p_name)) not between 1 and 160 then raise exception 'invalid organization data'; end if;
+  if (p_trading_name is not null and char_length(trim(p_trading_name)) > 160) or (p_responsible_name is not null and char_length(trim(p_responsible_name)) > 160) or (p_contact_email is not null and (char_length(trim(p_contact_email)) > 254 or trim(p_contact_email) !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')) or (p_contact_phone is not null and char_length(trim(p_contact_phone)) > 32) or (p_city is not null and char_length(trim(p_city)) > 100) or (p_state is not null and trim(p_state) !~ '^[A-Za-z]{2}$') then raise exception 'invalid organization fields'; end if;
+  if p_plan_code is null or p_plan_code not in ('essential','professional','premium') then raise exception 'invalid plan'; end if;
   update public.organizations set name=trim(p_name),trading_name=nullif(trim(p_trading_name),''),responsible_name=nullif(trim(p_responsible_name),''),contact_email=nullif(trim(lower(p_contact_email)),''),contact_phone=nullif(trim(p_contact_phone),''),city=nullif(trim(p_city),''),state=nullif(upper(trim(p_state)),''),plan_code=p_plan_code,updated_at=now() where id=p_organization_id;
   if not found then raise exception 'organization not found'; end if;
   insert into public.platform_audit_log(actor_user_id,action,organization_id,details) values(auth.uid(),'organization_updated',p_organization_id,jsonb_build_object('plan_code',p_plan_code));
@@ -67,7 +69,7 @@ create or replace function koinon_private.change_organization_status(p_organizat
 language plpgsql security definer set search_path='' as $$
 begin
   perform koinon_private.assert_platform_administrator();
-  if p_status not in ('active','suspended','pending') then raise exception 'invalid organization status'; end if;
+  if p_organization_id is null or p_status is null or p_status not in ('active','suspended','pending') then raise exception 'invalid organization status'; end if;
   update public.organizations set status=p_status,updated_at=now() where id=p_organization_id;
   if not found then raise exception 'organization not found'; end if;
   insert into public.platform_audit_log(actor_user_id,action,organization_id,details) values(auth.uid(),'organization_status_changed',p_organization_id,jsonb_build_object('status',p_status));
@@ -78,7 +80,7 @@ language plpgsql security definer set search_path='' as $$
 declare v_id uuid; v_action text;
 begin
   perform koinon_private.assert_platform_administrator();
-  if p_organization_id is null or char_length(trim(coalesce(p_name,''))) not between 1 and 160 then raise exception 'invalid congregation data'; end if;
+  if p_organization_id is null or p_name is null or char_length(trim(p_name)) not between 1 and 160 or p_active is null or (p_city is not null and char_length(trim(p_city)) > 100) or (p_state is not null and trim(p_state) !~ '^[A-Za-z]{2}$') then raise exception 'invalid congregation data'; end if;
   if not exists(select 1 from public.organizations where id=p_organization_id) then raise exception 'organization not found'; end if;
   if p_congregation_id is null then
     insert into public.congregations(organization_id,name,city,state,active) values(p_organization_id,trim(p_name),nullif(trim(p_city),''),nullif(upper(trim(p_state)),''),p_active) returning id into v_id; v_action='congregation_created';
