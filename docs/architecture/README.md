@@ -84,7 +84,7 @@ sequenceDiagram
 
 ## CI
 
-O workflow versionado em `.github/workflows/ci.yml` valida qualidade, Compose, imagem Flask, health checks, Redis, RabbitMQ e uma tarefa Celery com retentativa usando somente credenciais de teste. Resultados de execução devem ser registrados após cada run; esta mudança não declara homologação antes de um runner Linux concluir com sucesso.
+O workflow versionado em `.github/workflows/ci.yml` valida qualidade, Compose, imagem Flask, health checks, Redis, RabbitMQ e uma tarefa Celery com retentativa usando somente credenciais de teste. O run [47442571629](https://github.com/FelipeAlves4/koinon/actions/runs/47442571629), no commit `b33fdb4`, concluiu com sucesso os jobs `quality` e `infrastructure` em runner Linux. Ele não acessou Supabase de produção nem habilitou a feature de visitantes.
 
 ## Operação local
 
