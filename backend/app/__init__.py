@@ -3,9 +3,22 @@ from __future__ import annotations
 from flask import Flask
 from flask_cors import CORS
 
+from app.application.authorization import AuthorizationService
+from app.application.visitors import VisitorsService
 from app.config import Settings
+from app.infrastructure.auth import (
+    SupabaseAuthProvider,
+    SupabaseJwtValidator,
+    UnconfiguredAuthProvider,
+)
 from app.infrastructure.cache import RedisCache
 from app.infrastructure.health import DependencyHealthService
+from app.infrastructure.supabase import (
+    SupabaseRestClient,
+    SupabaseTenantRepository,
+    SupabaseVisitorsRepository,
+)
+from app.presentation.connect import connect_blueprint
 from app.presentation.errors import register_error_handlers
 from app.presentation.health import health_blueprint
 from app.presentation.status import status_blueprint
@@ -34,6 +47,25 @@ def create_app(settings: Settings | None = None) -> Flask:
     register_error_handlers(app)
 
     cache = RedisCache(configured_settings.redis_url, configured_settings.cache_namespace)
+    app.extensions["koinon_auth_provider"] = UnconfiguredAuthProvider()
+    if configured_settings.supabase_url and configured_settings.supabase_publishable_key:
+        issuer = (
+            configured_settings.supabase_jwt_issuer
+            or f"{configured_settings.supabase_url.rstrip('/')}/auth/v1"
+        )
+        validator = SupabaseJwtValidator(
+            issuer=issuer,
+            audience=configured_settings.supabase_jwt_audience,
+            jwks_url=f"{issuer}/.well-known/jwks.json",
+        )
+        rest = SupabaseRestClient(
+            configured_settings.supabase_url, configured_settings.supabase_publishable_key
+        )
+        app.extensions["koinon_auth_provider"] = SupabaseAuthProvider(validator)
+        app.extensions["koinon_authorization"] = AuthorizationService(
+            SupabaseTenantRepository(rest)
+        )
+        app.extensions["koinon_visitors"] = VisitorsService(SupabaseVisitorsRepository(rest), cache)
     health = DependencyHealthService(
         cache=cache,
         broker_url=configured_settings.celery_broker_url,
@@ -42,4 +74,5 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.extensions["koinon_health"] = health
     app.register_blueprint(health_blueprint)
     app.register_blueprint(status_blueprint, url_prefix="/api/v1")
+    app.register_blueprint(connect_blueprint, url_prefix="/api/v1")
     return app

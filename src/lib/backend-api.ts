@@ -6,6 +6,12 @@ export type BackendStatus = {
   environment: string;
 };
 
+export type MonthlyVisitors = {
+  organization_id: string;
+  month_start: string;
+  visitors: number;
+};
+
 type BackendResult =
   | { ok: true; status: BackendStatus; requestId: string }
   | { ok: false; requestId: string };
@@ -40,8 +46,43 @@ export async function getBackendStatus(requestId: string): Promise<BackendResult
   }
 }
 
+export async function getMonthlyVisitors(
+  organizationId: string,
+  accessToken: string,
+  requestId: string,
+): Promise<{ ok: true; data: MonthlyVisitors; requestId: string } | { ok: false; status: number; requestId: string }> {
+  const baseUrl = backendBaseUrl();
+  if (!baseUrl) return { ok: false, status: 503, requestId };
+  const url = new URL(`/api/v1/connect/organizations/${organizationId}/visitors/month`, baseUrl);
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "X-Request-ID": requestId,
+        "X-Correlation-ID": requestId,
+      },
+      signal: AbortSignal.timeout(5_000),
+    });
+    const resultRequestId = response.headers.get("x-request-id") ?? requestId;
+    if (!response.ok) return { ok: false, status: response.status, requestId: resultRequestId };
+    const body: unknown = await response.json();
+    if (!isMonthlyVisitors(body)) return { ok: false, status: 503, requestId: resultRequestId };
+    return { ok: true, data: body, requestId: resultRequestId };
+  } catch {
+    return { ok: false, status: 503, requestId };
+  }
+}
+
 function isBackendStatus(value: unknown): value is BackendStatus {
   if (!value || typeof value !== "object") return false;
   const status = value as Record<string, unknown>;
   return ["service", "status", "environment"].every((field) => typeof status[field] === "string");
+}
+
+function isMonthlyVisitors(value: unknown): value is MonthlyVisitors {
+  if (!value || typeof value !== "object") return false;
+  const result = value as Record<string, unknown>;
+  return typeof result.organization_id === "string" && typeof result.month_start === "string" &&
+    typeof result.visitors === "number" && Number.isInteger(result.visitors) && result.visitors >= 0;
 }

@@ -13,6 +13,10 @@ class LlmProviderError(RuntimeError):
     pass
 
 
+class LlmRateLimitError(LlmProviderError):
+    pass
+
+
 @dataclass(slots=True)
 class MockLlmProvider:
     response_text: str = "mock response"
@@ -52,7 +56,11 @@ class GeminiProvider:
             )
             with urlopen(http_request, timeout=self.timeout_seconds) as response:  # noqa: S310
                 body = json.loads(response.read())
-        except (HTTPError, URLError, TimeoutError, ValueError) as error:
+        except HTTPError as error:
+            if error.code == 429:
+                raise LlmRateLimitError("Gemini rate limit reached") from error
+            raise LlmProviderError("Gemini request failed") from error
+        except (URLError, TimeoutError, ValueError) as error:
             raise LlmProviderError("Gemini request failed") from error
         text = self._text(body)
         usage = body.get("usageMetadata", {}) if isinstance(body, dict) else {}

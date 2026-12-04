@@ -31,6 +31,10 @@ celery.conf.update(
 logger = logging.getLogger("koinon.tasks")
 
 
+class DiagnosticRetryError(ConnectionError):
+    pass
+
+
 @celery.task(
     bind=True,
     name="koinon.diagnostics.report",
@@ -50,3 +54,17 @@ def diagnostic_report(self: Any, correlation_id: str | None = None) -> dict[str,
         extra={"task_id": task_id, "correlation_id": correlation},
     )
     return {"task_id": task_id, "correlation_id": correlation, "status": "processed"}
+
+
+@celery.task(bind=True, name="koinon.diagnostics.retry_probe", queue="diagnostics")  # type: ignore[untyped-decorator]
+def retry_probe(self: Any, retries_before_success: int = 1) -> dict[str, str | int]:
+    """Safe CI probe proving bounded retry behavior without sending external traffic."""
+    if not 0 <= retries_before_success <= 3:
+        raise ValueError("retries_before_success must be between 0 and 3")
+    if self.request.retries < retries_before_success:
+        raise self.retry(exc=DiagnosticRetryError("diagnostic retry"), countdown=1, max_retries=3)
+    return {
+        "task_id": self.request.id or str(uuid4()),
+        "status": "retried",
+        "retries": self.request.retries,
+    }

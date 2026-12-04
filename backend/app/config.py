@@ -32,6 +32,14 @@ class Settings:
     celery_result_backend: str | None
     gemini_api_key: str | None
     gemini_model: str
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+    supabase_jwt_issuer: str | None = None
+    supabase_jwt_audience: str = "authenticated"
+    visitors_read_enabled: bool = False
+    gemini_timeout_seconds: float = 15.0
+    gemini_input_token_cost: float | None = None
+    gemini_output_token_cost: float | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -49,4 +57,26 @@ class Settings:
             celery_result_backend=_optional("CELERY_RESULT_BACKEND"),
             gemini_api_key=_optional("GEMINI_API_KEY"),
             gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
+            supabase_url=_optional("SUPABASE_URL"),
+            supabase_publishable_key=_optional("SUPABASE_PUBLISHABLE_KEY"),
+            supabase_jwt_issuer=_optional("SUPABASE_JWT_ISSUER"),
+            supabase_jwt_audience=os.getenv("SUPABASE_JWT_AUDIENCE", "authenticated").strip(),
+            visitors_read_enabled=os.getenv("KOINON_VISITORS_READ_ENABLED", "false").lower()
+            == "true",
+            gemini_timeout_seconds=float(os.getenv("GEMINI_TIMEOUT_SECONDS", "15")),
+            gemini_input_token_cost=_decimal_optional("GEMINI_INPUT_TOKEN_COST"),
+            gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
         )
+
+
+def _decimal_optional(name: str) -> float | None:
+    value = _optional(name)
+    if value is None:
+        return None
+    try:
+        parsed = float(value)
+    except ValueError as error:
+        raise RuntimeError(f"{name} must be numeric") from error
+    if parsed < 0:
+        raise RuntimeError(f"{name} must not be negative")
+    return parsed
