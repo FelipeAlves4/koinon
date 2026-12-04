@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import logging
+from typing import Any
+from uuid import uuid4
+
+from celery import Celery
+from kombu import Queue  # type: ignore[attr-defined]
+
+from app.config import Settings
+
+settings = Settings.from_environment()
+celery = Celery("koinon")
+celery.conf.update(
+    broker_url=settings.celery_broker_url,
+    result_backend=settings.celery_result_backend,
+    task_default_queue="connect",
+    task_queues=(
+        Queue("connect"),  # type: ignore[no-untyped-call]
+        Queue("notifications"),  # type: ignore[no-untyped-call]
+        Queue("diagnostics"),  # type: ignore[no-untyped-call]
+    ),
+    task_track_started=True,
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    task_time_limit=60,
+    task_soft_time_limit=45,
+    worker_prefetch_multiplier=1,
+    broker_connection_retry_on_startup=True,
+)
+logger = logging.getLogger("koinon.tasks")
+
+
+@celery.task(
+    bind=True,
+    name="koinon.diagnostics.report",
+    queue="diagnostics",
+    autoretry_for=(ConnectionError,),
+    retry_backoff=True,
+    retry_backoff_max=300,
+    retry_jitter=True,
+    max_retries=3,
+)  # type: ignore[untyped-decorator]
+def diagnostic_report(self: Any, correlation_id: str | None = None) -> dict[str, str]:
+    """A no-side-effect task used to verify routing, tracing, and worker execution."""
+    task_id = self.request.id or str(uuid4())
+    correlation = correlation_id or task_id
+    logger.info(
+        "diagnostic_task_processed",
+        extra={"task_id": task_id, "correlation_id": correlation},
+    )
+    return {"task_id": task_id, "correlation_id": correlation, "status": "processed"}

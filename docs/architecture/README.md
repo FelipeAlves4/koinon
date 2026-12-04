@@ -1,0 +1,72 @@
+# Koinon V2 — Arquitetura da fase 01
+
+Status geral: **implementado para desenvolvimento local**. A migração das regras de negócio é progressiva: People, Care, Connect, administração, modelos de mensagem, RLS e autenticação Supabase permanecem no frontend/Next.js nesta fase.
+
+## C4 — nível 1: contexto
+
+```mermaid
+C4Context
+  title Contexto do Koinon
+  Person(team, "Equipe da igreja", "Usa People, Care, Connect e comunicação")
+  System(koinon, "Koinon", "Plataforma de gestão e comunicação")
+  System_Ext(supabase, "Supabase", "Auth, PostgreSQL e RLS existentes")
+  System_Ext(meta, "Meta Cloud API", "Canal WhatsApp oficial existente")
+  System_Ext(gemini, "Provedor LLM", "Gemini, opcional")
+  Rel(team, koinon, "Usa")
+  Rel(koinon, supabase, "Autenticação e dados multi-tenant")
+  Rel(koinon, meta, "Integração existente controlada")
+  Rel(koinon, gemini, "IA futura, por gateway")
+```
+
+## C4 — nível 2: containers
+
+```mermaid
+flowchart LR
+  user[Equipe] --> next[Next.js: UI e BFF]
+  next --> supabase[Supabase: Auth/PostgreSQL/RLS]
+  next --> flask[Flask API]
+  flask --> redis[Redis: cache temporário]
+  flask --> rabbit[RabbitMQ: filas]
+  worker[Celery Worker] --> rabbit
+  worker --> redis
+  flask -. adaptador opcional .-> llm[Gemini ou outro LLM]
+  next --> meta[Meta Cloud API existente]
+```
+
+Redis e RabbitMQ ficam somente na rede Docker interna. A API é publicada somente em `127.0.0.1:8000` no Compose de desenvolvimento.
+
+## C4 — nível 3: Flask API
+
+```mermaid
+flowchart TB
+  routes[Presentation: health e api/v1] --> application[Application services]
+  application --> domain[Domain: contratos LLM]
+  application --> ports[Portas/Protocolos]
+  ports --> cache[Infrastructure: Redis cache]
+  ports --> mq[Infrastructure: RabbitMQ/Celery]
+  ports --> llm[Infrastructure: Gemini/Mock]
+  shared[Shared: correlação, logs e erros] --> routes
+```
+
+## Sequência: status através do BFF
+
+```mermaid
+sequenceDiagram
+  participant Browser
+  participant BFF as Next.js BFF
+  participant API as Flask API
+  Browser->>BFF: GET /api/v1/status (X-Request-ID opcional)
+  BFF->>BFF: gera/preserva request ID
+  BFF->>API: GET /api/v1/status (IDs de correlação)
+  API-->>BFF: status sem segredos
+  BFF-->>Browser: status ou 503 sanitizado
+```
+
+## Operação local
+
+1. Copie as variáveis necessárias de `.env.example` para `.env.local`; `BACKEND_API_BASE_URL` é server-side e nunca deve usar o prefixo `NEXT_PUBLIC_`.
+2. Suba os componentes de infraestrutura com `docker compose up --build`.
+3. Rode o frontend em outro terminal com `npm run dev`.
+4. Verifique `http://127.0.0.1:8000/health/live`, `http://127.0.0.1:8000/health/ready` e `http://localhost:3000/api/v1/status`.
+
+Para testar a tarefa sem efeito externo, execute dentro do container worker: `celery -A app.celery_app.celery call koinon.diagnostics.report --queue diagnostics`. Mensagens que excedem as retentativas devem ir para uma fila de falhas/dlq provisionada por ambiente, ser alertadas e só então ser reprocessadas com investigação; não há reenvio automático cego.
