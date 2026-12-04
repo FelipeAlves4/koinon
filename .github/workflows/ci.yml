@@ -59,9 +59,8 @@ jobs:
         run: docker compose up --build --detach --wait
       - name: Verify Flask health checks
         run: |
-          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8000/health/live
-          curl --fail http://127.0.0.1:8000/health/ready
-          curl --fail http://127.0.0.1:8000/api/v1/status
+          docker compose exec --no-TTY api python -c "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/health/live', timeout=5).status == 200; assert urlopen('http://127.0.0.1:8000/health/ready', timeout=5).status == 200; assert urlopen('http://127.0.0.1:8000/api/v1/status', timeout=5).status == 200"
+          curl --fail --retry 5 --retry-delay 2 --retry-connrefused --connect-timeout 2 --max-time 5 --retry-max-time 30 http://127.0.0.1:8000/health/live
       - name: Verify Redis and RabbitMQ
         run: |
           docker compose exec --no-TTY redis redis-cli ping | grep PONG
