@@ -59,8 +59,21 @@ jobs:
         run: docker compose up --build --detach --wait
       - name: Verify Flask health checks
         run: |
-          docker compose exec --no-TTY api python -c "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/health/live', timeout=5).status == 200; assert urlopen('http://127.0.0.1:8000/health/ready', timeout=5).status == 200; assert urlopen('http://127.0.0.1:8000/api/v1/status', timeout=5).status == 200"
-          curl --fail --retry 5 --retry-delay 2 --retry-connrefused --connect-timeout 2 --max-time 5 --retry-max-time 30 http://127.0.0.1:8000/health/live
+          docker compose exec --no-TTY api python - <<'PY'
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+          endpoints = ["/health/live", "/health/ready", "/api/v1/status"]
+          failures = []
+          for endpoint in endpoints:
+              try:
+                  with urlopen(f"http://127.0.0.1:8000{endpoint}", timeout=5) as response:
+                      print(endpoint, response.status, response.read().decode())
+                      failures.append(response.status != 200)
+              except HTTPError as error:
+                  print(endpoint, error.code, error.read().decode())
+                  failures.append(True)
+          raise SystemExit(any(failures))
+          PY
       - name: Verify Redis and RabbitMQ
         run: |
           docker compose exec --no-TTY redis redis-cli ping | grep PONG
