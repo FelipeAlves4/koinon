@@ -1,5 +1,6 @@
 import { AreaShell, EmptyState } from "@/components/area-shell";
 import { CarePanel, type CareJourney, type CarePerson, type CareTask } from "@/components/care-panel";
+import { FlowPanel, type FlowAttempt, type FlowAutomation, type FlowMessage, type FlowTemplate } from "@/components/flow-panel";
 import { PeoplePanel, type Congregation, type Person } from "@/components/people-panel";
 import { getAreaContext } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
@@ -45,9 +46,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (module === "automacoes") {
     const s = await createClient();
-    const rules = await s.from("connect_automation_rules").select("id,event_type,action_type,enabled,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false });
-    if (rules.error) return <AreaShell context={context} module={module}><EmptyState title="Automações ainda indisponíveis" body="O motor existente ainda não está disponível para leitura neste ambiente. Nenhum novo motor foi criado." /></AreaShell>;
-    return <AreaShell context={context} module={module}><section className="area-intro"><span>AUTOMAÇÕES</span><h2>Motor operacional existente.</h2><p>Esta visão usa as regras já persistidas no Connect. A criação e o envio de mensagens continuam desabilitados nesta sprint.</p></section><section className="area-panel automation-list"><div><h2>Regras configuradas</h2><p className="muted">Somente leitura, sem alterar o motor de automações.</p></div>{rules.data?.length ? rules.data.map(rule => <article className="area-row" key={rule.id}><div><b>{rule.event_type.replaceAll("_", " ")}</b><small>Ação: {rule.action_type.replaceAll("_", " ")}</small></div><span className={rule.enabled ? "badge" : "badge badge-muted"}>{rule.enabled ? "Ativa" : "Inativa"}</span></article>) : <EmptyState title="Nenhuma automação configurada" body="Quando regras forem cadastradas no motor existente, elas aparecerão aqui." />}</section></AreaShell>;
+    const [automations, templates, messages, attempts] = await Promise.all([
+      s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
+      s.from("communication_templates").select("id,name,purpose,body,active").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
+      s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,attempts,last_error,created_at").eq("organization_id", context.organization.id).order("scheduled_at", { ascending: true }).limit(80),
+      s.from("communication_delivery_attempts").select("id,outbox_id,outcome,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false }).limit(200),
+    ]);
+    if (automations.error || templates.error || messages.error || attempts.error) return <AreaShell context={context} module={module}><EmptyState title="Koinon Flow indisponível" body="A migration local do Flow ainda não foi aplicada ou sua conta não possui vínculo gestor ativo." /></AreaShell>;
+    return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={(automations.data ?? []) as FlowAutomation[]} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} /></AreaShell>;
   }
   const labels: Record<string, string> = { agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
   return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Disponibilidade controlada" body="Este módulo ainda não foi liberado para escrita operacional." /></AreaShell>;

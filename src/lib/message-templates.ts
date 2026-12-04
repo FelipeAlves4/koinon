@@ -1,7 +1,7 @@
 export const templatePurposes = ["boas-vindas", "lembrete-de-culto", "acompanhamento-de-visitante", "convite-para-evento", "aniversario"] as const;
 export type TemplatePurpose = (typeof templatePurposes)[number];
 
-export const allowedTemplateVariables = ["nome", "igreja", "data", "evento"] as const;
+export const allowedTemplateVariables = ["primeiro_nome", "nome_completo", "nome", "igreja", "congregacao", "data", "hora", "evento"] as const;
 export type TemplateVariable = (typeof allowedTemplateVariables)[number];
 
 export const starterTemplates: ReadonlyArray<{ name: string; purpose: TemplatePurpose; body: string }> = [
@@ -15,7 +15,9 @@ export const starterTemplates: ReadonlyArray<{ name: string; purpose: TemplatePu
 const variablePattern = /\{([^{}]+)\}/g;
 
 export function hasOnlyAllowedVariables(value: string) {
-  return [...value.matchAll(variablePattern)].every((match) => allowedTemplateVariables.includes(match[1] as TemplateVariable));
+  const matches = [...value.matchAll(variablePattern)];
+  if (matches.some((match) => !allowedTemplateVariables.includes(match[1] as TemplateVariable))) return false;
+  return !value.replace(variablePattern, "").match(/[{}]/);
 }
 
 export function renderTemplatePreview(value: string, variables: Partial<Record<TemplateVariable, string>>) {
