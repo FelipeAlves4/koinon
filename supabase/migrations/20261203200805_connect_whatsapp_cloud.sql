@@ -8,7 +8,7 @@ create table public.connect_whatsapp_events(
  sender_hash text not null check(char_length(sender_hash)=64), recipient_ciphertext text not null check(char_length(recipient_ciphertext) between 32 and 4096), manager_link_id uuid references public.connect_manager_links(id),
  kind text not null check(kind in ('text','audio')), body text check(body is null or char_length(body)<=2000), audio_media_id text,
  status text not null default 'received' check(status in ('received','linked','queued','processing','processed','failed')), attempts integer not null default 0 check(attempts between 0 and 5),
- available_at timestamptz not null default now(), locked_at timestamptz, error_code text, received_at timestamptz not null default now(), processed_at timestamptz, conversation_id uuid
+ event_sequence bigint generated always as identity unique, available_at timestamptz not null default now(), locked_at timestamptz, error_code text, received_at timestamptz not null default now(), processed_at timestamptz, conversation_id uuid
 );
 create table public.connect_whatsapp_outbox(
  id uuid primary key default extensions.gen_random_uuid(), organization_id uuid not null references public.organizations(id), in_reply_to_event_id uuid not null unique references public.connect_whatsapp_events(id),
@@ -43,16 +43,18 @@ begin
 end$$;
 
 create or replace function koinon_private.connect_request_whatsapp_link(p_organization_id uuid,p_phone_hash text,p_verification_hash text) returns timestamptz language plpgsql security definer set search_path='' as $$
-declare v_expiry timestamptz:=now()+interval '10 minutes';
+declare v_expiry timestamptz:=now()+interval '10 minutes'; v_old_link uuid;
 begin
  perform koinon_private.connect_assert_manager(p_organization_id,auth.uid());
  if char_length(trim(coalesce(p_phone_hash,'')))<>64 or char_length(trim(coalesce(p_verification_hash,'')))<>64 then raise exception 'invalid link request'; end if;
  if exists(select 1 from public.connect_manager_links where organization_id=p_organization_id and user_id=auth.uid() and provider='whatsapp_cloud' and revoked_at is null and created_at>now()-interval '1 minute') then raise exception 'link request rate limit'; end if;
  if exists(select 1 from public.connect_manager_links where provider='whatsapp_cloud' and phone_hash=p_phone_hash and revoked_at is null and user_id<>auth.uid()) then raise exception 'phone already linked'; end if;
+ update public.connect_manager_links set revoked_at=now() where organization_id=p_organization_id and user_id=auth.uid() and provider='whatsapp_cloud' and revoked_at is null returning id into v_old_link;
+ if v_old_link is not null then update public.connect_whatsapp_events set status='failed',error_code='link_renewed',locked_at=null where manager_link_id=v_old_link and status in ('queued','processing'); update public.connect_whatsapp_outbox set status='suppressed',locked_at=null,last_error='link_renewed' where manager_link_id=v_old_link and status in ('queued','failed','sending'); end if;
  insert into public.connect_manager_links(organization_id,user_id,provider,phone_hash,verification_hash,attempts,expires_at,used_at,revoked_at,created_at) values(p_organization_id,auth.uid(),'whatsapp_cloud',p_phone_hash,p_verification_hash,0,v_expiry,null,null,now()) on conflict(organization_id,user_id,provider) do update set phone_hash=excluded.phone_hash,verification_hash=excluded.verification_hash,attempts=0,expires_at=excluded.expires_at,used_at=null,revoked_at=null,created_at=now();
  return v_expiry;
 end$$;
-create or replace function koinon_private.connect_revoke_whatsapp_link(p_organization_id uuid) returns void language plpgsql security definer set search_path='' as $$begin perform koinon_private.connect_assert_manager(p_organization_id,auth.uid()); update public.connect_manager_links set revoked_at=now() where organization_id=p_organization_id and user_id=auth.uid() and provider='whatsapp_cloud' and revoked_at is null; end$$;
+create or replace function koinon_private.connect_revoke_whatsapp_link(p_organization_id uuid) returns void language plpgsql security definer set search_path='' as $$declare link_id uuid; begin perform koinon_private.connect_assert_manager(p_organization_id,auth.uid()); update public.connect_manager_links set revoked_at=now() where organization_id=p_organization_id and user_id=auth.uid() and provider='whatsapp_cloud' and revoked_at is null returning id into link_id; update public.connect_whatsapp_events set status='failed',error_code='link_revoked',locked_at=null where manager_link_id=link_id and status in ('queued','processing'); update public.connect_whatsapp_outbox set status='suppressed',locked_at=null,last_error='link_revoked' where manager_link_id=link_id and status in ('queued','failed','sending'); end$$;
 
 create or replace function koinon_private.connect_whatsapp_ingest(p_phone_number_id text,p_external_message_id text,p_sender_hash text,p_kind text,p_text text,p_audio_id text,p_link_code_hash text,p_recipient_ciphertext text,p_ingress_token_hash text) returns boolean language plpgsql security definer set search_path='' as $$
 declare i public.connect_integrations%rowtype; l public.connect_manager_links%rowtype; e_id uuid;
@@ -81,7 +83,7 @@ declare e public.connect_whatsapp_events%rowtype; l public.connect_manager_links
 begin
  select * into e from public.connect_whatsapp_events where id=p_event_id and status='queued' and available_at<=now() for update skip locked; if not found then return false; end if;
  if char_length(trim(coalesce(p_ingress_token_hash,'')))<>64 or not exists(select 1 from public.connect_integrations i where i.organization_id=e.organization_id and i.provider='whatsapp_cloud' and i.enabled and i.config->>'ingress_token_hash'=p_ingress_token_hash) then raise exception 'invalid worker credential'; end if;
- if exists(select 1 from public.connect_whatsapp_events earlier where earlier.organization_id=e.organization_id and earlier.manager_link_id=e.manager_link_id and earlier.status='queued' and earlier.received_at<e.received_at) then return false; end if;
+ if exists(select 1 from public.connect_whatsapp_events earlier where earlier.organization_id=e.organization_id and earlier.manager_link_id=e.manager_link_id and earlier.status='queued' and earlier.event_sequence<e.event_sequence) then return false; end if;
  update public.connect_whatsapp_events set status='processing',locked_at=now(),attempts=attempts+1 where id=e.id returning attempts into attempt;
  begin
   select * into l from public.connect_manager_links where id=e.manager_link_id and organization_id=e.organization_id and used_at is not null and revoked_at is null for update; if not found then raise exception 'link_permission_revoked'; end if; perform koinon_private.connect_assert_manager(e.organization_id,l.user_id);
@@ -105,19 +107,21 @@ begin
 end$$;
 
 create or replace function koinon_private.connect_whatsapp_process_pending(p_ingress_token_hash text,p_limit integer default 20) returns integer language plpgsql security definer set search_path='' as $$
-declare event_id uuid; total integer:=0;
+declare event_id uuid; total integer:=0; org_id uuid;
 begin
  if char_length(trim(coalesce(p_ingress_token_hash,'')))<>64 or p_limit not between 1 and 100 then raise exception 'invalid worker request'; end if;
- update public.connect_whatsapp_events set status='queued',locked_at=null,available_at=now(),error_code='worker_interrupted' where status='processing' and locked_at<now()-interval '5 minutes' and attempts<5;
- update public.connect_whatsapp_events set status='failed',locked_at=null,error_code='attempt_limit' where status='processing' and locked_at<now()-interval '5 minutes' and attempts>=5;
- for event_id in select id from public.connect_whatsapp_events where status='queued' and available_at<=now() order by received_at,id limit p_limit loop perform koinon_private.connect_whatsapp_process(event_id,p_ingress_token_hash); total:=total+1; end loop; return total;
+ select organization_id into org_id from public.connect_integrations where provider='whatsapp_cloud' and enabled and config->>'ingress_token_hash'=p_ingress_token_hash;
+ if org_id is null then raise exception 'invalid worker credential'; end if;
+ update public.connect_whatsapp_events set status='queued',locked_at=null,available_at=now(),error_code='worker_interrupted' where organization_id=org_id and status='processing' and locked_at<now()-interval '5 minutes' and attempts<5;
+ update public.connect_whatsapp_events set status='failed',locked_at=null,error_code='attempt_limit' where organization_id=org_id and status='processing' and locked_at<now()-interval '5 minutes' and attempts>=5;
+ for event_id in select id from public.connect_whatsapp_events where organization_id=org_id and status='queued' and available_at<=now() order by event_sequence,id limit p_limit loop perform koinon_private.connect_whatsapp_process(event_id,p_ingress_token_hash); total:=total+1; end loop; return total;
 end$$;
 
 create or replace function koinon_private.connect_whatsapp_claim_outbox(p_ingress_token_hash text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare o public.connect_whatsapp_outbox%rowtype; l public.connect_manager_links%rowtype;
 begin
  if char_length(trim(coalesce(p_ingress_token_hash,'')))<>64 then raise exception 'invalid worker credential'; end if;
- update public.connect_whatsapp_outbox set status='unknown',locked_at=null,last_error='send_result_unknown' where status='sending' and locked_at<now()-interval '2 minutes';
+ update public.connect_whatsapp_outbox o set status='unknown',locked_at=null,last_error='send_result_unknown' where o.organization_id in(select organization_id from public.connect_integrations where provider='whatsapp_cloud' and enabled and config->>'ingress_token_hash'=p_ingress_token_hash) and status='sending' and locked_at<now()-interval '2 minutes';
  select * into o from public.connect_whatsapp_outbox where status='queued' and attempts<5 and available_at<=now() and exists(select 1 from public.connect_integrations i where i.organization_id=connect_whatsapp_outbox.organization_id and i.provider='whatsapp_cloud' and i.enabled and i.config->>'ingress_token_hash'=p_ingress_token_hash) order by created_at,id limit 1 for update skip locked; if not found then return null; end if;
  select * into l from public.connect_manager_links where id=o.manager_link_id and organization_id=o.organization_id and used_at is not null and revoked_at is null; if not found then update public.connect_whatsapp_outbox set status='suppressed',last_error='link_revoked' where id=o.id; return null; end if; perform koinon_private.connect_assert_manager(o.organization_id,l.user_id);
  update public.connect_whatsapp_outbox set status='sending',locked_at=now(),attempts=attempts+1 where id=o.id returning * into o; insert into public.connect_whatsapp_delivery_attempts(outbox_id,attempt,outcome) values(o.id,o.attempts,'claimed'); return jsonb_build_object('id',o.id,'organization_id',o.organization_id,'recipient_ciphertext',o.recipient_ciphertext,'body',o.body,'attempt',o.attempts,'phone_number_id',(select config->>'phone_number_id' from public.connect_integrations where organization_id=o.organization_id and provider='whatsapp_cloud' and enabled and config->>'ingress_token_hash'=p_ingress_token_hash));
