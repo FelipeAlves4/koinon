@@ -43,5 +43,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     });
     return <AreaShell context={context} module={module}><CarePanel organizationId={organizationId} currentUserId={user.id} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
   }
-  return <AreaShell context={context} module={module}><h2 className="area-title">{module === "configuracoes" ? "Configurações da conta" : "Relatórios"}</h2><EmptyState title="Disponibilidade controlada" body="Este módulo ainda não foi liberado para escrita operacional." /></AreaShell>;
+  if (module === "automacoes") {
+    const s = await createClient();
+    const rules = await s.from("connect_automation_rules").select("id,event_type,action_type,enabled,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false });
+    if (rules.error) return <AreaShell context={context} module={module}><EmptyState title="Automações ainda indisponíveis" body="O motor existente ainda não está disponível para leitura neste ambiente. Nenhum novo motor foi criado." /></AreaShell>;
+    return <AreaShell context={context} module={module}><section className="area-intro"><span>AUTOMAÇÕES</span><h2>Motor operacional existente.</h2><p>Esta visão usa as regras já persistidas no Connect. A criação e o envio de mensagens continuam desabilitados nesta sprint.</p></section><section className="area-panel automation-list"><div><h2>Regras configuradas</h2><p className="muted">Somente leitura, sem alterar o motor de automações.</p></div>{rules.data?.length ? rules.data.map(rule => <article className="area-row" key={rule.id}><div><b>{rule.event_type.replaceAll("_", " ")}</b><small>Ação: {rule.action_type.replaceAll("_", " ")}</small></div><span className={rule.enabled ? "badge" : "badge badge-muted"}>{rule.enabled ? "Ativa" : "Inativa"}</span></article>) : <EmptyState title="Nenhuma automação configurada" body="Quando regras forem cadastradas no motor existente, elas aparecerão aqui." />}</section></AreaShell>;
+  }
+  const labels: Record<string, string> = { agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
+  return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Disponibilidade controlada" body="Este módulo ainda não foi liberado para escrita operacional." /></AreaShell>;
 }
