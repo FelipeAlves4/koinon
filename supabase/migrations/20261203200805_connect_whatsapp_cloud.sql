@@ -63,13 +63,18 @@ begin
  select * into i from public.connect_integrations where provider='whatsapp_cloud' and enabled and config->>'phone_number_id'=p_phone_number_id and config->>'ingress_token_hash'=p_ingress_token_hash for update; if not found then raise exception 'unknown or disabled whatsapp receiver'; end if;
  insert into public.connect_whatsapp_events(organization_id,external_message_id,phone_number_id,sender_hash,recipient_ciphertext,kind,body,audio_media_id) values(i.organization_id,p_external_message_id,p_phone_number_id,p_sender_hash,p_recipient_ciphertext,p_kind,null,case when p_kind='audio' then p_audio_id end) on conflict(external_message_id) do nothing returning id into e_id; if e_id is null then return true; end if;
  select * into l from public.connect_manager_links where organization_id=i.organization_id and provider='whatsapp_cloud' and phone_hash=p_sender_hash and revoked_at is null order by created_at desc limit 1 for update;
- if not found then update public.connect_whatsapp_events set status='failed',error_code='unknown_sender',processed_at=now() where id=e_id; return true; end if;
+ if not found then update public.connect_whatsapp_events set status='failed',error_code='unknown_sender',processed_at=now() where id=e_id; if not exists(select 1 from public.connect_whatsapp_events where id=e_id and status='failed') then raise exception 'ingress event persistence failed'; end if; return true; end if;
  if l.used_at is null then
   if p_kind='text' and l.expires_at>now() and l.attempts<5 and p_link_code_hash=l.verification_hash and exists(select 1 from public.organization_memberships m join public.organizations o on o.id=m.organization_id where m.organization_id=l.organization_id and m.user_id=l.user_id and m.active and m.role='gestor' and o.status='active') then update public.connect_manager_links set used_at=now(),attempts=attempts+1 where id=l.id and used_at is null and revoked_at is null; if not found then raise exception 'link already used'; end if; update public.connect_whatsapp_events set status='linked',manager_link_id=l.id,processed_at=now() where id=e_id;
   else update public.connect_manager_links set attempts=attempts+1,revoked_at=case when attempts+1>=5 or l.expires_at<=now() then now() else null end where id=l.id; update public.connect_whatsapp_events set status='failed',error_code=case when l.expires_at<=now() then 'link_expired' else 'link_verification_failed' end,processed_at=now() where id=e_id; end if; return true;
  end if;
+ if l.used_at is not null and p_kind='text' and p_link_code_hash=l.verification_hash then
+  update public.connect_whatsapp_events set status='failed',error_code='link_code_reused',processed_at=now() where id=e_id;
+  if not exists(select 1 from public.connect_whatsapp_events where id=e_id and status='failed' and body is null) then raise exception 'reused link code rejection was not persisted'; end if;
+  return true;
+ end if;
  perform koinon_private.connect_assert_manager(i.organization_id,l.user_id); update public.connect_whatsapp_events set status='queued',manager_link_id=l.id,body=case when p_kind='text' then trim(p_text) end where id=e_id; return true;
-exception when others then if e_id is not null then update public.connect_whatsapp_events set status='failed',error_code='authorization_failed',processed_at=now() where id=e_id; return true; end if; raise; end$$;
+exception when others then if e_id is not null then update public.connect_whatsapp_events set status='failed',error_code='ingress_persistence_failed',processed_at=now() where id=e_id; if exists(select 1 from public.connect_whatsapp_events where id=e_id and status='failed' and error_code='ingress_persistence_failed') then return true; end if; end if; raise; end$$;
 
 create or replace function koinon_private.connect_whatsapp_reply(p_event public.connect_whatsapp_events,p_link public.connect_manager_links,p_conversation_id uuid,p_text text,p_context jsonb) returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -92,6 +97,7 @@ begin
   if exists(select 1 from public.connect_messages where organization_id=e.organization_id and external_message_id=e.external_message_id) then update public.connect_whatsapp_events set status='processed',processed_at=now(),conversation_id=c_id,locked_at=null where id=e.id; return true; end if;
   perform koinon_private.connect_insert_message(e.organization_id,c_id,'user',coalesce(e.body,'[áudio pendente]'),e.external_message_id,jsonb_build_object('channel','whatsapp_cloud'));
   update public.connect_pending_actions set status='expired' where organization_id=e.organization_id and conversation_id=c_id and user_id=l.user_id and status='pending' and expires_at<=now();
+  if ctx ? 'pending_action_id' and not exists(select 1 from public.connect_pending_actions where id=(ctx->>'pending_action_id')::uuid and organization_id=e.organization_id and conversation_id=c_id and user_id=l.user_id and status='pending' and expires_at>now()) then ctx:='{}'::jsonb; end if;
   select * into pending from public.connect_pending_actions where organization_id=e.organization_id and conversation_id=c_id and user_id=l.user_id and status='pending' order by created_at desc,id desc limit 1 for update;
   if not found and ctx ? 'pending_action_id' then ctx:=ctx-'pending_action_id'; end if;
   if e.kind='audio' then reply:='Recebi seu áudio, mas a transcrição ainda não está habilitada.';

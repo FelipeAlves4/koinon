@@ -24,6 +24,13 @@ do $$begin
  if not exists(select 1 from public.connect_manager_links where used_at is not null) then raise exception 'valid link was not consumed'; end if;
  if exists(select 1 from public.connect_manager_links where verification_hash='ABCDEFGH' or phone_hash='5511999999999') then raise exception 'plaintext secret persisted'; end if;
 end$$;
+-- Replaying the consumed code is rejected and the code is never copied to event.body.
+set local role anon;
+select public.connect_whatsapp_ingest('15550000001','link-a-replay',encode(extensions.hmac('5511999999999','phone-secret','sha256'),'hex'),'text','ABCDEFGH',null,encode(extensions.hmac('ABCDEFGH','code-secret','sha256'),'hex'),repeat('a',64),encode(extensions.digest('ingress-a','sha256'),'hex'));
+reset role;
+do $$begin
+ if not exists(select 1 from public.connect_whatsapp_events where external_message_id='link-a-replay' and status='failed' and error_code='link_code_reused' and body is null) then raise exception 'reused link code was not rejected without storing it'; end if;
+end$$;
 
 -- First end-to-end turn: command, congregation, immutable confirmation and one People write.
 set local role anon;
@@ -80,4 +87,8 @@ update public.connect_whatsapp_events set status='processing',locked_at=now()-in
 select public.connect_whatsapp_process_pending(encode(extensions.digest('ingress-a','sha256'),'hex'),20);
 reset role;
 do $$begin if not exists(select 1 from public.connect_whatsapp_events where external_message_id='msg-1' and status in ('queued','failed','processed')) then raise exception 'interrupted event was not recovered'; end if; end$$;
+do $$begin
+ if exists(select 1 from public.connect_whatsapp_events where external_message_id='link-a-replay' and body is not null) then raise exception 'link code leaked to event body'; end if;
+ if (select status from public.connect_conversations where id=(select conversation_id from public.connect_whatsapp_events where external_message_id='msg-3'))='active' and exists(select 1 from public.connect_conversations where id=(select conversation_id from public.connect_whatsapp_events where external_message_id='msg-3') and context ? 'pending_action_id') then raise exception 'executed confirmation context was not cleared'; end if;
+end$$;
 rollback;
