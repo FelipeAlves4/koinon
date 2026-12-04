@@ -40,12 +40,18 @@ class Settings:
     gemini_timeout_seconds: float = 15.0
     gemini_input_token_cost: float | None = None
     gemini_output_token_cost: float | None = None
+    firebase_auth_enabled: bool = False
+    firebase_project_id: str | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
         environment = os.getenv("KOINON_ENV", "development").strip().lower()
         if environment not in {"development", "test", "staging", "production"}:
             raise RuntimeError("KOINON_ENV must be development, test, staging, or production")
+        firebase_auth_enabled = os.getenv("FIREBASE_AUTH_ENABLED", "false").lower() == "true"
+        firebase_project_id = _optional("FIREBASE_PROJECT_ID")
+        if firebase_auth_enabled and not firebase_project_id:
+            raise RuntimeError("FIREBASE_PROJECT_ID is required when Firebase Auth is enabled")
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -66,6 +72,8 @@ class Settings:
             gemini_timeout_seconds=float(os.getenv("GEMINI_TIMEOUT_SECONDS", "15")),
             gemini_input_token_cost=_decimal_optional("GEMINI_INPUT_TOKEN_COST"),
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
+            firebase_auth_enabled=firebase_auth_enabled,
+            firebase_project_id=firebase_project_id,
         )
 
 

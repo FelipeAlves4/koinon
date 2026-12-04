@@ -14,6 +14,7 @@ from app.application.authorization import AuthenticationError
 from app.domain.auth import AuthenticatedPrincipal, AuthProvider, TokenValidator
 
 JwksFetcher = Callable[[], dict[str, object]]
+FirebaseCertificateFetcher = Callable[[], dict[str, str]]
 
 
 @dataclass(slots=True)
@@ -102,6 +103,83 @@ class DisabledFirebaseAuthProvider(AuthProvider):
 
     def authenticate(self, token: str) -> AuthenticatedPrincipal:
         raise AuthenticationError("firebase authentication is disabled")
+
+
+@dataclass(slots=True)
+class FirebaseIdTokenValidator(TokenValidator):
+    """Verifies Firebase ID tokens against Google's rotating Secure Token certificates."""
+
+    project_id: str
+    timeout_seconds: float = 3.0
+    fetcher: FirebaseCertificateFetcher | None = None
+    _certificates: dict[str, str] = field(default_factory=dict, init=False)
+    _certificates_loaded_at: float = field(default=0.0, init=False)
+
+    @property
+    def issuer(self) -> str:
+        return f"https://securetoken.google.com/{self.project_id}"
+
+    def validate(self, token: str) -> AuthenticatedPrincipal:
+        if not token:
+            raise AuthenticationError("missing Firebase ID token")
+        try:
+            header = jwt.get_unverified_header(token)
+            kid = header.get("kid")
+            if not isinstance(kid, str) or header.get("alg") != "RS256":
+                raise AuthenticationError("unsupported Firebase token header")
+            claims = jwt.decode(
+                token,
+                cast(Any, self._certificate(kid)),
+                algorithms=["RS256"],
+                audience=self.project_id,
+                issuer=self.issuer,
+                options={"require": ["exp", "iat", "sub", "iss", "aud"]},
+                leeway=5,
+            )
+        except (jwt.PyJWTError, ValueError, TypeError) as error:
+            raise AuthenticationError("invalid Firebase ID token") from error
+        subject = claims.get("sub")
+        if not isinstance(subject, str) or not subject:
+            raise AuthenticationError("invalid Firebase subject")
+        return AuthenticatedPrincipal(subject=subject, claims=claims)
+
+    def _certificate(self, kid: str) -> str:
+        if time.monotonic() - self._certificates_loaded_at > 3600 or kid not in self._certificates:
+            self._load_certificates()
+        certificate = self._certificates.get(kid)
+        if certificate is None:
+            raise AuthenticationError("unknown Firebase certificate")
+        return certificate
+
+    def _load_certificates(self) -> None:
+        certificates = self.fetcher() if self.fetcher else self._download_certificates()
+        if not certificates or not all(
+            isinstance(kid, str) and isinstance(value, str) for kid, value in certificates.items()
+        ):
+            raise AuthenticationError("invalid Firebase certificate set")
+        self._certificates = certificates
+        self._certificates_loaded_at = time.monotonic()
+
+    def _download_certificates(self) -> dict[str, str]:
+        endpoint = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+        try:
+            with urlopen(endpoint, timeout=self.timeout_seconds) as response:  # noqa: S310
+                payload = json.loads(response.read())
+        except (HTTPError, URLError, TimeoutError, ValueError) as error:
+            raise AuthenticationError("Firebase certificate service is unavailable") from error
+        if not isinstance(payload, dict) or not all(
+            isinstance(kid, str) and isinstance(value, str) for kid, value in payload.items()
+        ):
+            raise AuthenticationError("invalid Firebase certificate set")
+        return payload
+
+
+@dataclass(slots=True)
+class FirebaseAuthProvider(AuthProvider):
+    validator: TokenValidator
+
+    def authenticate(self, token: str) -> AuthenticatedPrincipal:
+        return self.validator.validate(token)
 
 
 class UnconfiguredAuthProvider(AuthProvider):

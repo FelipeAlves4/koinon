@@ -7,6 +7,8 @@ from app.application.authorization import AuthorizationService
 from app.application.visitors import VisitorsService
 from app.config import Settings
 from app.infrastructure.auth import (
+    FirebaseAuthProvider,
+    FirebaseIdTokenValidator,
     SupabaseAuthProvider,
     SupabaseJwtValidator,
     UnconfiguredAuthProvider,
@@ -48,6 +50,10 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     cache = RedisCache(configured_settings.redis_url, configured_settings.cache_namespace)
     app.extensions["koinon_auth_provider"] = UnconfiguredAuthProvider()
+    if configured_settings.firebase_auth_enabled and configured_settings.firebase_project_id:
+        app.extensions["koinon_firebase_auth_provider"] = FirebaseAuthProvider(
+            FirebaseIdTokenValidator(configured_settings.firebase_project_id)
+        )
     if configured_settings.supabase_url and configured_settings.supabase_publishable_key:
         issuer = (
             configured_settings.supabase_jwt_issuer
