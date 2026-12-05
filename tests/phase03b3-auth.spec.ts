@@ -88,7 +88,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     })).toContainText("4");
     await expect(page.getByRole("row", { name: /Comunidade Alfa Sintética/ })).toBeVisible();
     await page.screenshot({ path: info.outputPath("intelligence-desktop.png"), fullPage: true });
-    await page.getByLabel("Organização", { exact: true }).selectOption(alpha);
+    await page.locator('select[name="organization"]').selectOption(alpha);
     await page.getByLabel("Provedor").fill("mock");
     await page.getByRole("button", { name: "Aplicar filtros" }).click();
     await expect(page.locator(".intelligence-kpis article").filter({
