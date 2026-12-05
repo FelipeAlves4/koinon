@@ -123,7 +123,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
       - name: Start disposable Supabase Auth, PostgreSQL and PostgREST
-        run: supabase start
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            grep -iE 'error|failed|migration' "$RUNNER_TEMP/supabase-start.log" |
+              sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 20 || true
+            exit 1
+          fi
       - name: Verify isolated Auth, REST and applied migrations
         run: |
           supabase status -o env > "$RUNNER_TEMP/supabase.env"
@@ -137,4 +142,4 @@ jobs:
             "select to_regclass('public.ai_usage_events') is not null"
       - name: Stop isolated stack
         if: always()
-        run: supabase stop --no-backup
+        run: supabase stop --no-backup > /dev/null 2>&1 || true
