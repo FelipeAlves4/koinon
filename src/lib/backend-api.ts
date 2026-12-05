@@ -12,6 +12,34 @@ export type MonthlyVisitors = {
   visitors: number;
 };
 
+export type AiAnswer = { answer: string; provider: string; model: string };
+
+export async function getAiAnswer(organizationId: string, accessToken: string,
+  message: string, history: { role: string; content: string }[], requestId: string): Promise<
+  { ok: true; data: AiAnswer } | { ok: false; status: number }
+> {
+  const baseUrl = backendBaseUrl();
+  if (!baseUrl) return { ok: false, status: 503 };
+  try {
+    const response = await fetch(new URL(`/api/v1/connect/organizations/${organizationId}/ai`, baseUrl), {
+      method: "POST", cache: "no-store",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json",
+        "X-Request-ID": requestId },
+      body: JSON.stringify({ message, history }), signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) return { ok: false, status: response.status };
+    const body: unknown = await response.json();
+    if (!body || typeof body !== "object") return { ok: false, status: 503 };
+    const value = body as Record<string, unknown>;
+    if (typeof value.answer !== "string" || typeof value.provider !== "string" ||
+        typeof value.model !== "string" || !value.answer.trim() || value.answer.length > 2000)
+      return { ok: false, status: 503 };
+    return { ok: true, data: value as AiAnswer };
+  } catch (error) {
+    return { ok: false, status: error instanceof Error && error.name === "TimeoutError" ? 504 : 503 };
+  }
+}
+
 type BackendResult =
   | { ok: true; status: BackendStatus; requestId: string }
   | { ok: false; requestId: string };
