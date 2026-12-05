@@ -208,3 +208,19 @@ def test_ai_connect_records_two_model_calls_and_one_tool_without_sensitive_conte
     assert event.model_calls == 2 and event.tools == ("get_monthly_visitors",)
     assert event.mode == "mock" and event.estimated_cost is None
     assert "message" not in event.payload() and "history" not in event.payload()
+
+
+def test_ai_connect_does_not_claim_success_when_telemetry_persistence_fails():
+    class FailingSink:
+        def record(self, token, user_id, event):
+            raise SupabaseUnavailable("synthetic write failure")
+
+    test_client = ai_client(Membership(ORGANIZATION_ID, "user-a", "gestor", True))
+    test_client.application.extensions["koinon_ai_usage_sink"] = FailingSink()
+    result = test_client.post(
+        f"/api/v1/connect/organizations/{ORGANIZATION_ID}/ai",
+        json={"message": "Quantos visitantes recebemos neste mês?", "history": []},
+        headers={"Authorization": "Bearer valid"},
+    )
+    assert result.status_code == 503
+    assert result.json == {"error": "dependency_unavailable"}

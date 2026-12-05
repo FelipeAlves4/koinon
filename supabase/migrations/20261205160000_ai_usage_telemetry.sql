@@ -11,6 +11,7 @@ revoke all on koinon_private.ai_telemetry_signing_keys from public,anon,authenti
 create table public.ai_usage_events (
  organization_id uuid not null references public.organizations(id),
  request_id uuid not null,
+ payload_hash bytea not null,
  created_at timestamptz not null default now(),
  retention_until timestamptz not null default now()+interval '180 days',
  provider text check(provider is null or char_length(provider) between 1 and 80),
@@ -54,7 +55,7 @@ create function koinon_private.record_ai_usage(
  p_organization_id uuid,p_request_id uuid,p_payload text,p_signature text
 ) returns boolean language plpgsql security definer set search_path='' as $$
 declare v_secret text; v_message text:=''; v_part text; v_expected bytea; v_given bytea;
- v_diff integer:=0; v_i integer; v_data jsonb; v_tool text;
+ v_diff integer:=0; v_i integer; v_data jsonb; v_tool text; v_existing_hash bytea;
 begin
  perform koinon_private.assert_people_manager(p_organization_id);
  if p_request_id is null or p_payload is null or octet_length(p_payload)>6000
@@ -85,11 +86,13 @@ begin
   if v_tool not in ('get_monthly_visitors','get_pending_followups',
     'get_overdue_tasks','get_organization_metrics') then raise exception 'invalid telemetry tool';end if;
  end loop;
- insert into public.ai_usage_events(organization_id,request_id,provider,model,rulebook_version,
+ insert into public.ai_usage_events(organization_id,request_id,payload_hash,provider,model,rulebook_version,
   input_tokens,output_tokens,thinking_tokens,cached_tokens,provider_total_tokens,
   calculated_total_tokens,latency_ms,model_calls,tools,status,error_code,estimated_cost,
   currency,pricing_version,pricing_effective_date,mode)
- values(p_organization_id,p_request_id,v_data->>'provider',v_data->>'model',
+ values(p_organization_id,p_request_id,
+  extensions.digest(pg_catalog.convert_to(p_payload,'UTF8'),'sha256'),
+  v_data->>'provider',v_data->>'model',
   v_data->>'rulebook_version',(v_data->>'input_tokens')::bigint,
   (v_data->>'output_tokens')::bigint,(v_data->>'thinking_tokens')::bigint,
   (v_data->>'cached_tokens')::bigint,(v_data->>'provider_total_tokens')::bigint,
@@ -100,7 +103,13 @@ begin
   v_data->>'currency',v_data->>'pricing_version',
   (v_data->>'pricing_effective_date')::date,v_data->>'mode')
  on conflict(organization_id,request_id) do nothing;
- return found;
+ if found then return true;end if;
+ select payload_hash into v_existing_hash from public.ai_usage_events
+  where organization_id=p_organization_id and request_id=p_request_id;
+ if v_existing_hash is distinct from
+  extensions.digest(pg_catalog.convert_to(p_payload,'UTF8'),'sha256') then
+  raise exception 'telemetry request conflict';end if;
+ return false;
 end$$;
 revoke all on function koinon_private.record_ai_usage(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function koinon_private.record_ai_usage(uuid,uuid,text,text) to authenticated;

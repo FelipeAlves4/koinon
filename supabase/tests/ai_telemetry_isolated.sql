@@ -12,6 +12,7 @@ declare v_org uuid:='11111111-1111-4111-8111-111111111111';
  v_req uuid:='33333333-3333-4333-8333-333333333333';
  v_payload text:='{"provider":"mock","model":"connect-mock","rulebook_version":null,"input_tokens":null,"output_tokens":null,"thinking_tokens":null,"cached_tokens":null,"provider_total_tokens":null,"calculated_total_tokens":null,"latency_ms":0,"model_calls":2,"tools":["get_monthly_visitors"],"status":"success","error_code":null,"estimated_cost":null,"currency":null,"pricing_version":null,"pricing_effective_date":null,"mode":"mock"}';
  v_message text:=''; v_part text; v_sig text; v_result boolean; v_dashboard jsonb;
+ v_conflict_payload text; v_conflict_message text:=''; v_conflict_sig text;
 begin
  foreach v_part in array array[v_org::text,v_user,v_req::text,v_payload] loop
   v_message:=v_message||octet_length(convert_to(v_part,'UTF8'))::text||':'||v_part;
@@ -22,6 +23,18 @@ begin
  if v_result is not true then raise exception 'first event not persisted';end if;
  select public.record_ai_usage(v_org,v_req,v_payload,v_sig) into v_result;
  if v_result is not false then raise exception 'duplicate event inserted';end if;
+ v_conflict_payload:=replace(v_payload,'"model_calls":2','"model_calls":1');
+ foreach v_part in array array[v_org::text,v_user,v_req::text,v_conflict_payload] loop
+  v_conflict_message:=v_conflict_message||octet_length(convert_to(v_part,'UTF8'))::text||':'||v_part;
+ end loop;
+ v_conflict_sig:=encode(extensions.hmac(convert_to(v_conflict_message,'UTF8'),
+  convert_to('isolated-telemetry-secret-32-characters-minimum','UTF8'),'sha256'),'hex');
+ begin
+  perform public.record_ai_usage(v_org,v_req,v_conflict_payload,v_conflict_sig);
+  raise exception 'conflicting duplicate accepted';
+ exception when others then
+  if sqlerrm<>'telemetry request conflict' then raise;end if;
+ end;
  begin
   perform public.record_ai_usage('22222222-2222-4222-8222-222222222222',v_req,v_payload,v_sig);
   raise exception 'cross-tenant usage was accepted';
