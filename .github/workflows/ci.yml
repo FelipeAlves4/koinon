@@ -128,7 +128,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Generate disposable asymmetric Auth signing key
-        run: supabase gen signing-key --algorithm ES256 > supabase/signing_keys.json
+        run: node supabase/tests/generate_signing_key.mjs > supabase/signing_keys.json
       - name: Start disposable Supabase Auth, PostgreSQL and PostgREST
         run: |
           if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
