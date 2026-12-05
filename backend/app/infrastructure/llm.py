@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -16,6 +17,26 @@ class LlmProviderError(RuntimeError):
 
 class LlmRateLimitError(LlmProviderError):
     pass
+
+
+class GeminiFreeTierPolicy:
+    """Conservative request guard; it never upgrades billing or changes providers."""
+
+    def __init__(self, requests_per_minute: int = 5, max_concurrency: int = 1) -> None:
+        self._rpm = requests_per_minute
+        self._lock = threading.BoundedSemaphore(max_concurrency)
+        self._timestamps: list[float] = []
+
+    def acquire(self) -> bool:
+        now = time.monotonic()
+        self._timestamps = [stamp for stamp in self._timestamps if now - stamp < 60]
+        if len(self._timestamps) >= self._rpm or not self._lock.acquire(blocking=False):
+            return False
+        self._timestamps.append(now)
+        return True
+
+    def release(self) -> None:
+        self._lock.release()
 
 
 @dataclass(slots=True)
@@ -35,6 +56,25 @@ class GeminiProvider:
     max_retries: int = 2
     max_context_chars: int = 24000
     client: Any | None = None
+    free_tier_policy: GeminiFreeTierPolicy | None = None
+
+    def discover_free_tier_models(self) -> list[str]:
+        if not self.api_key and self.client is None:
+            raise LlmProviderError("Gemini is not configured")
+        client = self.client or genai.Client(api_key=self.api_key)
+        try:
+            models = client.models.list()
+            # The API does not expose account-specific billing eligibility reliably.
+            # Keep candidates limited to free-tier model families and require operator review.
+            return sorted({
+                str(model.name).removeprefix("models/")
+                for model in models
+                if getattr(model, "name", None)
+                and any(family in str(model.name).lower() for family in ("flash-lite", "flash"))
+                and "pro" not in str(model.name).lower()
+            })
+        except errors.APIError as error:
+            raise LlmProviderError("Gemini model discovery failed") from error
 
     def generate(self, request: LlmRequest) -> LlmResponse:
         if not self.api_key and self.client is None:
@@ -52,8 +92,11 @@ class GeminiProvider:
             tools=None,
         )
         model = request.model or self.default_model
+        if self.free_tier_policy and not self.free_tier_policy.acquire():
+            raise LlmRateLimitError("Local Gemini Free Tier request limit reached")
         started = time.monotonic()
-        for attempt in range(self.max_retries + 1):
+        try:
+          for attempt in range(self.max_retries + 1):
             try:
                 response = client.models.generate_content(
                     model=model, contents=request.prompt, config=config
@@ -84,4 +127,7 @@ class GeminiProvider:
                 if attempt == self.max_retries:
                     raise LlmProviderError("Gemini request timed out") from error
                 time.sleep(min(0.25 * (2**attempt), 2.0))
-        raise LlmProviderError("Gemini request failed")
+          raise LlmProviderError("Gemini request failed")
+        finally:
+            if self.free_tier_policy:
+                self.free_tier_policy.release()
