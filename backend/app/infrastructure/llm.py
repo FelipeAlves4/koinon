@@ -95,6 +95,7 @@ class GeminiProvider:
     timeout_seconds: float = 15.0
     max_retries: int = 2
     max_context_chars: int = 24000
+    max_output_tokens: int = 1024
     client: Any | None = None
     free_tier_policy: GeminiFreeTierPolicy | None = None
     approved_models: frozenset[str] = frozenset()
@@ -147,6 +148,7 @@ class GeminiProvider:
                 name=exchange["name"], response={"result": exchange["result"]})]))
         config = types.GenerateContentConfig(
             system_instruction=request.system_instruction,
+            max_output_tokens=self.max_output_tokens,
             response_mime_type=request.metadata.get("response_mime_type"),
             response_schema=request.metadata.get("response_schema"),
             tools=[types.Tool(function_declarations=declarations)] if declarations else None,

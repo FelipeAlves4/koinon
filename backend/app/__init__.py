@@ -99,6 +99,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             api_key=configured_settings.gemini_api_key,
             default_model=configured_settings.gemini_model,
             timeout_seconds=configured_settings.gemini_timeout_seconds,
+            max_output_tokens=configured_settings.gemini_max_output_tokens,
             max_retries=0,
             free_tier_policy=GeminiFreeTierPolicy(requests_per_minute=2, max_concurrency=1),
             approved_models=approved,
