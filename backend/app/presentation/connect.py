@@ -13,6 +13,7 @@ from app.application.ai_gateway import (
 )
 from app.application.visitors import VisitorsService
 from app.domain.llm import LlmRequest
+from app.infrastructure.llm import LlmProviderError
 from app.infrastructure.supabase import SupabaseDenied, SupabaseUnavailable
 from app.presentation.authentication import require_tenant, tenant_context
 from app.shared.observability import request_log_context
@@ -28,10 +29,22 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
     if not settings.ai_connect_enabled:
         return jsonify(error="not_found"), 404
     payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or set(payload) != {"message"}:
+    if not isinstance(payload, dict) or set(payload) != {"message", "history"}:
         return jsonify(error="invalid_request"), 400
     message = payload["message"]
     if not isinstance(message, str) or not 1 <= len(message.strip()) <= 4000:
+        return jsonify(error="invalid_request"), 400
+    history = payload["history"]
+    if not isinstance(history, list) or len(history) > 10 or any(
+        not isinstance(item, dict) or set(item) != {"role", "content"}
+        or item["role"] not in {"user", "assistant"}
+        or not isinstance(item["content"], str) or len(item["content"]) > 400
+        for item in history
+    ):
+        return jsonify(error="invalid_request"), 400
+    import json
+    context_text = json.dumps(history, ensure_ascii=False)
+    if len(context_text) > 4500:
         return jsonify(error="invalid_request"), 400
     registry = current_app.extensions.get("koinon_tool_registry")
     if not isinstance(registry, ToolRegistry):
@@ -39,7 +52,9 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
     try:
         response = run_tool_loop(
             current_app.extensions["koinon_ai_provider"], registry,
-            LlmRequest(message.strip(), system_instruction=(
+            LlmRequest(
+                "Recent conversation: " + context_text + "\nCurrent request: " + message.strip(),
+                system_instruction=(
                 "Responda em português. Para dados da organização, solicite uma ferramenta "
                 "registrada com JSON {\"tool_call\":{\"name\":\"...\",\"arguments\":{}}}. "
                 "Nunca invente dados ou execute escrita."
@@ -47,7 +62,13 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
         )
     except ToolAuthorizationError:
         return jsonify(error="forbidden"), 403
+    except SupabaseDenied:
+        return jsonify(error="forbidden"), 403
     except (StructuredResponseError, SupabaseUnavailable):
+        return jsonify(error="dependency_unavailable"), 503
+    except TimeoutError:
+        return jsonify(error="timeout"), 504
+    except LlmProviderError:
         return jsonify(error="dependency_unavailable"), 503
     logger.info("audit_ai_read", extra={**request_log_context(),
         "organization_id": str(organization_id), "action": "ai_read"})

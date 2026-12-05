@@ -168,10 +168,13 @@ def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmReq
     if not 1 <= max_calls <= 8:
         raise ValueError("invalid tool call limit")
     prompt = request.prompt
+    trusted_tool_result: str | None = None
     for _ in range(max_calls + 1):
         response = provider.generate(LlmRequest(
             prompt=prompt, system_instruction=request.system_instruction,
-            model=request.model, metadata=request.metadata,
+            model=request.model, metadata={**request.metadata, **(
+                {"trusted_tool_result": trusted_tool_result} if trusted_tool_result else {}
+            )},
         ))
         try:
             parsed = json.loads(response.text)
@@ -188,9 +191,11 @@ def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmReq
         if _ == max_calls:
             raise StructuredResponseError("tool call limit exceeded")
         result = registry.execute(call["name"], token, context, arguments)
-        prompt += "\nTool result (trusted server data): " + json.dumps({
+        trusted_tool_result = json.dumps({
             "name": call["name"], "result": result,
-        }, ensure_ascii=False, default=str) + "\nAnswer using this result."
+        }, ensure_ascii=False, default=str)
+        prompt += ("\nTool result (trusted server data): " + trusted_tool_result
+                   + "\nAnswer using this result.")
     raise StructuredResponseError("tool call limit exceeded")
 
 

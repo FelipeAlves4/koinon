@@ -16,7 +16,7 @@ from app.infrastructure.auth import (
 )
 from app.infrastructure.cache import RedisCache
 from app.infrastructure.health import DependencyHealthService
-from app.infrastructure.llm import MockLlmProvider
+from app.infrastructure.llm import ConnectMockProvider
 from app.infrastructure.supabase import (
     SupabaseRestClient,
     SupabaseTenantRepository,
@@ -79,7 +79,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             *(TenantCountTool(name, rest) for name in (
                 "get_pending_followups", "get_overdue_tasks", "get_organization_metrics")),
         ])
-    app.extensions["koinon_ai_provider"] = MockLlmProvider()
+    app.extensions["koinon_ai_provider"] = ConnectMockProvider()
     health = DependencyHealthService(
         cache=cache,
         broker_url=configured_settings.celery_broker_url,

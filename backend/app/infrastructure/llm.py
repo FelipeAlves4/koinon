@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import threading
 import time
 from dataclasses import dataclass
@@ -46,6 +47,45 @@ class MockLlmProvider:
     def generate(self, request: LlmRequest) -> LlmResponse:
         return LlmResponse(self.response_text, "mock", request.model or "mock", 0,
                            LlmUsage(None, None, None))
+
+
+class ConnectMockProvider:
+    """Deterministic read-only provider for synthetic integration runs."""
+
+    def generate(self, request: LlmRequest) -> LlmResponse:
+        prompt = request.prompt
+        if request.metadata.get("trusted_tool_result"):
+            data = json.loads(request.metadata["trusted_tool_result"])
+            result = data["result"]
+            name = data["name"]
+            if name == "get_monthly_visitors":
+                answer = (f"{result['visitors']} visitantes no mês iniciado "
+                          f"em {result['month_start']}.")
+            elif name == "get_pending_followups":
+                answer = f"{result['pending_followups']} acompanhamentos pendentes."
+            elif name == "get_overdue_tasks":
+                answer = f"{result['overdue_tasks']} tarefas atrasadas em {result['as_of']}."
+            else:
+                answer = (f"Indicadores em {result['as_of']}: {result['people']} pessoas, "
+                          f"{result['visitors']} visitantes, "
+                          f"{result['pending_followups']} acompanhamentos pendentes e "
+                          f"{result['overdue_tasks']} tarefas atrasadas.")
+        else:
+            lowered = prompt.split("Current request: ")[-1].casefold()
+            if "visitantes" in lowered and "mês" in lowered:
+                name = "get_monthly_visitors"
+            elif "acompanhamentos" in lowered and "pendentes" in lowered:
+                name = "get_pending_followups"
+            elif "tarefas" in lowered and "atrasadas" in lowered:
+                name = "get_overdue_tasks"
+            elif "indicadores" in lowered:
+                name = "get_organization_metrics"
+            else:
+                answer = "Não encontrei uma consulta de leitura para essa solicitação."
+                return LlmResponse(answer, "mock", "connect-mock", 0,
+                                   LlmUsage(None, None, None))
+            answer = json.dumps({"tool_call": {"name": name, "arguments": {}}})
+        return LlmResponse(answer, "mock", "connect-mock", 0, LlmUsage(None, None, None))
 
 
 @dataclass(slots=True)
