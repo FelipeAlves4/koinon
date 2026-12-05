@@ -114,8 +114,10 @@ def test_four_tools_use_trusted_tenant_and_caller_jwt():
         else:
             raise AssertionError("write or unknown tools must be rejected")
     try:
-        registry.execute("get_organization_metrics", "token",
-                         TenantContext("org-a", AuthenticatedPrincipal("user-a"), "colaborador"), {})
+        registry.execute(
+            "get_organization_metrics", "token",
+            TenantContext("org-a", AuthenticatedPrincipal("user-a"), "colaborador"), {},
+        )
     except ToolAuthorizationError:
         pass
     else:
