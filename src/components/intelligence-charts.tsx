@@ -49,7 +49,8 @@ export function IntelligenceCharts({ data, start, end }: {
       summary.real_requests} reais · {summary.errors} erros</p>
     <section className="platform-kpis intelligence-kpis" aria-label="Indicadores de uso">
       {kpis.map(([label, value]) => <article key={label}><span>{label}</span>
-        <strong>{value}</strong></article>)}
+        <strong className={value === "Indisponível" ? "intelligence-unavailable" : undefined}>
+          {value}</strong></article>)}
     </section>
     {!summary.requests ? <section className="platform-card platform-empty">
       Nenhum uso de IA registrado no período e filtros selecionados.
