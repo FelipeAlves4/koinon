@@ -45,6 +45,7 @@ class Settings:
     gemini_max_retries: int = 2
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
+    ai_connect_enabled: bool = False
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -80,6 +81,7 @@ class Settings:
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
+            ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
         )
 
 

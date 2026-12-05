@@ -10,6 +10,7 @@ from app.application.visitors import VisitorsService
 from app.domain.auth import TenantContext
 from app.domain.llm import LlmProvider, LlmRequest, LlmResponse, LlmUsage
 from app.domain.visitors import MonthlyVisitors
+from app.infrastructure.supabase import Page, SupabaseRestClient, SupabaseUnavailable
 
 
 class StructuredResponseError(ValueError):
@@ -88,7 +89,109 @@ class ToolRegistry:
             raise ToolAuthorizationError("tool is not authorized")
         if not context.organization_id or not context.principal.subject:
             raise ToolAuthorizationError("authenticated tenant context is required")
+        if not isinstance(arguments, dict) or arguments:
+            raise ToolAuthorizationError("tool arguments must be an empty object")
+        if context.role != "gestor":
+            raise ToolAuthorizationError("manager role is required")
         return tool.execute(token, context, arguments)
+
+
+class TenantCountTool:
+    """Aggregate-only reads through the caller JWT and database RLS."""
+
+    def __init__(self, name: str, client: SupabaseRestClient) -> None:
+        if name not in {"get_pending_followups", "get_overdue_tasks", "get_organization_metrics"}:
+            raise ValueError("unknown count tool")
+        self.definition = ToolDefinition(
+            name=name, description="Consulta contagens da organização autorizada.",
+            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+            read_only=True,
+        )
+        self._client = client
+
+    def _count(self, token: str, context: TenantContext, table: str,
+               filters: dict[str, str]) -> int:
+        _, count = self._client.select(
+            table, {"select": "id", "organization_id": f"eq.{context.organization_id}", **filters},
+            token, page=Page(limit=1), count_exact=True,
+        )
+        if count is None:
+            raise SupabaseUnavailable("supabase omitted an exact count")
+        return count
+
+    def execute(self, token: str, context: TenantContext,
+                arguments: dict[str, object]) -> dict[str, object]:
+        from datetime import UTC, datetime
+
+        today = datetime.now(UTC).date().isoformat()
+        name = self.definition.name
+        if name == "get_pending_followups":
+            values = {"pending_followups": self._count(token, context, "journeys", {
+                "stage": "eq.contato-pendente",
+            })}
+        elif name == "get_overdue_tasks":
+            values = {"overdue_tasks": self._count(token, context, "care_tasks", {
+                "status": "eq.pendente", "due_date": f"lt.{today}",
+            })}
+        else:
+            values = {
+                "people": self._count(token, context, "people", {}),
+                "visitors": self._count(token, context, "people", {"status": "eq.visitante"}),
+                "pending_followups": self._count(token, context, "journeys", {
+                    "stage": "eq.contato-pendente"}),
+                "overdue_tasks": self._count(token, context, "care_tasks", {
+                    "status": "eq.pendente", "due_date": f"lt.{today}"}),
+            }
+        return {"organization_id": context.organization_id, "as_of": today, **values}
+
+
+class MonthlyVisitorsTool:
+    definition = ToolDefinition(
+        name="get_monthly_visitors", description="Conta visitantes do mês atual.",
+        input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+        read_only=True,
+    )
+
+    def __init__(self, service: VisitorsService) -> None:
+        self._service = service
+
+    def execute(self, token: str, context: TenantContext,
+                arguments: dict[str, object]) -> dict[str, object]:
+        result = self._service.current_month(token, context)
+        return {"organization_id": context.organization_id,
+                "month_start": result.month_start.isoformat(), "visitors": result.count}
+
+
+def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmRequest,
+                  token: str, context: TenantContext, max_calls: int = 4) -> LlmResponse:
+    """Execute only registered read tools; provider returns structured tool requests."""
+    if not 1 <= max_calls <= 8:
+        raise ValueError("invalid tool call limit")
+    prompt = request.prompt
+    for _ in range(max_calls + 1):
+        response = provider.generate(LlmRequest(
+            prompt=prompt, system_instruction=request.system_instruction,
+            model=request.model, metadata=request.metadata,
+        ))
+        try:
+            parsed = json.loads(response.text)
+        except (ValueError, TypeError):
+            return response
+        if not isinstance(parsed, dict) or "tool_call" not in parsed:
+            return response
+        call = parsed["tool_call"]
+        if not isinstance(call, dict) or not isinstance(call.get("name"), str):
+            raise StructuredResponseError("invalid tool call")
+        arguments = call.get("arguments", {})
+        if not isinstance(arguments, dict):
+            raise StructuredResponseError("invalid tool arguments")
+        if _ == max_calls:
+            raise StructuredResponseError("tool call limit exceeded")
+        result = registry.execute(call["name"], token, context, arguments)
+        prompt += "\nTool result (trusted server data): " + json.dumps({
+            "name": call["name"], "result": result,
+        }, ensure_ascii=False, default=str) + "\nAnswer using this result."
+    raise StructuredResponseError("tool call limit exceeded")
 
 
 def validate_structured_response(text: str, required_fields: frozenset[str]) -> dict[str, object]:

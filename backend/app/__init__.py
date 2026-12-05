@@ -3,6 +3,7 @@ from __future__ import annotations
 from flask import Flask
 from flask_cors import CORS
 
+from app.application.ai_gateway import MonthlyVisitorsTool, TenantCountTool, ToolRegistry
 from app.application.authorization import AuthorizationService
 from app.application.visitors import VisitorsService
 from app.config import Settings
@@ -15,6 +16,7 @@ from app.infrastructure.auth import (
 )
 from app.infrastructure.cache import RedisCache
 from app.infrastructure.health import DependencyHealthService
+from app.infrastructure.llm import MockLlmProvider
 from app.infrastructure.supabase import (
     SupabaseRestClient,
     SupabaseTenantRepository,
@@ -41,7 +43,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     CORS(
         app,
         origins=list(configured_settings.cors_allowed_origins),
-        methods=["GET", "OPTIONS"],
+        methods=["GET", "POST", "OPTIONS"],
         supports_credentials=False,
         max_age=600,
     )
@@ -72,6 +74,12 @@ def create_app(settings: Settings | None = None) -> Flask:
             SupabaseTenantRepository(rest)
         )
         app.extensions["koinon_visitors"] = VisitorsService(SupabaseVisitorsRepository(rest), cache)
+        app.extensions["koinon_tool_registry"] = ToolRegistry([
+            MonthlyVisitorsTool(app.extensions["koinon_visitors"]),
+            *(TenantCountTool(name, rest) for name in (
+                "get_pending_followups", "get_overdue_tasks", "get_organization_metrics")),
+        ])
+    app.extensions["koinon_ai_provider"] = MockLlmProvider()
     health = DependencyHealthService(
         cache=cache,
         broker_url=configured_settings.celery_broker_url,

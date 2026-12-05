@@ -4,17 +4,20 @@ from datetime import date
 from pathlib import Path
 
 from app.application.ai_gateway import (
+    MonthlyVisitorsTool,
     StructuredResponseError,
+    TenantCountTool,
     ToolAuthorizationError,
     ToolRegistry,
     UsageCostEstimator,
     UsageLimits,
     VisitorsThisMonthTool,
     load_rulebook,
+    run_tool_loop,
     validate_structured_response,
 )
 from app.domain.auth import AuthenticatedPrincipal, TenantContext
-from app.domain.llm import LlmUsage
+from app.domain.llm import LlmRequest, LlmResponse, LlmUsage
 from app.domain.visitors import MonthlyVisitors
 
 
@@ -57,3 +60,67 @@ def test_usage_limits_and_costs_require_explicit_provider_configuration():
     UsageLimits(max_total_tokens=15).validate(usage)
     assert UsageCostEstimator(None, None).estimate(usage) is None
     assert UsageCostEstimator(0.01, 0.02).estimate(usage) == 0.2
+
+
+class CountClientFixture:
+    def __init__(self) -> None:
+        self.queries: list[tuple[str, dict[str, object], str]] = []
+
+    def select(self, table, query, token, page=None, count_exact=False):
+        self.queries.append((table, query, token))
+        assert count_exact and page.limit == 1
+        return [], 7
+
+
+class SequenceProvider:
+    def __init__(self, texts: list[str]) -> None:
+        self.texts = iter(texts)
+        self.prompts: list[str] = []
+
+    def generate(self, request: LlmRequest) -> LlmResponse:
+        self.prompts.append(request.prompt)
+        return LlmResponse(next(self.texts), "mock", "mock", 0, LlmUsage(None, None, None))
+
+
+def test_four_tools_use_trusted_tenant_and_caller_jwt():
+    context = TenantContext("org-a", AuthenticatedPrincipal("user-a"), "gestor")
+    client = CountClientFixture()
+    registry = ToolRegistry([MonthlyVisitorsTool(VisitorsServiceFixture()), *(
+        TenantCountTool(name, client) for name in (
+            "get_pending_followups", "get_overdue_tasks", "get_organization_metrics"
+        )
+    )])
+    assert {tool.name for tool in registry.definitions()} == {
+        "get_monthly_visitors", "get_pending_followups", "get_overdue_tasks",
+        "get_organization_metrics",
+    }
+    for name in ("get_pending_followups", "get_overdue_tasks", "get_organization_metrics"):
+        assert registry.execute(name, "token", context, {})["organization_id"] == "org-a"
+    assert registry.execute("get_monthly_visitors", "token", context, {})["visitors"] == 3
+    assert all(query["organization_id"] == "eq.org-a" and token == "token"
+               for _, query, token in client.queries)
+    for arguments in ({"organization_id": "org-b"}, {"user_id": "user-b"}):
+        try:
+            registry.execute("get_organization_metrics", "token", context, arguments)
+        except ToolAuthorizationError:
+            pass
+        else:
+            raise AssertionError("untrusted identifiers must be rejected")
+
+
+def test_mock_provider_tool_loop_returns_result_and_limits_calls():
+    context = TenantContext("org-a", AuthenticatedPrincipal("user-a"), "gestor")
+    registry = ToolRegistry([MonthlyVisitorsTool(VisitorsServiceFixture())])
+    call = '{"tool_call":{"name":"get_monthly_visitors","arguments":{}}}'
+    provider = SequenceProvider([call, "São 3 visitantes neste mês."])
+    response = run_tool_loop(provider, registry, LlmRequest("Quantos visitantes?"),
+                             "token", context, max_calls=1)
+    assert response.text == "São 3 visitantes neste mês."
+    assert '"visitors": 3' in provider.prompts[1]
+    try:
+        run_tool_loop(SequenceProvider([call, call]), registry,
+                      LlmRequest("continue"), "token", context, max_calls=1)
+    except StructuredResponseError:
+        pass
+    else:
+        raise AssertionError("tool loop must stop at the configured limit")
