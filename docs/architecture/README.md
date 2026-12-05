@@ -25,6 +25,7 @@ flowchart LR
   user[Equipe] --> next[Next.js: UI e BFF]
   next --> supabase[Supabase: Auth/PostgreSQL/RLS]
   next --> flask[Flask API]
+  next -->|JWT do usuário| flask
   flask --> redis[Redis: cache temporário]
   flask --> rabbit[RabbitMQ: filas]
   worker[Celery Worker] --> rabbit
@@ -61,6 +62,29 @@ sequenceDiagram
   API-->>BFF: status sem segredos
   BFF-->>Browser: status ou 503 sanitizado
 ```
+
+## Sequência: leitura autenticada de visitantes
+
+```mermaid
+sequenceDiagram
+  participant Browser
+  participant BFF as Next.js BFF
+  participant API as Flask API
+  participant Auth as Supabase JWKS
+  participant Data as Supabase REST + RLS
+  Browser->>BFF: GET visitantes/mês por organização
+  BFF->>BFF: valida sessão Supabase e feature flag
+  BFF->>API: JWT da sessão, sem IDs de usuário confiados
+  API->>Auth: valida assinatura, expiração, issuer e audience
+  API->>Data: consulta com o JWT do usuário
+  Data-->>API: somente dados permitidos por RLS
+  API-->>BFF: contagem mensal ou erro sanitizado
+  BFF-->>Browser: resposta sem cache
+```
+
+## CI
+
+O workflow versionado em `.github/workflows/ci.yml` valida qualidade, Compose, imagem Flask, health checks, Redis, RabbitMQ e uma tarefa Celery com retentativa usando somente credenciais de teste. O run [47442571629](https://github.com/FelipeAlves4/koinon/actions/runs/47442571629), no commit `b33fdb4`, concluiu com sucesso os jobs `quality` e `infrastructure` em runner Linux. Ele não acessou Supabase de produção nem habilitou a feature de visitantes.
 
 ## Operação local
 
