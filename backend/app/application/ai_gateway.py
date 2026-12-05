@@ -4,10 +4,11 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+from uuid import uuid4
 
 from app.application.visitors import VisitorsService
 from app.domain.auth import TenantContext
-from app.domain.llm import LlmResponse, LlmUsage
+from app.domain.llm import LlmProvider, LlmRequest, LlmResponse, LlmUsage
 from app.domain.visitors import MonthlyVisitors
 
 
@@ -38,6 +39,11 @@ class ToolDefinition:
     description: str
     input_schema: dict[str, object]
     read_only: bool
+    output_schema: dict[str, object] | None = None
+    required_permissions: tuple[str, ...] = ("connect:read",)
+    risk: str = "low"
+    timeout_seconds: float = 5.0
+    confirmation_required: bool = False
 
 
 class AuthorizedTool(Protocol):
@@ -78,8 +84,10 @@ class ToolRegistry:
         self, name: str, token: str, context: TenantContext, arguments: dict[str, object]
     ) -> object:
         tool = self._tools.get(name)
-        if tool is None or not tool.definition.read_only:
+        if tool is None or not tool.definition.read_only or tool.definition.confirmation_required:
             raise ToolAuthorizationError("tool is not authorized")
+        if not context.organization_id or not context.principal.subject:
+            raise ToolAuthorizationError("authenticated tenant context is required")
         return tool.execute(token, context, arguments)
 
 
@@ -131,3 +139,62 @@ class UsageCostEstimator:
 def enforce_usage_limits(response: LlmResponse, limits: UsageLimits) -> LlmResponse:
     limits.validate(response.usage)
     return response
+
+
+@dataclass(frozen=True, slots=True)
+class UsageRecord:
+    provider: str
+    model: str
+    organization_id: str | None
+    request_id: str
+    input_tokens: int | None
+    output_tokens: int | None
+    thinking_tokens: int | None
+    cached_tokens: int | None
+    total_tokens: int | None
+    latency_ms: int
+    status: str
+    estimated_cost: float | None
+
+
+class UsageSink(Protocol):
+    def record(self, entry: UsageRecord) -> None: ...
+
+
+class InMemoryUsageSink:
+    """Process-local sink for tests and development; production persistence is opt-in."""
+
+    def __init__(self) -> None:
+        self.records: list[UsageRecord] = []
+
+    def record(self, entry: UsageRecord) -> None:
+        self.records.append(entry)
+
+
+class LlmGateway:
+    def __init__(
+        self,
+        provider: LlmProvider,
+        sink: UsageSink,
+        cost_estimator: UsageCostEstimator,
+        limits: UsageLimits,
+    ) -> None:
+        self._provider = provider
+        self._sink = sink
+        self._cost_estimator = cost_estimator
+        self._limits = limits
+
+    def generate(self, request: LlmRequest, organization_id: str | None = None) -> LlmResponse:
+        request_id = uuid4().hex
+        response = self._provider.generate(request)
+        enforce_usage_limits(response, self._limits)
+        usage = response.usage
+        self._sink.record(UsageRecord(
+            provider=response.provider, model=response.model, organization_id=organization_id,
+            request_id=request_id, input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens, thinking_tokens=usage.thinking_tokens,
+            cached_tokens=usage.cached_tokens, total_tokens=usage.total_tokens,
+            latency_ms=response.latency_ms, status=response.status,
+            estimated_cost=self._cost_estimator.estimate(usage),
+        ))
+        return response
