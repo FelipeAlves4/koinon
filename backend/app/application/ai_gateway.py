@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -163,7 +164,9 @@ class MonthlyVisitorsTool:
 
 
 def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmRequest,
-                  token: str, context: TenantContext, max_calls: int = 4) -> LlmResponse:
+                  token: str, context: TenantContext, max_calls: int = 4,
+                  on_model_call: Callable[[LlmResponse], None] | None = None,
+                  on_tool_call: Callable[[str], None] | None = None) -> LlmResponse:
     """Execute only registered read tools; provider returns structured tool requests."""
     if not 1 <= max_calls <= 8:
         raise ValueError("invalid tool call limit")
@@ -176,6 +179,8 @@ def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmReq
                 {"trusted_tool_result": trusted_tool_result} if trusted_tool_result else {}
             )},
         ))
+        if on_model_call:
+            on_model_call(response)
         try:
             parsed = json.loads(response.text)
         except (ValueError, TypeError):
@@ -191,6 +196,8 @@ def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmReq
         if _ == max_calls:
             raise StructuredResponseError("tool call limit exceeded")
         result = registry.execute(call["name"], token, context, arguments)
+        if on_tool_call:
+            on_tool_call(call["name"])
         trusted_tool_result = json.dumps({
             "name": call["name"], "result": result,
         }, ensure_ascii=False, default=str)

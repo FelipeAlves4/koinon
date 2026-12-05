@@ -181,3 +181,30 @@ def test_ai_connect_sanitizes_backend_failure():
     )
     assert response.status_code == 503
     assert response.json == {"error": "dependency_unavailable"}
+
+
+def test_ai_connect_records_two_model_calls_and_one_tool_without_sensitive_content():
+    class Sink:
+        def __init__(self):
+            self.events = []
+
+        def record(self, token, user_id, event):
+            self.events.append((token, user_id, event))
+
+    sink = Sink()
+    test_client = ai_client(Membership(ORGANIZATION_ID, "user-a", "gestor", True))
+    test_client.application.extensions["koinon_ai_usage_sink"] = sink
+    result = test_client.post(
+        f"/api/v1/connect/organizations/{ORGANIZATION_ID}/ai",
+        json={"message": "Quantos visitantes recebemos neste mês?", "history": []},
+        headers={
+            "Authorization": "Bearer valid",
+            "X-Request-ID": "33333333-3333-4333-8333-333333333333",
+        },
+    )
+    assert result.status_code == 200
+    token, user_id, event = sink.events[0]
+    assert token == "valid" and user_id == "user-a"
+    assert event.model_calls == 2 and event.tools == ("get_monthly_visitors",)
+    assert event.mode == "mock" and event.estimated_cost is None
+    assert "message" not in event.payload() and "history" not in event.payload()

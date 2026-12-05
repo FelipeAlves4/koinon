@@ -46,6 +46,8 @@ class Settings:
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
     ai_connect_enabled: bool = False
+    ai_telemetry_secret: str | None = None
+    ai_price_table_json: str | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -82,6 +84,8 @@ class Settings:
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
             ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
+            ai_telemetry_secret=_optional("KOINON_AI_TELEMETRY_SECRET"),
+            ai_price_table_json=_optional("KOINON_AI_PRICE_TABLE_JSON"),
         )
 
 

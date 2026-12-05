@@ -11,8 +11,9 @@ from app.application.ai_gateway import (
     ToolRegistry,
     run_tool_loop,
 )
+from app.application.ai_telemetry import PriceTable, build_event
 from app.application.visitors import VisitorsService
-from app.domain.llm import LlmRequest
+from app.domain.llm import LlmRequest, LlmResponse
 from app.infrastructure.llm import LlmProviderError
 from app.infrastructure.supabase import SupabaseDenied, SupabaseUnavailable
 from app.presentation.authentication import require_tenant, tenant_context
@@ -49,6 +50,31 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
     registry = current_app.extensions.get("koinon_tool_registry")
     if not isinstance(registry, ToolRegistry):
         return jsonify(error="dependency_unavailable"), 503
+    sink = current_app.extensions.get("koinon_ai_usage_sink")
+    if sink is None and not settings.testing:
+        return jsonify(error="dependency_unavailable"), 503
+    responses: list[LlmResponse] = []
+    tools_executed: list[str] = []
+    context = tenant_context()
+    try:
+        telemetry_request_id = str(uuid.UUID(g.request_id))
+    except (ValueError, AttributeError):
+        telemetry_request_id = str(uuid.uuid4())
+
+    def record(status: str, error_code: str | None) -> None:
+        if sink is None:
+            return
+        prices = current_app.extensions["koinon_ai_prices"]
+        assert isinstance(prices, PriceTable)
+        event = build_event(telemetry_request_id, context.organization_id, responses,
+                            tools_executed, status, error_code, prices)
+        try:
+            sink.record(g.access_token, context.principal.subject, event)
+        except (SupabaseDenied, SupabaseUnavailable):
+            logger.error("ai_telemetry_write_failed", extra=request_log_context())
+            if status == "success":
+                raise
+
     try:
         response = run_tool_loop(
             current_app.extensions["koinon_ai_provider"], registry,
@@ -58,17 +84,27 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
                 "Responda em português. Para dados da organização, solicite uma ferramenta "
                 "registrada com JSON {\"tool_call\":{\"name\":\"...\",\"arguments\":{}}}. "
                 "Nunca invente dados ou execute escrita."
-            )), g.access_token, tenant_context(),
+            )), g.access_token, context,
+            on_model_call=responses.append, on_tool_call=tools_executed.append,
         )
     except ToolAuthorizationError:
+        record("forbidden", "tool_forbidden")
         return jsonify(error="forbidden"), 403
     except SupabaseDenied:
+        record("forbidden", "data_forbidden")
         return jsonify(error="forbidden"), 403
     except (StructuredResponseError, SupabaseUnavailable):
+        record("error", "dependency_unavailable")
         return jsonify(error="dependency_unavailable"), 503
     except TimeoutError:
+        record("timeout", "timeout")
         return jsonify(error="timeout"), 504
     except LlmProviderError:
+        record("error", "provider_unavailable")
+        return jsonify(error="dependency_unavailable"), 503
+    try:
+        record("success", None)
+    except (SupabaseDenied, SupabaseUnavailable):
         return jsonify(error="dependency_unavailable"), 503
     logger.info("audit_ai_read", extra={**request_log_context(),
         "organization_id": str(organization_id), "action": "ai_read"})

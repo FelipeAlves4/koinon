@@ -4,9 +4,11 @@ from flask import Flask
 from flask_cors import CORS
 
 from app.application.ai_gateway import MonthlyVisitorsTool, TenantCountTool, ToolRegistry
+from app.application.ai_telemetry import PriceTable
 from app.application.authorization import AuthorizationService
 from app.application.visitors import VisitorsService
 from app.config import Settings
+from app.infrastructure.ai_telemetry import SupabaseAiUsageSink
 from app.infrastructure.auth import (
     FirebaseAuthProvider,
     FirebaseIdTokenValidator,
@@ -79,6 +81,11 @@ def create_app(settings: Settings | None = None) -> Flask:
             *(TenantCountTool(name, rest) for name in (
                 "get_pending_followups", "get_overdue_tasks", "get_organization_metrics")),
         ])
+        if configured_settings.ai_telemetry_secret:
+            app.extensions["koinon_ai_usage_sink"] = SupabaseAiUsageSink(
+                rest, configured_settings.ai_telemetry_secret)
+    app.extensions["koinon_ai_prices"] = PriceTable.from_json(
+        configured_settings.ai_price_table_json)
     app.extensions["koinon_ai_provider"] = ConnectMockProvider()
     health = DependencyHealthService(
         cache=cache,
