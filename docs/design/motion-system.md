@@ -12,4 +12,19 @@ Movimento confirma ação, revela relação espacial ou comunica progresso. Não
 | Loading/skeleton | sem animação contínua por padrão | preferir estado estático; respeitar redução de movimento |
 | Layout/drag | responsivo ao gesto | sem spring exagerado; rota alternativa por teclado/toque |
 
+## Easing proposto
+
+Tokens abaixo são proposta de engenharia, ainda não homologados por testes de percepção. Use transições CSS sem dependência de runtime:
+
+| Token | Curva | Uso |
+|---|---|---|
+| `--ease-standard` | `cubic-bezier(.2, 0, 0, 1)` | feedback, hover e mudança curta de estado |
+| `--ease-enter` | `cubic-bezier(0, 0, .2, 1)` | entrada de menu, toast e superfície |
+| `--ease-exit` | `cubic-bezier(.4, 0, 1, 1)` | fechamento rápido de menu e camada |
+| `--ease-linear` | `linear` | progresso visual determinístico que representa tempo real |
+
+Não aplicar curva de entrada à saída, atrasos intencionais ou animação de progresso indeterminada apresentada como dado. Para gesto direto, acompanhar o ponteiro em vez de interpolar com easing.
+
+Implementação futura deverá definir `@media (prefers-reduced-motion: reduce)` centralmente. Remover movimentos não essenciais e manter feedback instantâneo de estado; não tornar informação dependente da animação.
+
 Valores são alvos iniciais, refináveis após teste de interação. Evitar partículas contínuas, cursor customizado, 3D, parallax sem propósito, animações decorativas longas e animação que desloca conteúdo durante digitação.
