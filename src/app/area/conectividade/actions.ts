@@ -23,7 +23,8 @@ export async function processConnectMessage(organizationId:string,conversationId
   const result=await getAiAnswer(organizationId,token,text,context,requestId);
   if(!result.ok)throw new Error(result.status===504?'Tempo de resposta esgotado. Tente novamente.':result.status===401?'Sessão inválida.':result.status===403?'Operação não autorizada.':'Serviço de inteligência indisponível. Tente novamente.');
   const answer=result.data.answer.trim();
-  const payload=[organizationId,user.id,requestId,conversationId??'',text.trim(),answer].join('|');
+  const payload=[organizationId,user.id,requestId,conversationId??'',text.trim(),answer]
+   .map(value=>`${new TextEncoder().encode(value).byteLength}:${value}`).join('');
   const signed=await signature(secret,payload);
   const {data,error}=await s.rpc('connect_ai_exchange',{p_organization_id:organizationId,p_conversation_id:conversationId??null,p_request_id:requestId,p_message:text.trim(),p_answer:answer,p_signature:signed});
   if(error||!data)throw new Error('A resposta foi obtida, mas a memória não está disponível. Tente novamente.');
