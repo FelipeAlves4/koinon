@@ -122,6 +122,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
       - name: Start disposable Supabase Auth, PostgreSQL and PostgREST
         run: |
           if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
@@ -140,6 +145,23 @@ jobs:
             "$API_URL/rest/v1/" > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -At -c \
             "select to_regclass('public.ai_usage_events') is not null"
+      - name: Seed synthetic users, two tenants and private keys
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          export E2E_PASSWORD="$(openssl rand -hex 18)"
+          memory_secret="$(openssl rand -hex 32)"
+          telemetry_secret="$(openssl rand -hex 32)"
+          node supabase/tests/auth_e2e_users.mjs > "$RUNNER_TEMP/users.env"
+          set -a
+          source "$RUNNER_TEMP/users.env"
+          set +a
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
+            -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
+            -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret" \
+            -f supabase/tests/auth_e2e_seed.sql > /dev/null
       - name: Stop isolated stack
         if: always()
         run: supabase stop --no-backup > /dev/null 2>&1 || true
