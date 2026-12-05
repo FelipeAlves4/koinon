@@ -4,6 +4,7 @@ insert into public.organizations(id,name,status) values
  ('22222222-2222-4222-8222-222222222222','Comunidade Beta Sintética','active');
 insert into public.organization_memberships(organization_id,user_id,role,active) values
  ('11111111-1111-4111-8111-111111111111',:'manager_a','gestor',true),
+ ('22222222-2222-4222-8222-222222222222',:'manager_a','gestor',true),
  ('22222222-2222-4222-8222-222222222222',:'manager_b','gestor',true),
  ('11111111-1111-4111-8111-111111111111',:'collaborator','colaborador',true);
 insert into public.platform_administrators(user_id,active) values(:'platform_admin',true);

@@ -14,3 +14,4 @@ __pycache__/
 .mypy_cache/
 .venv/
 backend/benchmarks/checkpoint.jsonl
+supabase/signing_keys.json

@@ -62,9 +62,13 @@ class ConnectMockProvider:
                 answer = (f"{result['visitors']} visitantes no mês iniciado "
                           f"em {result['month_start']}.")
             elif name == "get_pending_followups":
-                answer = f"{result['pending_followups']} acompanhamentos pendentes."
+                count = result["pending_followups"]
+                answer = (f"{count} acompanhamento pendente." if count == 1
+                          else f"{count} acompanhamentos pendentes.")
             elif name == "get_overdue_tasks":
-                answer = f"{result['overdue_tasks']} tarefas atrasadas em {result['as_of']}."
+                count = result["overdue_tasks"]
+                answer = (f"{count} tarefa atrasada em {result['as_of']}." if count == 1
+                          else f"{count} tarefas atrasadas em {result['as_of']}.")
             else:
                 answer = (f"Indicadores em {result['as_of']}: {result['people']} pessoas, "
                           f"{result['visitors']} visitantes, "
