@@ -106,6 +106,20 @@ def test_four_tools_use_trusted_tenant_and_caller_jwt():
             pass
         else:
             raise AssertionError("untrusted identifiers must be rejected")
+    for name in ("delete_everything", "create_task"):
+        try:
+            registry.execute(name, "token", context, {})
+        except ToolAuthorizationError:
+            pass
+        else:
+            raise AssertionError("write or unknown tools must be rejected")
+    try:
+        registry.execute("get_organization_metrics", "token",
+                         TenantContext("org-a", AuthenticatedPrincipal("user-a"), "colaborador"), {})
+    except ToolAuthorizationError:
+        pass
+    else:
+        raise AssertionError("a non-manager must not run organization tools")
 
 
 def test_mock_provider_tool_loop_returns_result_and_limits_calls():
