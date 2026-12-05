@@ -87,3 +87,26 @@ jobs:
       - name: Stop infrastructure
         if: always()
         run: docker compose down --volumes --remove-orphans
+
+  isolated-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate isolated AI migrations and RLS
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_isolated_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261205130000_connect_ai_memory.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261205160000_ai_usage_telemetry.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_telemetry_isolated.sql
