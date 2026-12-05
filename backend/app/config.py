@@ -40,6 +40,9 @@ class Settings:
     gemini_timeout_seconds: float = 15.0
     gemini_input_token_cost: float | None = None
     gemini_output_token_cost: float | None = None
+    gemini_max_input_tokens: int = 12000
+    gemini_max_output_tokens: int = 2048
+    gemini_max_retries: int = 2
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
 
@@ -70,6 +73,9 @@ class Settings:
             visitors_read_enabled=os.getenv("KOINON_VISITORS_READ_ENABLED", "false").lower()
             == "true",
             gemini_timeout_seconds=float(os.getenv("GEMINI_TIMEOUT_SECONDS", "15")),
+            gemini_max_input_tokens=int(os.getenv("GEMINI_MAX_INPUT_TOKENS", "12000")),
+            gemini_max_output_tokens=int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "2048")),
+            gemini_max_retries=int(os.getenv("GEMINI_MAX_RETRIES", "2")),
             gemini_input_token_cost=_decimal_optional("GEMINI_INPUT_TOKEN_COST"),
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
             firebase_auth_enabled=firebase_auth_enabled,

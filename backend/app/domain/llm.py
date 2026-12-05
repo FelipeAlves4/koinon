@@ -17,6 +17,8 @@ class LlmUsage:
     input_tokens: int | None
     output_tokens: int | None
     total_tokens: int | None
+    thinking_tokens: int | None = None
+    cached_tokens: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +28,8 @@ class LlmResponse:
     model: str
     latency_ms: int
     usage: LlmUsage
+    request_id: str | None = None
+    status: str = "success"
 
 
 class LlmProvider(Protocol):

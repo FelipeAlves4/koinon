@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import json
 import time
 from dataclasses import dataclass
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from typing import Any
+
+from google import genai
+from google.genai import errors, types
 
 from app.domain.llm import LlmRequest, LlmResponse, LlmUsage
 
@@ -22,13 +23,8 @@ class MockLlmProvider:
     response_text: str = "mock response"
 
     def generate(self, request: LlmRequest) -> LlmResponse:
-        return LlmResponse(
-            text=self.response_text,
-            provider="mock",
-            model=request.model or "mock",
-            latency_ms=0,
-            usage=LlmUsage(input_tokens=None, output_tokens=None, total_tokens=None),
-        )
+        return LlmResponse(self.response_text, "mock", request.model or "mock", 0,
+                           LlmUsage(None, None, None))
 
 
 @dataclass(slots=True)
@@ -36,69 +32,56 @@ class GeminiProvider:
     api_key: str | None
     default_model: str
     timeout_seconds: float = 15.0
+    max_retries: int = 2
+    max_context_chars: int = 24000
+    client: Any | None = None
 
     def generate(self, request: LlmRequest) -> LlmResponse:
-        if not self.api_key:
+        if not self.api_key and self.client is None:
             raise LlmProviderError("Gemini is not configured")
+        if len(request.prompt) > self.max_context_chars:
+            raise LlmProviderError("LLM context limit exceeded")
+        client = self.client or genai.Client(
+            api_key=self.api_key,
+            http_options=types.HttpOptions(timeout=int(self.timeout_seconds * 1000)),
+        )
+        config = types.GenerateContentConfig(
+            system_instruction=request.system_instruction,
+            response_mime_type=request.metadata.get("response_mime_type"),
+            response_schema=request.metadata.get("response_schema"),
+            tools=None,
+        )
         model = request.model or self.default_model
-        contents: list[dict[str, object]] = [{"role": "user", "parts": [{"text": request.prompt}]}]
-        payload: dict[str, object] = {"contents": contents}
-        if request.system_instruction:
-            payload["systemInstruction"] = {"parts": [{"text": request.system_instruction}]}
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={self.api_key}"
         started = time.monotonic()
-        try:
-            http_request = Request(
-                endpoint,
-                data=json.dumps(payload).encode(),
-                method="POST",
-                headers={"Content-Type": "application/json"},
-            )
-            with urlopen(http_request, timeout=self.timeout_seconds) as response:  # noqa: S310
-                body = json.loads(response.read())
-        except HTTPError as error:
-            if error.code == 429:
-                raise LlmRateLimitError("Gemini rate limit reached") from error
-            raise LlmProviderError("Gemini request failed") from error
-        except (URLError, TimeoutError, ValueError) as error:
-            raise LlmProviderError("Gemini request failed") from error
-        text = self._text(body)
-        usage = body.get("usageMetadata", {}) if isinstance(body, dict) else {}
-        return LlmResponse(
-            text=text,
-            provider="gemini",
-            model=model,
-            latency_ms=round((time.monotonic() - started) * 1000),
-            usage=LlmUsage(
-                input_tokens=self._integer(usage, "promptTokenCount"),
-                output_tokens=self._integer(usage, "candidatesTokenCount"),
-                total_tokens=self._integer(usage, "totalTokenCount"),
-            ),
-        )
-
-    @staticmethod
-    def _text(body: object) -> str:
-        if not isinstance(body, dict):
-            raise LlmProviderError("Gemini response was invalid")
-        candidates = body.get("candidates")
-        if not isinstance(candidates, list) or not candidates:
-            raise LlmProviderError("Gemini response had no candidate")
-        candidate = candidates[0]
-        if not isinstance(candidate, dict):
-            raise LlmProviderError("Gemini response was invalid")
-        content = candidate.get("content")
-        if not isinstance(content, dict) or not isinstance(content.get("parts"), list):
-            raise LlmProviderError("Gemini response was invalid")
-        return "".join(
-            part["text"]
-            for part in content["parts"]
-            if isinstance(part, dict) and isinstance(part.get("text"), str)
-        )
-
-    @staticmethod
-    def _integer(data: object, key: str) -> int | None:
-        if isinstance(data, dict):
-            value = data.get(key)
-            if isinstance(value, int):
-                return value
-        return None
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = client.models.generate_content(
+                    model=model, contents=request.prompt, config=config
+                )
+                usage_metadata = response.usage_metadata
+                usage = LlmUsage(
+                    input_tokens=getattr(usage_metadata, "prompt_token_count", None),
+                    output_tokens=getattr(usage_metadata, "candidates_token_count", None),
+                    total_tokens=getattr(usage_metadata, "total_token_count", None),
+                    thinking_tokens=getattr(usage_metadata, "thoughts_token_count", None),
+                    cached_tokens=getattr(usage_metadata, "cached_content_token_count", None),
+                )
+                return LlmResponse(
+                    text=response.text or "", provider="gemini", model=model,
+                    latency_ms=round((time.monotonic() - started) * 1000), usage=usage,
+                )
+            except errors.APIError as error:
+                if error.code == 429:
+                    if attempt == self.max_retries:
+                        raise LlmRateLimitError("Gemini rate limit reached") from error
+                    time.sleep(min(0.25 * (2**attempt), 2.0))
+                    continue
+                if error.code is not None and error.code >= 500 and attempt < self.max_retries:
+                    time.sleep(min(0.25 * (2**attempt), 2.0))
+                    continue
+                raise LlmProviderError("Gemini request failed") from error
+            except TimeoutError as error:
+                if attempt == self.max_retries:
+                    raise LlmProviderError("Gemini request timed out") from error
+                time.sleep(min(0.25 * (2**attempt), 2.0))
+        raise LlmProviderError("Gemini request failed")
