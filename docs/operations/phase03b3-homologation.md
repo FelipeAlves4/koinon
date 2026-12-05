@@ -6,6 +6,8 @@ O job `auth-stack-smoke` do CI inicia Supabase Auth, PostgreSQL e PostgREST loca
 
 As capturas do Playwright são anexadas ao run como `phase03b3-synthetic-screenshots`; as capturas locais preexistentes em `docs/screenshots/` não são substituídas. Os artefatos contêm somente nomes e contagens sintéticos. A execução deve ser conferida no run específico antes de declarar sucesso.
 
+O [CI do commit `40699fe`](https://github.com/FelipeAlves4/koinon/actions/runs/47551622770) terminou com os quatro jobs aprovados: qualidade, SQL isolado, infraestrutura e fluxo autenticado Playwright. As capturas brutas desse run estão em [Connect desktop](../screenshots/phase03b3/connect-desktop.png), [Connect móvel](../screenshots/phase03b3/connect-mobile.png), [Intelligence desktop](../screenshots/phase03b3/intelligence-desktop.png) e [Intelligence móvel](../screenshots/phase03b3/intelligence-mobile.png). A captura móvel de Intelligence exibe o indicador de desenvolvimento do Next.js; ele não foi removido da evidência.
+
 O benchmark mock foi executado em duas etapas de 25 cenários, com retomada do mesmo checkpoint: 50 resultados e 50 IDs únicos. Os relatórios JSON, CSV e Markdown foram gerados em diretório temporário, sem chave ou chamada externa. Os campos de tokens, latência e custo reais permanecem indisponíveis nessa execução.
 
 ## Gemini Developer API: bloqueio de custo zero
