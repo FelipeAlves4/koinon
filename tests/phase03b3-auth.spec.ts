@@ -51,6 +51,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator(".connect-bubble.assistant").last()).toContainText("2 pessoas");
     await page.goto(`/area/conectividade?org=${beta}`);
     await expect(page.getByRole("heading", { name: "Comunidade Beta Sintética" })).toBeVisible();
+    await expect(page.getByText("Recuperando conversa...")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
     await expect(page.locator(".connect-bubble.user")).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: info.outputPath("connect-mobile.png"), fullPage: true });
