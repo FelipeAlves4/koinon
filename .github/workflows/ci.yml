@@ -121,7 +121,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
