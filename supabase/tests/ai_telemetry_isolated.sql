@@ -188,3 +188,14 @@ do $$ begin
  if (select count(*) from public.platform_audit_log where action='ai_metrics_viewed')<>3 then
   raise exception 'admin view was not audited';end if;
 end$$;
+do $$ begin
+ if has_function_privilege('authenticated','koinon_private.prune_ai_usage()','EXECUTE') then
+  raise exception 'client can prune telemetry';end if;
+ insert into public.ai_usage_events(organization_id,request_id,payload_hash,model_calls,status,mode,
+  retention_until) values('11111111-1111-4111-8111-111111111111',
+  '88888888-8888-4888-8888-888888888888',decode(repeat('0',64),'hex'),0,'error','mock',
+  now()-interval '1 second');
+ if koinon_private.prune_ai_usage()<>1 then raise exception 'expired event not pruned';end if;
+ if (select count(*) from public.ai_usage_events)<>2 then
+  raise exception 'unexpired usage removed';end if;
+end$$;

@@ -167,26 +167,39 @@ class MonthlyVisitorsTool:
 def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmRequest,
                   token: str, context: TenantContext, max_calls: int = 4,
                   on_model_call: Callable[[LlmResponse], None] | None = None,
-                  on_tool_call: Callable[[str], None] | None = None) -> LlmResponse:
+                  on_tool_call: Callable[[str], None] | None = None,
+                  require_tool_result: bool = False) -> LlmResponse:
     """Execute only registered read tools; provider returns structured tool requests."""
     if not 1 <= max_calls <= 8:
         raise ValueError("invalid tool call limit")
     prompt = request.prompt
     trusted_tool_result: str | None = None
+    exchanges: list[dict[str, object]] = []
+    definitions = [
+        {"name": item.name, "description": item.description,
+         "parameters": item.input_schema}
+        for item in registry.definitions() if item.read_only and not item.confirmation_required
+    ]
     for _ in range(max_calls + 1):
         response = provider.generate(LlmRequest(
             prompt=prompt, system_instruction=request.system_instruction,
             model=request.model, metadata={**request.metadata, **(
                 {"trusted_tool_result": trusted_tool_result} if trusted_tool_result else {}
-            )},
+            ), "original_prompt": request.prompt, "tool_definitions": json.dumps(definitions),
+                "tool_exchanges": json.dumps(exchanges, ensure_ascii=False)},
         ))
         if on_model_call:
             on_model_call(response)
         try:
             parsed = json.loads(response.text)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as error:
+            if require_tool_result and not exchanges:
+                raise StructuredResponseError(
+                    "read answer requires an authorized tool") from error
             return response
         if not isinstance(parsed, dict) or "tool_call" not in parsed:
+            if require_tool_result and not exchanges:
+                raise StructuredResponseError("read answer requires an authorized tool")
             return response
         call = parsed["tool_call"]
         if not isinstance(call, dict) or not isinstance(call.get("name"), str):
@@ -202,6 +215,7 @@ def run_tool_loop(provider: LlmProvider, registry: ToolRegistry, request: LlmReq
         trusted_tool_result = json.dumps({
             "name": call["name"], "result": result,
         }, ensure_ascii=False, default=str)
+        exchanges.append({"name": call["name"], "arguments": arguments, "result": result})
         prompt += ("\nTool result (trusted server data): " + trusted_tool_result
                    + "\nAnswer using this result.")
     raise StructuredResponseError("tool call limit exceeded")

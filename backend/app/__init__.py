@@ -18,7 +18,7 @@ from app.infrastructure.auth import (
 )
 from app.infrastructure.cache import RedisCache
 from app.infrastructure.health import DependencyHealthService
-from app.infrastructure.llm import ConnectMockProvider
+from app.infrastructure.llm import ConnectMockProvider, GeminiFreeTierPolicy, GeminiProvider
 from app.infrastructure.supabase import (
     SupabaseRestClient,
     SupabaseTenantRepository,
@@ -86,7 +86,25 @@ def create_app(settings: Settings | None = None) -> Flask:
                 rest, configured_settings.ai_telemetry_secret)
     app.extensions["koinon_ai_prices"] = PriceTable.from_json(
         configured_settings.ai_price_table_json)
-    app.extensions["koinon_ai_provider"] = ConnectMockProvider()
+    if configured_settings.gemini_real_enabled:
+        approved = frozenset(configured_settings.gemini_approved_models)
+        if (not configured_settings.gemini_free_tier_confirmed
+                or not configured_settings.gemini_api_key
+                or not approved
+                or configured_settings.gemini_model not in approved
+                or any(model not in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}
+                       for model in approved)):
+            raise RuntimeError("Gemini real use requires confirmed free tier and approved models")
+        app.extensions["koinon_ai_provider"] = GeminiProvider(
+            api_key=configured_settings.gemini_api_key,
+            default_model=configured_settings.gemini_model,
+            timeout_seconds=configured_settings.gemini_timeout_seconds,
+            max_retries=0,
+            free_tier_policy=GeminiFreeTierPolicy(requests_per_minute=2, max_concurrency=1),
+            approved_models=approved,
+        )
+    else:
+        app.extensions["koinon_ai_provider"] = ConnectMockProvider()
     health = DependencyHealthService(
         cache=cache,
         broker_url=configured_settings.celery_broker_url,

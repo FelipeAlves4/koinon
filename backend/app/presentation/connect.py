@@ -86,6 +86,7 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
                 "Nunca invente dados ou execute escrita."
             )), g.access_token, context,
             on_model_call=responses.append, on_tool_call=tools_executed.append,
+            require_tool_result=True,
         )
     except ToolAuthorizationError:
         record("forbidden", "tool_forbidden")

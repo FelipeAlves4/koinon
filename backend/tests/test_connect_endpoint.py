@@ -145,6 +145,24 @@ def test_ai_connect_mock_executes_four_reads_with_authenticated_tenant():
     assert "4 visitantes" in result.json["answer"]
 
 
+def test_ai_connect_rejects_ungrounded_model_text():
+    class UngroundedProvider:
+        def generate(self, request):
+            from app.domain.llm import LlmResponse, LlmUsage
+            return LlmResponse("Inventei 99 visitantes.", "gemini", "synthetic", 1,
+                               LlmUsage(3, 4, 7))
+
+    test_client = ai_client(Membership(ORGANIZATION_ID, "user-a", "gestor", True))
+    test_client.application.extensions["koinon_ai_provider"] = UngroundedProvider()
+    result = test_client.post(
+        f"/api/v1/connect/organizations/{ORGANIZATION_ID}/ai",
+        json={"message": "Quantos visitantes recebemos neste mês?", "history": []},
+        headers={"Authorization": "Bearer valid"},
+    )
+    assert result.status_code == 503
+    assert result.json == {"error": "dependency_unavailable"}
+
+
 def test_ai_connect_rejects_invalid_token_role_tenant_and_payload():
     path = f"/api/v1/connect/organizations/{ORGANIZATION_ID}/ai"
     payload = {"message": "Quantos visitantes recebemos neste mês?", "history": []}

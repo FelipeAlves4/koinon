@@ -49,6 +49,9 @@ class Settings:
     ai_connect_enabled: bool = False
     ai_telemetry_secret: str | None = None
     ai_price_table_json: str | None = None
+    gemini_real_enabled: bool = False
+    gemini_free_tier_confirmed: bool = False
+    gemini_approved_models: tuple[str, ...] = ()
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -87,6 +90,14 @@ class Settings:
             ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
             ai_telemetry_secret=_optional("KOINON_AI_TELEMETRY_SECRET"),
             ai_price_table_json=_optional("KOINON_AI_PRICE_TABLE_JSON"),
+            gemini_real_enabled=os.getenv("KOINON_GEMINI_REAL_ENABLED", "false").lower()
+            == "true",
+            gemini_free_tier_confirmed=os.getenv(
+                "KOINON_GEMINI_FREE_TIER_CONFIRMED", "false"
+            ).lower() == "true",
+            gemini_approved_models=tuple(model.strip() for model in os.getenv(
+                "KOINON_GEMINI_APPROVED_MODELS", ""
+            ).split(",") if model.strip()),
         )
 
 

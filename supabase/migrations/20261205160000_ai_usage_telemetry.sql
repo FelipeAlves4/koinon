@@ -45,6 +45,7 @@ create table public.ai_usage_events (
 create index ai_usage_organization_time_idx on public.ai_usage_events(organization_id,created_at desc);
 create index ai_usage_time_model_idx on public.ai_usage_events(created_at desc,provider,model);
 create index ai_usage_status_time_idx on public.ai_usage_events(status,created_at desc);
+create index ai_usage_retention_idx on public.ai_usage_events(retention_until);
 alter table public.ai_usage_events enable row level security;
 revoke all on public.ai_usage_events from public,anon,authenticated;
 grant select on public.ai_usage_events to authenticated;
