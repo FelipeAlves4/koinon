@@ -14,7 +14,7 @@ from app.application.ai_gateway import (
 from app.application.ai_telemetry import PriceTable, build_event
 from app.application.visitors import VisitorsService
 from app.domain.llm import LlmRequest, LlmResponse
-from app.infrastructure.llm import LlmProviderError
+from app.infrastructure.llm import LlmProviderError, LlmRateLimitError
 from app.infrastructure.supabase import SupabaseDenied, SupabaseUnavailable
 from app.presentation.authentication import require_tenant, tenant_context
 from app.shared.observability import request_log_context
@@ -99,6 +99,9 @@ def ai_answer(organization_id: uuid.UUID) -> tuple[Response, int]:
     except TimeoutError:
         record("timeout", "timeout")
         return jsonify(error="timeout"), 504
+    except LlmRateLimitError:
+        record("error", "rate_limited")
+        return jsonify(error="dependency_unavailable"), 503
     except LlmProviderError:
         record("error", "provider_unavailable")
         return jsonify(error="dependency_unavailable"), 503

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Protocol
 from uuid import uuid4
@@ -237,10 +238,10 @@ class UsageLimits:
 
 @dataclass(frozen=True, slots=True)
 class UsageCostEstimator:
-    input_token_cost: float | None
-    output_token_cost: float | None
+    input_token_cost: Decimal | None
+    output_token_cost: Decimal | None
 
-    def estimate(self, usage: LlmUsage) -> float | None:
+    def estimate(self, usage: LlmUsage) -> Decimal | None:
         if self.input_token_cost is None or self.output_token_cost is None:
             return None
         if usage.input_tokens is None or usage.output_tokens is None:
@@ -269,7 +270,7 @@ class UsageRecord:
     total_tokens: int | None
     latency_ms: int
     status: str
-    estimated_cost: float | None
+    estimated_cost: Decimal | None
 
 
 class UsageSink(Protocol):

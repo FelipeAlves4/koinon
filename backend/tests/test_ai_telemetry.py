@@ -8,10 +8,11 @@ from app.domain.llm import LlmResponse, LlmUsage
 from app.infrastructure.ai_telemetry import SupabaseAiUsageSink
 
 
-def response(input_tokens, output_tokens, total_tokens, provider="gemini"):
+def response(input_tokens, output_tokens, total_tokens, provider="gemini",
+             thinking=0, cached=0):
     return LlmResponse("synthetic", provider, "synthetic-model", 20,
                        LlmUsage(input_tokens, output_tokens, total_tokens,
-                                thinking_tokens=2, cached_tokens=3))
+                                thinking_tokens=thinking, cached_tokens=cached))
 
 
 def test_multiple_model_calls_preserve_provider_and_calculated_totals():
@@ -23,7 +24,7 @@ def test_multiple_model_calls_preserve_provider_and_calculated_totals():
     assert event.input_tokens == 30 and event.output_tokens == 11
     assert event.provider_total_tokens == 45
     assert event.calculated_total_tokens == 41
-    assert event.thinking_tokens == 4 and event.cached_tokens == 6
+    assert event.thinking_tokens == 0 and event.cached_tokens == 0
     assert event.estimated_cost == "0.00010400"
     assert event.currency == "BRL" and event.pricing_version == "reviewed-v1"
     assert len(event.tools) == 2
@@ -36,6 +37,7 @@ def test_unknown_prices_and_partial_usage_remain_null():
     assert event.mode == "mock"
     assert event.estimated_cost is None and event.currency is None
     assert event.provider_total_tokens is None and event.calculated_total_tokens is None
+    assert event.latency_ms is None
     assert PriceTable.from_json(None).estimate("gemini", "unknown", 1, 1) == (
         None, None, None, None)
     assert PriceTable.from_json(json.dumps([{
@@ -43,6 +45,15 @@ def test_unknown_prices_and_partial_usage_remain_null():
         "effective_date": "2026-12-05", "currency": "BRL",
         "input_per_million": "1.25", "output_per_million": "2.50",
     }])).estimate("gemini", "x", 2_000_000, 1_000_000)[0] == "5.00000000"
+
+
+def test_cache_and_thinking_need_explicit_pricing_before_estimation():
+    prices = PriceTable([Price("gemini", "synthetic-model", "v1", "2026-12-05",
+                               "BRL", Decimal("2"), Decimal("4"))])
+    event = build_event("req", "org", [response(10, 5, 17, thinking=2, cached=3)],
+                        [], "success", None, prices)
+    assert event.thinking_tokens == 2 and event.cached_tokens == 3
+    assert event.estimated_cost is None and event.currency is None
 
 
 class ClientFixture:

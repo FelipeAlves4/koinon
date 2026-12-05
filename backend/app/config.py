@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 
 def _optional(name: str) -> str | None:
@@ -38,8 +39,8 @@ class Settings:
     supabase_jwt_audience: str = "authenticated"
     visitors_read_enabled: bool = False
     gemini_timeout_seconds: float = 15.0
-    gemini_input_token_cost: float | None = None
-    gemini_output_token_cost: float | None = None
+    gemini_input_token_cost: Decimal | None = None
+    gemini_output_token_cost: Decimal | None = None
     gemini_max_input_tokens: int = 12000
     gemini_max_output_tokens: int = 2048
     gemini_max_retries: int = 2
@@ -89,14 +90,14 @@ class Settings:
         )
 
 
-def _decimal_optional(name: str) -> float | None:
+def _decimal_optional(name: str) -> Decimal | None:
     value = _optional(name)
     if value is None:
         return None
     try:
-        parsed = float(value)
-    except ValueError as error:
+        parsed = Decimal(value)
+    except InvalidOperation as error:
         raise RuntimeError(f"{name} must be numeric") from error
-    if parsed < 0:
+    if not parsed.is_finite() or parsed < 0:
         raise RuntimeError(f"{name} must not be negative")
     return parsed

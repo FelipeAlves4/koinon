@@ -120,8 +120,12 @@ def build_event(request_id: str, organization_id: str, responses: list[LlmRespon
     provider_total = _complete_sum([item.usage.total_tokens for item in responses])
     calculated_total = (input_tokens + output_tokens if input_tokens is not None
                         and output_tokens is not None else None)
-    cost, currency, price_version, price_date = prices.estimate(
-        last.provider if last else "", last.model if last else "", input_tokens, output_tokens,
+    extra_categories = any((item.usage.thinking_tokens or 0) > 0
+                           or (item.usage.cached_tokens or 0) > 0 for item in responses)
+    cost, currency, price_version, price_date = (
+        (None, None, None, None) if extra_categories else prices.estimate(
+            last.provider if last else "", last.model if last else "", input_tokens, output_tokens,
+        )
     )
     return AiUsageEvent(
         request_id=request_id, organization_id=organization_id,
@@ -131,7 +135,8 @@ def build_event(request_id: str, organization_id: str, responses: list[LlmRespon
         thinking_tokens=_complete_sum([item.usage.thinking_tokens for item in responses]),
         cached_tokens=_complete_sum([item.usage.cached_tokens for item in responses]),
         provider_total_tokens=provider_total, calculated_total_tokens=calculated_total,
-        latency_ms=sum(item.latency_ms for item in responses) if responses else None,
+        latency_ms=(sum(item.latency_ms for item in responses)
+                    if responses and last and last.provider != "mock" else None),
         model_calls=len(responses), tools=tuple(tools), status=status, error_code=error_code,
         estimated_cost=cost, currency=currency, pricing_version=price_version,
         pricing_effective_date=price_date,

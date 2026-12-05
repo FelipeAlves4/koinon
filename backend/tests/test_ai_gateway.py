@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from app.application.ai_gateway import (
@@ -59,7 +60,7 @@ def test_usage_limits_and_costs_require_explicit_provider_configuration():
     usage = LlmUsage(input_tokens=10, output_tokens=5, total_tokens=15)
     UsageLimits(max_total_tokens=15).validate(usage)
     assert UsageCostEstimator(None, None).estimate(usage) is None
-    assert UsageCostEstimator(0.01, 0.02).estimate(usage) == 0.2
+    assert UsageCostEstimator(Decimal("0.01"), Decimal("0.02")).estimate(usage) == Decimal("0.20")
 
 
 class CountClientFixture:

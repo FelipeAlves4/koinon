@@ -27,7 +27,8 @@ create table public.ai_usage_events (
  tools text[] not null default '{}',
  status text not null check(status in ('success','error','timeout','forbidden')),
  error_code text check(error_code is null or error_code in
-   ('tool_forbidden','data_forbidden','dependency_unavailable','timeout','provider_unavailable')),
+   ('tool_forbidden','data_forbidden','dependency_unavailable','timeout','provider_unavailable',
+    'rate_limited')),
  estimated_cost numeric(20,8) check(estimated_cost is null or estimated_cost>=0),
  currency text check(currency is null or currency ~ '^[A-Z]{3}$'),
  pricing_version text check(pricing_version is null or char_length(pricing_version)<=80),

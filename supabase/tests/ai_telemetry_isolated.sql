@@ -78,23 +78,100 @@ begin
  exception when others then
   if sqlerrm='forged assistant answer accepted' then raise;end if;
  end;
+ begin
+  perform secret from koinon_private.connect_ai_signing_keys;
+  raise exception 'memory secret readable';
+ exception when insufficient_privilege then null;
+ end;
+ -- A pipe-delimited signature would let A|B + C collide with A + B|C.
+ v_req:='66666666-6666-4666-8666-666666666666';
+ v_message:='';
+ foreach v_part in array array[v_org::text,v_user,v_req::text,'','A|B','C'] loop
+  v_message:=v_message||octet_length(convert_to(v_part,'UTF8'))::text||':'||v_part;
+ end loop;
+ v_sig:=encode(extensions.hmac(convert_to(v_message,'UTF8'),
+  convert_to('isolated-memory-secret-32-characters-minimum','UTF8'),'sha256'),'hex');
+ begin
+  perform public.connect_ai_exchange(v_org,null,v_req,'A','B|C',v_sig);
+  raise exception 'ambiguous signature accepted';
+ exception when others then
+  if sqlerrm='ambiguous signature accepted' then raise;end if;
+ end;
 end$$;
 
+reset role;
+insert into public.connect_pending_actions(organization_id,conversation_id,user_id,status,expires_at)
+select organization_id,conversation_id,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending',
+ now()+interval '10 minutes' from public.connect_messages
+where external_message_id='44444444-4444-4444-8444-444444444444';
+set request.jwt.claim.sub='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+set role authenticated;
+do $$
+declare v_org uuid:='11111111-1111-4111-8111-111111111111';
+ v_user text:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ v_req uuid:='77777777-7777-4777-8777-777777777777';
+ v_conversation uuid;v_message text:='';v_part text;v_sig text;
+begin
+ select conversation_id into v_conversation from public.connect_messages
+ where external_message_id='44444444-4444-4444-8444-444444444444';
+ foreach v_part in array array[v_org::text,v_user,v_req::text,v_conversation::text,'read','answer'] loop
+  v_message:=v_message||octet_length(convert_to(v_part,'UTF8'))::text||':'||v_part;
+ end loop;
+ v_sig:=encode(extensions.hmac(convert_to(v_message,'UTF8'),
+  convert_to('isolated-memory-secret-32-characters-minimum','UTF8'),'sha256'),'hex');
+ begin
+  perform public.connect_ai_exchange(v_org,v_conversation,v_req,'read','answer',v_sig);
+  raise exception 'pending confirmation bypassed';
+ exception when others then
+  if sqlerrm='pending confirmation bypassed' then raise;end if;
+ end;
+end$$;
+reset role;
+set request.jwt.claim.sub='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+set role authenticated;
+do $$
+declare v_org uuid:='22222222-2222-4222-8222-222222222222';
+ v_user text:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ v_req uuid:='55555555-5555-4555-8555-555555555555';
+ v_payload text:='{"provider":"gemini","model":"approved-model","rulebook_version":"v2","input_tokens":10,"output_tokens":10,"thinking_tokens":null,"cached_tokens":null,"provider_total_tokens":20,"calculated_total_tokens":20,"latency_ms":42,"model_calls":1,"tools":[],"status":"error","error_code":"provider_unavailable","estimated_cost":"0.00010000","currency":"BRL","pricing_version":"reviewed-v1","pricing_effective_date":"2026-12-05","mode":"real"}';
+ v_message text:='';v_part text;v_sig text;
+begin
+ foreach v_part in array array[v_org::text,v_user,v_req::text,v_payload] loop
+  v_message:=v_message||octet_length(convert_to(v_part,'UTF8'))::text||':'||v_part;
+ end loop;
+ v_sig:=encode(extensions.hmac(convert_to(v_message,'UTF8'),
+  convert_to('isolated-telemetry-secret-32-characters-minimum','UTF8'),'sha256'),'hex');
+ if not public.record_ai_usage(v_org,v_req,v_payload,v_sig) then
+  raise exception 'second tenant event not persisted';end if;
+ if (select count(*) from public.ai_usage_events)<>0 then
+  raise exception 'second tenant can read usage';end if;
+end$$;
 reset role;
 set request.jwt.claim.sub='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 set role authenticated;
 do $$
 declare v_dashboard jsonb;
 begin
- if (select count(*) from public.ai_usage_events)<>1 then
+ if (select count(*) from public.ai_usage_events)<>2 then
   raise exception 'platform administrator cannot read usage';end if;
  select public.platform_ai_usage_dashboard(current_date-30,current_date) into v_dashboard;
- if (v_dashboard->'summary'->>'requests')::integer<>1
-  or jsonb_array_length(v_dashboard->'organizations')<>1 then
+ if (v_dashboard->'summary'->>'requests')::integer<>2
+  or (v_dashboard->'summary'->>'mock_requests')::integer<>1
+  or (v_dashboard->'summary'->>'real_requests')::integer<>1
+  or jsonb_array_length(v_dashboard->'organizations')<>2 then
   raise exception 'dashboard aggregation failed';end if;
+ select public.platform_ai_usage_dashboard(current_date-30,current_date,
+  '11111111-1111-4111-8111-111111111111') into v_dashboard;
+ if (v_dashboard->'summary'->>'requests')::integer<>1 then
+  raise exception 'organization filter failed';end if;
+ select public.platform_ai_usage_dashboard(current_date-30,current_date,
+  null,'gemini','approved-model','error') into v_dashboard;
+ if (v_dashboard->'summary'->>'requests')::integer<>1
+  or v_dashboard->'summary'->>'estimated_cost'<>'0.00010000' then
+  raise exception 'provider, model, status or cost aggregation failed';end if;
 end$$;
 reset role;
 do $$ begin
- if (select count(*) from public.platform_audit_log where action='ai_metrics_viewed')<>1 then
+ if (select count(*) from public.platform_audit_log where action='ai_metrics_viewed')<>3 then
   raise exception 'admin view was not audited';end if;
 end$$;
