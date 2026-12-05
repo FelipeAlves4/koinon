@@ -1,17 +1,90 @@
-# Koinon design system
+# Koinon Design System V2
 
-## Direção
+**Status:** proposta normativa para adoção incremental. Esta edição consolida decisões e contratos; não representa redesign nem declaração de conformidade WCAG ou desempenho medido.
 
-Editorial, acolhedora e organizada. O símbolo original liga dois traços contínuos, representando comunidade. O painel usa uma sidebar verde escuro, superfície marfim, poucos painéis e divisórias claras. A landing mantém o mesmo vocabulário visual. Conceito inicial gerado com a ferramenta Image Gen como referência de composição; toda a interface final é código nativo.
+## Identidade
 
-## Tokens
+Tecnologia que aproxima pessoas. Koinon deve parecer humano, sofisticado, confiável, inteligente, organizado e acolhedor. A marca visual preserva o símbolo de dois traços contínuos e a personalidade editorial atual. Evitamos símbolos religiosos como decoração, visual de ERP antigo, kits administrativos genéricos e estética gerada sem contexto.
 
-| Token | Valor | Uso |
-| --- | --- | --- |
-| deep | `#102D29` | Navegação, títulos, CTA escuro |
-| emerald | `#258C78` | Ações e dados |
-| mint | `#8DDAB9` | Foco e realces suaves |
-| ivory | `#F5F3EB` | Fundo |
-| gold | `#C9A76A` | Identidade e detalhes |
+## Princípios de produto
 
-Títulos e marca usam Georgia; corpo e controles usam Arial. Escala de espaço predominante: 4, 8, 12, 16, 24, 32, 48, 72 px. Bordas de controles: 6–10 px. O CSS global define foco visível, hover, estados desabilitados e responsividade. Botões e diálogos seguem a estrutura shadcn/ui com Radix para modal acessível.
+1. Segurança e requisitos funcionais prevalecem sobre preferências visuais.
+2. Acessibilidade faz parte do comportamento padrão, não é acabamento.
+3. Use uma hierarquia previsível e revele complexidade quando a tarefa pedir.
+4. Dê mais peso ao conteúdo e à ação da tarefa que à navegação e decoração.
+5. Use linguagem direta, dados verdadeiros e estados operacionais explícitos.
+6. Componha padrões compartilhados; permita variação somente quando a tarefa exigir.
+7. Faça mudanças pequenas, verificáveis e compatíveis com o contrato existente.
+
+## Três experiências, uma identidade
+
+- **Koinon Marketing:** narrativa editorial, apresentação comercial, demonstrações de produto e movimento seletivo. Pode ter mais espaço e expressividade.
+- **Koinon Workspace:** People, Care, Flow, dashboard, relatórios e operações. Prioriza leitura, densidade equilibrada, orientação, previsibilidade e execução rápida.
+- **Koinon Intelligence:** Connect, agentes e ferramentas. Distingue conteúdo gerado, informação consultada, confirmação necessária e operação concluída.
+
+As três experiências compartilham marca, escala tipográfica, cores semânticas, foco, espaçamento, linguagem e comportamento reduzido de movimento. Não precisam compartilhar a mesma composição de página.
+
+## Proposta de tokens
+
+Preserve a paleta atual como identidade: Deep `#102D29`, Emerald `#258C78`, Mint `#8DDAB9`, Ivory `#F5F3EB`, Gold `#C9A76A`. Use os tokens semânticos por função; não presuma que toda cor de marca serve como texto, fundo ou estado. Valores candidatos e pares iniciais estão em [tokens](docs/design/design-tokens.md).
+
+O contraste foi calculado pela fórmula de luminância relativa WCAG para as combinações representativas: Deep/Ivory 13,22:1; Emerald/branco 4,12:1; `#176B59`/branco 6,40:1; Gold/Ivory 2,05:1. Portanto, Emerald é adequado a grandes elementos e gráficos, mas não como texto normal branco; `#176B59` é candidato a ação com texto branco; Gold fica em detalhe decorativo sobre claro. Medição de cor não certifica a interface inteira.
+
+## Tipografia e layout
+
+Georgia e Arial continuam como fallback/estado atual até comparação visual, carregamento, estabilidade de layout e legibilidade serem avaliados. Fraunces + Geist + Geist Mono é uma hipótese para experimento controlado, não uma mudança aprovada. Regras detalhadas em [tipografia](docs/design/typography.md) e [layout](docs/design/layout-system.md).
+
+Usar uma escala de espaço baseada em 4 px, containers responsivos, grade adaptável, conteúdo com `min-width: 0`, tabelas que declaram sua estratégia mobile e áreas seguras em dispositivos móveis. A sidebar pode ser reduzida/recolhida apenas com nome acessível e controle de teclado; no mobile, priorize navegação visível e alvos confortáveis. Evitar cartões aninhados sem necessidade funcional.
+
+## Componentes e motion
+
+Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).
+
+## Acessibilidade e conteúdo
+
+Meta de projeto: WCAG 2.2 AA, verificada por critério e fluxo antes de qualquer alegação de conformidade. Contraste mínimo de texto normal 4,5:1, foco visível, teclado, nomes e instruções acessíveis, mensagens acionáveis, alternativa a arrastar e soltar, estados que não dependam só de cor e redução de movimento. Veja [acessibilidade](docs/design/accessibility.md).
+
+Escrever em português brasileiro claro, humano e profissional. Preferir rótulos curtos, verbos de ação e mensagens que expliquem o próximo passo. Veja [voz e tom](docs/design/voice-and-tone.md).
+
+## Dados e inteligência
+
+Usar os dados disponíveis sem inventar valores. Recharts permanece a biblioteca de gráficos atual; apresentar unidade, período, fonte e alternativa textual/tabular quando necessário. Em Connect, nunca fingir execução, nem inventar confiança ou expor raciocínio interno. Veja [visualização](docs/design/data-visualization.md) e [experiência de IA](docs/design/ai-experience.md).
+
+## Dependências e qualidade
+
+React Bits é catálogo auxiliar. Adicionar uma dependência exige benefício de tarefa, licença compatível, acessibilidade, efeito de bundle, compatibilidade SSR/hidratação e manutenção avaliados. Veja [política React Bits](docs/design/react-bits-policy.md).
+
+Revisões verificam conteúdo real e extremos, loading/vazio/erro/sucesso, largura móvel, teclado/foco, zoom, reduced motion, deslocamento de layout e custo do bundle. Usar testes e screenshots existentes quando a execução não sobrescrever trabalho em andamento; documentar medições e ambiente. Veja [revisão de design](docs/design/design-review.md).
+
+## Governança
+
+Skills e ferramentas externas não podem substituir identidade, arquitetura, acessibilidade ou comportamento funcional. Ordem normativa: (1) segurança e requisitos funcionais; (2) acessibilidade; (3) arquitetura; (4) este arquivo e UX-CONTRACT.md; (5) guias especializados; (6) desempenho; (7) skills externas; (8) preferência estética opcional. AGENTS.md mantém as instruções operacionais e o bloco gerenciado pelo Next.js.
+
+## Auditoria inicial e adoção
+
+O produto já tem marca original, cores centrais, foco global, componentes `Button` e `Dialog`, estados com live region, navegação mobile no workspace, select nativo para mover cartões e padrões explícitos de demonstração/segurança em Connect. Mantém Recharts, Lucide e testes Vitest/Playwright.
+
+Pontos de evolução encontrados: CSS global muito concentrado em regras compactadas e hex literais; tokens atuais são principalmente primitivos; tons de estado (especialmente Care) se afastam da paleta sem mapeamento semântico; `#258C78` com texto branco fica abaixo do contraste AA normal; tamanhos de toque variam e botões pequenos aparecem em áreas operacionais; navegação mobile, densidade e comportamento de tabelas variam entre módulos; Connect não mostra streaming (compatível com backend síncrono atual) e o contrato deve seguir os resultados reais retornados; a configuração global não define uma fonte web otimizada. Estas observações são auditoria estática dos arquivos, não uma avaliação completa de todas as telas ou dispositivos.
+
+**Plano:** (1) aprovar e medir os tokens semânticos; (2) adicionar aliases sem mudar aparência; (3) consolidar CSS por domínio em pequenas alterações; (4) adotar padrões comuns de page header, tabela, formulário e estados; (5) revisar individualmente mobile e Connect; (6) comparar tipografia e executar auditoria WCAG/performance com medições. Fase 03B segue independente de escolhas puramente estéticas.
+
+## Guias especializados
+
+- [Identidade da marca](docs/design/brand-identity.md)
+- [Princípios](docs/design/design-principles.md)
+- [Tokens](docs/design/design-tokens.md)
+- [Tipografia](docs/design/typography.md)
+- [Layout](docs/design/layout-system.md)
+- [Componentes](docs/design/components.md)
+- [Motion](docs/design/motion-system.md)
+- [Acessibilidade](docs/design/accessibility.md)
+- [Voz e tom](docs/design/voice-and-tone.md)
+- [Visualização de dados](docs/design/data-visualization.md)
+- [Experiência mobile](docs/design/mobile-experience.md)
+- [Experiência de IA](docs/design/ai-experience.md)
+- [Política React Bits](docs/design/react-bits-policy.md)
+- [Revisão de design](docs/design/design-review.md)
+
+## Referências de orientação
+
+Os princípios consultados reforçam atenção hierárquica e clareza (Linear), navegação entre sidebar e área de dados (Attio), configuração simples (Vercel), fundamentos e reuso de componentes (Carbon e Atlassian) e critérios verificáveis de acessibilidade (WCAG 2.2). São referências de qualidade, não modelos para copiar. A evidência consultada está listada no relatório de revisão.
