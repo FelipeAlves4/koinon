@@ -70,10 +70,14 @@ class ConnectMockProvider:
                 answer = (f"{count} tarefa atrasada em {result['as_of']}." if count == 1
                           else f"{count} tarefas atrasadas em {result['as_of']}.")
             else:
+                followups = result["pending_followups"]
+                tasks = result["overdue_tasks"]
+                followup_label = ("acompanhamento pendente" if followups == 1
+                                  else "acompanhamentos pendentes")
+                task_label = "tarefa atrasada" if tasks == 1 else "tarefas atrasadas"
                 answer = (f"Indicadores em {result['as_of']}: {result['people']} pessoas, "
                           f"{result['visitors']} visitantes, "
-                          f"{result['pending_followups']} acompanhamentos pendentes e "
-                          f"{result['overdue_tasks']} tarefas atrasadas.")
+                          f"{followups} {followup_label} e {tasks} {task_label}.")
         else:
             lowered = prompt.split("Current request: ")[-1].casefold()
             if "visitantes" in lowered and "mês" in lowered:

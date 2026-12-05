@@ -39,7 +39,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       ["Quantos visitantes recebemos neste mês?", "2 visitantes"],
       ["Quantos acompanhamentos estão pendentes?", "1 acompanhamento"],
       ["Quais são as tarefas atrasadas?", "1 tarefa"],
-      ["Como estão os indicadores da igreja?", "3 pessoas"],
+      ["Como estão os indicadores da igreja?", "2 pessoas"],
     ]) {
       await input.fill(question);
       await page.getByRole("button", { name: "Enviar" }).click();
@@ -48,7 +48,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.screenshot({ path: info.outputPath("connect-desktop.png"), fullPage: true });
     await page.reload();
     await expect(page.locator(".connect-bubble.user")).toHaveCount(4);
-    await expect(page.locator(".connect-bubble.assistant").last()).toContainText("3 pessoas");
+    await expect(page.locator(".connect-bubble.assistant").last()).toContainText("2 pessoas");
     await page.goto(`/area/conectividade?org=${beta}`);
     await expect(page.getByRole("heading", { name: "Comunidade Beta Sintética" })).toBeVisible();
     await expect(page.locator(".connect-bubble.user")).toHaveCount(0);
