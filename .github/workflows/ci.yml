@@ -132,8 +132,13 @@ jobs:
       - name: Start disposable Supabase Auth, PostgreSQL and PostgREST
         run: |
           if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            grep -iE 'error|failed|migration' "$RUNNER_TEMP/supabase-start.log" |
-              sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 20 || true
+            if grep -q 'failed to parse config' "$RUNNER_TEMP/supabase-start.log"; then
+              grep -A 3 'failed to parse config' "$RUNNER_TEMP/supabase-start.log" |
+                sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 5 || true
+            else
+              grep -iE 'error|failed|migration' "$RUNNER_TEMP/supabase-start.log" |
+                sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 20 || true
+            fi
             exit 1
           fi
       - name: Verify isolated Auth, REST and applied migrations
@@ -164,6 +169,44 @@ jobs:
             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
             -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret" \
             -f supabase/tests/auth_e2e_seed.sql > /dev/null
+          {
+            echo "API_URL=$API_URL"
+            echo "ANON_KEY=$ANON_KEY"
+            echo "E2E_PASSWORD=$E2E_PASSWORD"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "KOINON_AI_MEMORY_SECRET=$memory_secret"
+            echo "KOINON_AI_TELEMETRY_SECRET=$telemetry_secret"
+            echo "BACKEND_API_BASE_URL=http://127.0.0.1:8000"
+            echo "KOINON_AI_CONNECT_ENABLED=true"
+            echo "KOINON_ENV=test"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Flask and Chromium test dependencies
+        run: |
+          pip install -r backend/requirements.txt
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
+      - name: Run Flask and authenticated Playwright flow
+        run: |
+          PYTHONPATH=backend python -m flask --app app:create_app run \
+            --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 \
+            --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
+          npx playwright test tests/phase03b3-auth.spec.ts
+      - name: Save synthetic UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase03b3-synthetic-screenshots
+          path: |
+            test-results/**/connect-*.png
+            test-results/**/intelligence-*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Stop isolated stack
         if: always()
         run: supabase stop --no-backup > /dev/null 2>&1 || true
