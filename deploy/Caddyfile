@@ -1,0 +1,23 @@
+{
+	admin 127.0.0.1:2019
+}
+
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+	@production_https {
+		protocol https
+		not host localhost
+	}
+	header @production_https Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	reverse_proxy frontend:3000 {
+		flush_interval -1
+	}
+}
