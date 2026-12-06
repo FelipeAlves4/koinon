@@ -11,7 +11,7 @@ else
   revision="$(git -C "$REPO_ROOT" rev-parse --verify "$(cat "$history")^{commit}")"
 fi
 export KOINON_VERSION="$(git -C "$REPO_ROOT" rev-parse --short=12 "$revision")"
-docker image inspect "koinon/frontend:$KOINON_VERSION" "koinon/backend:$KOINON_VERSION" >/dev/null
+docker_cli image inspect "koinon/frontend:$KOINON_VERSION" "koinon/backend:$KOINON_VERSION" >/dev/null
 compose up -d --no-build
 "$SCRIPT_DIR/check-health.sh"
 echo "Rolled back image selection to revision $KOINON_VERSION. Persistent volumes were kept."

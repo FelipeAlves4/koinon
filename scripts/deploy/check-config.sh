@@ -29,6 +29,13 @@ require_nonempty api.env SUPABASE_URL
 require_nonempty api.env SUPABASE_PUBLISHABLE_KEY
 require_nonempty api.env SUPABASE_JWT_ISSUER
 
+docker_mode_count="$(grep -Ec '^KOINON_DOCKER_MODE=' "$CONFIG_DIR/production.env" || true)"
+docker_mode="$(grep -E '^KOINON_DOCKER_MODE=' "$CONFIG_DIR/production.env" | tail -n1 | cut -d= -f2- || true)"
+if [[ "$docker_mode_count" != 1 || ! "$docker_mode" =~ ^(auto|direct|sudo)$ ]]; then
+  echo "Set KOINON_DOCKER_MODE exactly once to auto, direct, or sudo in production.env." >&2
+  exit 1
+fi
+
 if ! grep -Eq '^REDIS_PASSWORD=[0-9a-fA-F]{64}$' "$CONFIG_DIR/production.env" || ! grep -Eq '^RABBITMQ_DEFAULT_PASS=[0-9a-fA-F]{64}$' "$CONFIG_DIR/production.env"; then
   echo "Redis and RabbitMQ passwords must each be 64 hexadecimal characters." >&2
   exit 1
@@ -67,6 +74,16 @@ if grep -Eq '^SUPABASE_SERVICE_ROLE_KEY=' "$CONFIG_DIR/production.env" "$CONFIG_
   exit 1
 fi
 
+require_disabled_flag() {
+  local file="$1" key="$2" matches count
+  matches="$(grep -E "^${key}([[:space:]]|=)" "$CONFIG_DIR/$file" || true)"
+  count="$(printf '%s\n' "$matches" | sed '/^$/d' | wc -l | tr -d ' ')"
+  if [[ "$count" != 1 || "$matches" != "$key=false" ]]; then
+    echo "This deployment phase requires exactly one ${key}=false entry in $file." >&2
+    exit 1
+  fi
+}
+
 for item in \
   production.env:NEXT_PUBLIC_FIREBASE_AUTH_ENABLED \
   frontend.env:FIREBASE_AUTH_ENABLED \
@@ -81,10 +98,7 @@ for item in \
   api.env:KOINON_GEMINI_FREE_TIER_CONFIRMED; do
   file="${item%%:*}"
   key="${item#*:}"
-  if grep -Eiq "^${key}=[[:space:]]*true[[:space:]]*$" "$CONFIG_DIR/$file"; then
-    echo "This deployment phase requires the feature disabled: $key" >&2
-    exit 1
-  fi
+  require_disabled_flag "$file" "$key"
 done
 
 compose config --quiet

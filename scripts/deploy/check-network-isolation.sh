@@ -8,7 +8,7 @@ container_id() {
   printf '%s' "$id"
 }
 networks_for() {
-  docker inspect --format '{{range $name, $value := .NetworkSettings.Networks}}{{$name}} {{end}}' "$(container_id "$1")"
+  docker_cli inspect --format '{{range $name, $value := .NetworkSettings.Networks}}{{$name}} {{end}}' "$(container_id "$1")"
 }
 assert_networks() {
   local service="$1" expected="$2" actual
@@ -30,11 +30,11 @@ assert_networks worker koinon_services
 assert_networks redis koinon_services
 assert_networks rabbitmq koinon_services
 for service in api worker redis rabbitmq; do
-  ports="$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$(container_id "$service")")"
+  ports="$(docker_cli inspect --format '{{json .NetworkSettings.Ports}}' "$(container_id "$service")")"
   python3 -c 'import json,sys; ports=json.loads(sys.argv[1]); sys.exit(1 if any(bindings for bindings in ports.values() if bindings) else 0)' "$ports" \
     || { echo "A private service has a published host port: $service" >&2; exit 1; }
 done
-caddy_ports="$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$(container_id caddy)")"
+caddy_ports="$(docker_cli inspect --format '{{json .HostConfig.PortBindings}}' "$(container_id caddy)")"
 bind_ip="$(grep '^CADDY_BIND_IP=' "$CONFIG_DIR/production.env" | tail -n1 | cut -d= -f2-)"
 python3 -c 'import json,sys; ports=json.loads(sys.argv[1]); expected=sys.argv[2]; keys={"80/tcp","443/tcp"}; sys.exit(0 if set(ports)==keys and all(len(ports[k])==1 and ports[k][0]["HostIp"]==expected for k in keys) else 1)' "$caddy_ports" "$bind_ip" \
   || { echo "Caddy host ports or bind address do not match the configured allowlist." >&2; exit 1; }

@@ -38,7 +38,8 @@ beforeAll(async () => {
   port = await freePort();
   const root = process.cwd();
   const venvPython = path.join(root, "backend", ".venv", "Scripts", "python.exe");
-  const python = process.platform === "win32" && existsSync(venvPython) ? venvPython : "python";
+  const python = process.env.KOINON_TEST_PYTHON ??
+    (process.platform === "win32" && existsSync(venvPython) ? venvPython : "python");
   server = spawn(python, ["backend/tests/connect_ai_fixture_server.py", String(port)], {
     cwd: root, env: { ...process.env, PYTHONPATH: path.join(root, "backend") }, stdio: "ignore",
   });

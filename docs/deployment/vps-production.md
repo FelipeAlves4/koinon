@@ -52,9 +52,11 @@ Limites máximos de memória definidos no Compose somam cerca de 3,1 GiB, manten
 - Imagens externas têm tags de versão específicas no Compose. Imagens próprias usam `koinon/frontend:<commit>` e `koinon/backend:<commit>`; atualizações das bases são revisão explícita deste arquivo, nunca `latest`.
 - Apenas argumentos `NEXT_PUBLIC_*` chegam à etapa de build. São configuração pública intencionalmente incluída no JavaScript do cliente, nunca credenciais. Chaves privadas ficam em arquivos de runtime sob `/opt/koinon/config`.
 
+Compose v5 normaliza `pids_limit` para `deploy.resources.limits.pids`; ao coexistir com o bloco de limites de CPU/memória sem o campo `pids`, versões da linha v5 podem rejeitar o serviço como conflito. O formato canônico `deploy.resources.limits.pids` é documentado no [Deploy Specification do Compose](https://docs.docker.com/reference/compose-file/deploy/), e este arquivo usa apenas esse campo. A falha é de normalização/validação do Compose; não indica problema no Docker Engine e não requer reinstalação.
+
 ## Requisitos na VPS
 
-O perfil informado é adequado para o primeiro teste: Ubuntu 24.04, 2 vCPU, 8 GB RAM, 100 GB NVMe, 2 GiB swap, Docker Engine/Compose, UFW e portas 22/80/443. Acesso SSH permanece por chave e usuário `koinon`; não é necessário acesso root remoto. O usuário precisa poder executar Docker conforme a política operacional da VPS.
+O perfil informado é adequado para o primeiro teste: Ubuntu 24.04, 2 vCPU, 8 GB RAM, 100 GB NVMe, 2 GiB swap, Docker Engine/Compose, UFW e portas 22/80/443. O acesso SSH permanece por chave e usuário `koinon`. Nesta VPS, Docker é executado com `sudo`; os scripts continuam rodando como `koinon` e elevam somente a CLI Docker. Não adicione `koinon` ao grupo `docker`, não altere o socket e não configure `NOPASSWD`.
 
 No modo de homologação, o proxy só escuta em `127.0.0.1`. Não abra portas adicionais no UFW. A rede Docker `egress` usa NAT do Docker para conexões de saída, não uma porta publicada.
 
@@ -71,7 +73,7 @@ sudo -u koinon install -m 600 /opt/koinon/app/deploy/env/api.env.example /opt/ko
 sudo -u koinon install -m 600 /opt/koinon/app/deploy/env/worker.env.example /opt/koinon/config/worker.env
 ```
 
-Edite os quatro arquivos com um editor no servidor. Mantenha `SITE_ADDRESS=localhost`, `CADDY_BIND_IP=127.0.0.1`, `KOINON_CORS_ALLOWED_ORIGINS=https://localhost:8443` e todas as flags `false` no primeiro ciclo. Use a URL e publishable key públicas corretas do Supabase em `production.env` e repita os valores `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_ISSUER` em `api.env`. Nunca configure `service_role`.
+Edite os quatro arquivos com um editor no servidor. Mantenha `KOINON_DOCKER_MODE=sudo`, `SITE_ADDRESS=localhost`, `CADDY_BIND_IP=127.0.0.1`, `KOINON_CORS_ALLOWED_ORIGINS=https://localhost:8443` e todas as flags exatamente `false` no primeiro ciclo. `auto` usa Docker diretamente quando autorizado e recorre a sudo caso contrário; `direct` exige acesso direto; `sudo` eleva apenas a CLI Docker. Use a URL e publishable key públicas corretas do Supabase em `production.env` e repita os valores `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_ISSUER` em `api.env`. Nunca configure `service_role`.
 
 Gere senhas distintas para Redis e RabbitMQ sem imprimi-las no terminal:
 
@@ -104,7 +106,7 @@ Os modelos completos estão em `deploy/env/*.example`; mantenha os reais em `/op
 
 | Arquivo | Escopo e variáveis | Observações |
 | --- | --- | --- |
-| `production.env` | `KOINON_CONFIG_DIR`, `KOINON_VERSION`, `SITE_ADDRESS`, `CADDY_BIND_IP`, `KOINON_CORS_ALLOWED_ORIGINS`, `REDIS_PASSWORD`, `RABBITMQ_DEFAULT_USER`, `RABBITMQ_DEFAULT_PASS`, `RABBITMQ_DEFAULT_VHOST`; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_FIREBASE_*` | Compose e argumentos públicos de build. `KOINON_VERSION` é sobrescrito pelos scripts com o commit Git. Firebase deve ficar `false`. Publishable key não é segredo nem substitui RLS. |
+| `production.env` | `KOINON_DOCKER_MODE`, `KOINON_CONFIG_DIR`, `KOINON_VERSION`, `SITE_ADDRESS`, `CADDY_BIND_IP`, `KOINON_CORS_ALLOWED_ORIGINS`, `REDIS_PASSWORD`, `RABBITMQ_DEFAULT_USER`, `RABBITMQ_DEFAULT_PASS`, `RABBITMQ_DEFAULT_VHOST`; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_FIREBASE_*` | Compose e argumentos públicos de build. `KOINON_DOCKER_MODE` deve ser exatamente `auto`, `direct` ou `sudo`; `KOINON_VERSION` é sobrescrito pelos scripts com o commit Git. Firebase deve ficar `false`. Publishable key não é segredo nem substitui RLS. |
 | `frontend.env` | `FIREBASE_AUTH_ENABLED`, `KOINON_VISITORS_READ_ENABLED`, `KOINON_AI_CONNECT_ENABLED`, `KOINON_AI_MEMORY_SECRET`, `WHATSAPP_*` | Segredos de runtime do BFF/webhook. Flags experimentais, Firebase e WhatsApp começam desligadas. Segredo de memória só é exigido após migration e release aprovados. |
 | `api.env` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE`, `KOINON_CORS_ALLOWED_ORIGINS` (via Compose), `LOG_LEVEL`, `REDIS_URL`/broker/result (via Compose), `KOINON_VISITORS_READ_ENABLED`, `KOINON_AI_CONNECT_ENABLED`, `KOINON_AI_TELEMETRY_SECRET`, `KOINON_AI_PRICE_TABLE_JSON`, `FIREBASE_*`, `GEMINI_*`, `KOINON_GEMINI_*` | O URL/publishable key e issuer habilitam a validação Supabase no Flask. JWT do usuário continua sujeito à RLS. Gemini real, Firebase e flags de Connect permanecem `false`. Chaves/tabela de preço vazias quando inativas. |
 | `worker.env` | `KOINON_ENV`, `LOG_LEVEL`, URLs Redis/RabbitMQ (via Compose) | Sem Beat e sem integração externa nesta configuração. |
@@ -115,10 +117,11 @@ Não há `DATABASE_URL` para conexão direta nem `service_role`. O acesso a dado
 
 ## Homologação por túnel SSH
 
-Depois de configurar os arquivos e fazer uma revisão local da imagem, os comandos no servidor, como `koinon`, são:
+Depois de configurar os arquivos e fazer uma revisão local da imagem, execute no servidor como `koinon` (não prefixe os scripts com `sudo`; o executor centralizado cuida apenas da CLI Docker):
 
 ```bash
 cd /opt/koinon/app
+grep '^KOINON_DOCKER_MODE=' /opt/koinon/config/production.env
 ./scripts/deploy/check-prerequisites.sh
 ./scripts/deploy/check-config.sh
 ./scripts/deploy/build.sh
@@ -129,6 +132,21 @@ cd /opt/koinon/app
 ./scripts/deploy/check-external-connectivity.sh
 ./scripts/deploy/status.sh
 ```
+
+O comando Compose equivalente para depuração manual, com caminhos absolutos, é:
+
+```bash
+sudo -v
+sudo env KOINON_VERSION="$(git rev-parse --short=12 HEAD)" \
+  KOINON_CONFIG_DIR=/opt/koinon/config \
+  docker compose \
+    --project-directory /opt/koinon/app \
+    --env-file /opt/koinon/config/production.env \
+    -f /opt/koinon/app/docker-compose.production.yml \
+    config --quiet
+```
+
+Os scripts encaminham explicitamente `KOINON_VERSION` e `KOINON_CONFIG_DIR` ao processo elevado, sem copiar indiscriminadamente o ambiente do operador. O sudo pode solicitar autenticação; falha de autenticação interrompe a operação com mensagem clara.
 
 O teste de saída faz apenas GET de JWKS público, HEAD no host Supabase e GET ao diretório ACME de staging; não transmite contas, dados ou solicita certificado. O modo loopback usa certificado local Caddy para `localhost`. De uma estação cliente, faça túnel SSH para a porta remota 443 e abra HTTPS local:
 
@@ -171,8 +189,12 @@ O rollback de imagem não reverte migrations de banco. Nenhum comando de rotina 
 - Estado: `./scripts/deploy/status.sh` e `./scripts/deploy/check-health.sh`.
 - Logs limitados: `./scripts/deploy/logs.sh [frontend|api|worker|redis|rabbitmq|caddy]`.
 - A rotação Docker já configurada na VPS deve limitar arquivos e retenção. Não habilite logs de payload/request/Authorization. IDs de organização, contatos, mensagens e logs de pastorais são dados sensíveis.
-- Redis readiness/worker, RabbitMQ, API e frontend têm healthchecks. Esta entrega não instala monitoramento ou alertas externos.
+- Redis readiness/worker, RabbitMQ, API e frontend têm healthchecks. RabbitMQ mantém `pids=128`; esse limite de cgroup conta threads Erlang e processos, então confira `PIDS` com `sudo docker stats --no-stream` após inicializar e durante carga de homologação. Esta entrega não instala monitoramento ou alertas externos.
 - RabbitMQ management permanece na imagem, mas sua UI não é publicada nem acessível pela rede de entrada.
+
+Redis tem `maxmemory=256mb` sob limite de 384 MiB e política `volatile-lru`. Chaves da cache da aplicação têm TTL de 60 segundos; resultados Celery expiram em 24 horas (`result_expires=86400`). Redis continua sendo armazenamento temporário: sob pressão, resultados com TTL também podem ser removidos antes da expiração. Mensagens/filas duráveis permanecem no RabbitMQ. A política `volatile-lru` preserva chaves sem expiração; novas escritas sem TTL podem falhar por OOM quando o limite for atingido, portanto mantenha todas as gravações Redis com expiração.
+
+Redis (UID/GID `999:1000`) e RabbitMQ (`100:101`) são iniciados diretamente como as contas não-root das imagens. Isso é necessário porque os entrypoints oficiais tentam trocar de root para esses usuários, operação que `cap_drop: ALL` impede; usar `user` explícito mantém a remoção total de capabilities sem conceder `SETUID/SETGID`. Os diretórios de dados são named volumes em `/data` e `/var/lib/rabbitmq`; o Docker inicializa volumes vazios com a propriedade dos diretórios correspondentes na imagem. O filesystem raiz é somente leitura e `/tmp` é tmpfs gravável; dados Redis, filas RabbitMQ e estado Caddy ficam nos volumes. Confirme ownership e escrita dos volumes no primeiro smoke test da VPS, pois validação sem daemon não exercita montagem/copy-up. Healthchecks consultam os serviços localmente: Redis autenticado, RabbitMQ `diagnostics ping`, API readiness, frontend HTTP local, worker `celery inspect ping` e Caddy endpoint admin.
 
 ## Backups e persistência
 
@@ -181,7 +203,7 @@ Volumes persistidos: `koinon_redis-data` (AOF/cache), `koinon_rabbitmq-data` (fi
 ```bash
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 ./scripts/deploy/stop.sh api worker rabbitmq
-docker run --rm --network none -v koinon_rabbitmq-data:/source:ro -v /opt/koinon/backups:/backup alpine:3.22 tar -C /source -czf "/backup/rabbitmq-$stamp.tar.gz" .
+sudo docker run --rm --network none -v koinon_rabbitmq-data:/source:ro -v /opt/koinon/backups:/backup alpine:3.22 tar -C /source -czf "/backup/rabbitmq-$stamp.tar.gz" .
 gpg --symmetric --cipher-algo AES256 --output "/opt/koinon/backups/rabbitmq-$stamp.tar.gz.gpg" "/opt/koinon/backups/rabbitmq-$stamp.tar.gz"
 rm "/opt/koinon/backups/rabbitmq-$stamp.tar.gz"
 ./scripts/deploy/start.sh
@@ -197,7 +219,7 @@ A manutenção do Ubuntu e atualizações automáticas continuam responsabilidad
 
 ## Troubleshooting
 
-- **Compose rejeita env:** confirme quatro arquivos em `/opt/koinon/config`, modo `600`, variáveis obrigatórias e flags inativas com `check-config.sh`.
+- **Compose rejeita env:** confirme quatro arquivos em `/opt/koinon/config`, modo `600`, `KOINON_DOCKER_MODE=sudo`, variáveis obrigatórias e flags exatamente `false` com `check-config.sh`. Limites de processos são declarados somente em `deploy.resources.limits.pids`, compatível com o Compose v5.
 - **Next não compila:** confirme publishable key e URL corretas, npm lockfile, memória disponível e saúde do build. Não passe segredos como `--build-arg`.
 - **API não pronta:** examine `logs.sh api`; valide Redis/RabbitMQ e `SUPABASE_URL`/issuer. Não publique a porta 8000.
 - **Certificado não sai:** verifique DNS, portas 80/443, relógio do host, hostname e saída de rede; logs Caddy podem dar motivo sem precisar abrir painéis internos.
@@ -207,4 +229,4 @@ A manutenção do Ubuntu e atualizações automáticas continuam responsabilidad
 
 ## Evidências e limites de validação
 
-Os scripts de configuração, build, varredura de segredos de imagem, health, status, logs, atualização e rollback estão versionados em `scripts/deploy/`. O ambiente de trabalho do agente não dispõe do daemon Docker/Compose; por isso, validação Compose, build de imagem, healthchecks reais, comunicação entre redes, persistência e inspeção de portas precisam ser executadas em homologação isolada antes de qualquer release. Não foram usados Supabase remoto, migrations remotas, seeds, dados reais, Vercel ou VPS nesta fase.
+Os scripts de configuração, build, varredura de segredos de imagem, health, status, logs, atualização e rollback estão versionados em `scripts/deploy/`. As validações locais de Bash/mocks, testes frontend/backend, lint e typecheck passaram; o build standalone Next também passou. O build padrão compilou e passou TypeScript, mas não concluiu a geração de páginas por falta de espaço no disco local. O ambiente não dispõe de Docker CLI/Engine, então `docker compose config --quiet` real (inclusive na versão 5.8.1), build e varredura das imagens, healthchecks, execução não-root/capabilities, ownership de volumes, comunicação entre redes e persistência continuam pendentes de homologação isolada antes do primeiro build na VPS. Não foram usados Supabase remoto, migrations remotas, seeds, dados reais, Vercel ou VPS nesta fase.

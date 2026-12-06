@@ -8,7 +8,7 @@ while (( SECONDS < deadline )); do
   for service in frontend api worker redis rabbitmq caddy; do
     id="$(compose ps -q "$service")"
     if [[ -z "$id" ]]; then all_healthy=false; break; fi
-    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$id")"
+    health="$(docker_cli inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$id")"
     if [[ "$health" != healthy ]]; then all_healthy=false; break; fi
   done
   if [[ "$all_healthy" == true ]]; then echo "All six services report healthy."; exit 0; fi

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 CONFIG = Path(os.environ.get("KOINON_CONFIG_DIR", "/opt/koinon/config"))
+DOCKER_CLI = Path(__file__).with_name("docker-cli.sh")
 VERSION = os.environ.get("KOINON_VERSION")
 PRIVATE_KEYS = {
     "REDIS_PASSWORD",
@@ -53,14 +54,16 @@ def scan_stream(stream: BinaryIO, secrets: list[bytes]) -> bool:
 
 def check_image(image: str, secrets: list[bytes]) -> bool:
     inspected = subprocess.run(
-        ["docker", "image", "inspect", image], capture_output=True, check=True
+        ["bash", str(DOCKER_CLI), "image", "inspect", image],
+        stdout=subprocess.PIPE,
+        check=True,
     )
     metadata = inspected.stdout
     if any(secret in metadata for secret in secrets):
         return True
 
     process = subprocess.Popen(
-        ["docker", "image", "save", image], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+        ["bash", str(DOCKER_CLI), "image", "save", image], stdout=subprocess.PIPE
     )
     assert process.stdout is not None
     found = False
