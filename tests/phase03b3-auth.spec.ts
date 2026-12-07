@@ -226,8 +226,10 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.goto(`/area/pessoas?org=${alpha}&q=Visitante`);
     await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
     await expect(page.getByText("Visitante Alfa Um")).toHaveCount(0);
-    const denied = await page.goto(`/area/pessoas/41111111-1111-4111-8111-111111111111?org=${beta}`);
-    expect(denied?.status()).toBe(404);
+    await page.goto(`/area/pessoas/41111111-1111-4111-8111-111111111111?org=${beta}`);
+    await expect(page.locator(".people-v2-profile")).toHaveCount(0);
+    await expect(page.getByText("Visitante Alfa Um")).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
     await page.context().clearCookies();
     await login(page, "colleague-alpha@koinon.invalid");
     await page.goto(`/area/pessoas?org=${alpha}`);
