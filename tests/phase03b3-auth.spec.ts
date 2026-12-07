@@ -165,6 +165,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     ]) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`) });
     }
   });
@@ -204,6 +205,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     ]) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: info.outputPath(`people-profile-${viewport.name}.png`) });
     }
     await page.getByRole("button", { name: "Arquivar", exact: true }).click();
