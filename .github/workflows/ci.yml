@@ -210,6 +210,7 @@ jobs:
             test-results/**/connect-*.png
             test-results/**/intelligence-*.png
             test-results/**/operational-dashboard-*.png
+            test-results/**/people-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated stack

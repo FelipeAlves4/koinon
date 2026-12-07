@@ -18,6 +18,11 @@ insert into public.people(id,organization_id,congregation_id,name,status) values
   '31111111-1111-4111-8111-111111111111','Visitante Alfa Dois','visitante'),
  ('42222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222',
   '32222222-2222-4222-8222-222222222222','Visitante Beta Um','visitante');
+insert into public.people(organization_id,congregation_id,name,status)
+select '22222222-2222-4222-8222-222222222222',
+       '32222222-2222-4222-8222-222222222222',
+       'Membro Beta ' || lpad(number::text,2,'0'),'membro'
+from generate_series(1,12) as number;
 insert into public.journeys(organization_id,person_id,stage,due_date) values
  ('11111111-1111-4111-8111-111111111111','41111111-1111-4111-8111-111111111111',
   'contato-pendente',current_date-1),
