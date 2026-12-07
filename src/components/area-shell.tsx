@@ -1,4 +1,16 @@
-import Link from "next/link";import {Home,UsersRound,HeartHandshake,Workflow,MessageCircle,CalendarDays,BarChart3,Settings,Building2} from "lucide-react";import {Brand} from "@/components/brand";import type {AreaContext} from "@/lib/area-data";import {signOut} from "@/app/login/actions";
-const links=[['visao-geral','Visão geral',Home,true],['pessoas','Pessoas',UsersRound,true],['cuidado','Cuidado pastoral',HeartHandshake,true],['automacoes','Automações',Workflow,true],['comunicacao','Comunicação',MessageCircle,true],['agenda','Agenda',CalendarDays,false],['relatorios','Relatórios',BarChart3,false],['configuracoes','Configurações',Settings,false]] as const;
-export function AreaShell({context,module,children}:{context:AreaContext;module:string;children:React.ReactNode}){const url=(slug:string)=>slug==='visao-geral'?`/area?org=${context.organization.id}`:`/area/${slug}?org=${context.organization.id}`;return <div className="area-shell"><aside className="area-sidebar"><Link href="/area"><Brand light/></Link><span className="area-label">AMBIENTE OPERACIONAL</span><nav aria-label="Navegação operacional">{links.map(([s,l,I,available])=>available?<Link key={s} href={url(s)} className={module===s?'active':''}><I size={18}/><span>{l}</span></Link>:<span key={s} className="area-nav-unavailable" title="Ainda não disponível nesta sprint"><I size={18}/><span>{l}</span><small>Em breve</small></span>)}</nav><div className="area-side-bottom"><Link href="/platform"><Building2 size={16}/> Administração Koinon</Link><form action={signOut}><button>Sair</button></form></div></aside><main className="area-main"><header className="area-header"><div><span className="area-label">ORGANIZAÇÃO ATIVA</span><h1>{context.organization.name}</h1></div><details><summary>{context.userEmail}</summary><div>{context.organizations.map(o=><Link key={o.id} href={`/area?org=${o.id}`}>{o.name}</Link>)}</div></details></header><div className="area-content">{children}</div><nav className="area-mobile-nav" aria-label="Navegação mobile">{links.filter(([, , ,available])=>available).map(([s,l,I])=><Link key={s} href={url(s)} className={module===s?'active':''}><I size={18}/><span>{l}</span></Link>)}</nav></main></div>}
-export function EmptyState({title,body}:{title:string;body:string}){return <section className="area-empty"><div>✦</div><h2>{title}</h2><p>{body}</p></section>}
+import { createClient } from "@/lib/supabase/server";
+import type { AreaContext } from "@/lib/area-data";
+import { AreaShellClient } from "@/components/area-shell-client";
+
+export async function AreaShell({ context, module, children }: { context: AreaContext; module: string; children: React.ReactNode }) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: administrator } = user && !user.is_anonymous
+    ? await supabase.from("platform_administrators").select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle()
+    : { data: null };
+  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)}>{children}</AreaShellClient>;
+}
+
+export function EmptyState({ title, body }: { title: string; body: string }) {
+  return <section className="area-empty" role="status"><div aria-hidden="true">✦</div><h2>{title}</h2><p>{body}</p></section>;
+}
