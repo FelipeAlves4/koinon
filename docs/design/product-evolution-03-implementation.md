@@ -40,8 +40,8 @@ O Playwright local verifica as quatro larguras, ausência de overflow, estado re
 | Checagem | Resultado |
 | --- | --- |
 | Lint, TypeScript, Vitest, build Next.js | Passaram localmente; Vitest: 24 arquivos e 62 testes. |
-| Integração Flask, SQL isolado e infraestrutura | A preencher após CI da fase; Python local sem dependências Flask. |
+| Integração Flask, SQL isolado e infraestrutura | Passaram no [CI #51](https://github.com/FelipeAlves4/koinon/actions/runs/47852250332). Python local sem dependências Flask; a integração Flask foi executada no CI. |
 | Playwright local de dashboard, shell e tipografia | 5 cenários passaram. |
-| Playwright autenticado, acesso cruzado e login/logout | A preencher após CI da fase. |
+| Playwright autenticado, acesso cruzado e login/logout | 5 cenários passaram no [CI #51](https://github.com/FelipeAlves4/koinon/actions/runs/47852250332); capturas sintéticas foram anexadas ao job. |
 
-**Limitação local:** este Windows não possui Docker/Supabase CLI para subir a pilha autenticada descartável. O workflow `auth-stack-smoke` executa essa verificação no GitHub Actions. A fase só estará tecnicamente aprovada após o CI da implementação ficar verde; nenhuma migration foi aplicada remotamente e nenhum deploy ou merge foi feito.
+**Limitação local:** este Windows não possui Docker/Supabase CLI para subir a pilha autenticada descartável. O workflow `auth-stack-smoke` executou essa verificação no GitHub Actions. O CI da implementação ficou verde; nenhuma migration foi aplicada remotamente e nenhum deploy ou merge foi feito.
