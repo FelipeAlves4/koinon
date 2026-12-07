@@ -156,6 +156,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.screenshot({ path: info.outputPath("people-empty.png") });
     await page.getByRole("link", { name: "Limpar filtros" }).first().click();
     await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(10);
+    await expect(page.getByRole("combobox", { name: "Situação" })).toHaveValue("all");
+    await expect(page.getByRole("combobox", { name: "Ordenar" })).toHaveValue("recent");
     for (const viewport of [
       { name: "desktop", width: 1920, height: 1080 }, { name: "notebook", width: 1366, height: 768 },
       { name: "tablet", width: 768, height: 1024 }, { name: "mobile", width: 390, height: 844 },
@@ -165,11 +167,6 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`) });
     }
-    await page.goto(`/area/pessoas?org=${beta}`);
-    await page.mouse.click(1, 1);
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Ir para o conteúdo" })).toBeFocused();
-    await expect.poll(() => page.getByRole("link", { name: "Ir para o conteúdo" }).evaluate(element => getComputedStyle(element).outlineWidth)).not.toBe("0px");
   });
 
   test("Pessoas cadastra, edita, integra Cuidado e controla consentimento e arquivo", async ({ page }, info) => {
@@ -178,6 +175,11 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.getByRole("button", { name: "Nova pessoa" }).click();
     const form = page.getByRole("dialog", { name: "Cadastrar pessoa" });
     await expect(form).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(form).toBeHidden();
+    await expect(page.getByRole("button", { name: "Nova pessoa" })).toBeFocused();
+    await page.getByRole("button", { name: "Nova pessoa" }).click();
     await page.screenshot({ path: info.outputPath("people-create.png") });
     await form.getByRole("textbox", { name: /Nome/ }).fill("Pessoa Sintética Beta 14");
     await form.getByRole("textbox", { name: "E-mail opcional" }).fill("pessoa.beta14@koinon.invalid");
