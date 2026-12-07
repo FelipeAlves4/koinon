@@ -133,6 +133,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   });
 
   test("Pessoas usa filtros, ordenação e paginação no servidor", async ({ page }, info) => {
+    const hydrationWarnings: string[] = [];
+    page.on("console", message => { if (message.type() === "error" && message.text().includes("hydrated")) hydrationWarnings.push(message.text()); });
     await login(page, "manager-beta@koinon.invalid");
     await page.goto(`/area/pessoas?org=${beta}&sort=name-asc`);
     await expect(page.getByRole("heading", { name: "Lista de pessoas" })).toBeVisible();
@@ -149,11 +151,11 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(1);
     await expect(page.getByRole("link", { name: "Membro Beta 11" })).toBeVisible();
     await expect(page).toHaveURL(/q=Membro\+Beta\+11/);
-    await page.screenshot({ path: info.outputPath("people-filtered.png") });
+    await page.screenshot({ path: info.outputPath("people-filtered.png"), caret: "initial" });
     await page.getByRole("searchbox", { name: "Buscar por nome" }).fill("Pessoa inexistente");
     await page.getByRole("button", { name: "Aplicar" }).click();
     await expect(page.getByText("Nenhum resultado para estes filtros")).toBeVisible();
-    await page.screenshot({ path: info.outputPath("people-empty.png") });
+    await page.screenshot({ path: info.outputPath("people-empty.png"), caret: "initial" });
     await page.getByRole("link", { name: "Limpar filtros" }).first().click();
     await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(10);
     await expect(page.getByRole("combobox", { name: "Situação" })).toHaveValue("all");
@@ -166,9 +168,10 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`) });
-      if (viewport.name === "desktop") await page.screenshot({ path: info.outputPath("people-list-full.png"), fullPage: true });
+      await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`), caret: "initial" });
+      if (viewport.name === "desktop") await page.screenshot({ path: info.outputPath("people-list-full.png"), fullPage: true, caret: "initial" });
     }
+    expect(hydrationWarnings).toEqual([]);
   });
 
   test("Pessoas cadastra, edita, integra Cuidado e controla consentimento e arquivo", async ({ page }, info) => {
@@ -182,7 +185,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(form).toBeHidden();
     await expect(page.getByRole("button", { name: "Nova pessoa" })).toBeFocused();
     await page.getByRole("button", { name: "Nova pessoa" }).click();
-    await page.screenshot({ path: info.outputPath("people-create.png") });
+    await page.screenshot({ path: info.outputPath("people-create.png"), caret: "initial" });
     await form.getByRole("textbox", { name: /Nome/ }).fill("Pessoa Sintética Beta 14");
     await form.getByRole("textbox", { name: "E-mail opcional" }).fill("pessoa.beta14@koinon.invalid");
     await form.getByRole("button", { name: "Cadastrar pessoa" }).click();
@@ -207,8 +210,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: info.outputPath(`people-profile-${viewport.name}.png`) });
-      if (viewport.name === "desktop") await page.screenshot({ path: info.outputPath("people-profile-full.png"), fullPage: true });
+      await page.screenshot({ path: info.outputPath(`people-profile-${viewport.name}.png`), caret: "initial" });
+      if (viewport.name === "desktop") await page.screenshot({ path: info.outputPath("people-profile-full.png"), fullPage: true, caret: "initial" });
     }
     await page.getByRole("button", { name: "Arquivar", exact: true }).click();
     await page.getByRole("dialog", { name: "Arquivar pessoa" }).getByRole("button", { name: "Confirmar arquivamento" }).click();
@@ -238,7 +241,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await login(page, "colleague-alpha@koinon.invalid");
     await page.goto(`/area/pessoas?org=${alpha}`);
     await expect(page.getByText("Pessoas com acesso restrito")).toBeVisible();
-    await page.screenshot({ path: info.outputPath("people-restricted.png") });
+    await page.screenshot({ path: info.outputPath("people-restricted.png"), caret: "initial" });
     await page.goto(`/area/pessoas/41111111-1111-4111-8111-111111111111?org=${alpha}`);
     await expect(page.getByText("Perfil com acesso restrito")).toBeVisible();
   });
