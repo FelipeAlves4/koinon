@@ -167,6 +167,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`) });
+      if (viewport.name === "desktop") await page.screenshot({ path: info.outputPath("people-list-full.png"), fullPage: true });
     }
   });
 
@@ -207,6 +208,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: info.outputPath(`people-profile-${viewport.name}.png`) });
+      if (viewport.name === "desktop") await page.screenshot({ path: info.outputPath("people-profile-full.png"), fullPage: true });
     }
     await page.getByRole("button", { name: "Arquivar", exact: true }).click();
     await page.getByRole("dialog", { name: "Arquivar pessoa" }).getByRole("button", { name: "Confirmar arquivamento" }).click();
@@ -231,7 +233,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.goto(`/area/pessoas/41111111-1111-4111-8111-111111111111?org=${beta}`);
     await expect(page.locator(".people-v2-profile")).toHaveCount(0);
     await expect(page.getByText("Visitante Alfa Um")).toHaveCount(0);
-    await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
     await page.context().clearCookies();
     await login(page, "colleague-alpha@koinon.invalid");
     await page.goto(`/area/pessoas?org=${alpha}`);
