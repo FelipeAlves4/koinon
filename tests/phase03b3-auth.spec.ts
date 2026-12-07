@@ -166,6 +166,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`) });
     }
     await page.goto(`/area/pessoas?org=${beta}`);
+    await page.mouse.click(1, 1);
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Ir para o conteúdo" })).toBeFocused();
     await expect.poll(() => page.getByRole("link", { name: "Ir para o conteúdo" }).evaluate(element => getComputedStyle(element).outlineWidth)).not.toBe("0px");
