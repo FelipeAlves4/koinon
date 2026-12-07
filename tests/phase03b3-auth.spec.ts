@@ -10,12 +10,13 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   test.skip(!password || !apiUrl || !anonKey, "Pilha Supabase descartável não configurada");
   test.describe.configure({ mode: "serial" });
 
-  async function login(page: Page, email: string) {
+  async function login(page: Page, email: string, expectWorkspace = true) {
     await page.goto("/login");
     await page.getByRole("textbox", { name: "E-mail" }).fill(email);
     await page.getByLabel("Senha").fill(password!);
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
     await expect(page).toHaveURL(/\/area/);
+    if (expectWorkspace) await expect(page.locator(".area-user-copy small")).toHaveText(email);
   }
 
   async function token(email: string): Promise<string> {
@@ -32,7 +33,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   test("Connect usa as quatro ferramentas e recupera a conversa", async ({ page }, info) => {
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/conectividade?org=${alpha}`);
-    await expect(page.getByRole("heading", { name: "Comunidade Alfa Sintética" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conectividade", level: 1 })).toBeVisible();
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");
     const input = page.getByPlaceholder("Cadastre Maria Silva como visitante");
     await expect(input).toBeEnabled();
     for (const [question, answer] of [
@@ -50,7 +52,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator(".connect-bubble.user")).toHaveCount(4);
     await expect(page.locator(".connect-bubble.assistant").last()).toContainText("2 pessoas");
     await page.goto(`/area/conectividade?org=${beta}`);
-    await expect(page.getByRole("heading", { name: "Comunidade Beta Sintética" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conectividade", level: 1 })).toBeVisible();
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
     await expect(page.getByText("Recuperando conversa...")).toBeHidden();
     await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
     await expect(page.locator(".connect-bubble.user")).toHaveCount(0);
@@ -79,8 +82,163 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     expect(forbidden.status()).toBe(403);
   });
 
+  test("central mostra somente tarefas autorizadas e encerra a sessão", async ({ page }, info) => {
+    await login(page, "manager-alpha@koinon.invalid");
+    await page.goto(`/area?org=${alpha}`);
+    await expect(page.getByRole("heading", { name: "Visão geral", level: 1 })).toBeVisible();
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");
+    await expect(page.getByRole("heading", { name: "Minhas prioridades" })).toBeVisible();
+    await expect(page.locator(".work-panel-priorities")).toContainText("Acompanhamento sintético Alfa");
+    await expect(page.locator(".work-metric", { hasText: "Tarefas atrasadas" })).toContainText("1");
+    await expect(page.getByText("Acompanhamento sintético Beta")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Ações rápidas" }).getByRole("link", { name: "Connect" })).toBeVisible();
+
+    for (const viewport of [
+      { name: "desktop", width: 1920, height: 1080 },
+      { name: "notebook", width: 1366, height: 768 },
+      { name: "tablet", width: 768, height: 1024 },
+      { name: "mobile", width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`operational-dashboard-${viewport.name}.png`) });
+    }
+
+    await page.goto(`/area?org=${beta}`);
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
+    await expect(page.locator(".work-panel[aria-label='Fila de tarefas']")).toContainText("Acompanhamento sintético Beta");
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.getByText("Sem tarefas atribuídas")).toBeVisible();
+
+    await page.getByRole("button", { name: "Abrir navegação" }).click();
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/area");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("gestor de outra organização e colaborador não veem tarefas da Alfa", async ({ page }) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area?org=${alpha}`);
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.locator(".work-panel-priorities")).toContainText("Acompanhamento sintético Beta");
+
+    await page.context().clearCookies();
+    await login(page, "colleague-alpha@koinon.invalid");
+    await page.goto(`/area?org=${alpha}`);
+    await expect(page.getByText("Dados operacionais restritos")).toBeVisible();
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.locator(".work-metric")).toHaveCount(0);
+  });
+
+  test("Pessoas usa filtros, ordenação e paginação no servidor", async ({ page }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/pessoas?org=${beta}&sort=name-asc`);
+    await expect(page.getByRole("heading", { name: "Lista de pessoas" })).toBeVisible();
+    await expect(page.getByText("Mostrando 1–10 de 13 registros.")).toBeVisible();
+    await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(10);
+    await page.getByRole("link", { name: "Próxima" }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(3);
+    await expect(page.getByText("Mostrando 11–13 de 13 registros.")).toBeVisible();
+    await page.getByRole("searchbox", { name: "Buscar por nome" }).fill("Membro Beta 11");
+    await page.getByRole("combobox", { name: "Situação" }).selectOption("membro");
+    await page.getByRole("combobox", { name: "Congregação" }).selectOption("32222222-2222-4222-8222-222222222222");
+    await page.getByRole("button", { name: "Aplicar" }).click();
+    await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Membro Beta 11" })).toBeVisible();
+    await expect(page).toHaveURL(/q=Membro\+Beta\+11/);
+    await page.screenshot({ path: info.outputPath("people-filtered.png") });
+    await page.getByRole("searchbox", { name: "Buscar por nome" }).fill("Pessoa inexistente");
+    await page.getByRole("button", { name: "Aplicar" }).click();
+    await expect(page.getByText("Nenhum resultado para estes filtros")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("people-empty.png") });
+    await page.getByRole("link", { name: "Limpar filtros" }).first().click();
+    await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(10);
+    await expect(page.getByRole("combobox", { name: "Situação" })).toHaveValue("all");
+    await expect(page.getByRole("combobox", { name: "Ordenar" })).toHaveValue("recent");
+    for (const viewport of [
+      { name: "desktop", width: 1920, height: 1080 }, { name: "notebook", width: 1366, height: 768 },
+      { name: "tablet", width: 768, height: 1024 }, { name: "mobile", width: 390, height: 844 },
+      { name: "reflow", width: 320, height: 700 },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`people-list-${viewport.name}.png`) });
+    }
+  });
+
+  test("Pessoas cadastra, edita, integra Cuidado e controla consentimento e arquivo", async ({ page }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/pessoas?org=${beta}`);
+    await page.getByRole("button", { name: "Nova pessoa" }).click();
+    const form = page.getByRole("dialog", { name: "Cadastrar pessoa" });
+    await expect(form).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(form).toBeHidden();
+    await expect(page.getByRole("button", { name: "Nova pessoa" })).toBeFocused();
+    await page.getByRole("button", { name: "Nova pessoa" }).click();
+    await page.screenshot({ path: info.outputPath("people-create.png") });
+    await form.getByRole("textbox", { name: /Nome/ }).fill("Pessoa Sintética Beta 14");
+    await form.getByRole("textbox", { name: "E-mail opcional" }).fill("pessoa.beta14@koinon.invalid");
+    await form.getByRole("button", { name: "Cadastrar pessoa" }).click();
+    await expect(page.locator(".people-v2-confirmation")).toContainText("Pessoa cadastrada com sucesso.");
+    await expect(page.getByRole("heading", { name: "Pessoa Sintética Beta 14" })).toBeVisible();
+    await page.getByRole("button", { name: "Editar cadastro" }).click();
+    const edit = page.getByRole("dialog", { name: "Editar cadastro" });
+    await edit.getByRole("textbox", { name: /Nome/ }).fill("Pessoa Sintética Beta Editada");
+    await edit.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByRole("heading", { name: "Pessoa Sintética Beta Editada" })).toBeVisible();
+    await page.getByRole("button", { name: "Criar próxima ação" }).click();
+    const task = page.getByRole("dialog", { name: "Criar próxima ação" });
+    await task.getByRole("textbox", { name: "Próxima ação" }).fill("Ligar para pessoa sintética");
+    await task.getByRole("button", { name: "Criar ação" }).click();
+    await expect(page.getByRole("heading", { name: "Tarefas" }).locator("..")).toContainText("Ligar para pessoa sintética");
+    await page.locator("#consentimentos").getByRole("button", { name: "Autorizar" }).first().click();
+    await expect(page.locator("#consentimentos")).toContainText("Autorizado");
+    for (const viewport of [
+      { name: "desktop", width: 1920, height: 1080 }, { name: "notebook", width: 1366, height: 768 },
+      { name: "tablet", width: 768, height: 1024 }, { name: "mobile", width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`people-profile-${viewport.name}.png`) });
+    }
+    await page.getByRole("button", { name: "Arquivar", exact: true }).click();
+    await page.getByRole("dialog", { name: "Arquivar pessoa" }).getByRole("button", { name: "Confirmar arquivamento" }).click();
+    await expect(page.getByText("Arquivada").first()).toBeVisible();
+    await page.getByRole("button", { name: "Reativar", exact: true }).click();
+    await page.getByRole("dialog", { name: "Reativar pessoa" }).getByRole("button", { name: "Confirmar reativação" }).click();
+    await expect(page.getByText("Visitante").first()).toBeVisible();
+    await page.goto(`/area/pessoas?org=${beta}`);
+    await page.getByRole("button", { name: "Nova pessoa" }).click();
+    const duplicate = page.getByRole("dialog", { name: "Cadastrar pessoa" });
+    await duplicate.getByRole("textbox", { name: /Nome/ }).fill("Outra Pessoa Sintética");
+    await duplicate.getByRole("textbox", { name: "E-mail opcional" }).fill("pessoa.beta14@koinon.invalid");
+    await duplicate.getByRole("button", { name: "Cadastrar pessoa" }).click();
+    await expect(duplicate.getByText("Possível cadastro existente")).toBeVisible();
+  });
+
+  test("Pessoas bloqueia enumeração e perfil entre organizações", async ({ page }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/pessoas?org=${alpha}&q=Visitante`);
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
+    await expect(page.getByText("Visitante Alfa Um")).toHaveCount(0);
+    const denied = await page.goto(`/area/pessoas/41111111-1111-4111-8111-111111111111?org=${beta}`);
+    expect(denied?.status()).toBe(404);
+    await page.context().clearCookies();
+    await login(page, "colleague-alpha@koinon.invalid");
+    await page.goto(`/area/pessoas?org=${alpha}`);
+    await expect(page.getByText("Pessoas com acesso restrito")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("people-restricted.png") });
+    await page.goto(`/area/pessoas/41111111-1111-4111-8111-111111111111?org=${alpha}`);
+    await expect(page.getByText("Perfil com acesso restrito")).toBeVisible();
+  });
+
   test("Intelligence consulta telemetria persistida e filtros", async ({ page }, info) => {
-    await login(page, "admin@koinon.invalid");
+    await login(page, "admin@koinon.invalid", false);
     await page.goto("/platform/intelligence");
     await expect(page.getByRole("heading", { name: "Uso de IA" })).toBeVisible();
     await expect(page.locator(".intelligence-kpis article").filter({

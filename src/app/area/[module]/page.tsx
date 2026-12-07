@@ -3,24 +3,32 @@ import { CarePanel, type CareJourney, type CarePerson, type CareTask } from "@/c
 import { FlowPanel, type FlowAttempt, type FlowAutomation, type FlowMessage, type FlowTemplate } from "@/components/flow-panel";
 import { PeoplePanel, type Congregation, type Person } from "@/components/people-panel";
 import { getAreaContext } from "@/lib/area-data";
+import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearchParams } from "@/lib/people-list";
 import { createClient } from "@/lib/supabase/server";
+import "../pessoas/people.css";
 export const dynamic = "force-dynamic";
 
-export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<{ org?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string }> }) {
   const { module } = await params, q = await searchParams, context = await getAreaContext(q.org);
   if (!context) return <main className="access-state"><EmptyState title="Acesso pendente" body="Sua conta não possui vínculo ativo para este ambiente." /></main>;
   if (module === "pessoas") {
+    if (!canManagePeople(context)) return <AreaShell context={context} module={module}><EmptyState title="Pessoas com acesso restrito" body="Os registros de pessoas exigem vínculo ativo de gestor nesta organização." /></AreaShell>;
     const s = await createClient(), organizationId = context.organization.id;
-    const [people, congregations, total, members, visitors, archived] = await Promise.all([
-      s.from("people").select("id,name,status,congregation_id,phone,email,created_at").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-      s.from("congregations").select("id,name,active").eq("organization_id", organizationId).order("name"),
-      s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId),
-      s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "membro"),
-      s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "visitante"),
+    const congregations = await s.from("congregations").select("id,name,active").eq("organization_id", organizationId).order("name");
+    if (congregations.error) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="Não foi possível carregar as congregações. Tente novamente mais tarde." /></AreaShell>;
+    const allowed = (congregations.data ?? []) as Congregation[];
+    const filters = parsePeopleFilters(q, allowed.map(item => item.id));
+    let peopleQuery = s.from("people").select("id,name,status,congregation_id,created_at", { count: "exact" }).eq("organization_id", organizationId);
+    if (filters.q) peopleQuery = peopleQuery.ilike("name", `%${filters.q.replace(/[\\%_]/g, "\\$&")}%`);
+    if (filters.status !== "all") peopleQuery = peopleQuery.eq("status", filters.status);
+    if (filters.congregation !== "all") peopleQuery = peopleQuery.eq("congregation_id", filters.congregation);
+    peopleQuery = filters.sort === "recent" ? peopleQuery.order("created_at", { ascending: false }).order("id") : peopleQuery.order("name", { ascending: filters.sort === "name-asc" }).order("id");
+    const [people, archived] = await Promise.all([
+      peopleQuery.range((filters.page - 1) * PEOPLE_PAGE_SIZE, filters.page * PEOPLE_PAGE_SIZE - 1),
       s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "arquivado"),
     ]);
-    if (people.error || congregations.error) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="A migration People ainda não foi aplicada ou a leitura foi bloqueada pela política." /></AreaShell>;
-    return <AreaShell context={context} module={module}><PeoplePanel organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={(congregations.data ?? []) as Congregation[]} metrics={{ total: total.count ?? 0, members: members.count ?? 0, visitors: visitors.count ?? 0, archived: archived.count ?? 0 }} /></AreaShell>;
+    if (people.error || people.count === null) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="Não foi possível consultar esta lista. Revise os filtros ou tente novamente." /></AreaShell>;
+    return <AreaShell context={context} module={module}><PeoplePanel organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
   }
   if (module === "cuidado") {
     const s = await createClient(), organizationId = context.organization.id;
