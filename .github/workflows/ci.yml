@@ -29,6 +29,8 @@ jobs:
         run: ruff check backend
       - name: Type-check Flask
         run: mypy --config-file backend/pyproject.toml backend/app
+      - name: Test deployment Docker wrapper
+        run: bash scripts/deploy/tests/test-docker-cli.sh
       - name: Install frontend dependencies
         run: npm ci
       - name: Test frontend

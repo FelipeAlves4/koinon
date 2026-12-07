@@ -54,7 +54,7 @@ def scan_stream(stream: BinaryIO, secrets: list[bytes]) -> bool:
 
 def check_image(image: str, secrets: list[bytes]) -> bool:
     inspected = subprocess.run(
-        ["bash", str(DOCKER_CLI), "image", "inspect", image],
+        [str(DOCKER_CLI), "image", "inspect", image],
         stdout=subprocess.PIPE,
         check=True,
     )
@@ -63,7 +63,7 @@ def check_image(image: str, secrets: list[bytes]) -> bool:
         return True
 
     process = subprocess.Popen(
-        ["bash", str(DOCKER_CLI), "image", "save", image], stdout=subprocess.PIPE
+        [str(DOCKER_CLI), "image", "save", image], stdout=subprocess.PIPE
     )
     assert process.stdout is not None
     found = False

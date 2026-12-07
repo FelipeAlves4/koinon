@@ -103,6 +103,7 @@ services:
       - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/worker.env
     environment:
       KOINON_ENV: production
+      KOINON_CORS_ALLOWED_ORIGINS: ${KOINON_CORS_ALLOWED_ORIGINS:?Set an explicit HTTPS origin}
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
       CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:?Set RabbitMQ user}:${RABBITMQ_DEFAULT_PASS:?Set RabbitMQ password}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:?Set RabbitMQ vhost}
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/1

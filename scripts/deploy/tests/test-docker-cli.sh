@@ -2,12 +2,29 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 temporary="$(mktemp -d "${TMPDIR:-/tmp}/koinon docker mocks.XXXXXX")"
 trap 'rm -rf -- "$temporary"' EXIT
 mock_bin="$temporary/bin"
 mkdir -p "$mock_bin" "$temporary/config"
 log="$temporary/calls.log"
 export DOCKER_MOCK_LOG="$log"
+
+wrapper_mode="$(git -C "$REPO_ROOT" ls-files -s -- scripts/deploy/docker-cli.sh | awk 'NR == 1 { print $1 }')"
+[[ "$wrapper_mode" == 100755 && -x "$SCRIPT_DIR/docker-cli.sh" ]] || {
+  echo "docker-cli.sh must be tracked and available as executable mode 100755." >&2
+  exit 1
+}
+
+worker_block="$(sed -n '/^  worker:/,/^  redis:/p' "$REPO_ROOT/docker-compose.production.yml")"
+[[ "$worker_block" == *'KOINON_CORS_ALLOWED_ORIGINS: ${KOINON_CORS_ALLOWED_ORIGINS:?Set an explicit HTTPS origin}'* ]] || {
+  echo "Worker must inherit KOINON_CORS_ALLOWED_ORIGINS from production.env via Compose." >&2
+  exit 1
+}
+! grep -Eq '^KOINON_CORS_ALLOWED_ORIGINS=' "$REPO_ROOT/deploy/env/worker.env.example" || {
+  echo "Worker CORS must not be duplicated in worker.env.example." >&2
+  exit 1
+}
 
 cat > "$mock_bin/docker" <<'MOCK_DOCKER'
 #!/usr/bin/env bash
@@ -62,7 +79,7 @@ chmod +x "$mock_bin/stat"
 
 run_cli() {
   PATH="$mock_bin:$PATH" KOINON_CONFIG_DIR="$temporary/config with spaces" \
-    KOINON_VERSION=abc123def456 KOINON_DOCKER_MODE="$1" bash "$SCRIPT_DIR/docker-cli.sh" "${@:2}"
+    KOINON_VERSION=abc123def456 KOINON_DOCKER_MODE="$1" "$SCRIPT_DIR/docker-cli.sh" "${@:2}"
 }
 
 run_cli direct compose config --quiet >/dev/null
@@ -78,7 +95,7 @@ grep -Fq 'arg=<version>' "$log"
 : > "$log"
 PATH="$mock_bin:$PATH" KOINON_CONFIG_DIR="$temporary/config" KOINON_VERSION=abc123def456 \
   KOINON_DOCKER_MODE=auto DOCKER_MOCK_FAIL_INFO=true \
-  bash "$SCRIPT_DIR/docker-cli.sh" compose config --quiet >/dev/null 2>&1
+  "$SCRIPT_DIR/docker-cli.sh" compose config --quiet >/dev/null 2>&1
 grep -Fq 'sudo-auth' "$log"
 grep -Fq 'arg=<config>' "$log"
 
@@ -89,7 +106,7 @@ grep -Fq "arg=<$temporary/project with spaces>" "$log"
 grep -Fq 'env-version=abc123def456' "$log"
 
 if PATH="$mock_bin:$PATH" KOINON_CONFIG_DIR="$temporary/config" KOINON_DOCKER_MODE=sudo \
-  SUDO_MOCK_AUTH_FAIL=true bash "$SCRIPT_DIR/docker-cli.sh" info >"$temporary/auth.out" 2>&1; then
+  SUDO_MOCK_AUTH_FAIL=true "$SCRIPT_DIR/docker-cli.sh" info >"$temporary/auth.out" 2>&1; then
   echo "Expected sudo authentication failure." >&2
   exit 1
 fi
@@ -145,10 +162,10 @@ PATH="$mock_bin:$PATH" KOINON_CONFIG_DIR="$temporary/config" KOINON_DOCKER_MODE=
   bash "$SCRIPT_DIR/check-prerequisites.sh" >/dev/null
 
 if PATH="$mock_bin:$PATH" KOINON_CONFIG_DIR="$temporary/config" KOINON_DOCKER_MODE=direct \
-  DOCKER_MOCK_FAIL=true bash "$SCRIPT_DIR/docker-cli.sh" inspect container >"$temporary/direct.out" 2>&1; then
+  DOCKER_MOCK_FAIL=true "$SCRIPT_DIR/docker-cli.sh" inspect container >"$temporary/direct.out" 2>&1; then
   echo "Expected direct Docker failure." >&2
   exit 1
 fi
 grep -Fq 'KOINON_DOCKER_MODE=sudo' "$temporary/direct.out"
 
-echo "Docker CLI wrapper mocks passed (direct, sudo, paths with spaces, and failures)."
+echo "Deployment contract tests passed (executable wrapper, Worker CORS source, direct/sudo/auto modes, paths with spaces, and failures)."
