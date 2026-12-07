@@ -1,5 +1,7 @@
 # Koinon V2 — Arquitetura da fase 01
 
+Para as decisões atuais de orquestração de IA, consulte [ADR 0012](adr/0012-deterministic-first-ai-on-demand.md): regras e consultas determinísticas precedem o AI Gateway, que é acionado somente quando necessário. O provedor LLM permanece substituível.
+
 Status geral: **implementado para desenvolvimento local**. A migração das regras de negócio é progressiva: People, Care, Connect, administração, modelos de mensagem, RLS e autenticação Supabase permanecem no frontend/Next.js nesta fase.
 
 ## C4 — nível 1: contexto

@@ -1,0 +1,17 @@
+project_id = "koinon-isolated-e2e"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+signing_keys_path = "./signing_keys.json"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false

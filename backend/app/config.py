@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 
 def _optional(name: str) -> str | None:
@@ -38,13 +39,19 @@ class Settings:
     supabase_jwt_audience: str = "authenticated"
     visitors_read_enabled: bool = False
     gemini_timeout_seconds: float = 15.0
-    gemini_input_token_cost: float | None = None
-    gemini_output_token_cost: float | None = None
+    gemini_input_token_cost: Decimal | None = None
+    gemini_output_token_cost: Decimal | None = None
     gemini_max_input_tokens: int = 12000
     gemini_max_output_tokens: int = 2048
     gemini_max_retries: int = 2
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
+    ai_connect_enabled: bool = False
+    ai_telemetry_secret: str | None = None
+    ai_price_table_json: str | None = None
+    gemini_real_enabled: bool = False
+    gemini_free_tier_confirmed: bool = False
+    gemini_approved_models: tuple[str, ...] = ()
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -80,17 +87,28 @@ class Settings:
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
+            ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
+            ai_telemetry_secret=_optional("KOINON_AI_TELEMETRY_SECRET"),
+            ai_price_table_json=_optional("KOINON_AI_PRICE_TABLE_JSON"),
+            gemini_real_enabled=os.getenv("KOINON_GEMINI_REAL_ENABLED", "false").lower()
+            == "true",
+            gemini_free_tier_confirmed=os.getenv(
+                "KOINON_GEMINI_FREE_TIER_CONFIRMED", "false"
+            ).lower() == "true",
+            gemini_approved_models=tuple(model.strip() for model in os.getenv(
+                "KOINON_GEMINI_APPROVED_MODELS", ""
+            ).split(",") if model.strip()),
         )
 
 
-def _decimal_optional(name: str) -> float | None:
+def _decimal_optional(name: str) -> Decimal | None:
     value = _optional(name)
     if value is None:
         return None
     try:
-        parsed = float(value)
-    except ValueError as error:
+        parsed = Decimal(value)
+    except InvalidOperation as error:
         raise RuntimeError(f"{name} must be numeric") from error
-    if parsed < 0:
+    if not parsed.is_finite() or parsed < 0:
         raise RuntimeError(f"{name} must not be negative")
     return parsed

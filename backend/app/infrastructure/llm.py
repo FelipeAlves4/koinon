@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import threading
 import time
 from dataclasses import dataclass
@@ -48,6 +49,53 @@ class MockLlmProvider:
                            LlmUsage(None, None, None))
 
 
+class ConnectMockProvider:
+    """Deterministic read-only provider for synthetic integration runs."""
+
+    def generate(self, request: LlmRequest) -> LlmResponse:
+        prompt = request.prompt
+        if request.metadata.get("trusted_tool_result"):
+            data = json.loads(request.metadata["trusted_tool_result"])
+            result = data["result"]
+            name = data["name"]
+            if name == "get_monthly_visitors":
+                answer = (f"{result['visitors']} visitantes no mês iniciado "
+                          f"em {result['month_start']}.")
+            elif name == "get_pending_followups":
+                count = result["pending_followups"]
+                answer = (f"{count} acompanhamento pendente." if count == 1
+                          else f"{count} acompanhamentos pendentes.")
+            elif name == "get_overdue_tasks":
+                count = result["overdue_tasks"]
+                answer = (f"{count} tarefa atrasada em {result['as_of']}." if count == 1
+                          else f"{count} tarefas atrasadas em {result['as_of']}.")
+            else:
+                followups = result["pending_followups"]
+                tasks = result["overdue_tasks"]
+                followup_label = ("acompanhamento pendente" if followups == 1
+                                  else "acompanhamentos pendentes")
+                task_label = "tarefa atrasada" if tasks == 1 else "tarefas atrasadas"
+                answer = (f"Indicadores em {result['as_of']}: {result['people']} pessoas, "
+                          f"{result['visitors']} visitantes, "
+                          f"{followups} {followup_label} e {tasks} {task_label}.")
+        else:
+            lowered = prompt.split("Current request: ")[-1].casefold()
+            if "visitantes" in lowered and "mês" in lowered:
+                name = "get_monthly_visitors"
+            elif "acompanhamentos" in lowered and "pendentes" in lowered:
+                name = "get_pending_followups"
+            elif "tarefas" in lowered and "atrasadas" in lowered:
+                name = "get_overdue_tasks"
+            elif "indicadores" in lowered:
+                name = "get_organization_metrics"
+            else:
+                answer = "Não encontrei uma consulta de leitura para essa solicitação."
+                return LlmResponse(answer, "mock", "connect-mock", 0,
+                                   LlmUsage(None, None, None))
+            answer = json.dumps({"tool_call": {"name": name, "arguments": {}}})
+        return LlmResponse(answer, "mock", "connect-mock", 0, LlmUsage(None, None, None))
+
+
 @dataclass(slots=True)
 class GeminiProvider:
     api_key: str | None
@@ -55,8 +103,10 @@ class GeminiProvider:
     timeout_seconds: float = 15.0
     max_retries: int = 2
     max_context_chars: int = 24000
+    max_output_tokens: int = 1024
     client: Any | None = None
     free_tier_policy: GeminiFreeTierPolicy | None = None
+    approved_models: frozenset[str] = frozenset()
 
     def discover_free_tier_models(self) -> list[str]:
         if not self.api_key and self.client is None:
@@ -81,17 +131,37 @@ class GeminiProvider:
             raise LlmProviderError("Gemini is not configured")
         if len(request.prompt) > self.max_context_chars:
             raise LlmProviderError("LLM context limit exceeded")
+        model = request.model or self.default_model
+        if model not in self.approved_models:
+            raise LlmProviderError("Gemini model is not approved")
         client = self.client or genai.Client(
             api_key=self.api_key,
             http_options=types.HttpOptions(timeout=int(self.timeout_seconds * 1000)),
         )
+        definitions = json.loads(request.metadata.get("tool_definitions", "[]"))
+        exchanges = json.loads(request.metadata.get("tool_exchanges", "[]"))
+        if not isinstance(definitions, list) or not isinstance(exchanges, list):
+            raise LlmProviderError("Invalid tool context")
+        declarations = [types.FunctionDeclaration(
+            name=str(item["name"]), description=str(item["description"]),
+            parameters_json_schema=item["parameters"],
+        ) for item in definitions]
+        contents: list[types.Content] = [types.Content(
+            role="user", parts=[types.Part.from_text(text=request.metadata.get(
+                "original_prompt", request.prompt))])]
+        for exchange in exchanges:
+            contents.append(types.Content(role="model", parts=[types.Part.from_function_call(
+                name=exchange["name"], args=exchange["arguments"]) ]))
+            contents.append(types.Content(role="tool", parts=[types.Part.from_function_response(
+                name=exchange["name"], response={"result": exchange["result"]})]))
         config = types.GenerateContentConfig(
             system_instruction=request.system_instruction,
+            max_output_tokens=self.max_output_tokens,
             response_mime_type=request.metadata.get("response_mime_type"),
             response_schema=request.metadata.get("response_schema"),
-            tools=None,
+            tools=[types.Tool(function_declarations=declarations)] if declarations else None,
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
-        model = request.model or self.default_model
         if self.free_tier_policy and not self.free_tier_policy.acquire():
             raise LlmRateLimitError("Local Gemini Free Tier request limit reached")
         started = time.monotonic()
@@ -99,7 +169,7 @@ class GeminiProvider:
           for attempt in range(self.max_retries + 1):
             try:
                 response = client.models.generate_content(
-                    model=model, contents=request.prompt, config=config
+                    model=model, contents=contents, config=config
                 )
                 usage_metadata = response.usage_metadata
                 usage = LlmUsage(
@@ -109,8 +179,15 @@ class GeminiProvider:
                     thinking_tokens=getattr(usage_metadata, "thoughts_token_count", None),
                     cached_tokens=getattr(usage_metadata, "cached_content_token_count", None),
                 )
+                function_calls = response.function_calls or []
+                if len(function_calls) > 1:
+                    raise LlmProviderError(
+                        "Multiple function calls in one response are unsupported")
+                output = (json.dumps({"tool_call": {"name": function_calls[0].name,
+                    "arguments": function_calls[0].args or {}}}) if function_calls
+                    else response.text or "")
                 return LlmResponse(
-                    text=response.text or "", provider="gemini", model=model,
+                    text=output, provider="gemini", model=model,
                     latency_ms=round((time.monotonic() - started) * 1000), usage=usage,
                 )
             except errors.APIError as error:

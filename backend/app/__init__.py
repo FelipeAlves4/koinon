@@ -3,9 +3,12 @@ from __future__ import annotations
 from flask import Flask
 from flask_cors import CORS
 
+from app.application.ai_gateway import MonthlyVisitorsTool, TenantCountTool, ToolRegistry
+from app.application.ai_telemetry import PriceTable
 from app.application.authorization import AuthorizationService
 from app.application.visitors import VisitorsService
 from app.config import Settings
+from app.infrastructure.ai_telemetry import SupabaseAiUsageSink
 from app.infrastructure.auth import (
     FirebaseAuthProvider,
     FirebaseIdTokenValidator,
@@ -15,6 +18,7 @@ from app.infrastructure.auth import (
 )
 from app.infrastructure.cache import RedisCache
 from app.infrastructure.health import DependencyHealthService
+from app.infrastructure.llm import ConnectMockProvider, GeminiFreeTierPolicy, GeminiProvider
 from app.infrastructure.supabase import (
     SupabaseRestClient,
     SupabaseTenantRepository,
@@ -41,7 +45,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     CORS(
         app,
         origins=list(configured_settings.cors_allowed_origins),
-        methods=["GET", "OPTIONS"],
+        methods=["GET", "POST", "OPTIONS"],
         supports_credentials=False,
         max_age=600,
     )
@@ -72,6 +76,36 @@ def create_app(settings: Settings | None = None) -> Flask:
             SupabaseTenantRepository(rest)
         )
         app.extensions["koinon_visitors"] = VisitorsService(SupabaseVisitorsRepository(rest), cache)
+        app.extensions["koinon_tool_registry"] = ToolRegistry([
+            MonthlyVisitorsTool(app.extensions["koinon_visitors"]),
+            *(TenantCountTool(name, rest) for name in (
+                "get_pending_followups", "get_overdue_tasks", "get_organization_metrics")),
+        ])
+        if configured_settings.ai_telemetry_secret:
+            app.extensions["koinon_ai_usage_sink"] = SupabaseAiUsageSink(
+                rest, configured_settings.ai_telemetry_secret)
+    app.extensions["koinon_ai_prices"] = PriceTable.from_json(
+        configured_settings.ai_price_table_json)
+    if configured_settings.gemini_real_enabled:
+        approved = frozenset(configured_settings.gemini_approved_models)
+        if (not configured_settings.gemini_free_tier_confirmed
+                or not configured_settings.gemini_api_key
+                or not approved
+                or configured_settings.gemini_model not in approved
+                or any(model not in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}
+                       for model in approved)):
+            raise RuntimeError("Gemini real use requires confirmed free tier and approved models")
+        app.extensions["koinon_ai_provider"] = GeminiProvider(
+            api_key=configured_settings.gemini_api_key,
+            default_model=configured_settings.gemini_model,
+            timeout_seconds=configured_settings.gemini_timeout_seconds,
+            max_output_tokens=configured_settings.gemini_max_output_tokens,
+            max_retries=0,
+            free_tier_policy=GeminiFreeTierPolicy(requests_per_minute=2, max_concurrency=1),
+            approved_models=approved,
+        )
+    else:
+        app.extensions["koinon_ai_provider"] = ConnectMockProvider()
     health = DependencyHealthService(
         cache=cache,
         broker_url=configured_settings.celery_broker_url,

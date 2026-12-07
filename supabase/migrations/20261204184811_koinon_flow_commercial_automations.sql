@@ -129,9 +129,9 @@ begin
  return v_id;
 end$$;
 create or replace function koinon_private.flow_dispatch_person(p_organization_id uuid,p_person_id uuid,p_trigger text,p_source text) returns integer language plpgsql security definer set search_path='' as $$
-declare a record; total integer:=0;
+declare v_automation record; total integer:=0;
 begin
- for a in select a.id from public.communication_automations a join public.people p on p.id=p_person_id and p.organization_id=p_organization_id where a.organization_id=p_organization_id and a.active and a.trigger_type=p_trigger and (a.recipient_status='todos' or a.recipient_status=p.status) loop if koinon_private.flow_enqueue(a.id,p_person_id,p_source) is not null then total:=total+1; end if; end loop; return total;
+ for v_automation in select automation.id from public.communication_automations automation join public.people p on p.id=p_person_id and p.organization_id=p_organization_id where automation.organization_id=p_organization_id and automation.active and automation.trigger_type=p_trigger and (automation.recipient_status='todos' or automation.recipient_status=p.status) loop if koinon_private.flow_enqueue(v_automation.id,p_person_id,p_source) is not null then total:=total+1; end if; end loop; return total;
 end$$;
 create or replace function koinon_private.flow_people_trigger() returns trigger language plpgsql security definer set search_path='' as $$
 begin

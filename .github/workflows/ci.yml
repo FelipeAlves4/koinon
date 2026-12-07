@@ -29,6 +29,8 @@ jobs:
         run: ruff check backend
       - name: Type-check Flask
         run: mypy --config-file backend/pyproject.toml backend/app
+      - name: Test deployment Docker wrapper
+        run: bash scripts/deploy/tests/test-docker-cli.sh
       - name: Install frontend dependencies
         run: npm ci
       - name: Test frontend
@@ -87,3 +89,128 @@ jobs:
       - name: Stop infrastructure
         if: always()
         run: docker compose down --volumes --remove-orphans
+
+  isolated-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate isolated AI migrations and RLS
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_isolated_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261205130000_connect_ai_memory.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261205160000_ai_usage_telemetry.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_telemetry_isolated.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_concurrent_call.sql & first=$!
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_concurrent_call.sql & second=$!
+          wait "$first"
+          wait "$second"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_concurrent_verify.sql
+
+  auth-stack-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Generate disposable asymmetric Auth signing key
+        run: node supabase/tests/generate_signing_key.mjs > supabase/signing_keys.json
+      - name: Start disposable Supabase Auth, PostgreSQL and PostgREST
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            if grep -q 'failed to parse config' "$RUNNER_TEMP/supabase-start.log"; then
+              grep -A 3 'failed to parse config' "$RUNNER_TEMP/supabase-start.log" |
+                sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 5 || true
+            else
+              grep -iE 'error|failed|migration' "$RUNNER_TEMP/supabase-start.log" |
+                sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 20 || true
+            fi
+            exit 1
+          fi
+      - name: Verify isolated Auth, REST and applied migrations
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          curl --fail --silent --show-error "$API_URL/auth/v1/health" > /dev/null
+          curl --fail --silent --show-error -H "apikey: $ANON_KEY" \
+            "$API_URL/rest/v1/" > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -At -c \
+            "select to_regclass('public.ai_usage_events') is not null"
+      - name: Seed synthetic users, two tenants and private keys
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          export E2E_PASSWORD="$(openssl rand -hex 18)"
+          memory_secret="$(openssl rand -hex 32)"
+          telemetry_secret="$(openssl rand -hex 32)"
+          node supabase/tests/auth_e2e_users.mjs > "$RUNNER_TEMP/users.env"
+          set -a
+          source "$RUNNER_TEMP/users.env"
+          set +a
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
+            -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
+            -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret" \
+            -f supabase/tests/auth_e2e_seed.sql > /dev/null
+          {
+            echo "API_URL=$API_URL"
+            echo "ANON_KEY=$ANON_KEY"
+            echo "E2E_PASSWORD=$E2E_PASSWORD"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "KOINON_AI_MEMORY_SECRET=$memory_secret"
+            echo "KOINON_AI_TELEMETRY_SECRET=$telemetry_secret"
+            echo "BACKEND_API_BASE_URL=http://127.0.0.1:8000"
+            echo "KOINON_AI_CONNECT_ENABLED=true"
+            echo "KOINON_ENV=test"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Flask and Chromium test dependencies
+        run: |
+          pip install -r backend/requirements.txt
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
+      - name: Run Flask and authenticated Playwright flow
+        run: |
+          PYTHONPATH=backend python -m flask --app app:create_app run \
+            --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 \
+            --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
+          npx playwright test tests/phase03b3-auth.spec.ts
+      - name: Save synthetic UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase03b3-synthetic-screenshots
+          path: |
+            test-results/**/connect-*.png
+            test-results/**/intelligence-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop isolated stack
+        if: always()
+        run: supabase stop --no-backup > /dev/null 2>&1 || true

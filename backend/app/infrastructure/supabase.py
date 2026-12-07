@@ -72,6 +72,26 @@ class SupabaseRestClient:
             raise SupabaseUnavailable("supabase response was invalid")
         return raw, _content_range_count(content_range)
 
+    def rpc(self, name: str, payload: dict[str, object], token: str) -> object:
+        if name != "record_ai_usage":
+            raise ValueError("unsupported RPC")
+        request = Request(
+            f"{self._base_url}/rest/v1/rpc/{name}",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"apikey": self._publishable_key, "Authorization": f"Bearer {token}",
+                     "Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=self._timeout_seconds) as response:  # noqa: S310
+                return json.loads(response.read())
+        except HTTPError as error:
+            if error.code in {401, 403}:
+                raise SupabaseDenied("supabase denied telemetry") from error
+            raise SupabaseUnavailable("telemetry persistence failed") from error
+        except (URLError, TimeoutError, ValueError) as error:
+            raise SupabaseUnavailable("telemetry persistence unavailable") from error
+
 
 def _content_range_count(value: str | None) -> int | None:
     if not value or "/" not in value:

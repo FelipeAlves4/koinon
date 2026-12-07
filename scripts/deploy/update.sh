@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+if [[ $# -ne 1 ]]; then echo "Usage: $0 <already-fetched-commit-or-tag>" >&2; exit 2; fi
+[[ -z "$(git -C "$REPO_ROOT" status --porcelain)" ]] || { echo "Refusing update because the checkout has local changes." >&2; exit 1; }
+previous="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+target="$(git -C "$REPO_ROOT" rev-parse --verify "$1^{commit}")"
+mkdir -p "$CONFIG_DIR/deploy-history"
+printf '%s\n' "$previous" > "$CONFIG_DIR/deploy-history/previous-commit"
+chmod 600 "$CONFIG_DIR/deploy-history/previous-commit"
+rollback_on_failure() {
+  local code=$?
+  if (( code != 0 )); then
+    echo "Update failed; restoring the previous image revision." >&2
+    git -C "$REPO_ROOT" checkout --detach "$previous" >/dev/null
+    export KOINON_VERSION="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
+    if compose up -d --no-build && "$SCRIPT_DIR/check-health.sh"; then
+      echo "Previous revision is healthy again: $KOINON_VERSION" >&2
+    else
+      echo "Automatic rollback needs operator attention; inspect service status." >&2
+    fi
+  fi
+  exit "$code"
+}
+trap rollback_on_failure EXIT
+git -C "$REPO_ROOT" checkout --detach "$target" >/dev/null
+export KOINON_VERSION="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
+"$SCRIPT_DIR/check-config.sh"
+compose pull redis rabbitmq caddy
+compose build --pull frontend api
+"$SCRIPT_DIR/check-image-secrets.sh"
+compose up -d --no-build
+"$SCRIPT_DIR/check-health.sh"
+"$SCRIPT_DIR/smoke-test.sh"
+trap - EXIT
+echo "Updated to revision $KOINON_VERSION. Previous revision is recorded for rollback."

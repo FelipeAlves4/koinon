@@ -4,7 +4,11 @@ export function supabaseConfig() {
   if (!url || !publishableKey) return null;
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) return null;
+    const isolatedLocal = process.env.NODE_ENV !== "production"
+      && parsed.protocol === "http:"
+      && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost");
+    if ((!isolatedLocal && parsed.protocol !== "https:") || !parsed.hostname
+      || parsed.username || parsed.password) return null;
     return { url: parsed.origin, publishableKey };
   } catch { return null; }
 }

@@ -14,6 +14,7 @@ celery = Celery("koinon")
 celery.conf.update(
     broker_url=settings.celery_broker_url,
     result_backend=settings.celery_result_backend,
+    result_expires=86400,
     task_default_queue="connect",
     task_queues=(
         Queue("connect"),  # type: ignore[no-untyped-call]

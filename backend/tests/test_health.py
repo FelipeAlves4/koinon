@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app import create_app
+from app.celery_app import celery
 from app.config import Settings
 
 
@@ -43,3 +44,7 @@ def test_readiness_does_not_expose_unconfigured_connection_details():
         },
         "status": "ready",
     }
+
+
+def test_celery_result_retention_is_bounded():
+    assert celery.conf.result_expires == 86400
