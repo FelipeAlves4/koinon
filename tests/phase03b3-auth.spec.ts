@@ -10,12 +10,13 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   test.skip(!password || !apiUrl || !anonKey, "Pilha Supabase descartável não configurada");
   test.describe.configure({ mode: "serial" });
 
-  async function login(page: Page, email: string) {
+  async function login(page: Page, email: string, expectWorkspace = true) {
     await page.goto("/login");
     await page.getByRole("textbox", { name: "E-mail" }).fill(email);
     await page.getByLabel("Senha").fill(password!);
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
     await expect(page).toHaveURL(/\/area/);
+    if (expectWorkspace) await expect(page.locator(".area-user-copy small")).toHaveText(email);
   }
 
   async function token(email: string): Promise<string> {
@@ -32,7 +33,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   test("Connect usa as quatro ferramentas e recupera a conversa", async ({ page }, info) => {
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/conectividade?org=${alpha}`);
-    await expect(page.getByRole("heading", { name: "Comunidade Alfa Sintética" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conectividade", level: 1 })).toBeVisible();
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");
     const input = page.getByPlaceholder("Cadastre Maria Silva como visitante");
     await expect(input).toBeEnabled();
     for (const [question, answer] of [
@@ -50,7 +52,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator(".connect-bubble.user")).toHaveCount(4);
     await expect(page.locator(".connect-bubble.assistant").last()).toContainText("2 pessoas");
     await page.goto(`/area/conectividade?org=${beta}`);
-    await expect(page.getByRole("heading", { name: "Comunidade Beta Sintética" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conectividade", level: 1 })).toBeVisible();
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
     await expect(page.getByText("Recuperando conversa...")).toBeHidden();
     await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
     await expect(page.locator(".connect-bubble.user")).toHaveCount(0);
@@ -80,7 +83,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   });
 
   test("Intelligence consulta telemetria persistida e filtros", async ({ page }, info) => {
-    await login(page, "admin@koinon.invalid");
+    await login(page, "admin@koinon.invalid", false);
     await page.goto("/platform/intelligence");
     await expect(page.getByRole("heading", { name: "Uso de IA" })).toBeVisible();
     await expect(page.locator(".intelligence-kpis article").filter({
