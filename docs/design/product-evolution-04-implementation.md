@@ -17,6 +17,17 @@ O esquema `people` contém organização, congregação, nome, situação, telef
 
 Busca automática com debounce não foi adicionada: aplicar filtros é uma ação explícita, evitando uma consulta por tecla e permitindo compartilhar a URL. A meta de cadastrar visitante em 60 segundos e localizar pessoa em 10 segundos não foi medida; segue como hipótese de usabilidade.
 
+## Arquivos da implementação
+
+| Área | Arquivos | Papel |
+| --- | --- | --- |
+| Rotas e dados | `src/app/area/[module]/page.tsx`, `src/app/area/pessoas/[id]/page.tsx`, `src/lib/people-list.ts` | Consultas autorizadas, paginação, perfil e estados de indisponibilidade. |
+| Operações | `src/app/area/pessoas/actions.ts`, `src/components/people-panel.tsx`, `src/components/person-care-actions.ts`, `src/components/person-consent-control.ts` | Cadastro, edição, consentimento, arquivo e integração com Cuidado. |
+| Interface | `src/app/area/pessoas/people.css`, `src/components/ui/dialog.tsx` | Layout responsivo, estados de foco e retorno do foco ao fechar diálogos. |
+| Verificação | `src/lib/people-list.test.ts`, `tests/phase03b3-auth.spec.ts`, `supabase/tests/auth_e2e_seed.sql`, `.github/workflows/ci.yml` | Filtros unitários, fluxos autenticados, dois tenants sintéticos e capturas no CI. |
+
+Os estados de carregamento e erro do segmento `/area` continuam em `src/app/area/loading.tsx` e `src/app/area/error.tsx`. A falha específica da consulta de Pessoas tem mensagem própria; não é mostrada como lista vazia.
+
 ## Segurança, privacidade e arquitetura
 
 Identidade vem de Supabase Auth SSR; organização é resolvida pelo membership ativo; a rota verifica `gestor` antes de consultar; cada leitura usa `organization_id` e RLS. As Server Actions revalidam sessão, papel e organização antes da RPC, que segue como autoridade final. IDs e filtros recebidos por URL/formulário não concedem acesso. Não foram adicionados `service_role`, migrations, provedores externos, transmissão de dados pessoais, gravações em demo ou alterações remotas.
@@ -59,13 +70,25 @@ Skills aplicadas: `koinon-design-system`, `koinon-architecture`, `koinon-securit
 
 ## Evidências e testes
 
-O diretório exclusivo `docs/evidence/product-evolution-04/` reúne capturas sintéticas autenticadas da listagem, perfil, cadastro, filtros, vazio e restrito em 1920×1080, 1366×768, 768×1024, 390×844 e reflow de 320 px quando aplicável. As capturas antigas permanecem intactas.
+O diretório exclusivo `docs/evidence/product-evolution-04/` contém 15 capturas sintéticas autenticadas do [CI 62](https://github.com/FelipeAlves4/koinon/actions/runs/47888554680). As capturas antigas permanecem intactas. A captura Playwright usa `caret: "initial"` para não inserir um estilo temporário em campos durante a hidratação; o teste também falha se ocorrer aviso de hidratação na listagem.
+
+| Evidência | Arquivo e dimensão |
+| --- | --- |
+| Listagem e perfil, página completa | [Lista](../evidence/product-evolution-04/people-list-full.png) e [perfil](../evidence/product-evolution-04/people-profile-full.png), 1920 px de largura. |
+| Desktop | `people-list-desktop.png` e `people-profile-desktop.png`, 1920×1080. |
+| Notebook | `people-list-notebook.png` e `people-profile-notebook.png`, 1366×768. |
+| Tablet | `people-list-tablet.png` e `people-profile-tablet.png`, 768×1024. |
+| Mobile | [Lista](../evidence/product-evolution-04/people-list-mobile.png) e [perfil](../evidence/product-evolution-04/people-profile-mobile.png), 390×844. |
+| Reflow | [Lista a 320 px](../evidence/product-evolution-04/people-list-reflow.png), 320×700, sem overflow horizontal. |
+| Fluxos e estados | [Cadastro](../evidence/product-evolution-04/people-create.png), [filtro](../evidence/product-evolution-04/people-filtered.png), [vazio](../evidence/product-evolution-04/people-empty.png) e [acesso restrito](../evidence/product-evolution-04/people-restricted.png). |
 
 | Checagem | Resultado |
 | --- | --- |
-| Lint, TypeScript, build Next.js | Passaram localmente. |
-| Vitest | Testes de filtros passaram; suíte completa local não iniciou Flask por falta de dependências Python. Aguardando CI. |
-| Playwright autenticado, SQL isolado, integração e infraestrutura | Aguardando CI. |
-| Teclado, foco, reflow e contraste | Aguardando revisão das capturas/testes. |
+| Lint, TypeScript, build Next.js | Passaram localmente e no job `quality` do CI. |
+| Vitest e Flask | 64 testes Vitest em 25 arquivos e 35 testes Flask passaram no CI. Localmente, os testes de filtros passaram; a suíte completa não iniciou Flask por falta de dependências Python no ambiente local. |
+| Playwright autenticado | Oito fluxos passaram com Supabase/PostgreSQL/PostgREST descartáveis e dados sintéticos de duas organizações: login/logout, dashboard, Pessoas, cadastro/edição, consentimento/arquivo, isolamento e Intelligence. |
+| SQL isolado e infraestrutura | Jobs `isolated-sql` e `infrastructure` passaram. |
+| Teclado, foco e reflow | Diálogo aberto/fechado por teclado, retorno de foco e ausência de overflow horizontal nos cinco tamanhos da lista e quatro do perfil passaram. A revisão visual das capturas não encontrou truncamento ou indicador de erro nos tamanhos mobile/320 px. |
+| Contraste e estados | Tokens e foco foram revisados visualmente; há captura de estado vazio e de acesso restrito. A falha de leitura tem estado explícito no código, mas não foi forçada num teste autenticado. Não foi feita auditoria automatizada de contraste ou com leitor de tela. |
 
-**Limites:** nenhuma medição real das metas de tempo, auditoria integral com leitor de tela, teste de carga, análise de performance em base grande ou decisão jurídica de retenção foi realizada. Sem deploy, merge, migration remota ou alteração de serviço externo.
+O [CI 62](https://github.com/FelipeAlves4/koinon/actions/runs/47888554680) concluiu `quality`, `isolated-sql`, `infrastructure` e `auth-stack-smoke` com sucesso em 2026-12-07. **Limites:** nenhuma medição real das metas de tempo, auditoria integral com leitor de tela, teste de carga, análise de performance em base grande ou decisão jurídica de retenção foi realizada. Sem deploy, merge, migration remota ou alteração de serviço externo.
