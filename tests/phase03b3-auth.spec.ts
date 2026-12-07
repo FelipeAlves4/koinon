@@ -82,6 +82,56 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     expect(forbidden.status()).toBe(403);
   });
 
+  test("central mostra somente tarefas autorizadas e encerra a sessão", async ({ page }, info) => {
+    await login(page, "manager-alpha@koinon.invalid");
+    await page.goto(`/area?org=${alpha}`);
+    await expect(page.getByRole("heading", { name: "Visão geral", level: 1 })).toBeVisible();
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");
+    await expect(page.getByRole("heading", { name: "Minhas prioridades" })).toBeVisible();
+    await expect(page.locator(".work-panel-priorities")).toContainText("Acompanhamento sintético Alfa");
+    await expect(page.locator(".work-metric", { hasText: "Tarefas atrasadas" })).toContainText("1");
+    await expect(page.getByText("Acompanhamento sintético Beta")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Ações rápidas" }).getByRole("link", { name: "Connect" })).toBeVisible();
+
+    for (const viewport of [
+      { name: "desktop", width: 1920, height: 1080 },
+      { name: "notebook", width: 1366, height: 768 },
+      { name: "tablet", width: 768, height: 1024 },
+      { name: "mobile", width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`operational-dashboard-${viewport.name}.png`) });
+    }
+
+    await page.goto(`/area?org=${beta}`);
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
+    await expect(page.locator(".work-panel[aria-label='Fila de tarefas']")).toContainText("Acompanhamento sintético Beta");
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.getByText("Sem tarefas atribuídas")).toBeVisible();
+
+    await page.getByRole("button", { name: "Abrir navegação" }).click();
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/area");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("gestor de outra organização e colaborador não veem tarefas da Alfa", async ({ page }) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area?org=${alpha}`);
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Beta Sintética");
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.locator(".work-panel-priorities")).toContainText("Acompanhamento sintético Beta");
+
+    await page.context().clearCookies();
+    await login(page, "colleague-alpha@koinon.invalid");
+    await page.goto(`/area?org=${alpha}`);
+    await expect(page.getByText("Dados operacionais restritos")).toBeVisible();
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.locator(".work-metric")).toHaveCount(0);
+  });
+
   test("Intelligence consulta telemetria persistida e filtros", async ({ page }, info) => {
     await login(page, "admin@koinon.invalid", false);
     await page.goto("/platform/intelligence");

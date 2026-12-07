@@ -23,11 +23,11 @@ insert into public.journeys(organization_id,person_id,stage,due_date) values
   'contato-pendente',current_date-1),
  ('22222222-2222-4222-8222-222222222222','42222222-2222-4222-8222-222222222222',
   'contato-pendente',current_date-1);
-insert into public.care_tasks(organization_id,person_id,created_by,title,status,due_date) values
+insert into public.care_tasks(organization_id,person_id,created_by,assigned_user_id,title,priority,status,due_date) values
  ('11111111-1111-4111-8111-111111111111','41111111-1111-4111-8111-111111111111',
-  :'manager_a','Acompanhamento sintético Alfa','pendente',current_date-1),
+  :'manager_a',:'manager_a','Acompanhamento sintético Alfa','alta','pendente',current_date-2),
  ('22222222-2222-4222-8222-222222222222','42222222-2222-4222-8222-222222222222',
-  :'manager_b','Acompanhamento sintético Beta','pendente',current_date-1);
+  :'manager_b',:'manager_b','Acompanhamento sintético Beta','media','pendente',current_date-2);
 insert into koinon_private.connect_ai_signing_keys(singleton,secret)
  values(true,:'memory_secret');
 insert into koinon_private.ai_telemetry_signing_keys(singleton,secret)
