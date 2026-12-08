@@ -119,6 +119,7 @@ do $$
 declare
   manager_id uuid := current_setting('auth01.manager_a')::uuid;
   failed_constraint text;
+  writable_columns text;
 begin
   if (select count(*) from auth01_user_backup) <> 1 then
     raise exception 'missing synthetic account for lifecycle test';
@@ -133,8 +134,14 @@ begin
     where id = manager_id and state = 'deactivated') then
     raise exception 'orphaned identity remained active';
   end if;
+  select string_agg(format('%I', attname), ', ' order by attnum)
+    into writable_columns
+  from pg_attribute
+  where attrelid = 'auth.users'::regclass and attnum > 0
+    and not attisdropped and attgenerated = '' and attidentity = '';
   begin
-    insert into auth.users select * from auth01_user_backup;
+    execute format('insert into auth.users (%s) select %s from auth01_user_backup',
+      writable_columns, writable_columns);
     raise exception 'reused auth.users UUID was accepted';
   exception when unique_violation then
     get stacked diagnostics failed_constraint = constraint_name;
