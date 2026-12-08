@@ -27,7 +27,13 @@ begin
   );
   perform set_config('request.jwt.claims', claims::text, true);
   if koinon_private.current_identity_id() is distinct from manager_id then
-    raise exception 'valid Supabase identity did not resolve';
+    raise exception 'valid Supabase identity did not resolve: jwt=%, allowed=%, link=%',
+      auth.jwt(),
+      (select count(*) from koinon_private.identity_issuers
+       where provider = 'supabase' and issuer = claims ->> 'iss'
+         and audience = claims ->> 'aud' and enabled),
+      (select count(*) from koinon_private.identity_links
+       where provider = 'supabase' and subject = manager_id::text and state = 'active');
   end if;
 
   perform set_config('request.jwt.claims',
