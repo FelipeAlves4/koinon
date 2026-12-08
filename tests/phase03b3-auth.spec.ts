@@ -270,4 +270,48 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect.poll(() => page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+
+  test("Jornadas: modelo, publicação, entrada, Cuidado, Dashboard e isolamento", async ({ page }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/jornadas?org=${beta}`);
+    await page.getByRole("link", { name: "Revisar modelo Novos visitantes" }).click();
+    await expect(page.getByRole("heading", { name: "Nova jornada" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Nome da jornada" }).fill("Acolhimento Beta");
+    await page.getByRole("button", { name: "Salvar rascunho" }).click();
+    await expect(page.getByText("Rascunho salvo.")).toBeVisible();
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await page.getByRole("button", { name: "Confirmar publicação" }).click();
+    await expect(page.getByText("Versão 1 publicada.").first()).toBeVisible();
+    await page.screenshot({ path: info.outputPath("journeys-editor.png"), fullPage: true });
+    const editorUrl = new URL(page.url());
+    const definitionId = editorUrl.searchParams.get("id");
+    expect(definitionId).toBeTruthy();
+
+    await page.goto(`/area/cuidado?org=${beta}`);
+    const section = page.getByRole("region", { name: "Jornadas personalizadas" });
+    await section.getByRole("combobox", { name: "Pessoa" }).selectOption("42222222-2222-4222-8222-222222222222");
+    await section.getByRole("combobox", { name: "Jornada" }).selectOption({ label: "Acolhimento Beta (v1)" });
+    await section.getByRole("button", { name: "Inserir na jornada" }).click();
+    await expect(section.getByText("Etapa 1 de 4: Agradecer a visita")).toBeVisible();
+    await section.getByRole("button", { name: "Concluir etapa de Visitante Beta Um" }).click();
+    await expect(section.getByText("Etapa 2 de 4: Convidar para o próximo encontro")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("journeys-care.png"), fullPage: true });
+
+    await page.goto(`/area?org=${beta}`);
+    await expect(page.getByText("Acolhimento Beta: Convidar para o próximo encontro", { exact: false })).toBeVisible();
+    await page.goto(`/area/pessoas/42222222-2222-4222-8222-222222222222?org=${beta}`);
+    await expect(page.locator("#jornadas")).toContainText("Etapa 2 de 4");
+    await expect(page.locator("#acompanhamento")).toContainText("contato pendente");
+    await page.screenshot({ path: info.outputPath("journeys-profile.png"), fullPage: true });
+
+    await page.context().clearCookies();
+    await login(page, "manager-alpha@koinon.invalid");
+    await page.goto(`/area/jornadas/editor?org=${alpha}&id=${definitionId}`);
+    await expect(page.getByText("Jornada não encontrada")).toBeVisible();
+    await page.context().clearCookies();
+    await login(page, "colleague-alpha@koinon.invalid");
+    await page.goto(`/area/jornadas?org=${beta}`);
+    await expect(page.getByText("Jornadas com acesso restrito")).toBeVisible();
+    await expect(page.getByText("Acolhimento Beta")).toHaveCount(0);
+  });
 });

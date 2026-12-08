@@ -3,16 +3,16 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Building2, ChevronDown, ChevronRight, Home, HeartHandshake, KeyRound, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, UsersRound, Workflow, X, type LucideIcon } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, Home, HeartHandshake, KeyRound, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, Route, UsersRound, Workflow, X, type LucideIcon } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { LogoutButtons } from "@/components/logout-buttons";
 
 const groups: { label: string; items: { slug: string; label: string; icon: LucideIcon }[] }[] = [
   { label: "Início", items: [{ slug: "visao-geral", label: "Visão geral", icon: Home }] },
-  { label: "Comunidade", items: [{ slug: "pessoas", label: "Pessoas", icon: UsersRound }, { slug: "cuidado", label: "Cuidado pastoral", icon: HeartHandshake }] },
+  { label: "Comunidade", items: [{ slug: "pessoas", label: "Pessoas", icon: UsersRound }, { slug: "cuidado", label: "Cuidado pastoral", icon: HeartHandshake }, { slug: "jornadas", label: "Jornadas", icon: Route }] },
   { label: "Operação", items: [{ slug: "automacoes", label: "Automações", icon: Workflow }, { slug: "comunicacao", label: "Comunicação", icon: MessageCircle }] },
 ];
-const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", cuidado: "Cuidado pastoral", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
+const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", cuidado: "Cuidado pastoral", jornadas: "Jornadas", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
 const preferenceKey = "koinon:workspace:sidebar-collapsed:v1";
 const preferenceEvent = "koinon-sidebar-preference";
 function subscribePreference(callback: () => void) {

@@ -1,0 +1,49 @@
+.journey-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--k-space-4); margin-bottom: var(--k-space-4); }
+.journey-head h2, .journey-head h3 { margin: var(--k-space-1) 0; }
+.journey-head p { margin: 0; color: var(--k-text-muted); }
+.journey-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--k-space-3); margin: var(--k-space-3) 0 0; padding: 0; list-style: none; }
+.journey-card { display: grid; align-content: start; gap: var(--k-space-2); min-width: 0; padding: var(--k-space-4); background: var(--k-surface); border: 1px solid var(--k-border); border-radius: var(--k-radius-card); overflow-wrap: anywhere; }
+.journey-card h3, .journey-card h4, .journey-card p { margin: 0; }
+.journey-card small, .journey-card p { color: var(--k-text-muted); }
+.journey-card > div:first-child { display: flex; justify-content: space-between; align-items: start; gap: var(--k-space-2); }
+.journey-badge { flex: none; padding: 2px 8px; border: 1px solid var(--k-border); border-radius: 99px; font-size: 12px; color: var(--k-text-muted); }
+.journey-badge.is-published { background: #e5f2eb; color: var(--k-action); }
+.journey-card-actions { display: flex; flex-wrap: wrap; gap: var(--k-space-2); margin-top: var(--k-space-2); }
+.journey-card-actions .button { min-height: 40px; }
+.journey-empty { padding: var(--k-space-4); border: 1px dashed var(--k-border); border-radius: var(--k-radius-card); color: var(--k-text-muted); }
+.journey-late { color: var(--k-danger) !important; font-weight: 700; }
+.journey-card progress { width: 100%; height: 6px; border: 0; border-radius: 99px; overflow: hidden; appearance: none; background: var(--k-border); }
+.journey-card progress::-webkit-progress-bar { background: var(--k-border); }
+.journey-card progress::-webkit-progress-value { background: var(--k-action); }
+.journey-card progress::-moz-progress-bar { background: var(--k-action); }
+.journey-head h2 { font-size: 28px; }
+.journey-head h3, .journey-list section > h3 { font-size: 20px; }
+.journey-card h3, .journey-card h4 { font-size: 17px; }
+.journey-list section { margin-top: var(--k-space-8); }
+
+.journey-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: var(--k-space-4); align-items: start; }
+.journey-fields { display: grid; gap: var(--k-space-3); justify-items: stretch; }
+.journey-fields > .button { justify-self: start; }
+.journey-steps { display: grid; gap: var(--k-space-3); margin: 0; padding: 0; list-style: none; }
+.journey-card > .journey-step-head { display: flex; justify-content: start; align-items: center; gap: var(--k-space-2); }
+.journey-step-head > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--k-action); color: var(--k-text-inverse); font-size: 13px; }
+.journey-step-head b { margin-right: auto; }
+.journey-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--k-border); border-radius: var(--k-radius-control); background: var(--k-surface); color: var(--k-text); }
+.journey-icon:disabled { opacity: .4; }
+.journey-step-options { display: flex; flex-wrap: wrap; align-items: end; gap: var(--k-space-4); }
+.journey-check { display: flex; align-items: center; gap: var(--k-space-2); min-height: 40px; }
+.journey-check input { width: 18px; height: 18px; accent-color: var(--k-action); }
+.journey-preview { position: sticky; top: var(--k-space-4); }
+.journey-preview ol { margin: 0; padding-left: 20px; display: grid; gap: var(--k-space-2); }
+.journey-preview li small { display: block; }
+.journey-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--k-space-3); }
+.journey-actions p { margin: 0 auto 0 0; color: var(--k-text-muted); }
+
+.journey-instances { margin-bottom: var(--k-space-8); }
+.journey-enroll { display: flex; flex-wrap: wrap; align-items: end; gap: var(--k-space-3); }
+.journey-enroll .form-field { flex: 1 1 220px; min-width: 0; }
+
+@media (max-width: 900px) {
+  .journey-layout { grid-template-columns: minmax(0, 1fr); }
+  .journey-preview { position: static; }
+}

@@ -41,6 +41,13 @@ export function businessToday(date = new Date()): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** "Journey name: step title" for configurable journeys, which have no fixed stage. */
+export function versionedStageLabel(version: unknown, stepId: string | null): string {
+  const row = (Array.isArray(version) ? version[0] : version) as { snapshot?: { name: string; steps: { id: string; title: string }[] } } | null | undefined;
+  const title = row?.snapshot?.steps.find(step => step.id === stepId)?.title;
+  return title ? `${row!.snapshot!.name}: ${title}` : "Jornada personalizada";
+}
+
 const priorityWeight = { alta: 0, media: 1, baixa: 2 };
 export function rankTasks(tasks: DashboardTask[], today: string): DashboardTask[] {
   return [...tasks].sort((a, b) => {
@@ -72,8 +79,8 @@ export async function getDashboardWork(context: AreaContext): Promise<DashboardW
     supabase.from("people").select("id,name,created_at")
       .eq("organization_id", organizationId).eq("status", "visitante")
       .order("created_at", { ascending: false }).limit(5),
-    supabase.from("journeys").select("id,person_id,stage,due_date,assigned_user_id,people(name)")
-      .eq("organization_id", organizationId).not("due_date", "is", null).neq("stage", "integrado")
+    supabase.from("journeys").select("id,person_id,stage,due_date,assigned_user_id,current_step_id,people(name),care_journey_versions(snapshot)")
+      .eq("organization_id", organizationId).not("due_date", "is", null).or("definition_version_id.not.is.null,stage.neq.integrado")
       .order("due_date", { ascending: true }).limit(6),
     supabase.from("care_tasks").select("id,person_id,title,priority,status,due_date,assigned_user_id,created_at")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(5),
@@ -83,8 +90,9 @@ export async function getDashboardWork(context: AreaContext): Promise<DashboardW
     pending: pending.error ? null : rankTasks((pending.data ?? []) as DashboardTask[], today),
     overdueCount: overdue.error ? null : overdue.count,
     visitors: visitors.error ? null : (visitors.data ?? []) as DashboardVisitor[],
-    journeys: journeys.error ? null : (journeys.data ?? []).map(item => ({
-      ...item, people: Array.isArray(item.people) ? item.people[0] ?? null : item.people,
+    journeys: journeys.error ? null : (journeys.data ?? []).map(({ current_step_id, care_journey_versions, ...item }) => ({
+      ...item, stage: item.stage?.replaceAll("-", " ") ?? versionedStageLabel(care_journey_versions, current_step_id),
+      people: Array.isArray(item.people) ? item.people[0] ?? null : item.people,
     })) as DashboardJourney[],
     recentTasks: recentTasks.error ? null : (recentTasks.data ?? []) as DashboardTask[],
     today,

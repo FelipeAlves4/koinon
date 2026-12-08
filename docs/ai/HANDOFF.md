@@ -4,41 +4,40 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 
 ## Agente anterior
 
-Claude Code (Sonnet 5.5). Skills carregadas: `koinon-security`, `koinon-architecture`, `koinon-database`, `koinon-quality-assurance`, `koinon-design-system`, `agent-handoff`.
+Claude Code (Sonnet 5.5). Skills: `koinon-architecture`, `koinon-security`, `koinon-database`, `koinon-design-system`, `koinon-quality-assurance`, `agent-handoff`.
 
 ## Commit de referência
 
-Base: `7415ac6` (AUTH-01B.3), CI aprovado: https://github.com/FelipeAlves4/koinon/actions/runs/48142960097 (registro do usuário). Entrega: commit `feat(auth): AUTH-01C.1 preflight`.
+Base: `5d30a7a`. Entrega: commit `feat(care): journey builder MVP` na branch `launch/journey-builder-mvp`.
 
 ## Última entrega
 
-AUTH-01C.1: guarda de emissor e revogação/idade no SQL, dois logouts, uma verificação Admin por requisição, override Firebase do compose de produção, ensaio de rollout, Playwright com mocks e evidências. Flags desligadas. Nada remoto foi alterado.
+06B MVP: construtor de jornadas versionadas, modelos, inserção manual, Cuidado, perfil e Dashboard. Uma migration aditiva. Nada remoto foi alterado.
 
 ## Testes aprovados
 
-- Local: Vitest 86; `typecheck`, `lint`; Pytest (5 de integração pulados), `ruff`, `mypy`; Playwright Firebase 14 (mocks).
-- CI do `2507471`: `quality`, `infrastructure` e `isolated-sql` aprovados; `auth-stack-smoke` achou a corrida renovação × logout, corrigida em seguida.
-- Só no CI (sem Docker/PostgreSQL local): testes SQL, `rollout_simulation.sh`, `test-firebase-compose.sh`, integração do broker. Conferir o run do push desta entrega.
+- Local: Vitest 91; `typecheck`, `lint`; Playwright `tests/journey-builder.spec.ts` (2). Build: conferir no CI.
+- Só no CI: `care_journey_builder.sql`, `care_journey_concurrency.sh`, fluxo autenticado. Conferir o run do push.
 
 ## Decisões
 
-- Revogação só no console Firebase não chega ao banco; não afirmar corte imediato.
-- Firebase em deploy só com `KOINON_FIREBASE_HOMOLOGATION=true`.
-- Sem cache de autorização entre requisições.
+- Instâncias em `public.journeys`; uma legada e no máximo uma versionada aberta por pessoa (confirmar no ADR 0014).
+- Etapas concluídas manualmente; sem worker ou mensagens.
+- CI passa a disparar em `launch/**`.
 
 ## Pendências
 
-- AUTH-01C.2 (guia no preflight).
-- Retenção da auditoria de identidade sem política.
+- Aplicar a migration (operador), antes do deploy da aplicação.
+- AUTH-01C.2.
 
 ## Arquivos prioritários
 
-`docs/design/auth-01c1-preflight.md`, `scripts/deploy/check-config.sh`, `docker-compose.firebase.example.yml`.
+`docs/design/product-evolution-06b-implementation.md`, `supabase/migrations/20261209150000_care_journey_builder.sql`, `src/app/area/jornadas/`.
 
 ## Próxima ação
 
-Confirmar o CI desta entrega; depois, AUTH-01C.2 com o operador.
+Confirmar o CI; revisar e planejar a aplicação hospedada; depois, Forms e QR.
 
 ## Bloqueios
 
-Operador humano, projetos de homologação, domínio HTTPS e, para Facebook, app da Meta.
+Aplicação hospedada e homologação Firebase dependem do operador.

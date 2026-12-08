@@ -5,6 +5,9 @@ import { PeoplePanel, type Congregation, type Person } from "@/components/people
 import { getAreaContext } from "@/lib/area-data";
 import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearchParams } from "@/lib/people-list";
 import { createClient } from "@/lib/supabase/server";
+import { JourneyInstances } from "@/components/journey-instances";
+import { businessToday } from "@/lib/area-dashboard";
+import { getJourneyDefinitions, getJourneyInstances } from "@/lib/care-journeys";
 import { getSessionUser } from "@/lib/auth/session";
 import "../pessoas/people.css";
 export const dynamic = "force-dynamic";
@@ -36,7 +39,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const [user, people, journeys, tasks, visits] = await Promise.all([
       getSessionUser(),
       s.from("people").select("id,name,status,created_at,congregation_id,congregations(name)").eq("organization_id", organizationId).neq("status", "arquivado").order("created_at", { ascending: false }),
-      s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))").eq("organization_id", organizationId).order("updated_at", { ascending: false }),
+      s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))").eq("organization_id", organizationId).is("definition_version_id", null).order("updated_at", { ascending: false }),
       s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).order("due_date", { ascending: true }),
       s.from("visits").select("id", { count: "exact", head: true }).eq("organization_id", organizationId),
     ]);
@@ -46,12 +49,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return { ...row, congregations: Array.isArray(row.congregations) ? row.congregations[0] ?? null : row.congregations ?? null } as CarePerson;
     };
     const carePeople = (people.data ?? []).map(normalizePerson);
+    const [definitions, instances] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { openOnly: true })]);
+    const options = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, label: `${item.published.name} (v${item.published.number})` }] : []);
     const careJourneys = (journeys.data ?? []).map(row => {
       const item = row as unknown as CareJourney & { people?: CarePerson | CarePerson[] | null };
       const related = Array.isArray(item.people) ? item.people[0] ?? null : item.people ?? null;
       return { ...item, people: related ? normalizePerson(related) : null } as CareJourney;
     });
-    return <AreaShell context={context} module={module}><CarePanel organizationId={organizationId} currentUserId={user.id} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
+    return <AreaShell context={context} module={module}>{canManagePeople(context) && definitions && instances ? <JourneyInstances organizationId={organizationId} instances={instances} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={businessToday()}/> : <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}<CarePanel organizationId={organizationId} currentUserId={user.id} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
   }
   if (module === "automacoes") {
     const s = await createClient();
