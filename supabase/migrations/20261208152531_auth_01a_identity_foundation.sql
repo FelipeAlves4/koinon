@@ -70,36 +70,27 @@ returns uuid language plpgsql stable security definer set search_path = '' as $$
 declare
   claims jsonb := auth.jwt();
   v_subject text := claims ->> 'sub';
+  allowed_issuer boolean;
   resolved uuid;
 begin
-  raise notice 'AUTH-01A diagnostic: role_bad=%, anon=%, subject=%, uuid_format=%, allowed=%',
-    claims ->> 'role' is distinct from 'authenticated',
-    claims ->> 'is_anonymous' = 'true',
-    v_subject,
-    v_subject ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-    (select count(*) from koinon_private.identity_issuers i
-     where i.provider = 'supabase' and i.enabled
-       and i.issuer = claims ->> 'iss' and i.audience = claims ->> 'aud');
-  if claims ->> 'role' is distinct from 'authenticated'
-     or claims ->> 'is_anonymous' = 'true'
-     or v_subject is null
-     or v_subject !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-     or not exists (
-       select 1 from koinon_private.identity_issuers i
-       where i.provider = 'supabase' and i.enabled
-         and i.issuer = claims ->> 'iss'
-         and i.audience = claims ->> 'aud'
-     ) then
+  if coalesce(claims ->> 'role', '') <> 'authenticated' then
     return null;
   end if;
-
-  raise notice 'AUTH-01A diagnostic: subject=%, identity_count=%, auth_count=%',
-    v_subject,
-    (select count(*) from koinon_private.identity_links l
-     join koinon_private.identities i on i.id = l.identity_id
-     where l.provider = 'supabase' and l.issuer = 'auth.users'
-       and l.subject = v_subject and l.state = 'active' and i.state = 'active'),
-    (select count(*) from auth.users u where u.id::text = v_subject);
+  if coalesce(claims ->> 'is_anonymous', 'false') = 'true' then
+    return null;
+  end if;
+  if v_subject is null or
+     v_subject !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    return null;
+  end if;
+  select exists (
+    select 1 from koinon_private.identity_issuers i
+    where i.provider = 'supabase' and i.enabled
+      and i.issuer = claims ->> 'iss' and i.audience = claims ->> 'aud'
+  ) into allowed_issuer;
+  if not allowed_issuer then
+    return null;
+  end if;
 
   select l.identity_id into resolved
   from koinon_private.identity_links l
