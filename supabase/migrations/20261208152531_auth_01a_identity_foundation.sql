@@ -72,9 +72,14 @@ declare
   v_subject text := claims ->> 'sub';
   resolved uuid;
 begin
-  raise notice 'AUTH-01A diagnostic: claims=%, subject=%, uuid_format=%',
-    claims, v_subject,
-    v_subject ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+  raise notice 'AUTH-01A diagnostic: role_bad=%, anon=%, subject=%, uuid_format=%, allowed=%',
+    claims ->> 'role' is distinct from 'authenticated',
+    claims ->> 'is_anonymous' = 'true',
+    v_subject,
+    v_subject ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    (select count(*) from koinon_private.identity_issuers i
+     where i.provider = 'supabase' and i.enabled
+       and i.issuer = claims ->> 'iss' and i.audience = claims ->> 'aud');
   if claims ->> 'role' is distinct from 'authenticated'
      or claims ->> 'is_anonymous' = 'true'
      or v_subject is null
