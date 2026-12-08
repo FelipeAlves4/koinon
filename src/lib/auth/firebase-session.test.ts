@@ -203,6 +203,13 @@ describe("logout", () => {
     expect(mocks.signOut.mock.calls.slice(-2)).toEqual([[{ scope: "global" }], [{ scope: "local" }]]);
   });
 
+  it("an unchanged renewal does not rewrite the cookie, so it cannot undo a concurrent logout", async () => {
+    const current = token(3600);
+    mocks.jar.set(FIREBASE_COOKIE, current);
+    expect((await POST(request({ idToken: current, renew: true }))).status).toBe(200);
+    expect(mocks.options.has(FIREBASE_COOKIE)).toBe(false);
+  });
+
   it("a Supabase login drops the Firebase session and blocks its renewal", async () => {
     const auth = { signInWithPassword: vi.fn(async () => ({ error: null })) };
     mocks.jar.set(FIREBASE_COOKIE, token(3600));

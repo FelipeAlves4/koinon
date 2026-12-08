@@ -33,7 +33,11 @@ export function FirebaseAuthPanel({ providers, next, resume, signedOut }: {
     const auth = getFirebaseAuth();
     let active = true;
     void (async () => {
-      if (auth && signedOut) await signOut(auth);
+      if (auth && signedOut) {
+        await signOut(auth);
+        // Clears a cookie that a late renewal may have written during the logout.
+        await fetch("/api/auth/firebase/session", { method: "DELETE", credentials: "same-origin" }).catch(() => undefined);
+      }
       if (auth && resume) {
         await auth.authStateReady();
         if (active && auth.currentUser) { await enter(auth.currentUser, true); return; }

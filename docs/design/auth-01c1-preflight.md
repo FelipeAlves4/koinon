@@ -25,6 +25,7 @@ A migration `20261209120000_auth_01c1_session_revocation.sql` faz o resolvedor S
 - **Sair deste dispositivo**: apaga o cookie, desliga o SDK Firebase (todas as abas do navegador) ou usa `scope: local` no Supabase. Antes, o logout Supabase era global por padrão; esse comportamento agora é o segundo botão.
 - **Sair de todos os dispositivos**: Firebase grava o corte no banco e revoga os refresh tokens; Supabase usa `scope: global`. Se falhar (rede, Admin), o dispositivo sai mesmo assim e a tela de login avisa. No Supabase, access tokens já emitidos continuam válidos até expirar.
 - Um marcador de saída impede que uma aba antiga renove a sessão encerrada. Trocar de provedor mantém um só ativo.
+- Corrida encontrada pela CI: uma renovação em andamento regravava o cookie após o logout. A renovação não reescreve mais um token igual, e a tela de saída apaga o cookie de novo. Resta uma janela estreita se um token **novo** estiver sendo gravado no instante do logout; a próxima página protegida o apaga, porque o SDK já saiu.
 
 ## 3. Testes de interface
 

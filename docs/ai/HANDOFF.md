@@ -16,7 +16,8 @@ AUTH-01C.1: guarda de emissor e revogação/idade no SQL, dois logouts, uma veri
 
 ## Testes aprovados
 
-- Local: Vitest 85; `typecheck`, `lint`; Pytest (5 de integração pulados), `ruff`, `mypy`; Playwright Firebase 14 (mocks).
+- Local: Vitest 86; `typecheck`, `lint`; Pytest (5 de integração pulados), `ruff`, `mypy`; Playwright Firebase 14 (mocks).
+- CI do `2507471`: `quality`, `infrastructure` e `isolated-sql` aprovados; `auth-stack-smoke` achou a corrida renovação × logout, corrigida em seguida.
 - Só no CI (sem Docker/PostgreSQL local): testes SQL, `rollout_simulation.sh`, `test-firebase-compose.sh`, integração do broker. Conferir o run do push desta entrega.
 
 ## Decisões

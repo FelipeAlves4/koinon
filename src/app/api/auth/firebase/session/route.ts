@@ -42,7 +42,9 @@ export async function POST(request: Request) {
   }
   // One provider at a time: drop any Supabase session when switching.
   if (!store.get(FIREBASE_COOKIE)?.value) await (await createSupabaseAuthClient()).auth.signOut({ scope: "local" });
-  store.set(FIREBASE_COOKIE, token, firebaseCookieOptions(remainingSeconds(token)));
+  // Rewriting an unchanged token would let a renewal that is still in flight
+  // restore the cookie right after a logout cleared it.
+  if (store.get(FIREBASE_COOKIE)?.value !== token) store.set(FIREBASE_COOKIE, token, firebaseCookieOptions(remainingSeconds(token)));
   if (store.get(SIGNED_OUT_COOKIE)) store.set(SIGNED_OUT_COOKIE, "", firebaseCookieOptions(0));
   return noStore({ status: "active" });
 }
