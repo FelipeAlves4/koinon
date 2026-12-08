@@ -72,6 +72,9 @@ declare
   v_subject text := claims ->> 'sub';
   resolved uuid;
 begin
+  raise notice 'AUTH-01A diagnostic: claims=%, subject=%, uuid_format=%',
+    claims, v_subject,
+    v_subject ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
   if claims ->> 'role' is distinct from 'authenticated'
      or claims ->> 'is_anonymous' = 'true'
      or v_subject is null
@@ -84,6 +87,14 @@ begin
      ) then
     return null;
   end if;
+
+  raise notice 'AUTH-01A diagnostic: subject=%, identity_count=%, auth_count=%',
+    v_subject,
+    (select count(*) from koinon_private.identity_links l
+     join koinon_private.identities i on i.id = l.identity_id
+     where l.provider = 'supabase' and l.issuer = 'auth.users'
+       and l.subject = v_subject and l.state = 'active' and i.state = 'active'),
+    (select count(*) from auth.users u where u.id::text = v_subject);
 
   select l.identity_id into resolved
   from koinon_private.identity_links l
