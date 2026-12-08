@@ -98,6 +98,10 @@
 
 Não estabelecer metas numéricas até haver linha de base e entrevistas. Métricas de fé, crescimento espiritual, “risco de afastamento” ou aconselhamento não devem ser inferidas por IA.
 
+## AUTH-01B · Estado de integração
+
+AUTH-01B.1 prepara o banco para UUID canônico com migrations e testes em stack descartável. AUTH-01B.2 (provisionamento/vínculo verificado) e AUTH-01B.3 (sessões Next/Flask/Connect) ainda são gates. Firebase operacional permanece desativado até AUTH-01C e homologação real. Ver [matriz de migração](../design/auth-01b-implementation.md).
+
 ## Decisões pendentes
 
 Público inicial (igreja local, multisite, denominação); MVP comercial; prioridade de app/membro; escopo self-hosted versus SaaS; política de privacidade e retenção; desenho RBAC por campo; provedor de comunicação; modelo de cobrança; suporte/onboarding humano; se haverá integração de pagamentos; limites e finalidades de IA.

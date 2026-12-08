@@ -2,6 +2,8 @@
 
 Data: 2026-12-08. Estado: **01A local, 01B/01C não ativadas**. Não executar os passos remotos sem aprovação específica. O ID `koinon-projeto` consta no repositório, mas o Project ID efetivo ainda precisa ser confirmado no Firebase Console.
 
+Atualização AUTH-01B.1: migrations locais de identidade/FKs/RLS estão preparadas para CI descartável. `supabase/seed.sql` configura apenas o issuer local exato; para banco hospedado seria necessária configuração manual auditada do issuer real antes de ativar. Firebase, Third-Party Auth e flags continuam desativados. Consulte [plano e matriz](../design/auth-01b-implementation.md).
+
 ## Ambientes
 
 | Ambiente | Firebase | Supabase | Ativação |

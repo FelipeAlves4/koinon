@@ -3,7 +3,8 @@
 begin;
 select set_config('auth01.manager_a', :'manager_a', false);
 insert into koinon_private.identity_issuers(provider, issuer, audience, enabled)
-values ('supabase', 'http://127.0.0.1:54321/auth/v1', 'authenticated', true);
+values ('supabase', 'http://127.0.0.1:54321/auth/v1', 'authenticated', true)
+on conflict (provider, issuer) do update set enabled = excluded.enabled;
 
 do $$
 declare

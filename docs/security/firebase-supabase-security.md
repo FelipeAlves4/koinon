@@ -1,5 +1,7 @@
 # AUTH-01 · Auditoria de segurança Firebase/Supabase
 
+AUTH-01B.1: as migrations canônicas usam issuer/audience exatos e vínculo/identidade ativos. A verificação criptográfica ocorre no gateway Supabase ou no Admin SDK Flask, não no SQL com claims injetadas. Nenhum issuer Firebase é habilitado; provisionamento, vínculo e sessão operacional Firebase permanecem bloqueados. Ver [matriz e riscos](../design/auth-01b-implementation.md).
+
 Data: 2026-12-08. Escopo: código e migrations da branch `codex/koinon-product-evolution`, referência `bd560c56`.
 
 ## Dependências encontradas
