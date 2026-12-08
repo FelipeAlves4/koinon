@@ -1,5 +1,5 @@
 import { getMonthlyVisitors } from "@/lib/backend-api";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 import { connection } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +19,8 @@ export async function GET(
     return Response.json({ error: "not_found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
-  const supabase = await createClient();
-  const [{ data: userData, error: userError }, { data: sessionData, error: sessionError }] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase.auth.getSession(),
-  ]);
-  const token = sessionData.session?.access_token;
-  if (userError || !userData.user || userData.user.is_anonymous || sessionError || !token) {
+  const token = await (await getSessionUser())?.accessToken();
+  if (!token) {
     return Response.json({ error: "unauthenticated" }, { status: 401, headers: responseHeaders(requestId) });
   }
   const result = await getMonthlyVisitors(organizationId, token, requestId);

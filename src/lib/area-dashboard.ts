@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 import type { AreaContext } from "@/lib/area-data";
 
 export type DashboardTask = {
@@ -55,9 +56,9 @@ export async function getDashboardWork(context: AreaContext): Promise<DashboardW
   const organizationId = context.organization.id;
   if (!context.memberships.some(membership => membership.organization_id === organizationId && membership.role === "gestor" && membership.active)) return null;
 
+  const user = await getSessionUser();
+  if (!user) return null;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.is_anonymous) return null;
   const today = businessToday();
   const [mine, pending, overdue, visitors, journeys, recentTasks] = await Promise.all([
     supabase.from("care_tasks").select("id,person_id,title,priority,status,due_date,assigned_user_id,created_at")

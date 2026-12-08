@@ -182,6 +182,10 @@ jobs:
             -v manager_a="$MANAGER_A_ID" \
             -f supabase/tests/auth_01b1_identity.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID"             -f supabase/tests/auth_01b2_identity.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
+            -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
+            -f supabase/tests/auth_01b3_session.sql > /dev/null
           {
             echo "API_URL=$API_URL"
             echo "ANON_KEY=$ANON_KEY"

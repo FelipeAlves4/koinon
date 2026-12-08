@@ -20,6 +20,14 @@ export function isFirebaseAuthEnabled() {
   return process.env.NEXT_PUBLIC_FIREBASE_AUTH_ENABLED === "true" && isFirebaseWebConfigured();
 }
 
+export type FirebaseProviderId = "google" | "facebook" | "password";
+
+/** Providers actually enabled in the Firebase console for this environment. */
+export function configuredFirebaseProviders(value = process.env.NEXT_PUBLIC_FIREBASE_AUTH_PROVIDERS): FirebaseProviderId[] {
+  const listed = new Set((value ?? "").split(",").map(item => item.trim()));
+  return (["google", "facebook", "password"] as const).filter(id => listed.has(id));
+}
+
 export function getFirebaseClientApp(): FirebaseApp | null {
   if (!isFirebaseAuthEnabled()) return null;
   return getApps().length ? getApp() : initializeApp(webConfig());

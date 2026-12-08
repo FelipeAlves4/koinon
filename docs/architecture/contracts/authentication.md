@@ -1,6 +1,6 @@
 # Contrato de autenticação e autorização · AUTH-01
 
-Status em 2026-12-08: **AUTH-01A, B.1 e B.2 implementadas localmente; workspace ainda usa Supabase Auth**. Provisionamento e vínculo: [AUTH-01B.2](../../design/auth-01b2-implementation.md).
+Status em 2026-12-08: **AUTH-01A, B.1, B.2 e B.3 implementadas localmente; Firebase desativado por padrão, sem homologação real**. Provisionamento e vínculo: [AUTH-01B.2](../../design/auth-01b2-implementation.md).
 
 | Camada | Estado atual | Contrato de AUTH-01B/01C |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Status em 2026-12-08: **AUTH-01A, B.1 e B.2 implementadas localmente; workspace 
 
 ## Ciclo de sessão alvo
 
-O login Firebase verifica o ID token no servidor e resolve vínculo explícito; sem vínculo ou membership, exibe acesso pendente. A renovação usa `getIdToken()` do SDK Firebase, que gerencia sua própria persistência padrão no browser; o código Koinon não salva ID token em LocalStorage. Para SSR, a opção de cookie de sessão Firebase requer endpoint com origem e CSRF válidos, autenticação recente, cookie `HttpOnly`, `Secure`, `SameSite`, expiração curta e verificação de revogação. O cookie de sessão **não** é enviado como Bearer à Data API: o servidor obtém um ID token Firebase apropriado ou usa um fluxo oficialmente compatível. Logout encerra Firebase, limpa cookie e invalida a sessão do lado servidor conforme a política; revogação administrativa deve ser refletida no acesso mesmo antes de expirar o JWT, mediante verificação adequada.
+Implementado em [AUTH-01B.3](../../design/auth-01b3-implementation.md). O cookie `HttpOnly` guarda o **ID token** Firebase (não um session cookie Firebase), pelo tempo de vida do token; o SDK do navegador renova e o servidor nunca recebe refresh token. Flask verifica conta e revogação; o UUID canônico vem de `public.current_identity_id()` com o token do usuário. Logout revoga os refresh tokens. A Data API direta aceita um token já emitido até o `exp`, salvo se o link no registro for desativado.
 
 ## Regras invariantes
 

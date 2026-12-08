@@ -57,7 +57,7 @@ def firebase_token(subject: str = "firebase-user-a", *, auth_age: int = 30,
     claims: dict[str, object] = {
         "sub": subject, "iss": FIREBASE_ISSUER, "aud": PROJECT,
         "iat": issued, "auth_time": issued - auth_age, "exp": issued + 3600,
-        "email": "same@example.invalid",
+        "email": "same@example.invalid", "email_verified": True,
         "firebase": {"sign_in_provider": "password"},
     }
     claims.update(overrides)
@@ -86,6 +86,10 @@ class FakeAdmin:
         self.granted: list[str] = []
         self.revoked: list[str] = []
         self.unavailable = False
+        self.signed_out: list[str] = []
+
+    def revoke_sessions(self, subject: str) -> None:
+        self.signed_out.append(subject)
 
     def account_state(self, subject: str) -> FirebaseAccountState | None:
         if self.unavailable:
@@ -239,7 +243,7 @@ def test_provisioning_requires_recent_authentication_and_live_account():
         disabled=False, tokens_valid_after=NOW - timedelta(seconds=5))
     with pytest.raises(IdentityFlowError) as revoked:
         service.provision_firebase(firebase_token(auth_age=30), request_id())
-    assert revoked.value.code == "unauthenticated"
+    assert revoked.value.code == "session_revoked"
     assert registry.calls == [] and admin.granted == []
 
 

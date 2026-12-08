@@ -1,6 +1,6 @@
 # ADR 0015 — Identidade canônica para autenticação múltipla
 
-Status: **parcial; AUTH-01A, B.1 e B.2 implementadas localmente; B.3/01C pendentes** · 2026-12-08
+Status: **parcial; AUTH-01A, B.1, B.2 e B.3 implementadas localmente; 01C pendente** · 2026-12-08
 
 ## Contexto
 
@@ -43,3 +43,7 @@ Três migrations posteriores corrigem colisões e exclusões de contas Supabase,
 ## Adendo AUTH-01B.2 · 2026-12-08
 
 A "credencial administrativa restrita" prevista acima é o papel `koinon_identity_broker`: NOLOGIN, sem BYPASSRLS, com acesso apenas a 6 funções `SECURITY DEFINER` em um schema próprio, usado por um login criado pelo operador. Não é `service_role`. O provisionamento Firebase é idempotente e cria UUID sem membership. O vínculo exige prova recente das duas contas e um desafio de uso único, vinculado à sessão, com expiração. Um subject Firebase já provisionado sozinho não é mesclado. Detalhes, testes e limites em [AUTH-01B.2](../../design/auth-01b2-implementation.md).
+
+## Adendo AUTH-01B.3 · 2026-12-08
+
+Sessão SSR Firebase = ID token em cookie `HttpOnly`, renovado pelo navegador. Alternativas rejeitadas: session cookie Firebase (a Data API não aceita), refresh token no servidor (amplia o roubo possível), JWT próprio e `service_role`. O Admin SDK fica só no Flask. Consequência: o servidor não age por um usuário Firebase sem o navegador. Detalhes em [AUTH-01B.3](../../design/auth-01b3-implementation.md).

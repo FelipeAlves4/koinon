@@ -4,44 +4,44 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 
 ## Agente anterior
 
-Claude Code (Opus 5.5).
+Claude Code (Sonnet 5.5).
 
 ## Commit de referência
 
-Base: `33ac91d` (`ci: check Claude skill adapters are in sync`). Entrega: commit `feat(auth): AUTH-01B.2 least-privilege identity broker and verified linking`.
+Base: `d0bab47` (AUTH-01B.2), CI aprovado: https://github.com/FelipeAlves4/koinon/actions/runs/48134779206 (segundo o registro do usuário). Entrega: commit `feat(auth): AUTH-01B.3 Firebase sessions and application integration`.
 
 ## Última entrega
 
-AUTH-01B.2 implementada para stack descartável. Firebase continua desativado e nenhum issuer foi habilitado. Inclui a migration `20261208190000_auth_01b2_identity_broker.sql` (papel `koinon_identity_broker`, 6 funções `SECURITY DEFINER`, desafios e auditoria), o serviço, o adapter, as rotas e o CLI Flask, além de testes e CI. Detalhes em `docs/design/auth-01b2-implementation.md`. O ADR 0015 e o contrato de autenticação ganharam um adendo.
+AUTH-01B.3: adapter Firebase Admin, sessão SSR (ID token em cookie `HttpOnly`), rotas de sessão e vínculo, `getSessionUser()` em Next, Firebase nas rotas operacionais do Flask, rate limit, interface, migration `20261208210000_auth_01b3_session_identity.sql` e `docker-compose.firebase.example.yml`. Flags desligadas por padrão. Nada remoto foi alterado.
 
 ## Testes aprovados
 
-- CI da base multiagente `33ac91d`: https://github.com/FelipeAlves4/koinon/actions/runs/48129326983 (aprovado, segundo o registro do usuário).
-- Local (venv Python 3.14): `pytest -c backend/pyproject.toml backend/tests` deu 63 aprovados e 4 pulados (integração sem stack). `ruff check backend` e `mypy --config-file backend/pyproject.toml backend/app` também aprovados.
-- Ficaram só para o CI (não há Docker local): `supabase/tests/auth_01b2_identity.sql` e `backend/tests/test_identity_broker_integration.py` no job `auth-stack-smoke`. Resultado: conferir o run do push desta entrega.
-- Não houve homologação Firebase real. Os testes usam tokens sintéticos e fakes.
+- Local: Vitest 79; `typecheck`, `lint`, `next build`; Pytest 79 aprovados e 4 pulados; `ruff`, `mypy`.
+- Só no CI (sem Docker local): `supabase/tests/auth_01b3_session.sql`, integração do broker, Compose e Playwright. Conferir o run do push desta entrega.
+- Sem emulador e sem autenticação Firebase real: mocks, tokens sintéticos e claims injetadas.
 
 ## Decisões
 
-- Sem `service_role`: o login criado pelo operador é membro só de `koinon_identity_broker`, e o adapter recusa superuser, BYPASSRLS e membros de `service_role`/`postgres`/`supabase_admin`.
-- Sem merge: um Firebase provisionado sozinho não se vincula a uma conta Supabase (`conflict`).
-- O issuer Firebase precisa existir em `identity_issuers`, mas fica `enabled=false` até AUTH-01C.
-- `UnavailableFirebaseAccountAdmin` é o padrão: todos os fluxos falham fechados (503) até existir o adapter real.
-- Nova dependência: `psycopg[binary]==3.3.4`.
+- Sem session cookie Firebase, JWT próprio ou `service_role`; refresh token nunca vai ao servidor.
+- Um provedor por vez; sessão Firebase inválida não cai para a conta Supabase.
+- Logout Firebase revoga todos os dispositivos. Idade máxima de 12 h.
+- Contas de senha exigem e-mail verificado. Sem merge de contas.
+- `PyJWT` passou a 2.15.1 (exigência do `firebase-admin==7.8.0`).
 
 ## Pendências
 
-- Adapter Firebase Admin real (claims, `tokensValidAfter`, revogação), com credencial mínima, em AUTH-01C.
-- Rate limit por IP e no provisionamento; política de retenção da auditoria.
+- AUTH-01C (checklist no relatório B.3).
+- Data API direta aceita ID token já emitido até 1 h após logout ou revogação só no Firebase.
+- Telas novas sem teste de navegador nem revisão visual; retenção da auditoria sem política.
 
-## Arquivos prioritários (AUTH-01B.3)
+## Arquivos prioritários (AUTH-01C)
 
-`docs/design/auth-01b2-implementation.md`, `backend/app/application/identity.py`, `backend/app/presentation/identity.py`, `supabase/migrations/20261208190000_auth_01b2_identity_broker.sql`, `docs/architecture/contracts/authentication.md`.
+`docs/design/auth-01b3-implementation.md`, `src/lib/auth/`, `src/app/api/auth/firebase/`, `backend/app/infrastructure/firebase_admin_adapter.py`, `docker-compose.firebase.example.yml`.
 
 ## Próxima ação
 
-Confirmar o CI desta entrega. Depois, planejar AUTH-01B.3 (sessões Next/Flask/Connect) sem habilitar Firebase.
+Confirmar o CI desta entrega. Depois, AUTH-01C com o operador.
 
 ## Bloqueios
 
-A homologação real depende de AUTH-01C (Project ID real, gateway Third-Party Auth, adapter Admin, login do broker e cerimônia de chaves), que exige operador humano.
+AUTH-01C exige operador humano: Project ID, provedores, service account, login do broker, Third-Party Auth, migrations e VPS (a rede do Compose base não tem saída externa).

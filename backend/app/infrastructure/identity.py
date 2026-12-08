@@ -112,7 +112,7 @@ class PostgresIdentityRegistry:
 
 
 class UnavailableFirebaseAccountAdmin:
-    """Fail-closed default until AUTH-01C provides the reviewed Admin adapter.
+    """Fail-closed default when the Admin SDK is not explicitly configured.
 
     Without account state and revocation checks no Firebase token is accepted,
     and without the Admin API no custom claim can be issued.
@@ -125,4 +125,7 @@ class UnavailableFirebaseAccountAdmin:
         raise IdentityDependencyUnavailable("Firebase Admin is not configured")
 
     def revoke_database_role(self, subject: str) -> None:
+        raise IdentityDependencyUnavailable("Firebase Admin is not configured")
+
+    def revoke_sessions(self, subject: str) -> None:
         raise IdentityDependencyUnavailable("Firebase Admin is not configured")

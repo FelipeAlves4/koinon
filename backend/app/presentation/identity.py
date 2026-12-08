@@ -19,12 +19,17 @@ from app.application.identity import (
     IdentityFlowError,
     IdentityService,
 )
+from app.infrastructure.rate_limit import RateLimiter
 from app.presentation.authentication import bearer_token
 from app.shared.observability import request_log_context
 
 identity_blueprint = Blueprint("identity", __name__)
 logger = logging.getLogger("koinon.audit")
 _MAX_TOKEN_LENGTH = 8192
+# Browser-driven operations. Session checks are server-to-server and need a valid
+# signature before doing any work, so they are not limited by address.
+_ADDRESS_LIMIT, _ADDRESS_WINDOW = 30, 600
+_PROVISION_LIMIT, _PROVISION_WINDOW = 5, 3600
 
 Result = tuple[Response, int]
 
@@ -70,7 +75,15 @@ def _token(value: object) -> str | None:
     return None
 
 
-def _run(event: str, action: Callable[[uuid.UUID], Result]) -> Result:
+def _limiter() -> RateLimiter:
+    limiter = current_app.extensions["koinon_rate_limiter"]
+    assert isinstance(limiter, RateLimiter)
+    return limiter
+
+
+def _run(
+    event: str, action: Callable[[uuid.UUID], Result], *, limit_address: bool = True
+) -> Result:
     if _service() is None:
         return _error("not_found", 404)
     rejected = _guard()
@@ -78,6 +91,11 @@ def _run(event: str, action: Callable[[uuid.UUID], Result]) -> Result:
         return rejected
     request_id = _request_uuid()
     try:
+        # remote_addr honours X-Forwarded-For only through the trusted ProxyFix.
+        if limit_address and not _limiter().allow(
+            "address", request.remote_addr or "unknown", _ADDRESS_LIMIT, _ADDRESS_WINDOW
+        ):
+            raise IdentityFlowError("rate_limited", 429)
         response = action(request_id)
         outcome = "success"
     except IdentityFlowError as error:
@@ -103,6 +121,10 @@ def provision_firebase() -> Result:
             return _error("invalid_request", 400)
         service = _service()
         assert service is not None
+        # Count per verified account, so forged tokens cannot lock someone out.
+        subject = service.firebase_proof(token).subject
+        if not _limiter().allow("provision", subject, _PROVISION_LIMIT, _PROVISION_WINDOW):
+            raise IdentityFlowError("rate_limited", 429)
         status = service.provision_firebase(token, request_id)
         # The client must force-refresh its ID token to receive the role claim.
         return jsonify(status=status, refresh_id_token=True), 200
@@ -165,3 +187,27 @@ def unlink_firebase() -> Result:
         return jsonify(status=status), 200
 
     return _run("firebase_unlink", action)
+
+
+def _session_action(event: str, operation: str) -> Result:
+    def action(request_id: uuid.UUID) -> Result:
+        body = _body(frozenset({"firebase_id_token"}))
+        token = _token(body.get("firebase_id_token")) if body else None
+        if token is None:
+            return _error("invalid_request", 400)
+        service = _service()
+        assert service is not None
+        method = service.verify_session if operation == "verify" else service.revoke_sessions
+        return jsonify(status=method(token)), 200
+
+    return _run(event, action, limit_address=False)
+
+
+@identity_blueprint.post("/identity/firebase/session")
+def verify_firebase_session() -> Result:
+    return _session_action("session_check", "verify")
+
+
+@identity_blueprint.post("/identity/firebase/session/revoke")
+def revoke_firebase_session() -> Result:
+    return _session_action("session_revoke", "revoke")

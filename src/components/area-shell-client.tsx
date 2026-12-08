@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Building2, ChevronDown, ChevronRight, Home, HeartHandshake, LogOut, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, UsersRound, Workflow, X, type LucideIcon } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, Home, HeartHandshake, LogOut, KeyRound, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, UsersRound, Workflow, X, type LucideIcon } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { signOut } from "@/app/login/actions";
 
@@ -12,7 +12,7 @@ const groups: { label: string; items: { slug: string; label: string; icon: Lucid
   { label: "Comunidade", items: [{ slug: "pessoas", label: "Pessoas", icon: UsersRound }, { slug: "cuidado", label: "Cuidado pastoral", icon: HeartHandshake }] },
   { label: "Operação", items: [{ slug: "automacoes", label: "Automações", icon: Workflow }, { slug: "comunicacao", label: "Comunicação", icon: MessageCircle }] },
 ];
-const titles: Record<string, string> = { "visao-geral": "Visão geral", pessoas: "Pessoas", cuidado: "Cuidado pastoral", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
+const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", cuidado: "Cuidado pastoral", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
 const preferenceKey = "koinon:workspace:sidebar-collapsed:v1";
 const preferenceEvent = "koinon-sidebar-preference";
 function subscribePreference(callback: () => void) {
@@ -22,9 +22,9 @@ function subscribePreference(callback: () => void) {
 }
 function readPreference() { try { return window.localStorage.getItem(preferenceKey) === "true"; } catch { return false; } }
 
-type ShellProps = { module: string; organization: { id: string; name: string }; organizations: { id: string; name: string }[]; userEmail: string; canAdminister: boolean; children: React.ReactNode };
+type ShellProps = { module: string; organization: { id: string; name: string }; organizations: { id: string; name: string }[]; userEmail: string; canAdminister: boolean; canLinkAccount?: boolean; children: React.ReactNode };
 
-export function AreaShellClient({ module, organization, organizations, userEmail, canAdminister, children }: ShellProps) {
+export function AreaShellClient({ module, organization, organizations, userEmail, canAdminister, canLinkAccount = false, children }: ShellProps) {
   const storedCollapsed = useSyncExternalStore(subscribePreference, readPreference, () => false);
   const [memoryCollapsed, setMemoryCollapsed] = useState<boolean | null>(null);
   const collapsed = memoryCollapsed ?? storedCollapsed;
@@ -33,7 +33,7 @@ export function AreaShellClient({ module, organization, organizations, userEmail
   const href = (slug: string) => slug === "visao-geral" ? `/area?org=${encodeURIComponent(organization.id)}` : `/area/${slug}?org=${encodeURIComponent(organization.id)}`;
   const currentTitle = titles[module] ?? "Módulo";
   const navigation = (onNavigate?: () => void) => <nav className="area-nav" aria-label="Navegação operacional">{groups.map(group => <div className="area-nav-group" key={group.label}><span className="area-nav-label">{group.label}</span>{group.items.map(({ slug, label, icon: Icon }) => <Link key={slug} href={href(slug)} onClick={onNavigate} className={`area-nav-link${module === slug ? " active" : ""}`} aria-label={label} aria-current={module === slug ? "page" : undefined} title={collapsed ? label : undefined}><Icon size={18} aria-hidden="true"/><span className="area-nav-text">{label}</span></Link>)}</div>)}</nav>;
-  const account = <><div className="area-account-email" title={userEmail}>{userEmail}</div>{canAdminister && <Link className="area-account-link" href="/platform"><Building2 size={17} aria-hidden="true"/> Administração Koinon</Link>}<form action={signOut}><button className="area-account-link" type="submit"><LogOut size={17} aria-hidden="true"/> Sair da conta</button></form></>;
+  const account = <><div className="area-account-email" title={userEmail}>{userEmail}</div>{canAdminister && <Link className="area-account-link" href="/platform"><Building2 size={17} aria-hidden="true"/> Administração Koinon</Link>}{canLinkAccount && <Link className="area-account-link" href="/area/conta"><KeyRound size={17} aria-hidden="true"/> Formas de acesso</Link>}<form action={signOut}><button className="area-account-link" type="submit"><LogOut size={17} aria-hidden="true"/> Sair da conta</button></form></>;
   const organizationSelect = <details className="area-org-switcher"><summary aria-label={`Selecionar organização: ${organization.name}`}><span className="area-org-mark" aria-hidden="true">{organization.name.slice(0, 1).toUpperCase()}</span><span className="area-org-copy"><small>Organização ativa</small><strong title={organization.name}>{organization.name}</strong></span><ChevronDown size={15} aria-hidden="true"/></summary><div className="area-org-menu">{organizations.map(org => <Link key={org.id} href={`/area?org=${encodeURIComponent(org.id)}`} onClick={() => setMobileOpen(false)} aria-current={org.id === organization.id ? "true" : undefined}>{org.name}</Link>)}</div></details>;
 
   return <div className="area-shell" data-collapsed={collapsed}>

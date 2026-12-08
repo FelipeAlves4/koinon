@@ -29,6 +29,7 @@ MAX_AUTHENTICATION_AGE = timedelta(minutes=10)
 CLOCK_SKEW = timedelta(minutes=1)
 _CHALLENGE_PATTERN = re.compile(r"^[A-Za-z0-9_-]{43}$")
 _REASON_PATTERN = re.compile(r"^[a-z_]{1,48}$")
+DEFAULT_SESSION_MAX_AGE = timedelta(hours=12)
 
 
 class IdentityDependencyUnavailable(RuntimeError):
@@ -91,12 +92,14 @@ class IdentityService:
         firebase_validator: FirebaseProvisioningValidator,
         supabase_validator: TokenValidator,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        session_max_age: timedelta = DEFAULT_SESSION_MAX_AGE,
     ) -> None:
         self._registry = registry
         self._account_admin = account_admin
         self._firebase = firebase_validator
         self._supabase = supabase_validator
         self._clock = clock
+        self._session_max_age = session_max_age
 
     # -- proofs -----------------------------------------------------------------
 
@@ -105,7 +108,9 @@ class IdentityService:
         if auth_time > now + CLOCK_SKEW or now - auth_time > MAX_AUTHENTICATION_AGE:
             raise IdentityFlowError("reauthentication_required", 401)
 
-    def firebase_proof(self, token: str) -> FirebaseProof:
+    def _verified_account(
+        self, token: str, max_age: timedelta
+    ) -> tuple[FirebaseProof, Mapping[str, object]]:
         try:
             principal = self._firebase.validate_for_provisioning(token)
             auth_time = _epoch(principal.claims.get("auth_time"))
@@ -114,15 +119,39 @@ class IdentityService:
         issuer = principal.claims.get("iss")
         if not isinstance(issuer, str):
             raise IdentityFlowError("unauthenticated", 401)
-        self._require_recent(auth_time)
+        now = self._clock()
+        if auth_time > now + CLOCK_SKEW or now - auth_time > max_age:
+            raise IdentityFlowError("reauthentication_required", 401)
         state = self._account_admin.account_state(principal.subject)
         if state is None or state.disabled:
             raise IdentityFlowError("identity_inactive", 403)
         # Equivalent of Admin SDK checkRevoked: sessions started before the last
         # revocation are rejected even if the ID token has not expired.
         if state.tokens_valid_after is not None and auth_time < state.tokens_valid_after:
-            raise IdentityFlowError("unauthenticated", 401)
-        return FirebaseProof(issuer=issuer, subject=principal.subject, auth_time=auth_time)
+            raise IdentityFlowError("session_revoked", 401)
+        # Password accounts must prove e-mail ownership before getting any access.
+        # E-mail is still never used to find or link an identity.
+        firebase_claims = principal.claims.get("firebase")
+        if (isinstance(firebase_claims, dict)
+                and firebase_claims.get("sign_in_provider") == "password"
+                and principal.claims.get("email_verified") is not True):
+            raise IdentityFlowError("email_not_verified", 403)
+        proof = FirebaseProof(issuer=issuer, subject=principal.subject, auth_time=auth_time)
+        return proof, principal.claims
+
+    def firebase_proof(self, token: str) -> FirebaseProof:
+        return self._verified_account(token, MAX_AUTHENTICATION_AGE)[0]
+
+    def verify_session(self, token: str) -> str:
+        """Server-side session check: signature, account state, revocation and age."""
+        _, claims = self._verified_account(token, self._session_max_age)
+        return "active" if claims.get("role") == "authenticated" else "provision_required"
+
+    def revoke_sessions(self, token: str) -> str:
+        """Logout: revokes every refresh token of the presenting account."""
+        proof, _ = self._verified_account(token, self._session_max_age)
+        self._account_admin.revoke_sessions(proof.subject)
+        return "revoked"
 
     def supabase_proof(self, token: str) -> SupabaseProof:
         try:

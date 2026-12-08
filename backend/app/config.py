@@ -47,6 +47,10 @@ class Settings:
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
     identity_broker_database_url: str | None = None
+    firebase_admin_enabled: bool = False
+    firebase_admin_credentials_file: str | None = None
+    firebase_session_max_age_seconds: int = 43200
+    trusted_proxy_count: int = 0
     ai_connect_enabled: bool = False
     ai_telemetry_secret: str | None = None
     ai_price_table_json: str | None = None
@@ -63,6 +67,12 @@ class Settings:
         firebase_project_id = _optional("FIREBASE_PROJECT_ID")
         if firebase_auth_enabled and not firebase_project_id:
             raise RuntimeError("FIREBASE_PROJECT_ID is required when Firebase Auth is enabled")
+        session_max_age = int(os.getenv("KOINON_FIREBASE_SESSION_MAX_AGE_SECONDS", "43200"))
+        if not 600 <= session_max_age <= 1_209_600:
+            raise RuntimeError("KOINON_FIREBASE_SESSION_MAX_AGE_SECONDS is out of range")
+        trusted_proxy_count = int(os.getenv("KOINON_TRUSTED_PROXY_COUNT", "0"))
+        if not 0 <= trusted_proxy_count <= 5:
+            raise RuntimeError("KOINON_TRUSTED_PROXY_COUNT is out of range")
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -89,6 +99,11 @@ class Settings:
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
             identity_broker_database_url=_optional("KOINON_IDENTITY_BROKER_DATABASE_URL"),
+            firebase_admin_enabled=os.getenv("KOINON_FIREBASE_ADMIN_ENABLED", "false").lower()
+            == "true",
+            firebase_admin_credentials_file=_optional("FIREBASE_ADMIN_CREDENTIALS_FILE"),
+            firebase_session_max_age_seconds=session_max_age,
+            trusted_proxy_count=trusted_proxy_count,
             ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
             ai_telemetry_secret=_optional("KOINON_AI_TELEMETRY_SECRET"),
             ai_price_table_json=_optional("KOINON_AI_PRICE_TABLE_JSON"),

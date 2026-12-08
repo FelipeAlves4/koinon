@@ -5,6 +5,7 @@ import { PeoplePanel, type Congregation, type Person } from "@/components/people
 import { getAreaContext } from "@/lib/area-data";
 import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearchParams } from "@/lib/people-list";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 import "../pessoas/people.css";
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (module === "cuidado") {
     const s = await createClient(), organizationId = context.organization.id;
-    const [{ data: { user } }, people, journeys, tasks, visits] = await Promise.all([
-      s.auth.getUser(),
+    const [user, people, journeys, tasks, visits] = await Promise.all([
+      getSessionUser(),
       s.from("people").select("id,name,status,created_at,congregation_id,congregations(name)").eq("organization_id", organizationId).neq("status", "arquivado").order("created_at", { ascending: false }),
       s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))").eq("organization_id", organizationId).order("updated_at", { ascending: false }),
       s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).order("due_date", { ascending: true }),

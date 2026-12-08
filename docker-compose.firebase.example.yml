@@ -1,0 +1,21 @@
+# AUTH-01C template, not used by CI or by default. Review before use on the VPS:
+#   docker compose -f docker-compose.yml -f docker-compose.firebase.example.yml up -d
+# The base network is internal (no egress); Firebase Admin, Google certificates,
+# Supabase and the broker database need the extra outbound network below.
+services:
+  api:
+    environment:
+      FIREBASE_AUTH_ENABLED: "true"
+      KOINON_FIREBASE_ADMIN_ENABLED: "true"
+      FIREBASE_ADMIN_CREDENTIALS_FILE: /run/secrets/firebase_admin
+      KOINON_TRUSTED_PROXY_COUNT: "1"
+    secrets: [firebase_admin]
+    networks: [koinon_internal, koinon_egress]
+
+secrets:
+  firebase_admin:
+    # Path outside the repository, readable only by the deploy user and the container.
+    file: ${FIREBASE_ADMIN_CREDENTIALS_HOST_FILE:?set the host path of the credential}
+
+networks:
+  koinon_egress: {}

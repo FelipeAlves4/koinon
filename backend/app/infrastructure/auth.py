@@ -207,6 +207,46 @@ class FirebaseAuthProvider(AuthProvider):
         return self.validator.validate(token)
 
 
+@dataclass(slots=True)
+class FirebaseTenantAuthProvider(AuthProvider):
+    """Firebase caller for operational routes, mapped to the canonical identity.
+
+    ``check_session`` enforces account state and revocation; ``resolve_identity``
+    asks the database, with the caller's own token, which identity it is.
+    """
+
+    validator: TokenValidator
+    check_session: Callable[[str], str]
+    resolve_identity: Callable[[str], object]
+
+    def authenticate(self, token: str) -> AuthenticatedPrincipal:
+        principal = self.validator.validate(token)
+        if self.check_session(token) != "active":
+            raise AuthenticationError("Firebase session is not active")
+        identity_id = self.resolve_identity(token)
+        if not isinstance(identity_id, str) or not identity_id:
+            raise AuthenticationError("identity is not linked or not active")
+        return AuthenticatedPrincipal(subject=identity_id, claims=principal.claims)
+
+
+@dataclass(slots=True)
+class IssuerRoutingAuthProvider(AuthProvider):
+    """Picks a verifier by the *unverified* issuer; each verifier checks it all."""
+
+    default: AuthProvider
+    firebase_issuer: str
+    firebase: AuthProvider
+
+    def authenticate(self, token: str) -> AuthenticatedPrincipal:
+        try:
+            claims = jwt.decode(token, options={"verify_signature": False})
+        except jwt.PyJWTError as error:
+            raise AuthenticationError("invalid access token") from error
+        if claims.get("iss") == self.firebase_issuer:
+            return self.firebase.authenticate(token)
+        return self.default.authenticate(token)
+
+
 class UnconfiguredAuthProvider(AuthProvider):
     def authenticate(self, token: str) -> AuthenticatedPrincipal:
         raise AuthenticationError("supabase authentication is not configured")

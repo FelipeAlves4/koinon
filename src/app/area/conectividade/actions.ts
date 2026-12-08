@@ -1,9 +1,9 @@
 "use server";
 import{createClient}from'@/lib/supabase/server';
 import { getAiAnswer } from '@/lib/backend-api';
-import { getPilotSession } from '@/lib/pilot-auth';
+import { getPilotSession } from '@/lib/pilot-auth';import { getSessionUser } from '@/lib/auth/session';
 export type ConnectMessage={id:string;role:'user'|'assistant'|'system';content:string;created_at:string};export type ConnectPending={id:string;action_name:string;payload:Record<string,string>;expires_at:string;status:'pending'|'expired'};export type ConnectHistory={conversation_id:string|null;conversations:{id:string;created_at:string;last_message_at:string}[];messages:ConnectMessage[];pending_action:ConnectPending|null};
-async function authorized(){const s=await createClient(),{data:{user},error}=await s.auth.getUser();if(error||!user)throw new Error('Sessão inválida.');return s}
+async function authorized(){if(!await getSessionUser())throw new Error('Sessão inválida.');return createClient()}
 export async function loadConnectHistory(organizationId:string,conversationId?:string):Promise<ConnectHistory>{const s=await authorized(),{data,error}=await s.rpc('connect_history',{p_organization_id:organizationId,p_conversation_id:conversationId??null});if(error||!data)throw new Error('A memória conversacional não está disponível. Aplique a migration de memória antes de continuar.');return data as ConnectHistory}
 function readIntent(text:string){const value=text.toLocaleLowerCase('pt-BR');return (value.includes('visitantes')&&value.includes('mês'))||(value.includes('acompanhamentos')&&value.includes('pendentes'))||(value.includes('tarefas')&&value.includes('atrasadas'))||value.includes('indicadores')}
 async function signature(secret:string,payload:string){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const bytes=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));return [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('')}
@@ -13,9 +13,9 @@ export async function processConnectMessage(organizationId:string,conversationId
  if(enabled&&readIntent(text)){
   const pilot=await getPilotSession();
   if(pilot.state!=='active'||!pilot.memberships.some(m=>m.organization_id===organizationId&&m.role==='gestor'))throw new Error('Operação não autorizada.');
-  const [{data:{user},error:userError},{data:session,error:sessionError},history]=await Promise.all([s.auth.getUser(),s.auth.getSession(),loadConnectHistory(organizationId,conversationId)]);
-  const token=session.session?.access_token;
-  if(userError||sessionError||!user||user.is_anonymous||!token)throw new Error('Sessão inválida.');
+  const [user,history]=await Promise.all([getSessionUser(),loadConnectHistory(organizationId,conversationId)]);
+  const token=await user?.accessToken();
+  if(!user||!token)throw new Error('Sessão inválida.');
   if(history.pending_action?.status==='pending')return deterministic(s,organizationId,conversationId,text,requestId);
   const secret=process.env.KOINON_AI_MEMORY_SECRET;
   if(!secret||secret.length<32)throw new Error('Serviço de inteligência indisponível.');

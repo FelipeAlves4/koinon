@@ -1,14 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { firebaseSessionEnabled } from "@/lib/auth/firebase-session";
+import { configuredFirebaseProviders } from "@/lib/firebase/client";
 import type { AreaContext } from "@/lib/area-data";
 import { AreaShellClient } from "@/components/area-shell-client";
 
 export async function AreaShell({ context, module, children }: { context: AreaContext; module: string; children: React.ReactNode }) {
+  const user = await getSessionUser();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: administrator } = user && !user.is_anonymous
+  const { data: administrator } = user
     ? await supabase.from("platform_administrators").select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle()
     : { data: null };
-  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)}>{children}</AreaShellClient>;
+  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)} canLinkAccount={user?.provider === "supabase" && firebaseSessionEnabled() && configuredFirebaseProviders().length > 0}>{children}</AreaShellClient>;
 }
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
