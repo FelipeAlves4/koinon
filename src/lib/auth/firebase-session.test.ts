@@ -5,10 +5,12 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   jar: new Map<string, string>(), options: new Map<string, unknown>(),
   rpc: vi.fn(), accessToken: vi.fn(), getUser: vi.fn(), signOut: vi.fn(),
+  request: {} as object, signInWithPassword: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async original => ({ ...await original<object>(), connection: async () => undefined }));
-vi.mock("next/headers", () => ({ cookies: async () => ({
+vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
+vi.mock("next/headers", () => ({ headers: async () => mocks.request, cookies: async () => ({
   get: (name: string) => mocks.jar.has(name) ? { name, value: mocks.jar.get(name) } : undefined,
   getAll: () => [...mocks.jar].map(([name, value]) => ({ name, value })),
   set: (name: string, value: string, options: { maxAge?: number }) => {
@@ -20,13 +22,14 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: (_url: string, _key: str
   mocks.accessToken.mockImplementation(options.accessToken);
   return { rpc: mocks.rpc };
 } }));
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: mocks.getUser, signOut: mocks.signOut, getSession: vi.fn() } }) }));
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: mocks.getUser, signOut: mocks.signOut, getSession: vi.fn(), signInWithPassword: mocks.signInWithPassword } }) }));
 
 import { DELETE, POST } from "@/app/api/auth/firebase/session/route";
+import { signIn, signOut, signOutEverywhere } from "@/app/login/actions";
 import { exchangeSession, safeNextPath } from "@/lib/firebase/session-exchange";
 import { createClient } from "@/lib/supabase/server";
 import { updateSession } from "@/lib/supabase/proxy";
-import { FIREBASE_COOKIE } from "./firebase-session";
+import { FIREBASE_COOKIE, SIGNED_OUT_COOKIE } from "./firebase-session";
 import { clientAddress } from "./request-guard";
 import { getSessionUser } from "./session";
 
@@ -44,7 +47,8 @@ function request(body: unknown, headers: Record<string, string> = {}, method = "
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.jar.clear(); mocks.options.clear(); calls = [];
+  mocks.jar.clear(); mocks.options.clear(); calls = []; mocks.request = {};
+  mocks.signOut.mockResolvedValue({ error: null });
   vi.stubEnv("FIREBASE_AUTH_ENABLED", "true");
   vi.stubEnv("NEXT_PUBLIC_FIREBASE_AUTH_ENABLED", "true");
   vi.stubEnv("BACKEND_API_BASE_URL", "http://flask.test");
@@ -145,6 +149,69 @@ describe("server reads", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "supabase-user", email: "s@example.invalid" } }, error: null });
     expect(await getSessionUser()).toMatchObject({ id: "supabase-user", provider: "supabase" });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("verification cost", () => {
+  it("verifies once per request and again on the next one", async () => {
+    mocks.jar.set(FIREBASE_COOKIE, token(3600));
+    await createClient(); await getSessionUser(); await createClient();
+    expect(calls).toHaveLength(1);
+    mocks.request = {};
+    await getSessionUser();
+    expect(calls).toHaveLength(2);
+  });
+
+  it("checks the account once while establishing a session", async () => {
+    await POST(request({ idToken: token(3600) }));
+    expect(calls).toEqual(["/api/v1/identity/firebase/session"]);
+  });
+});
+
+describe("logout", () => {
+  const revoke = "/api/v1/identity/firebase/session/revoke";
+
+  it("local logout clears the cookie without revoking, and blocks renewal until a new sign-in", async () => {
+    mocks.jar.set(FIREBASE_COOKIE, token(3600));
+    await expect(signOut()).rejects.toThrow("redirect:/login?signedOut=firebase");
+    expect(calls).toEqual([]);
+    expect(mocks.jar.has(FIREBASE_COOKIE)).toBe(false);
+    const stale = await POST(request({ idToken: token(3600), renew: true }));
+    expect([stale.status, await stale.json()]).toEqual([409, { error: "session_ended" }]);
+    expect(mocks.jar.has(FIREBASE_COOKIE)).toBe(false);
+    expect((await POST(request({ idToken: token(3600) }))).status).toBe(200);
+    expect(mocks.jar.has(SIGNED_OUT_COOKIE)).toBe(false);
+  });
+
+  it("global logout revokes, and warns when that fails while still leaving this device", async () => {
+    flask[revoke] = { status: 200, body: { status: "revoked" } };
+    mocks.jar.set(FIREBASE_COOKIE, token(3600));
+    await expect(signOutEverywhere()).rejects.toThrow(/signedOut=firebase$/);
+    expect(calls).toContain(revoke);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
+    mocks.jar.set(FIREBASE_COOKIE, token(3600));
+    await expect(signOutEverywhere()).rejects.toThrow("warning=global");
+    expect(mocks.jar.has(FIREBASE_COOKIE)).toBe(false);
+  });
+
+  it("uses the matching Supabase scope and falls back to local on a global failure", async () => {
+    mocks.jar.set("sb-local-auth-token", "synthetic");
+    await expect(signOut()).rejects.toThrow(/redirect:\/login$/);
+    expect(mocks.signOut).toHaveBeenLastCalledWith({ scope: "local" });
+    mocks.signOut.mockResolvedValueOnce({ error: new Error("network") });
+    await expect(signOutEverywhere()).rejects.toThrow("warning=global");
+    expect(mocks.signOut.mock.calls.slice(-2)).toEqual([[{ scope: "global" }], [{ scope: "local" }]]);
+  });
+
+  it("a Supabase login drops the Firebase session and blocks its renewal", async () => {
+    const auth = { signInWithPassword: vi.fn(async () => ({ error: null })) };
+    mocks.jar.set(FIREBASE_COOKIE, token(3600));
+    mocks.signInWithPassword.mockImplementation(auth.signInWithPassword);
+    const form = new FormData();
+    form.set("email", "a@example.invalid"); form.set("password", "synthetic");
+    await expect(signIn(form)).rejects.toThrow("redirect:/area");
+    expect(mocks.jar.has(FIREBASE_COOKIE)).toBe(false);
+    expect((await POST(request({ idToken: token(3600), renew: true }))).status).toBe(409);
   });
 });
 

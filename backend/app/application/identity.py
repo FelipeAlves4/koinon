@@ -147,10 +147,22 @@ class IdentityService:
         _, claims = self._verified_account(token, self._session_max_age)
         return "active" if claims.get("role") == "authenticated" else "provision_required"
 
-    def revoke_sessions(self, token: str) -> str:
-        """Logout: revokes every refresh token of the presenting account."""
+    def revoke_sessions(self, token: str, request_id: UUID) -> str:
+        """Global logout of the presenting account."""
         proof, _ = self._verified_account(token, self._session_max_age)
-        self._account_admin.revoke_sessions(proof.subject)
+        self.revoke_account_sessions(
+            proof.issuer, proof.subject, "user_global_logout", request_id)
+        return "revoked"
+
+    def revoke_account_sessions(
+        self, issuer: str, subject: str, reason: str, request_id: UUID
+    ) -> str:
+        if not _REASON_PATTERN.fullmatch(reason):
+            raise IdentityFlowError("invalid_request", 400)
+        # Registry first: it cuts direct Data API access even if Firebase fails.
+        _raise_for(self._registry.revoke_firebase_sessions(issuer, subject, reason, request_id),
+                   frozenset({"sessions_revoked"}))
+        self._account_admin.revoke_sessions(subject)
         return "revoked"
 
     def supabase_proof(self, token: str) -> SupabaseProof:
@@ -182,8 +194,8 @@ class IdentityService:
 
     # -- flows ------------------------------------------------------------------
 
-    def provision_firebase(self, firebase_token: str, request_id: UUID) -> str:
-        proof = self.firebase_proof(firebase_token)
+    def provision_firebase(self, proof: FirebaseProof, request_id: UUID) -> str:
+        """``proof`` comes from ``firebase_proof``, so the account is checked once."""
         status = _raise_for(self._registry.provision_firebase(proof, request_id),
                             frozenset({"provisioned", "existing"}))
         # The claim is set only after the registry committed an active link.

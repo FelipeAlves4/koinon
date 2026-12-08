@@ -12,6 +12,7 @@ DOCKER_CLI = Path(__file__).with_name("docker-cli.sh")
 VERSION = os.environ.get("KOINON_VERSION")
 PRIVATE_KEYS = {
     "REDIS_PASSWORD",
+    "KOINON_IDENTITY_BROKER_DATABASE_URL",
     "RABBITMQ_DEFAULT_PASS",
     "GEMINI_API_KEY",
     "KOINON_AI_MEMORY_SECRET",

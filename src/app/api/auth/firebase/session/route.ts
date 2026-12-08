@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { callIdentity, FIREBASE_COOKIE, firebaseCookieOptions, firebaseSessionEnabled, remainingSeconds } from "@/lib/auth/firebase-session";
-import { verifyIdToken } from "@/lib/auth/principal";
+import { callIdentity, FIREBASE_COOKIE, firebaseCookieOptions, firebaseSessionEnabled, remainingSeconds, SIGNED_OUT_COOKIE } from "@/lib/auth/firebase-session";
+import { resolveIdentity } from "@/lib/auth/principal";
 import { clientAddress, isSameOrigin, noStore, readJsonBody } from "@/lib/auth/request-guard";
 import { createSupabaseAuthClient } from "@/lib/supabase/server";
 
@@ -30,18 +30,20 @@ export async function POST(request: Request) {
     return noStore({ status: "refresh_required" });
   }
 
-  const session = await verifyIdToken(token);
+  const session = await resolveIdentity(token);
   if (session.state === "unavailable") return noStore({ error: "dependency_unavailable" }, 503);
   if (session.state !== "active") return noStore({ error: "identity_inactive" }, 403);
 
   const store = await cookies();
-  // A background renewal never takes over from a newer Supabase login.
-  if (body?.renew === true && !store.get(FIREBASE_COOKIE)?.value && store.getAll().some(c => /^sb-.+-auth-token/.test(c.name))) {
-    return noStore({ error: "session_replaced" }, 409);
+  // A background renewal never undoes a logout or takes over a newer Supabase login.
+  if (body?.renew === true && !store.get(FIREBASE_COOKIE)?.value) {
+    if (store.get(SIGNED_OUT_COOKIE)?.value) return noStore({ error: "session_ended" }, 409);
+    if (store.getAll().some(c => /^sb-.+-auth-token/.test(c.name))) return noStore({ error: "session_replaced" }, 409);
   }
   // One provider at a time: drop any Supabase session when switching.
   if (!store.get(FIREBASE_COOKIE)?.value) await (await createSupabaseAuthClient()).auth.signOut({ scope: "local" });
   store.set(FIREBASE_COOKIE, token, firebaseCookieOptions(remainingSeconds(token)));
+  if (store.get(SIGNED_OUT_COOKIE)) store.set(SIGNED_OUT_COOKIE, "", firebaseCookieOptions(0));
   return noStore({ status: "active" });
 }
 

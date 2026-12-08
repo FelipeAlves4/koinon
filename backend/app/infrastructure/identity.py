@@ -17,6 +17,7 @@ from app.domain.identity import (
 _BROKER_FUNCTIONS = frozenset({
     "provision_firebase_identity", "start_firebase_link", "confirm_firebase_link",
     "unlink_firebase_identity", "revoke_firebase_identity", "deactivate_identity",
+    "revoke_firebase_sessions",
 })
 
 # The login role must be a plain member of koinon_identity_broker: never a
@@ -104,6 +105,11 @@ class PostgresIdentityRegistry:
         self, issuer: str, subject: str, reason: str, request_id: UUID
     ) -> BrokerResult:
         return self._call("revoke_firebase_identity", (issuer, subject, reason, request_id))
+
+    def revoke_firebase_sessions(
+        self, issuer: str, subject: str, reason: str, request_id: UUID
+    ) -> BrokerResult:
+        return self._call("revoke_firebase_sessions", (issuer, subject, reason, request_id))
 
     def deactivate_identity(
         self, identity_id: UUID, reason: str, request_id: UUID

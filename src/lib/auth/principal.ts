@@ -1,6 +1,5 @@
 import "server-only";
-import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient as createTokenClient } from "@supabase/supabase-js";
 import { requireSupabaseConfig } from "@/lib/supabase/config";
 import { callIdentity, FIREBASE_COOKIE, firebaseSessionEnabled, peekIdToken, remainingSeconds } from "./firebase-session";
@@ -24,6 +23,11 @@ export async function verifyIdToken(token: string): Promise<FirebaseSession> {
   if (check.status === 403) return { state: "denied" };
   if (check.status !== 200) return { state: "unavailable" };
   if (check.body.status !== "active") return { state: "denied" };
+  return resolveIdentity(token);
+}
+
+/** Only for a token that the identity service has just reported as active. */
+export async function resolveIdentity(token: string): Promise<FirebaseSession> {
   const { data, error } = await dataClientFor(token).rpc("current_identity_id");
   if (error) return { state: "unavailable" };
   if (typeof data !== "string") return { state: "denied" };
@@ -35,7 +39,18 @@ export async function firebaseCookieToken() {
   return (await cookies()).get(FIREBASE_COOKIE)?.value ?? null;
 }
 
-export const getFirebaseSession = cache(async (): Promise<FirebaseSession> => {
+// One verification per request, also in Server Actions and route handlers, where
+// React's cache() does not apply. Keyed by the request's own headers object, so
+// nothing is ever reused across requests and revocation stays immediate.
+const perRequest = new WeakMap<object, Map<string, Promise<FirebaseSession>>>();
+
+export async function getFirebaseSession(): Promise<FirebaseSession> {
   const token = await firebaseCookieToken();
-  return token ? verifyIdToken(token) : { state: "none" };
-});
+  if (!token) return { state: "none" };
+  const request = await headers();
+  const known = perRequest.get(request) ?? new Map<string, Promise<FirebaseSession>>();
+  perRequest.set(request, known);
+  const pending = known.get(token) ?? verifyIdToken(token);
+  known.set(token, pending);
+  return pending;
+}

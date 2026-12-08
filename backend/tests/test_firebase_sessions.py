@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from cryptography.hazmat.primitives import serialization
 from app import _firebase_account_admin
 from app.application.authorization import AuthenticationError
 from app.application.identity import IdentityDependencyUnavailable, IdentityFlowError
+from app.config import Settings
 from app.domain.auth import AuthenticatedPrincipal
 from app.domain.identity import FirebaseAccountState
 from app.infrastructure.auth import (
@@ -66,10 +68,37 @@ def test_expired_token_and_unverified_password_email_are_refused():
     assert service.verify_session(social) == "active"
 
 
-def test_logout_revokes_refresh_tokens_of_the_presenting_account_only():
-    service, _, admin = build_service()
-    assert service.revoke_sessions(active_token()) == "revoked"
+def test_global_logout_cuts_the_registry_before_firebase():
+    service, registry, admin = build_service()
+    assert service.revoke_sessions(active_token(), uuid.uuid4()) == "revoked"
+    assert registry.calls == ["revoke_sessions"]
     assert admin.signed_out == ["firebase-user-a"]
+
+
+def test_registry_cut_stays_when_firebase_fails():
+    service, registry, admin = build_service()
+
+    def down(subject: str) -> None:
+        raise IdentityDependencyUnavailable("down")
+
+    admin.revoke_sessions = down  # type: ignore[method-assign]
+    with pytest.raises(IdentityDependencyUnavailable):
+        service.revoke_sessions(active_token(), uuid.uuid4())
+    assert registry.calls == ["revoke_sessions"]
+
+
+@pytest.mark.parametrize("mode", ["require", "prefer", "disable", ""])
+def test_production_broker_connection_must_authenticate_the_server(monkeypatch, mode):
+    monkeypatch.setenv("KOINON_ENV", "production")
+    monkeypatch.setenv("KOINON_CORS_ALLOWED_ORIGINS", "https://app.example.test")
+    suffix = f"?sslmode={mode}" if mode else ""
+    monkeypatch.setenv("KOINON_IDENTITY_BROKER_DATABASE_URL",
+                       "postgresql://u:p@db.example.test/postgres" + suffix)
+    with pytest.raises(RuntimeError, match="verify-full"):
+        Settings.from_environment()
+    monkeypatch.setenv("KOINON_IDENTITY_BROKER_DATABASE_URL",
+                       "postgresql://u:p@db.example.test/postgres?sslmode=verify-full")
+    assert Settings.from_environment().identity_broker_database_url
 
 
 def test_session_endpoints_and_provision_rate_limit():

@@ -8,6 +8,7 @@ Origin, when present, must be an allowed origin: this is the CSRF boundary.
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from collections.abc import Callable
 
@@ -90,6 +91,7 @@ def _run(
     if rejected is not None:
         return rejected
     request_id = _request_uuid()
+    started = time.perf_counter()
     try:
         # remote_addr honours X-Forwarded-For only through the trusted ProxyFix.
         if limit_address and not _limiter().allow(
@@ -108,7 +110,9 @@ def _run(
         response = _error("dependency_unavailable", 503)
         outcome = "dependency_unavailable"
     # Event and outcome only: never tokens, subjects, challenges or e-mail.
-    logger.info("identity_%s_%s", event, outcome, extra=request_log_context())
+    # The duration includes the Firebase Admin lookup: homologation latency source.
+    logger.info("identity_%s_%s duration_ms=%d", event, outcome,
+                (time.perf_counter() - started) * 1000, extra=request_log_context())
     return response
 
 
@@ -122,10 +126,10 @@ def provision_firebase() -> Result:
         service = _service()
         assert service is not None
         # Count per verified account, so forged tokens cannot lock someone out.
-        subject = service.firebase_proof(token).subject
-        if not _limiter().allow("provision", subject, _PROVISION_LIMIT, _PROVISION_WINDOW):
+        proof = service.firebase_proof(token)
+        if not _limiter().allow("provision", proof.subject, _PROVISION_LIMIT, _PROVISION_WINDOW):
             raise IdentityFlowError("rate_limited", 429)
-        status = service.provision_firebase(token, request_id)
+        status = service.provision_firebase(proof, request_id)
         # The client must force-refresh its ID token to receive the role claim.
         return jsonify(status=status, refresh_id_token=True), 200
 
@@ -197,8 +201,9 @@ def _session_action(event: str, operation: str) -> Result:
             return _error("invalid_request", 400)
         service = _service()
         assert service is not None
-        method = service.verify_session if operation == "verify" else service.revoke_sessions
-        return jsonify(status=method(token)), 200
+        status = (service.verify_session(token) if operation == "verify"
+                  else service.revoke_sessions(token, request_id))
+        return jsonify(status=status), 200
 
     return _run(event, action, limit_address=False)
 

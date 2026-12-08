@@ -75,6 +75,12 @@ docker_cli() {
   return "$result"
 }
 
+firebase_homologation() {
+  [[ -f "$CONFIG_DIR/production.env" ]] && grep -qx 'KOINON_FIREBASE_HOMOLOGATION=true' "$CONFIG_DIR/production.env"
+}
+
 compose() {
-  docker_cli compose --project-directory "$REPO_ROOT" --env-file "$CONFIG_DIR/production.env" -f "$COMPOSE_FILE" "$@"
+  local -a files=(-f "$COMPOSE_FILE")
+  if firebase_homologation; then files+=(-f "$REPO_ROOT/docker-compose.firebase.example.yml"); fi
+  docker_cli compose --project-directory "$REPO_ROOT" --env-file "$CONFIG_DIR/production.env" "${files[@]}" "$@"
 }

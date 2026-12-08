@@ -37,13 +37,15 @@ from (values
 update koinon_private.identities set state = 'deactivated'
 where id = 'b3000000-0000-4000-8000-000000000002';
 
-create function pg_temp.become(p_subject text) returns void language sql as $$
+create function pg_temp.become(p_subject text, p_age interval default interval '1 minute')
+returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object(
     'sub', p_subject, 'role', 'authenticated',
     'iss', 'https://securetoken.google.com/koinon-isolated-b3',
-    'aud', 'koinon-isolated-b3')::text, true);
+    'aud', 'koinon-isolated-b3',
+    'auth_time', extract(epoch from clock_timestamp() - p_age)::bigint)::text, true);
 $$;
-grant execute on function pg_temp.become(text) to authenticated;
+grant execute on function pg_temp.become(text, interval) to authenticated;
 
 set local role authenticated;
 do $$
@@ -94,6 +96,60 @@ begin
   perform pg_temp.become('b3-unknown');
   if public.current_identity_id() is not null then
     raise exception 'unknown subject resolved';
+  end if;
+end;
+$$;
+reset role;
+
+-- AUTH-01C.1: maximum session age also applies to direct Data API calls.
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.become('b3-manager-b', interval '11 hours');
+  if public.current_identity_id() is null then
+    raise exception 'session within the maximum age was denied';
+  end if;
+  perform pg_temp.become('b3-manager-b', interval '13 hours');
+  if public.current_identity_id() is not null
+     or exists (select 1 from public.organizations) then
+    raise exception 'session older than the maximum age still reads data';
+  end if;
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', 'b3-manager-b', 'role', 'authenticated',
+    'iss', 'https://securetoken.google.com/koinon-isolated-b3',
+    'aud', 'koinon-isolated-b3')::text, true);
+  if public.current_identity_id() is not null then
+    raise exception 'token without auth_time resolved';
+  end if;
+end;
+$$;
+reset role;
+
+-- Global logout: earlier sign-ins stop resolving, a new sign-in works.
+grant koinon_identity_broker to current_user;
+set local role koinon_identity_broker;
+do $$
+declare
+  r jsonb;
+begin
+  r := koinon_identity_broker.revoke_firebase_sessions(
+    'https://securetoken.google.com/koinon-isolated-b3', 'b3-manager-b',
+    'user_global_logout', gen_random_uuid());
+  if r->>'status' <> 'sessions_revoked' then raise exception 'revoke sessions: %', r; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.become('b3-manager-b');
+  if public.current_identity_id() is not null
+     or exists (select 1 from public.organizations) then
+    raise exception 'previously issued token survived global logout';
+  end if;
+  perform pg_temp.become('b3-manager-b', interval '-5 seconds');
+  if public.current_identity_id() is null then
+    raise exception 'new sign-in after global logout was denied';
   end if;
 end;
 $$;

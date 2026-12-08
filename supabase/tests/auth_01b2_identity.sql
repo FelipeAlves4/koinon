@@ -46,8 +46,8 @@ begin
       where p.pronamespace = 'koinon_identity_broker'::regnamespace
         and has_function_privilege('koinon_identity_broker', p.oid, 'EXECUTE')
         and p.prosecdef
-        and 'search_path=""' = any(p.proconfig)) <> 6 then
-    raise exception 'broker functions are not six pinned SECURITY DEFINER functions';
+        and 'search_path=""' = any(p.proconfig)) <> 7 then
+    raise exception 'broker functions are not seven pinned SECURITY DEFINER functions';
   end if;
   if has_table_privilege('koinon_identity_broker', 'koinon_private.identities', 'SELECT')
      or has_table_privilege('koinon_identity_broker', 'koinon_private.identity_links', 'INSERT')
@@ -239,7 +239,8 @@ update koinon_private.identity_issuers set enabled = true
 where issuer = 'https://securetoken.google.com/koinon-isolated-e2e';
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'b2-link-b',
   'iss', 'https://securetoken.google.com/koinon-isolated-e2e',
-  'aud', 'koinon-isolated-e2e', 'role', 'authenticated')::text, true);
+  'aud', 'koinon-isolated-e2e', 'role', 'authenticated',
+  'auth_time', extract(epoch from now())::bigint)::text, true);
 set local role authenticated;
 do $$
 begin
@@ -256,7 +257,8 @@ $$;
 reset role;
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'b2-standalone',
   'iss', 'https://securetoken.google.com/koinon-isolated-e2e',
-  'aud', 'koinon-isolated-e2e', 'role', 'authenticated')::text, true);
+  'aud', 'koinon-isolated-e2e', 'role', 'authenticated',
+  'auth_time', extract(epoch from now())::bigint)::text, true);
 set local role authenticated;
 do $$
 begin
@@ -342,7 +344,8 @@ $$;
 
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'b2-link-b',
   'iss', 'https://securetoken.google.com/koinon-isolated-e2e',
-  'aud', 'koinon-isolated-e2e', 'role', 'authenticated')::text, true);
+  'aud', 'koinon-isolated-e2e', 'role', 'authenticated',
+  'auth_time', extract(epoch from now())::bigint)::text, true);
 set local role authenticated;
 do $$
 begin
@@ -354,7 +357,8 @@ $$;
 reset role;
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'b2-standalone',
   'iss', 'https://securetoken.google.com/koinon-isolated-e2e',
-  'aud', 'koinon-isolated-e2e', 'role', 'authenticated')::text, true);
+  'aud', 'koinon-isolated-e2e', 'role', 'authenticated',
+  'auth_time', extract(epoch from now())::bigint)::text, true);
 set local role authenticated;
 do $$
 begin

@@ -1,21 +1,26 @@
-# AUTH-01C template, not used by CI or by default. Review before use on the VPS:
-#   docker compose -f docker-compose.yml -f docker-compose.firebase.example.yml up -d
-# The base network is internal (no egress); Firebase Admin, Google certificates,
-# Supabase and the broker database need the extra outbound network below.
+# AUTH-01C Firebase override for docker-compose.production.yml. Inactive by default:
+# scripts/deploy/common.sh adds it only when production.env sets
+# KOINON_FIREBASE_HOMOLOGATION=true. Feature flags stay in the env files.
+# It adds no network and publishes no port: `api` already reaches Firebase,
+# Supabase and the database through `egress`, and Redis through `services`.
 services:
+  frontend:
+    environment:
+      KOINON_TRUSTED_PROXY_COUNT: "1"
+
   api:
     environment:
-      FIREBASE_AUTH_ENABLED: "true"
-      KOINON_FIREBASE_ADMIN_ENABLED: "true"
       FIREBASE_ADMIN_CREDENTIALS_FILE: /run/secrets/firebase_admin
       KOINON_TRUSTED_PROXY_COUNT: "1"
-    secrets: [firebase_admin]
-    networks: [koinon_internal, koinon_egress]
+    secrets:
+      - firebase_admin
+      - db_ca
 
+# Compose file secrets are bind mounts and ignore uid/mode. Keep both files outside
+# the repository, in a directory with mode 0700, each file with mode 0444 so the
+# unprivileged container user can read it.
 secrets:
   firebase_admin:
-    # Path outside the repository, readable only by the deploy user and the container.
-    file: ${FIREBASE_ADMIN_CREDENTIALS_HOST_FILE:?set the host path of the credential}
-
-networks:
-  koinon_egress: {}
+    file: ${FIREBASE_ADMIN_CREDENTIALS_HOST_FILE:?Set the host path of the Firebase Admin credential}
+  db_ca:
+    file: ${KOINON_DB_CA_HOST_FILE:?Set the host path of the database CA certificate}

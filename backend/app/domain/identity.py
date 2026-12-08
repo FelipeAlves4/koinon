@@ -54,6 +54,10 @@ class IdentityRegistry(Protocol):
         self, issuer: str, subject: str, reason: str, request_id: UUID
     ) -> BrokerResult: ...
 
+    def revoke_firebase_sessions(
+        self, issuer: str, subject: str, reason: str, request_id: UUID
+    ) -> BrokerResult: ...
+
     def deactivate_identity(
         self, identity_id: UUID, reason: str, request_id: UUID
     ) -> BrokerResult: ...

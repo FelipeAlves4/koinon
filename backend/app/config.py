@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -73,6 +74,11 @@ class Settings:
         trusted_proxy_count = int(os.getenv("KOINON_TRUSTED_PROXY_COUNT", "0"))
         if not 0 <= trusted_proxy_count <= 5:
             raise RuntimeError("KOINON_TRUSTED_PROXY_COUNT is out of range")
+        broker_dsn = _optional("KOINON_IDENTITY_BROKER_DATABASE_URL")
+        if (broker_dsn and environment in {"staging", "production"}
+                and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", broker_dsn)):
+            # The DSN carries a password: the server must be authenticated.
+            raise RuntimeError("identity broker DSN requires sslmode=verify-full")
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -98,7 +104,7 @@ class Settings:
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
-            identity_broker_database_url=_optional("KOINON_IDENTITY_BROKER_DATABASE_URL"),
+            identity_broker_database_url=broker_dsn,
             firebase_admin_enabled=os.getenv("KOINON_FIREBASE_ADMIN_ENABLED", "false").lower()
             == "true",
             firebase_admin_credentials_file=_optional("FIREBASE_ADMIN_CREDENTIALS_FILE"),

@@ -52,7 +52,8 @@ begin
     (provider, issuer, subject, identity_id, verified_at)
   values ('firebase', v_issuer, uuid_shaped_uid, firebase_id, now());
   claims := jsonb_build_object('sub', uuid_shaped_uid, 'iss', v_issuer,
-    'aud', 'koinon-isolated-e2e', 'role', 'authenticated');
+    'aud', 'koinon-isolated-e2e', 'role', 'authenticated',
+    'auth_time', extract(epoch from now())::bigint);
   perform set_config('request.jwt.claims', claims::text, true);
   if koinon_private.current_identity_id() is not null then
     raise exception 'unconfigured Firebase issuer resolved';

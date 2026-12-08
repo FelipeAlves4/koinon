@@ -111,7 +111,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Sem tarefas atribuídas")).toBeVisible();
 
     await page.getByRole("button", { name: "Abrir navegação" }).click();
-    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await page.getByRole("button", { name: "Sair deste dispositivo" }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/area");
     await expect(page).toHaveURL(/\/login/);

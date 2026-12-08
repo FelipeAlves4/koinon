@@ -172,6 +172,10 @@ class InMemoryRegistry:
         return {"status": "revoked" if link[1] == "active" else "already_revoked",
                 "identity_deactivated": True}
 
+    def revoke_firebase_sessions(self, issuer, subject, reason, request_id):
+        self.calls.append("revoke_sessions")
+        return {"status": "sessions_revoked"}
+
     def deactivate_identity(self, identity_id: uuid.UUID, reason: str,
                             request_id: uuid.UUID) -> BrokerResult:
         if identity_id not in self.identities:
@@ -201,8 +205,10 @@ def request_id() -> uuid.UUID:
 
 def test_provisioning_is_idempotent_and_sets_only_the_backend_claim():
     service, registry, admin = build_service()
-    assert service.provision_firebase(firebase_token(), request_id()) == "provisioned"
-    assert service.provision_firebase(firebase_token(), request_id()) == "existing"
+    assert service.provision_firebase(
+        service.firebase_proof(firebase_token()), request_id()) == "provisioned"
+    assert service.provision_firebase(
+        service.firebase_proof(firebase_token()), request_id()) == "existing"
     assert len([key for key in registry.firebase if key[1] == "firebase-user-a"]) == 1
     assert admin.granted == ["firebase-user-a", "firebase-user-a"]
     proof = registry.calls[0][1]
@@ -223,7 +229,7 @@ def test_provisioning_is_idempotent_and_sets_only_the_backend_claim():
 def test_provisioning_rejects_invalid_tokens(token: str):
     service, registry, admin = build_service()
     with pytest.raises(IdentityFlowError) as error:
-        service.provision_firebase(token, request_id())
+        service.provision_firebase(service.firebase_proof(token), request_id())
     assert error.value.http_status == 401
     assert registry.calls == [] and admin.granted == []
 
@@ -231,30 +237,32 @@ def test_provisioning_rejects_invalid_tokens(token: str):
 def test_provisioning_requires_recent_authentication_and_live_account():
     service, registry, admin = build_service()
     with pytest.raises(IdentityFlowError) as stale:
-        service.provision_firebase(firebase_token(auth_age=11 * 60), request_id())
+        service.provision_firebase(
+            service.firebase_proof(firebase_token(auth_age=11 * 60)), request_id())
     assert stale.value.code == "reauthentication_required"
 
     admin.states["firebase-user-a"] = FirebaseAccountState(disabled=True, tokens_valid_after=None)
     with pytest.raises(IdentityFlowError) as disabled:
-        service.provision_firebase(firebase_token(), request_id())
+        service.provision_firebase(service.firebase_proof(firebase_token()), request_id())
     assert disabled.value.code == "identity_inactive"
 
     admin.states["firebase-user-a"] = FirebaseAccountState(
         disabled=False, tokens_valid_after=NOW - timedelta(seconds=5))
     with pytest.raises(IdentityFlowError) as revoked:
-        service.provision_firebase(firebase_token(auth_age=30), request_id())
+        service.provision_firebase(
+            service.firebase_proof(firebase_token(auth_age=30)), request_id())
     assert revoked.value.code == "session_revoked"
     assert registry.calls == [] and admin.granted == []
 
 
 def test_inactive_identity_gets_no_claim():
     service, registry, admin = build_service()
-    service.provision_firebase(firebase_token(), request_id())
+    service.provision_firebase(service.firebase_proof(firebase_token()), request_id())
     identity, _ = registry.firebase[(FIREBASE_ISSUER, "firebase-user-a")]
     registry.identities[identity] = "deactivated"
     admin.granted.clear()
     with pytest.raises(IdentityFlowError) as error:
-        service.provision_firebase(firebase_token(), request_id())
+        service.provision_firebase(service.firebase_proof(firebase_token()), request_id())
     assert error.value.code == "identity_inactive" and admin.granted == []
 
 
@@ -262,7 +270,7 @@ def test_firebase_admin_outage_fails_closed():
     service, registry, admin = build_service()
     admin.unavailable = True
     with pytest.raises(IdentityDependencyUnavailable):
-        service.provision_firebase(firebase_token(), request_id())
+        service.provision_firebase(service.firebase_proof(firebase_token()), request_id())
     assert registry.calls == []
 
 
@@ -332,7 +340,8 @@ def test_link_rejects_weak_or_invalid_supabase_sessions(token: str):
 
 def test_link_conflicts_never_merge_identities_or_follow_email():
     service, registry, admin = build_service()
-    service.provision_firebase(firebase_token("fb-standalone"), request_id())
+    service.provision_firebase(
+        service.firebase_proof(firebase_token("fb-standalone")), request_id())
     with pytest.raises(IdentityFlowError) as in_use:
         service.start_link(supabase_token(), firebase_token("fb-standalone"), request_id())
     assert in_use.value.code == "identity_conflict"
@@ -361,7 +370,7 @@ def test_unlink_revoke_and_deactivate_remove_the_claim():
         service.unlink_firebase(supabase_token(), request_id())
     assert again.value.code == "not_linked"
 
-    service.provision_firebase(firebase_token("fb-op"), request_id())
+    service.provision_firebase(service.firebase_proof(firebase_token("fb-op")), request_id())
     assert service.revoke_firebase(FIREBASE_ISSUER, "fb-op", "account_compromised",
                                    request_id()) == "revoked"
     assert service.revoke_firebase(FIREBASE_ISSUER, "fb-op", "account_compromised",

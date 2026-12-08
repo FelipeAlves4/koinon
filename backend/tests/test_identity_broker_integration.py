@@ -142,3 +142,17 @@ def test_two_accounts_racing_for_one_firebase_subject_cannot_both_link():
             "select count(*) from public.organization_memberships where user_id = any(%s)",
             ([first, second],)).fetchone()
     assert owners == (1,) and memberships == (0,)
+
+
+def test_global_logout_is_recorded_on_the_link_and_audited():
+    registry = PostgresIdentityRegistry(BROKER_DSN)
+    subject = f"c1-{uuid.uuid4()}"
+    assert registry.provision_firebase(firebase(subject), uuid.uuid4())["status"] == "provisioned"
+    result = registry.revoke_firebase_sessions(
+        ISSUER, subject, "user_global_logout", uuid.uuid4())
+    assert result["status"] == "sessions_revoked"
+    with psycopg.connect(ADMIN_DSN) as connection:
+        row = connection.execute(
+            "select tokens_valid_after is not null, state from koinon_private.identity_links "
+            "where provider = 'firebase' and subject = %s", (subject,)).fetchone()
+    assert row == (True, "active")

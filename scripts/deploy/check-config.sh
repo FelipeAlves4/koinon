@@ -84,18 +84,59 @@ require_disabled_flag() {
   fi
 }
 
-for item in \
-  production.env:NEXT_PUBLIC_FIREBASE_AUTH_ENABLED \
-  frontend.env:FIREBASE_AUTH_ENABLED \
-  frontend.env:KOINON_VISITORS_READ_ENABLED \
-  frontend.env:KOINON_AI_CONNECT_ENABLED \
-  frontend.env:WHATSAPP_CLOUD_ENABLED \
-  frontend.env:WHATSAPP_OUTBOUND_ENABLED \
-  api.env:FIREBASE_AUTH_ENABLED \
-  api.env:KOINON_VISITORS_READ_ENABLED \
-  api.env:KOINON_AI_CONNECT_ENABLED \
-  api.env:KOINON_GEMINI_REAL_ENABLED \
-  api.env:KOINON_GEMINI_FREE_TIER_CONFIRMED; do
+disabled=(
+  frontend.env:KOINON_VISITORS_READ_ENABLED
+  frontend.env:KOINON_AI_CONNECT_ENABLED
+  frontend.env:WHATSAPP_CLOUD_ENABLED
+  frontend.env:WHATSAPP_OUTBOUND_ENABLED
+  api.env:KOINON_VISITORS_READ_ENABLED
+  api.env:KOINON_AI_CONNECT_ENABLED
+  api.env:KOINON_GEMINI_REAL_ENABLED
+  api.env:KOINON_GEMINI_FREE_TIER_CONFIRMED
+)
+
+require_line() {
+  local matches
+  matches="$(grep -E "^$2([[:space:]]|=)" "$CONFIG_DIR/$1" || true)"
+  [[ "$matches" == "$2=$3" ]] || { echo "Firebase homologation requires exactly one $2=$3 entry in $1." >&2; exit 1; }
+}
+
+value_of() { grep -E "^$2=" "$CONFIG_DIR/$1" | tail -n1 | cut -d= -f2-; }
+
+if firebase_homologation; then
+  require_line production.env NEXT_PUBLIC_FIREBASE_AUTH_ENABLED true
+  require_line frontend.env FIREBASE_AUTH_ENABLED true
+  require_line api.env FIREBASE_AUTH_ENABLED true
+  require_line api.env KOINON_FIREBASE_ADMIN_ENABLED true
+  for key in NEXT_PUBLIC_FIREBASE_API_KEY NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN NEXT_PUBLIC_FIREBASE_PROJECT_ID \
+    NEXT_PUBLIC_FIREBASE_APP_ID NEXT_PUBLIC_FIREBASE_AUTH_PROVIDERS FIREBASE_ADMIN_CREDENTIALS_HOST_FILE KOINON_DB_CA_HOST_FILE; do
+    require_nonempty production.env "$key"
+  done
+  require_nonempty api.env FIREBASE_PROJECT_ID
+  require_nonempty api.env KOINON_IDENTITY_BROKER_DATABASE_URL
+  require_nonempty frontend.env KOINON_APP_ORIGIN
+  [[ "$(value_of api.env FIREBASE_PROJECT_ID)" == "$(value_of production.env NEXT_PUBLIC_FIREBASE_PROJECT_ID)" ]] || {
+    echo "Web and Admin Firebase project IDs must match." >&2; exit 1; }
+  [[ "$(value_of frontend.env KOINON_APP_ORIGIN)" =~ ^https://[^/[:space:]]+$ ]] || {
+    echo "KOINON_APP_ORIGIN must be an HTTPS origin without a path." >&2; exit 1; }
+  broker="$(value_of api.env KOINON_IDENTITY_BROKER_DATABASE_URL)"
+  [[ "$broker" == *sslmode=verify-full* && "$broker" == *sslrootcert=/run/secrets/db_ca* ]] || {
+    echo "The identity broker DSN must use sslmode=verify-full and sslrootcert=/run/secrets/db_ca." >&2; exit 1; }
+  for key in FIREBASE_ADMIN_CREDENTIALS_HOST_FILE KOINON_DB_CA_HOST_FILE; do
+    host_file="$(value_of production.env "$key")"
+    [[ "$host_file" == /* && -f "$host_file" ]] || { echo "$key must be an existing absolute file path." >&2; exit 1; }
+    [[ "$(realpath "$host_file")" != "$REPO_ROOT"/* ]] || { echo "$key must be outside the repository." >&2; exit 1; }
+    [[ "$(stat -c '%a' "$(dirname "$host_file")")" == 700 ]] || { echo "The directory of $key must have mode 700." >&2; exit 1; }
+  done
+else
+  disabled+=(
+    production.env:NEXT_PUBLIC_FIREBASE_AUTH_ENABLED
+    frontend.env:FIREBASE_AUTH_ENABLED
+    api.env:FIREBASE_AUTH_ENABLED
+  )
+fi
+
+for item in "${disabled[@]}"; do
   file="${item%%:*}"
   key="${item#*:}"
   require_disabled_flag "$file" "$key"

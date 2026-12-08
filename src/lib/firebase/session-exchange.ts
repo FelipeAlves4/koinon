@@ -25,13 +25,15 @@ export async function exchangeSession(user: TokenSource, send: typeof fetch = fe
 }
 
 /** Errors after which the local Firebase session cannot be reused. */
-export const TERMINAL_SESSION_ERRORS = new Set(["unauthenticated", "reauthentication_required", "session_revoked", "identity_inactive", "session_replaced"]);
+export const TERMINAL_SESSION_ERRORS = new Set(["unauthenticated", "reauthentication_required", "session_revoked", "identity_inactive", "session_replaced", "session_ended"]);
 
 const MESSAGES: Record<string, string> = {
   unauthenticated: "Sua sessão expirou. Entre novamente.",
   reauthentication_required: "Por segurança, entre novamente para continuar.",
   session_revoked: "Esta sessão foi encerrada. Entre novamente.",
   identity_inactive: "Este acesso está desativado. Fale com o responsável pela sua organização.",
+  session_ended: "Você saiu desta conta. Entre novamente.",
+  session_replaced: "Outra forma de acesso está em uso neste navegador.",
   email_not_verified: "Confirme seu e-mail antes de continuar.",
   rate_limited: "Muitas tentativas. Aguarde alguns minutos.",
   identity_conflict: "Esta forma de acesso já pertence a outra conta. Não unimos contas automaticamente.",

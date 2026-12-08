@@ -53,3 +53,14 @@ def deactivate(identity_id: uuid.UUID, reason: str) -> None:
     service = _service()
     _run("deactivate",
          lambda: service.deactivate_identity(identity_id, reason, uuid.uuid4()))
+
+
+@identity_cli.command("revoke-sessions")
+@click.option("--issuer", required=True)
+@click.option("--subject", required=True)
+@click.option("--reason", required=True, help="snake_case reason, e.g. device_lost")
+def revoke_sessions(issuer: str, subject: str, reason: str) -> None:
+    """Sign the account out everywhere without disabling it."""
+    service = _service()
+    _run("revoke-sessions",
+         lambda: service.revoke_account_sessions(issuer, subject, reason, uuid.uuid4()))

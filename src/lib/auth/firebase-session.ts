@@ -8,6 +8,9 @@
  * token reaches the server. Flask owns the Admin SDK and checks revocation.
  */
 export const FIREBASE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-koinon-fb" : "koinon-fb";
+/** Set on logout so that a background renewal cannot recreate the session. */
+export const SIGNED_OUT_COOKIE = "koinon-fb-signed-out";
+export const SIGNED_OUT_MAX_AGE = 14 * 24 * 60 * 60;
 const MAX_TOKEN_LENGTH = 3800;
 
 export function firebaseSessionEnabled() {
