@@ -11,9 +11,9 @@ begin
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace
     and c.confrelid = 'koinon_private.identities'::regclass
     and c.convalidated;
-  -- 21 migrated by AUTH-01B.1 plus 4 from the journey builder tables.
-  if canonical_fks <> 25 then
-    raise exception 'expected 25 validated canonical FKs, got %', canonical_fks;
+  -- 21 migrated by AUTH-01B.1, 4 from the journey builder and 4 from signup links.
+  if canonical_fks <> 29 then
+    raise exception 'expected 29 validated canonical FKs, got %', canonical_fks;
   end if;
   if exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace

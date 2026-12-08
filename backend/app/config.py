@@ -58,6 +58,9 @@ class Settings:
     gemini_real_enabled: bool = False
     gemini_free_tier_confirmed: bool = False
     gemini_approved_models: tuple[str, ...] = ()
+    public_forms_enabled: bool = False
+    forms_database_url: str | None = None
+    forms_ingress_token: str | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -79,6 +82,13 @@ class Settings:
                 and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", broker_dsn)):
             # The DSN carries a password: the server must be authenticated.
             raise RuntimeError("identity broker DSN requires sslmode=verify-full")
+        forms_dsn = _optional("KOINON_FORMS_DATABASE_URL")
+        if (forms_dsn and environment in {"staging", "production"}
+                and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", forms_dsn)):
+            raise RuntimeError("forms gateway DSN requires sslmode=verify-full")
+        forms_token = _optional("KOINON_FORMS_INGRESS_TOKEN")
+        if forms_token and len(forms_token) < 32:
+            raise RuntimeError("KOINON_FORMS_INGRESS_TOKEN must have at least 32 characters")
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -121,6 +131,10 @@ class Settings:
             gemini_approved_models=tuple(model.strip() for model in os.getenv(
                 "KOINON_GEMINI_APPROVED_MODELS", ""
             ).split(",") if model.strip()),
+            public_forms_enabled=os.getenv("KOINON_PUBLIC_FORMS_ENABLED", "false").lower()
+            == "true",
+            forms_database_url=forms_dsn,
+            forms_ingress_token=forms_token,
         )
 
 

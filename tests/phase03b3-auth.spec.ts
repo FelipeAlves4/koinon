@@ -314,4 +314,43 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Jornadas com acesso restrito")).toBeVisible();
     await expect(page.getByText("Acolhimento Beta")).toHaveCount(0);
   });
+
+  // Runs after the journeys test, which publishes "Acolhimento Beta".
+  test("Links de cadastro: publicação, envio público, Pessoas e Care", async ({ page }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/pessoas?org=${beta}`);
+    await page.getByRole("button", { name: "Links de cadastro" }).click();
+    const dialog = page.getByRole("dialog", { name: "Links de cadastro" });
+    await dialog.getByRole("button", { name: "Novo link" }).click();
+    await dialog.getByRole("textbox", { name: "Título", exact: true }).fill("Visitantes Beta");
+    await dialog.getByRole("combobox", { name: "Vínculo com jornada" }).selectOption("auto");
+    await dialog.getByRole("combobox", { name: "Jornada publicada" }).selectOption({ label: "Acolhimento Beta" });
+    await dialog.getByRole("button", { name: "Salvar e publicar" }).click();
+    await expect(dialog.getByText("Link publicado.")).toBeVisible();
+    const address = (await dialog.locator(".signup-url").first().innerText()).trim();
+    expect(address).toMatch(/\/f\/[A-Za-z0-9_-]{22}$/);
+    await page.screenshot({ path: info.outputPath("signup-panel.png") });
+
+    await page.context().clearCookies();
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1, name: "Visitantes Beta" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Nome completo" }).fill("Cadastro Publico Sintetico");
+    await page.getByRole("textbox", { name: "WhatsApp com DDD" }).fill("(11) 90000-0042");
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Recebemos seu cadastro" })).toBeVisible();
+    await page.screenshot({ path: info.outputPath("signup-public.png"), fullPage: true });
+
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/cuidado?org=${beta}`);
+    await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toContainText("Cadastro Publico Sintetico");
+    await page.goto(`/area/pessoas?org=${beta}&q=Cadastro+Publico`);
+    await expect(page.getByRole("link", { name: /Cadastro Publico Sintetico/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Links de cadastro" }).click();
+    await expect(dialog.getByText("1 envio aceito")).toBeVisible();
+    await dialog.getByRole("button", { name: "Desativar: Visitantes Beta" }).click();
+    await expect(dialog.getByText("Link desativado.")).toBeVisible();
+    await page.context().clearCookies();
+    await page.goto(address);
+    await expect(page.getByRole("heading", { name: "Formulário indisponível" })).toBeVisible();
+  });
 });

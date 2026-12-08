@@ -189,6 +189,7 @@ jobs:
             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
             -f supabase/tests/auth_01b3_session.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID"             -f supabase/tests/care_journey_builder.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
           echo "MANAGER_A_ID=$MANAGER_A_ID" >> "$GITHUB_ENV"
           {
             echo "API_URL=$API_URL"
@@ -213,6 +214,19 @@ jobs:
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
       - name: Run Flask and authenticated Playwright flow
         run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          forms_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v forms_password="$forms_password" > /dev/null <<'SQL'
+          create role koinon_forms_ci login nosuperuser nobypassrls password :'forms_password';
+          grant koinon_forms_gateway to koinon_forms_ci;
+          SQL
+          export KOINON_PUBLIC_FORMS_ENABLED=true
+          export KOINON_FORMS_INGRESS_TOKEN="$(openssl rand -hex 32)"
+          export KOINON_FORMS_DATABASE_URL="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_forms_ci:${forms_password}@#")"
+          export KOINON_APP_ORIGIN=http://localhost:3000
           PYTHONPATH=backend python -m flask --app app:create_app run \
             --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 \
@@ -240,6 +254,7 @@ jobs:
           source "$RUNNER_TEMP/supabase.env"
           set +a
           bash supabase/tests/care_journey_concurrency.sh
+          bash supabase/tests/forms_signup_concurrency.sh
       # Resets the database, so it runs after every other database check.
       - name: Rehearse the identity migration rollout and rollback
         run: |
@@ -258,6 +273,7 @@ jobs:
             test-results/**/operational-dashboard-*.png
             test-results/**/people-*.png
             test-results/**/journeys-*.png
+            test-results/**/signup-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated stack

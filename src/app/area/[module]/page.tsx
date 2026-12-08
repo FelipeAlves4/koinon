@@ -10,6 +10,10 @@ import { businessToday } from "@/lib/area-dashboard";
 import { getJourneyDefinitions, getJourneyInstances } from "@/lib/care-journeys";
 import { getSessionUser } from "@/lib/auth/session";
 import "../pessoas/people.css";
+import "../pessoas/signup-links.css";
+import "../../f/signup.css";
+import { SignupLinksButton } from "@/components/signup-links-panel";
+import { getSignupAdmin } from "@/lib/signup-links";
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string }> }) {
@@ -27,12 +31,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (filters.status !== "all") peopleQuery = peopleQuery.eq("status", filters.status);
     if (filters.congregation !== "all") peopleQuery = peopleQuery.eq("congregation_id", filters.congregation);
     peopleQuery = filters.sort === "recent" ? peopleQuery.order("created_at", { ascending: false }).order("id") : peopleQuery.order("name", { ascending: filters.sort === "name-asc" }).order("id");
-    const [people, archived] = await Promise.all([
+    const [signupAdmin, people, archived] = await Promise.all([
+      getSignupAdmin(organizationId),
       peopleQuery.range((filters.page - 1) * PEOPLE_PAGE_SIZE, filters.page * PEOPLE_PAGE_SIZE - 1),
       s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "arquivado"),
     ]);
     if (people.error || people.count === null) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="Não foi possível consultar esta lista. Revise os filtros ou tente novamente." /></AreaShell>;
-    return <AreaShell context={context} module={module}><PeoplePanel organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
+    return <AreaShell context={context} module={module}><PeoplePanel signup={<SignupLinksButton organizationId={organizationId} organizationName={context.organization.name} congregations={allowed} admin={signupAdmin}/>} organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
   }
   if (module === "cuidado") {
     const s = await createClient(), organizationId = context.organization.id;

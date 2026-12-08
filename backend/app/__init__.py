@@ -31,6 +31,7 @@ from app.infrastructure.identity import (
 )
 from app.infrastructure.llm import ConnectMockProvider, GeminiFreeTierPolicy, GeminiProvider
 from app.infrastructure.rate_limit import RateLimiter
+from app.infrastructure.signup import PostgresSignupGateway
 from app.infrastructure.supabase import (
     SupabaseRestClient,
     SupabaseTenantRepository,
@@ -41,6 +42,7 @@ from app.presentation.errors import register_error_handlers
 from app.presentation.health import health_blueprint
 from app.presentation.identity import identity_blueprint
 from app.presentation.identity_cli import identity_cli
+from app.presentation.signup import signup_blueprint
 from app.presentation.status import status_blueprint
 from app.shared.observability import configure_logging, register_request_context
 
@@ -167,6 +169,12 @@ def create_app(settings: Settings | None = None) -> Flask:
         app.wsgi_app = ProxyFix(  # type: ignore[method-assign]
             app.wsgi_app, x_for=configured_settings.trusted_proxy_count,
             x_proto=0, x_host=0, x_port=0, x_prefix=0)
+    if (configured_settings.public_forms_enabled and configured_settings.forms_database_url
+            and configured_settings.forms_ingress_token):
+        app.extensions["koinon_signup_gateway"] = PostgresSignupGateway(
+            configured_settings.forms_database_url)
+        app.extensions["koinon_signup_token"] = configured_settings.forms_ingress_token
+    app.register_blueprint(signup_blueprint, url_prefix="/api/v1")
     app.register_blueprint(health_blueprint)
     app.register_blueprint(status_blueprint, url_prefix="/api/v1")
     app.register_blueprint(connect_blueprint, url_prefix="/api/v1")

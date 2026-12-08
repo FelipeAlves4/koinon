@@ -1,6 +1,6 @@
 # Contrato Forms e QR Codes para entrada em Care
 
-Status: **preparação para próxima evolução; endpoint público não implementado** · 2026-12-08
+Status: **implementado na Launch Sprint 02, desligado por padrão** · 2026-12-08. Contrato efetivo, desvios (endereço em texto, sem expiração) e rollout: `docs/design/launch-sprint-02-forms-qr.md`. O texto abaixo é a preparação original.
 
 ## Fluxo pretendido
 
