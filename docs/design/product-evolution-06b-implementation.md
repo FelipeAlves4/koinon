@@ -17,7 +17,7 @@ Migration aditiva `20261209150000_care_journey_builder.sql`:
 - A instância continua em `public.journeys`, com `definition_version_id` e `current_step_id`. `stage` fica nulo só nas jornadas versionadas. O histórico usa `care_journey_history`; as tarefas usam `save_care_task`.
 - RLS: leitura só para gestor ativo; nenhuma escrita direta. Toda escrita é por RPC, com identidade canônica.
 
-### Decisões de implementação (a confirmar no ADR 0014)
+### Decisões de implementação (unicidade aprovada em 2026-12-08, registrada no ADR 0014)
 
 - A unicidade por pessoa virou duas: uma jornada legada e, no máximo, uma jornada personalizada aberta. Depois de concluída ou encerrada, a pessoa pode entrar de novo. Jornadas legadas não são convertidas.
 - Concluir etapa é manual. Não há worker, agendador, mensagem nem IA. A tarefa criada é concluída separadamente.

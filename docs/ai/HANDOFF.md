@@ -8,7 +8,7 @@ Claude Code (Sonnet 5.5). Skills: `koinon-architecture`, `koinon-security`, `koi
 
 ## Commit de referência
 
-Base: `5d30a7a`. Entrega: commit `feat(care): journey builder MVP` na branch `launch/journey-builder-mvp`.
+Base: `5d30a7a`. Entrega: `2750742` na branch `launch/journey-builder-mvp`, CI aprovado: https://github.com/FelipeAlves4/koinon/actions/runs/48169096264
 
 ## Última entrega
 
@@ -17,11 +17,11 @@ Base: `5d30a7a`. Entrega: commit `feat(care): journey builder MVP` na branch `la
 ## Testes aprovados
 
 - Local: Vitest 91; `typecheck`, `lint`; Playwright `tests/journey-builder.spec.ts` (2). Build: conferir no CI.
-- Só no CI: `care_journey_builder.sql`, `care_journey_concurrency.sh`, fluxo autenticado. Conferir o run do push.
+- CI (run acima): quatro jobs, incluindo `care_journey_builder.sql`, `care_journey_concurrency.sh` e o fluxo autenticado.
 
 ## Decisões
 
-- Instâncias em `public.journeys`; uma legada e no máximo uma versionada aberta por pessoa (confirmar no ADR 0014).
+- Instâncias em `public.journeys`; uma legada e no máximo uma versionada aberta por pessoa (aprovado; ADR 0014).
 - Etapas concluídas manualmente; sem worker ou mensagens.
 - CI passa a disparar em `launch/**`.
 
@@ -36,7 +36,7 @@ Base: `5d30a7a`. Entrega: commit `feat(care): journey builder MVP` na branch `la
 
 ## Próxima ação
 
-Confirmar o CI; revisar e planejar a aplicação hospedada; depois, Forms e QR.
+Planejar com o operador a aplicação hospedada; depois, Forms e QR.
 
 ## Bloqueios
 

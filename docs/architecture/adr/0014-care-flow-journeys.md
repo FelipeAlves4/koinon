@@ -18,6 +18,10 @@ O schema atual de `journeys` é uma instância única por pessoa (`UNIQUE (organ
 6. A execução 06C deve usar contratos/RPCs de Care e a outbox já aprovada quando apropriado. Ações de tarefa reaproveitam `save_care_task`; comunicação permanece simulada. O worker Celery atual só será adotado se puder consumir uma outbox durável com claim concorrente, tentativas limitadas e escopo de organização explícito. Nenhum scheduler novo será introduzido nesta ADR.
 7. Toda leitura/escrita usa cliente Supabase SSR com JWT do usuário e RLS; RPCs `SECURITY DEFINER` ficam restritas, com `search_path=''`, checagem explícita de membership ativo, papel, organização, pessoa e responsável. Nenhuma service role genérica.
 
+## Decisão aprovada na 06B (2026-12-08)
+
+Cada pessoa pode ter a jornada legada e, além dela, **no máximo uma jornada versionada aberta**. Concluída ou encerrada, ela permite nova entrada. Jornadas legadas não são convertidas. Aprovada pelo responsável do projeto; o restante deste ADR segue como proposto.
+
 ## Modelo alvo (06B/06C)
 
 ```mermaid
