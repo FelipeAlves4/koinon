@@ -95,6 +95,53 @@ begin
      or has_table_privilege('authenticated', 'koinon_private.identity_issuers', 'UPDATE') then
     raise exception 'private issuer configuration is exposed';
   end if;
+  update koinon_private.identities set state = 'active' where id = firebase_id;
+  perform set_config('request.jwt.claims', claims::text, true);
+end;
+$$;
+
+set local role authenticated;
+do $$
+begin
+  if (select count(*) from public.organizations) <> 0 then
+    raise exception 'Firebase identity without membership saw an organization';
+  end if;
+end;
+$$;
+reset role;
+
+-- Deletion and attempted UUID reuse are rolled back with this test transaction.
+create temporary table auth01_user_backup on commit drop as
+select * from auth.users
+where id = current_setting('auth01.manager_a')::uuid;
+
+do $$
+declare
+  manager_id uuid := current_setting('auth01.manager_a')::uuid;
+  failed_constraint text;
+begin
+  if (select count(*) from auth01_user_backup) <> 1 then
+    raise exception 'missing synthetic account for lifecycle test';
+  end if;
+  delete from auth.users where id = manager_id;
+  if not exists (select 1 from koinon_private.identity_links
+    where provider = 'supabase' and subject = manager_id::text
+      and state = 'disabled') then
+    raise exception 'deleted Supabase link remained active';
+  end if;
+  if not exists (select 1 from koinon_private.identities
+    where id = manager_id and state = 'deactivated') then
+    raise exception 'orphaned identity remained active';
+  end if;
+  begin
+    insert into auth.users select * from auth01_user_backup;
+    raise exception 'reused auth.users UUID was accepted';
+  exception when unique_violation then
+    get stacked diagnostics failed_constraint = constraint_name;
+    if failed_constraint <> 'identities_pkey' then
+      raise exception 'unexpected UUID reuse failure: %', failed_constraint;
+    end if;
+  end;
 end;
 $$;
 rollback;
