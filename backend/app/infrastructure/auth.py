@@ -133,14 +133,22 @@ class FirebaseIdTokenValidator(TokenValidator):
                 algorithms=["RS256"],
                 audience=self.project_id,
                 issuer=self.issuer,
-                options={"require": ["exp", "iat", "sub", "iss", "aud"]},
+                options={"require": ["exp", "iat", "auth_time", "sub", "iss", "aud"]},
                 leeway=5,
             )
         except (jwt.PyJWTError, ValueError, TypeError) as error:
             raise AuthenticationError("invalid Firebase ID token") from error
         subject = claims.get("sub")
-        if not isinstance(subject, str) or not subject:
+        if not isinstance(subject, str) or not 1 <= len(subject) <= 128:
             raise AuthenticationError("invalid Firebase subject")
+        if claims.get("role") != "authenticated":
+            raise AuthenticationError("Firebase token has no authenticated database role")
+        auth_time = claims.get("auth_time")
+        issued_at = claims.get("iat")
+        if (not isinstance(auth_time, int) or isinstance(auth_time, bool)
+                or not isinstance(issued_at, int)
+                or auth_time < 0 or auth_time > issued_at):
+            raise AuthenticationError("invalid Firebase authentication time")
         return AuthenticatedPrincipal(subject=subject, claims=claims)
 
     def _certificate(self, kid: str) -> str:

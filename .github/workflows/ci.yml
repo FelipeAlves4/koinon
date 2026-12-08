@@ -173,6 +173,9 @@ jobs:
             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
             -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret" \
             -f supabase/tests/auth_e2e_seed.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" \
+            -f supabase/tests/auth_01a_identity.sql > /dev/null
           {
             echo "API_URL=$API_URL"
             echo "ANON_KEY=$ANON_KEY"
