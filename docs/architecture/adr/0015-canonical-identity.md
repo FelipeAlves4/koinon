@@ -1,6 +1,6 @@
 # ADR 0015 — Identidade canônica para autenticação múltipla
 
-Status: **parcial; AUTH-01A implementada, AUTH-01B/01C pendentes** · 2026-12-08
+Status: **parcial; AUTH-01A, B.1 e B.2 implementadas localmente; B.3/01C pendentes** · 2026-12-08
 
 ## Contexto
 
@@ -39,3 +39,7 @@ O esquema novo é privado e não altera permissões existentes. A migration é a
 ## Adendo AUTH-01B.1 · 2026-12-08
 
 Três migrations posteriores corrigem colisões e exclusões de contas Supabase, migram 21 FKs para o UUID canônico e trocam as dependências operacionais diretas de `auth.uid()` pelo resolvedor privado. O issuer Supabase local é inserido somente pelo `supabase/seed.sql`; Firebase não é habilitado. A transição, testes, locks e bloqueios B.2/B.3 estão em [AUTH-01B](../../design/auth-01b-implementation.md). O texto AUTH-01A acima permanece como histórico da decisão inicial.
+
+## Adendo AUTH-01B.2 · 2026-12-08
+
+A "credencial administrativa restrita" prevista acima é o papel `koinon_identity_broker`: NOLOGIN, sem BYPASSRLS, com acesso apenas a 6 funções `SECURITY DEFINER` em um schema próprio, usado por um login criado pelo operador. Não é `service_role`. O provisionamento Firebase é idempotente e cria UUID sem membership. O vínculo exige prova recente das duas contas e um desafio de uso único, vinculado à sessão, com expiração. Um subject Firebase já provisionado sozinho não é mesclado. Detalhes, testes e limites em [AUTH-01B.2](../../design/auth-01b2-implementation.md).

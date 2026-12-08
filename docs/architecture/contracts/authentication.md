@@ -1,6 +1,6 @@
 # Contrato de autenticação e autorização · AUTH-01
 
-Status em 2026-12-08: **AUTH-01A implementada localmente; workspace ainda usa Supabase Auth**.
+Status em 2026-12-08: **AUTH-01A, B.1 e B.2 implementadas localmente; workspace ainda usa Supabase Auth**. Provisionamento e vínculo: [AUTH-01B.2](../../design/auth-01b2-implementation.md).
 
 | Camada | Estado atual | Contrato de AUTH-01B/01C |
 | --- | --- | --- |
@@ -21,3 +21,4 @@ O login Firebase verifica o ID token no servidor e resolve vínculo explícito; 
 3. RLS, membership ativa, organização ativa e permissão por recurso são condições cumulativas. IDs de pessoa/organização enviados pelo cliente são apenas candidatos.
 4. Um subject desconhecido, desativado, de projeto diferente ou sem claim exigida recebe acesso negado.
 5. Toda associação, desativação e revogação deve gerar auditoria sem registrar token ou credencial.
+6. A claim `role: authenticated` só é definida pelo backend, depois de o registro confirmar um link ativo, e é removida no desvínculo, na revogação ou na desativação.

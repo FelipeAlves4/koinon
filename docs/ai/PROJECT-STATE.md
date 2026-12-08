@@ -6,8 +6,8 @@ Atualizado em 2026-12-08. Atualizar quando arquitetura, módulos, flags, restri�
 
 - **Web/BFF**: Next.js 16.4.6 App Router e React 19, em `src/app`, `src/components`, `src/domain`, `src/repositories`, `src/lib` e `src/proxy.ts`. Antes de mudar código Next, consultar `node_modules/next/dist/docs/`.
 - **Backend**: Flask em `backend/app`, com testes em `backend/tests` (pytest, ruff, mypy).
-- **Dados**: Supabase Postgres com RLS. São 16 migrations em `supabase/migrations`, testes SQL em `supabase/tests` e seed só local.
-- **Identidade**: Supabase Auth é operacional. O UUID canônico (`koinon_private.identities`) vem de AUTH-01A/B.1. Firebase Auth está preparado, mas desativado.
+- **Dados**: Supabase Postgres com RLS. São 17 migrations em `supabase/migrations`, testes SQL em `supabase/tests` e seed só local.
+- **Identidade**: Supabase Auth é operacional. O UUID canônico (`koinon_private.identities`) vem de AUTH-01A/B.1. AUTH-01B.2 adicionou o broker de menor privilégio (`koinon_identity_broker`), o provisionamento Firebase e o vínculo verificado (Flask `/api/v1/identity/*`). Firebase Auth segue desativado e o adapter Firebase Admin real ainda não existe.
 - **Infra**: `docker-compose.yml` com Flask, Redis, RabbitMQ e Celery. O CI (`.github/workflows/ci.yml`) roda frontend, Flask, infraestrutura, RLS isolada de IA e `auth-stack-smoke` (stack Supabase descartável + Playwright).
 - **Referências**: `docs/ARCHITECTURE.md`, `docs/architecture/` (ADRs e contratos), `docs/SECURITY.md`, `docs/product/product-roadmap.md`.
 
@@ -29,4 +29,4 @@ Não alterar Supabase/Firebase remotos, VPS ou Vercel. Não aplicar migrations h
 
 ## Próxima tarefa
 
-**AUTH-01B.2**: provisionamento e vínculo seguro de identidades. Ver `docs/design/auth-01b-implementation.md` (seção "Emissores e autorização"), ADR `0015-canonical-identity.md` e `docs/architecture/contracts/authentication.md`. Depois vêm AUTH-01B.3 (sessões Next/Flask/Connect) e AUTH-01C (homologação real).
+**AUTH-01B.3**: sessões Next/Flask/Connect com identidade canônica. Ver `docs/design/auth-01b2-implementation.md` (limitações) e `docs/design/auth-01b-implementation.md`. AUTH-01C (homologação real, adapter Firebase Admin e login do broker) exige operador humano.

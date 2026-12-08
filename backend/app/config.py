@@ -46,6 +46,7 @@ class Settings:
     gemini_max_retries: int = 2
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
+    identity_broker_database_url: str | None = None
     ai_connect_enabled: bool = False
     ai_telemetry_secret: str | None = None
     ai_price_table_json: str | None = None
@@ -87,6 +88,7 @@ class Settings:
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
+            identity_broker_database_url=_optional("KOINON_IDENTITY_BROKER_DATABASE_URL"),
             ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
             ai_telemetry_secret=_optional("KOINON_AI_TELEMETRY_SECRET"),
             ai_price_table_json=_optional("KOINON_AI_PRICE_TABLE_JSON"),

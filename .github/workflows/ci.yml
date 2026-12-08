@@ -181,6 +181,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" \
             -v manager_a="$MANAGER_A_ID" \
             -f supabase/tests/auth_01b1_identity.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID"             -f supabase/tests/auth_01b2_identity.sql > /dev/null
           {
             echo "API_URL=$API_URL"
             echo "ANON_KEY=$ANON_KEY"
@@ -209,6 +210,20 @@ jobs:
           curl --fail --silent --show-error --retry 20 --retry-delay 1 \
             --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
           npx playwright test tests/phase03b3-auth.spec.ts
+      - name: Race the identity broker as a least-privilege login
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          broker_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v broker_password="$broker_password" > /dev/null <<'SQL'
+          create role koinon_broker_ci login nosuperuser nobypassrls password :'broker_password';
+          grant koinon_identity_broker to koinon_broker_ci;
+          SQL
+          export KOINON_IDENTITY_ADMIN_TEST_DSN="$DB_URL"
+          export KOINON_IDENTITY_BROKER_TEST_DSN="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_broker_ci:${broker_password}@#")"
+          pytest -c backend/pyproject.toml backend/tests/test_identity_broker_integration.py -rs
       - name: Save synthetic UI screenshots
         if: always()
         uses: actions/upload-artifact@v4

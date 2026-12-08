@@ -120,6 +120,17 @@ class FirebaseIdTokenValidator(TokenValidator):
         return f"https://securetoken.google.com/{self.project_id}"
 
     def validate(self, token: str) -> AuthenticatedPrincipal:
+        return self._verify(token, require_database_role=True)
+
+    def validate_for_provisioning(self, token: str) -> AuthenticatedPrincipal:
+        """Same cryptographic checks; the backend-issued role claim may be absent.
+
+        A first sign-in has no custom claim yet. A present role claim must still be
+        exactly ``authenticated``; any other value is rejected.
+        """
+        return self._verify(token, require_database_role=False)
+
+    def _verify(self, token: str, *, require_database_role: bool) -> AuthenticatedPrincipal:
         if not token:
             raise AuthenticationError("missing Firebase ID token")
         try:
@@ -141,8 +152,14 @@ class FirebaseIdTokenValidator(TokenValidator):
         subject = claims.get("sub")
         if not isinstance(subject, str) or not 1 <= len(subject) <= 128:
             raise AuthenticationError("invalid Firebase subject")
-        if claims.get("role") != "authenticated":
+        role = claims.get("role")
+        if role != "authenticated" and (require_database_role or role is not None):
             raise AuthenticationError("Firebase token has no authenticated database role")
+        firebase_claims = claims.get("firebase")
+        if isinstance(firebase_claims, dict) and (
+            firebase_claims.get("sign_in_provider") == "anonymous"
+        ):
+            raise AuthenticationError("anonymous Firebase accounts are not accepted")
         auth_time = claims.get("auth_time")
         issued_at = claims.get("iat")
         if (not isinstance(auth_time, int) or isinstance(auth_time, bool)

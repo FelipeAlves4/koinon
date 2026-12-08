@@ -29,7 +29,7 @@ O arquivo `supabase/seed.sql` configura **apenas** o issuer local exato `http://
 | Sem vínculo, desativado, issuer/audience errado ou anônimo | nenhuma | negado |
 | Administrador de plataforma | UUID canônico | somente APIs administrativas previstas; sem acesso pastoral por esse papel |
 
-O cadastro Firebase futuro cria UUID interno sem membership. O vínculo futuro requer sessão existente válida, ID token Firebase recente verificado pelo Admin SDK, confirmação explícita, checagem de conflito sob transação e trilha de auditoria. E-mail coincidente não é prova. Desvincular o último método ativo exige recuperação segura. Nenhuma dessas operações está exposta nesta fase.
+O cadastro Firebase futuro cria UUID interno sem membership. O vínculo futuro requer sessão existente válida, ID token Firebase recente verificado pelo Admin SDK, confirmação explícita, checagem de conflito sob transação e trilha de auditoria. E-mail coincidente não é prova. Desvincular o último método ativo exige recuperação segura. B.2 implementa esses fluxos atrás de flags desativadas: ver [AUTH-01B.2](auth-01b2-implementation.md).
 
 ## Contrato de sessão e bloqueio
 

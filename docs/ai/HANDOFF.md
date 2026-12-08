@@ -4,41 +4,44 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 
 ## Agente anterior
 
-Claude Code (Opus 5.5) assumiu do OpenAI Codex, que atingiu o limite semanal.
+Claude Code (Opus 5.5).
 
 ## Commit de referência
 
-Base: `5473898` (`chore(ai): add multi-agent foundation and Claude Code adapters`), sobre `6729214`. Entrega: commit `ci: check Claude skill adapters are in sync`.
+Base: `33ac91d` (`ci: check Claude skill adapters are in sync`). Entrega: commit `feat(auth): AUTH-01B.2 least-privilege identity broker and verified linking`.
 
 ## Última entrega
 
-- Codex: AUTH-01B.1 concluída (resolvedor canônico, FKs para `identities`, autorização migrada e testes em stack descartável).
-- Claude: base multiagente com `CLAUDE.md`, `docs/ai/*`, adapters `.claude/skills/` gerados por `scripts/sync-claude-skills.mjs` e as novas skills `agent-handoff` e `koinon-database`. O CI (job `quality`) agora roda `node scripts/sync-claude-skills.mjs --check` logo após o setup do Node. Nenhuma lógica operacional foi alterada.
+AUTH-01B.2 implementada para stack descartável. Firebase continua desativado e nenhum issuer foi habilitado. Inclui a migration `20261208190000_auth_01b2_identity_broker.sql` (papel `koinon_identity_broker`, 6 funções `SECURITY DEFINER`, desafios e auditoria), o serviço, o adapter, as rotas e o CLI Flask, além de testes e CI. Detalhes em `docs/design/auth-01b2-implementation.md`. O ADR 0015 e o contrato de autenticação ganharam um adendo.
 
 ## Testes aprovados
 
-- CI da base `6729214`: https://github.com/FelipeAlves4/koinon/actions/runs/48114286153 (aprovado, segundo o registro do usuário).
-- Esta entrega: `node scripts/sync-claude-skills.mjs --check` e `git diff --check` locais. Resultado do CI desta entrega: conferir o run do push. Testes de app não foram executados, porque não houve mudança de código operacional.
+- CI da base multiagente `33ac91d`: https://github.com/FelipeAlves4/koinon/actions/runs/48129326983 (aprovado, segundo o registro do usuário).
+- Local (venv Python 3.14): `pytest -c backend/pyproject.toml backend/tests` deu 63 aprovados e 4 pulados (integração sem stack). `ruff check backend` e `mypy --config-file backend/pyproject.toml backend/app` também aprovados.
+- Ficaram só para o CI (não há Docker local): `supabase/tests/auth_01b2_identity.sql` e `backend/tests/test_identity_broker_integration.py` no job `auth-stack-smoke`. Resultado: conferir o run do push desta entrega.
+- Não houve homologação Firebase real. Os testes usam tokens sintéticos e fakes.
 
 ## Decisões
 
-- `.agents/skills/` é a fonte canônica. `.claude/skills/` contém só adapters ponteiro gerados, sem cópia e sem symlink (`core.symlinks=false` no Windows).
-- `CLAUDE.md` importa só `AGENTS.md`. Os `docs/ai/*` são lidos sob demanda.
-- `break-ui` e `design-taste-frontend` ficam manuais no Claude (`disable-model-invocation`), como o `AGENTS.md` já restringe.
-- Nenhum MCP ou plugin foi instalado. Recomendações em `docs/ai/TOKEN-POLICY.md`.
+- Sem `service_role`: o login criado pelo operador é membro só de `koinon_identity_broker`, e o adapter recusa superuser, BYPASSRLS e membros de `service_role`/`postgres`/`supabase_admin`.
+- Sem merge: um Firebase provisionado sozinho não se vincula a uma conta Supabase (`conflict`).
+- O issuer Firebase precisa existir em `identity_issuers`, mas fica `enabled=false` até AUTH-01C.
+- `UnavailableFirebaseAccountAdmin` é o padrão: todos os fluxos falham fechados (503) até existir o adapter real.
+- Nova dependência: `psycopg[binary]==3.3.4`.
 
 ## Pendências
 
-- Nenhuma da base multiagente.
+- Adapter Firebase Admin real (claims, `tokensValidAfter`, revogação), com credencial mínima, em AUTH-01C.
+- Rate limit por IP e no provisionamento; política de retenção da auditoria.
 
-## Arquivos prioritários (AUTH-01B.2)
+## Arquivos prioritários (AUTH-01B.3)
 
-`docs/design/auth-01b-implementation.md`, `docs/architecture/adr/0015-canonical-identity.md`, `docs/architecture/contracts/authentication.md`, `supabase/migrations/*auth_01b1*`, `supabase/tests/auth_01b1_identity.sql` e o job `auth-stack-smoke` em `.github/workflows/ci.yml`.
+`docs/design/auth-01b2-implementation.md`, `backend/app/application/identity.py`, `backend/app/presentation/identity.py`, `supabase/migrations/20261208190000_auth_01b2_identity_broker.sql`, `docs/architecture/contracts/authentication.md`.
 
 ## Próxima ação
 
-Planejar AUTH-01B.2 (provisionamento e vínculo verificado) sem habilitar Firebase.
+Confirmar o CI desta entrega. Depois, planejar AUTH-01B.3 (sessões Next/Flask/Connect) sem habilitar Firebase.
 
 ## Bloqueios
 
-A homologação real depende de AUTH-01C (Project ID real, gateway Third-Party Auth e cerimônia de chaves), que exige operador humano.
+A homologação real depende de AUTH-01C (Project ID real, gateway Third-Party Auth, adapter Admin, login do broker e cerimônia de chaves), que exige operador humano.
