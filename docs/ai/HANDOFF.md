@@ -10,6 +10,10 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 - Plano e reatribuição (separada): `docs/superpowers/plans/2026-12-09-care-journey-board.md`. Capturas: `docs/evidence/care-journey-board/`.
 - Fase 0, auditoria e nome (Salmo23 comercial, Koinon técnico) seguem como antes.
 
+## 2026-12-09 · Skill `frontend-design`
+
+Registrada em `docs/ai/SKILLS-INDEX.md` (finalidade, limites e ordem com Superpowers e Impeccable). Só documentação. Escopo de produto inalterado.
+
 ## Agente anterior
 
 Claude Code (Sonnet 5.5).

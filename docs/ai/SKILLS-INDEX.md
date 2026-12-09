@@ -42,3 +42,22 @@ A documentação local do Next.js instalado prevalece sobre orientação genéri
 | `break-ui` | dados extremos | só pedido exploratório (manual no Claude) | não altera produto |
 | `learn-taste` | correções viram regras | só manual | não altera identidade sem aprovação |
 | `design-taste-frontend` | landing e marketing | só pedido de marketing (manual no Claude) | scripts e navegação exigem opt-in; nunca substitui `DESIGN.md` |
+
+## Plugins instalados no cliente (fora do repositório)
+
+Não são copiados para `.agents/skills/` e podem não existir para outro agente. Todos são helpers (nível 6): `AGENTS.md`, `DESIGN.md`, `UX-CONTRACT.md` e as regras do Salmo23 prevalecem.
+
+| Plugin | Finalidade no Salmo23 | Ativar quando | Limites |
+|---|---|---|---|
+| `frontend-design` (Anthropic) | evitar aparência genérica, hierarquia, microcopy, estados vazios e de erro | criar ou reformular UI de uma fase aprovada | não troca paleta, fontes nem identidade; "risco estético" e redesign exigem aprovação |
+| Superpowers | processo: plano, TDD, revisão, verificação | trabalho de várias etapas | execução econômica: sem subagentes salvo pedido; não repete brainstorming de escopo já aprovado |
+| Impeccable | roteiro manual de `critique`, `audit` e piso de qualidade | revisar o que foi construído | **binário e hooks não aprovados**: não executar; ler só a referência necessária |
+
+### Ordem em tarefas visuais, sem redundância
+
+1. `koinon-design-system` (sempre): o que é permitido.
+2. `frontend-design`: uma leitura por sessão, antes de desenhar. Não somar `design-taste-frontend` nem `emil-design-eng` na mesma decisão (`design-taste-frontend` segue só para marketing pedido; `emil-design-eng` só para detalhe de interação).
+3. Implementar com Superpowers.
+4. Revisar uma vez pelo roteiro manual do Impeccable, se os arquivos estiverem instalados; senão, `docs/design/design-review.md`. Em 2026-12-09 os arquivos do Impeccable não foram encontrados neste computador.
+
+Origin (hierarquia e painéis), Linear (navegação e produtividade) e Attio (pessoas e visões) são referências de experiência, nunca de identidade.
