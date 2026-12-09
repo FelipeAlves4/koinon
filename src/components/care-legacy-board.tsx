@@ -5,7 +5,6 @@ import { GripVertical } from "lucide-react";
 import { moveCareJourney } from "@/app/area/cuidado/actions";
 import { careStages, type Assignee, type CareJourney, type CarePerson, type CareTask, type Stage } from "./care-types";
 
-const label = (stage: Stage) => careStages.find(([id]) => id === stage)?.[1] ?? stage;
 const date = (value: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(`${value}T12:00:00`)) : "Sem prazo";
 const isLate = (value: string | null) => Boolean(value && value < new Date().toISOString().slice(0, 10));
 

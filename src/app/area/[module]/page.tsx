@@ -1,5 +1,8 @@
 import { AreaShell, EmptyState } from "@/components/area-shell";
-import { CarePanel, type CareJourney, type CarePerson, type CareTask } from "@/components/care-panel";
+import { CareWorkspace } from "@/components/care-workspace";
+import { careStages, type CareJourney, type CarePerson, type CareTask } from "@/components/care-types";
+import { careOverview, visitorsInLast30Days } from "@/domain/care-overview";
+import { stepPosition } from "@/domain/care-journey";
 import { FlowPanel, type FlowAttempt, type FlowAutomation, type FlowMessage, type FlowTemplate } from "@/components/flow-panel";
 import { PeoplePanel, type Congregation, type Person } from "@/components/people-panel";
 import { getAreaContext } from "@/lib/area-data";
@@ -15,6 +18,7 @@ import "../../f/signup.css";
 import { SignupLinksButton } from "@/components/signup-links-panel";
 import { getSignupAdmin } from "@/lib/signup-links";
 export const dynamic = "force-dynamic";
+const CARE_TASK_LIMIT = 300;
 
 export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string }> }) {
   const { module } = await params, q = await searchParams, context = await getAreaContext(q.org);
@@ -40,13 +44,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return <AreaShell context={context} module={module}><PeoplePanel signup={<SignupLinksButton organizationId={organizationId} organizationName={context.organization.name} congregations={allowed} admin={signupAdmin}/>} organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
   }
   if (module === "cuidado") {
-    const s = await createClient(), organizationId = context.organization.id;
-    const [user, people, journeys, tasks, visits] = await Promise.all([
+    const s = await createClient(), organizationId = context.organization.id, today = businessToday();
+    const [user, people, journeys, tasks, pendingCount, overdueCount] = await Promise.all([
       getSessionUser(),
       s.from("people").select("id,name,status,created_at,congregation_id,congregations(name)").eq("organization_id", organizationId).neq("status", "arquivado").order("created_at", { ascending: false }),
       s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))").eq("organization_id", organizationId).is("definition_version_id", null).order("updated_at", { ascending: false }),
-      s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).order("due_date", { ascending: true }),
-      s.from("visits").select("id", { count: "exact", head: true }).eq("organization_id", organizationId),
+      s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).order("due_date", { ascending: true, nullsFirst: false }).limit(CARE_TASK_LIMIT),
+      s.from("care_tasks").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "pendente"),
+      s.from("care_tasks").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "pendente").lt("due_date", today),
     ]);
     if (people.error || journeys.error || tasks.error || !user) {
       console.error("care load failed", people.error?.code, journeys.error?.code, tasks.error?.code);
@@ -57,8 +62,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return { ...row, congregations: Array.isArray(row.congregations) ? row.congregations[0] ?? null : row.congregations ?? null } as CarePerson;
     };
     const carePeople = (people.data ?? []).map(normalizePerson);
+    const manage = canManagePeople(context);
     const [definitions, open, closed, assignees] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { state: "open" }), getJourneyInstances(organizationId, { state: "closed" }), getJourneyAssignees(organizationId)]);
-    const instances = open && closed ? [...open, ...closed] : null;
+    const customReady = manage && definitions !== null && open !== null && closed !== null;
     const published = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, name: item.published.name, number: item.published.number, steps: item.published.steps }] : []);
     const options = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, label: `${item.published.name} (v${item.published.number})` }] : []);
     const careJourneys = (journeys.data ?? []).map(row => {
@@ -66,7 +72,26 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       const related = Array.isArray(item.people) ? item.people[0] ?? null : item.people ?? null;
       return { ...item, people: related ? normalizePerson(related) : null } as CareJourney;
     });
-    return <AreaShell context={context} module={module}>{canManagePeople(context) && definitions && instances ? <JourneyInstances organizationId={organizationId} assignees={assignees} published={published} truncated={open?.length === journeyLimit("open") || closed?.length === journeyLimit("closed")} instances={instances} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={businessToday()}/> : <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}<CarePanel organizationId={organizationId} currentUserId={user.id} assignees={assignees} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
+    const openTruncated = open?.length === journeyLimit("open");
+    const overview = careOverview({
+      custom: manage && open ? open.map(item => ({ personId: item.personId })) : null, customTruncated: openTruncated,
+      legacy: careJourneys.map(item => ({ personId: item.person_id, stage: item.stage })),
+      visitors: visitorsInLast30Days(carePeople, today),
+      pendingTasks: pendingCount.error ? null : pendingCount.count, overdueTasks: overdueCount.error ? null : overdueCount.count,
+    });
+    const personName = (id: string, fallback?: string) => carePeople.find(item => item.id === id)?.name ?? fallback ?? "Pessoa";
+    const journeyOptions = [
+      ...careJourneys.map(item => ({ id: item.id, personId: item.person_id, label: `${personName(item.person_id)} — Legado · ${careStages.find(([id]) => id === item.stage)?.[1] ?? item.stage}` })),
+      ...(manage ? (open ?? []).map(item => { const at = stepPosition(item.steps, item.currentStepId); return { id: item.id, personId: item.personId, label: `${item.personName} — ${item.journeyName} · etapa ${at.position} de ${at.total}: ${at.step?.title ?? ""}` }; }) : []),
+    ];
+    const taskRows = (tasks.data ?? []) as CareTask[];
+    const customSlot = customReady ? <JourneyInstances organizationId={organizationId} assignees={assignees} published={published} truncated={openTruncated || closed.length === journeyLimit("closed")} instances={[...open, ...closed]} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={today}/> : null;
+    return <AreaShell context={context} module={module}>
+      {manage && !customReady && <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}
+      <CareWorkspace organizationId={organizationId} currentUserId={user.id} canManage={manage} overview={overview} customSlot={customSlot} hasCustom={Boolean(open?.length)} hasLegacy={careJourneys.length > 0}
+        assignees={assignees} people={carePeople} legacyJourneys={careJourneys} tasks={taskRows} journeyOptions={journeyOptions} tasksTruncated={taskRows.length === CARE_TASK_LIMIT}
+        history={{ journeys: manage ? closed : null, truncated: closed?.length === journeyLimit("closed") }} />
+    </AreaShell>;
   }
   if (module === "automacoes") {
     const s = await createClient();
