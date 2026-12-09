@@ -61,6 +61,17 @@ jobs:
         run: docker compose config --quiet
       - name: Verify Firebase deploy override with synthetic values
         run: bash scripts/deploy/tests/test-firebase-compose.sh
+      - name: Verify the WhatsApp egress override with synthetic values
+        run: |
+          export KOINON_CONFIG_DIR="$RUNNER_TEMP/wa-config"
+          mkdir -p "$KOINON_CONFIG_DIR"
+          for name in api frontend worker; do cp "deploy/env/$name.env.example" "$KOINON_CONFIG_DIR/$name.env"; done
+          : > "$RUNNER_TEMP/ca.crt"
+          KOINON_VERSION=composetest00 KOINON_DB_CA_HOST_FILE="$RUNNER_TEMP/ca.crt" \
+          NEXT_PUBLIC_SUPABASE_URL=https://synthetic.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=synthetic \
+          REDIS_PASSWORD=synthetic \
+          docker compose -f docker-compose.production.yml -f docker-compose.whatsapp.example.yml config --format json |
+            python3 scripts/deploy/tests/test-whatsapp-compose.py
       - name: Start infrastructure
         run: docker compose up --build --detach --wait
       - name: Verify Flask health checks
@@ -190,6 +201,7 @@ jobs:
             -f supabase/tests/auth_01b3_session.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID"             -f supabase/tests/care_journey_builder.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           echo "MANAGER_A_ID=$MANAGER_A_ID" >> "$GITHUB_ENV"
           {
             echo "API_URL=$API_URL"
@@ -255,6 +267,21 @@ jobs:
           set +a
           bash supabase/tests/care_journey_concurrency.sh
           bash supabase/tests/forms_signup_concurrency.sh
+          bash supabase/tests/whatsapp_concurrency.sh
+      - name: Run the mock dispatch with the least-privilege WhatsApp logins
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          wa_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v wa_password="$wa_password" > /dev/null <<'SQL'
+          create role koinon_whatsapp_ci login nosuperuser nobypassrls password :'wa_password';
+          grant koinon_whatsapp_gateway to koinon_whatsapp_ci;
+          SQL
+          export KOINON_WHATSAPP_TEST_DSN="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_whatsapp_ci:${wa_password}@#")"
+          export KOINON_WHATSAPP_ADMIN_TEST_DSN="$DB_URL"
+          pytest -c backend/pyproject.toml backend/tests/test_whatsapp_integration.py -rs
       # Resets the database, so it runs after every other database check.
       - name: Rehearse the identity migration rollout and rollback
         run: |
@@ -274,6 +301,7 @@ jobs:
             test-results/**/people-*.png
             test-results/**/journeys-*.png
             test-results/**/signup-*.png
+            test-results/**/whatsapp-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated stack

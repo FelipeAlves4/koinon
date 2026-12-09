@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const [automations, templates, messages, attempts] = await Promise.all([
       s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
       s.from("communication_templates").select("id,name,purpose,body,active").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
-      s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,attempts,last_error,created_at").eq("organization_id", context.organization.id).order("scheduled_at", { ascending: true }).limit(80),
+      s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,attempts,last_error,created_at").eq("organization_id", context.organization.id).not("automation_id", "is", null).order("scheduled_at", { ascending: true }).limit(80),
       s.from("communication_delivery_attempts").select("id,outbox_id,outcome,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false }).limit(200),
     ]);
     if (automations.error || templates.error || messages.error || attempts.error) return <AreaShell context={context} module={module}><EmptyState title="Koinon Flow indisponível" body="A migration local do Flow ainda não foi aplicada ou sua conta não possui vínculo gestor ativo." /></AreaShell>;

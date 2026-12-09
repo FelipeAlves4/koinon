@@ -20,6 +20,8 @@ export const REVIEW_REASONS = {
   assignee_inactive: "Responsável padrão inativo. A jornada não foi iniciada.",
   journey_unavailable: "Jornada arquivada. A jornada não foi iniciada.",
   open_journey: "Já havia uma jornada aberta, que foi mantida.",
+  journey_confirmation: "Já tinha cadastro. Confirme com a pessoa antes de iniciar a jornada.",
+  consent_and_journey_confirmation: "Já tinha cadastro. Confirme com a pessoa o contato e a jornada antes de agir.",
   extra_phone: "Telefone diferente do WhatsApp. Só o WhatsApp foi salvo no cadastro.",
 } as const;
 

@@ -178,6 +178,20 @@ begin
     where identity_id = system), 'system actor cannot sign in');
 end$$;
 
+-- 2b. Name and contact of an existing record never start a journey.
+insert into public.people (organization_id, congregation_id, name, status, phone)
+values ('11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111',
+  'Já Cadastrada', 'membro', '+5511900000009');
+set local role koinon_forms_gateway;
+select pg_temp.ensure(koinon_forms.submit((select value from sl where name = 'slug'), 1,
+  gen_random_uuid(), 'quick', '{"name":"Já Cadastrada","whatsapp":"+5511900000009"}') = 'accepted',
+  'existing person');
+reset role;
+select pg_temp.ensure(not exists (select 1 from public.journeys j join public.people p
+  on p.id = j.person_id where p.phone = '+5511900000009'), 'no journey for an existing record');
+select pg_temp.ensure((select count(*) = 1 from public.signup_submissions
+  where review_reason = 'journey_confirmation' and contact is not null), 'sent to review');
+
 -- 3. Open journey kept; archived journey; inactive responsible; unpublished; abuse.
 set local role authenticated;
 do $$

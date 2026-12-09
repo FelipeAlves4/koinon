@@ -1,5 +1,7 @@
 # WhatsApp Cloud — número oficial de teste
 
+Este guia cobre o canal do assistente do gestor. Para a central de disparos, use `docs/design/launch-sprint-03-whatsapp.md`.
+
 Esta integração permanece desabilitada enquanto `WHATSAPP_CLOUD_ENABLED` não for exatamente `true`. Nenhum token deve usar o prefixo `NEXT_PUBLIC_`.
 
 1. Crie o app Business na Meta e habilite WhatsApp; use o número de teste fornecido.

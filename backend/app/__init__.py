@@ -37,6 +37,7 @@ from app.infrastructure.supabase import (
     SupabaseTenantRepository,
     SupabaseVisitorsRepository,
 )
+from app.infrastructure.whatsapp import PostgresWhatsAppStore
 from app.presentation.connect import connect_blueprint
 from app.presentation.errors import register_error_handlers
 from app.presentation.health import health_blueprint
@@ -44,6 +45,7 @@ from app.presentation.identity import identity_blueprint
 from app.presentation.identity_cli import identity_cli
 from app.presentation.signup import signup_blueprint
 from app.presentation.status import status_blueprint
+from app.presentation.whatsapp import whatsapp_blueprint, whatsapp_cli
 from app.shared.observability import configure_logging, register_request_context
 
 
@@ -174,6 +176,14 @@ def create_app(settings: Settings | None = None) -> Flask:
         app.extensions["koinon_signup_gateway"] = PostgresSignupGateway(
             configured_settings.forms_database_url)
         app.extensions["koinon_signup_token"] = configured_settings.forms_ingress_token
+    if (configured_settings.whatsapp_messaging_enabled
+            and configured_settings.whatsapp_database_url
+            and configured_settings.whatsapp_app_secret):
+        app.extensions["koinon_whatsapp_store"] = PostgresWhatsAppStore(
+            configured_settings.whatsapp_database_url)
+        app.extensions["koinon_whatsapp_app_secret"] = configured_settings.whatsapp_app_secret
+    app.register_blueprint(whatsapp_blueprint, url_prefix="/api/v1")
+    app.cli.add_command(whatsapp_cli)
     app.register_blueprint(signup_blueprint, url_prefix="/api/v1")
     app.register_blueprint(health_blueprint)
     app.register_blueprint(status_blueprint, url_prefix="/api/v1")

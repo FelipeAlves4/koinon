@@ -23,6 +23,8 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
       BACKEND_API_BASE_URL: http://api:8000
+      # Caddy is the only ingress and rewrites X-Forwarded-For.
+      KOINON_TRUSTED_PROXY_COUNT: "1"
       NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Set the public Supabase project URL}
     depends_on:
       api:

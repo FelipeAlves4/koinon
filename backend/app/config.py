@@ -61,6 +61,13 @@ class Settings:
     public_forms_enabled: bool = False
     forms_database_url: str | None = None
     forms_ingress_token: str | None = None
+    whatsapp_messaging_enabled: bool = False
+    whatsapp_provider: str = "mock"
+    whatsapp_database_url: str | None = None
+    whatsapp_credential_key: str | None = None
+    whatsapp_app_secret: str | None = None
+    whatsapp_outbound_enabled: bool = False
+    whatsapp_graph_api_version: str = "v27.0"
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -89,6 +96,13 @@ class Settings:
         forms_token = _optional("KOINON_FORMS_INGRESS_TOKEN")
         if forms_token and len(forms_token) < 32:
             raise RuntimeError("KOINON_FORMS_INGRESS_TOKEN must have at least 32 characters")
+        whatsapp_dsn = _optional("KOINON_WHATSAPP_DATABASE_URL")
+        if (whatsapp_dsn and environment in {"staging", "production"}
+                and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", whatsapp_dsn)):
+            raise RuntimeError("whatsapp gateway DSN requires sslmode=verify-full")
+        whatsapp_provider = os.getenv("KOINON_WHATSAPP_PROVIDER", "mock").strip().lower()
+        if whatsapp_provider not in {"mock", "cloud"}:
+            raise RuntimeError("KOINON_WHATSAPP_PROVIDER must be mock or cloud")
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -135,6 +149,15 @@ class Settings:
             == "true",
             forms_database_url=forms_dsn,
             forms_ingress_token=forms_token,
+            whatsapp_messaging_enabled=os.getenv(
+                "KOINON_WHATSAPP_MESSAGING_ENABLED", "false").lower() == "true",
+            whatsapp_provider=whatsapp_provider,
+            whatsapp_database_url=whatsapp_dsn,
+            whatsapp_credential_key=_optional("KOINON_WHATSAPP_CREDENTIAL_KEY"),
+            whatsapp_app_secret=_optional("WHATSAPP_APP_SECRET"),
+            whatsapp_outbound_enabled=os.getenv(
+                "WHATSAPP_OUTBOUND_ENABLED", "false").lower() == "true",
+            whatsapp_graph_api_version=os.getenv("WHATSAPP_GRAPH_API_VERSION", "v27.0").strip(),
         )
 
 

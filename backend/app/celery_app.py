@@ -7,7 +7,15 @@ from uuid import uuid4
 from celery import Celery
 from kombu import Queue  # type: ignore[attr-defined]
 
+from app.application.whatsapp import Dispatcher, WhatsAppProvider
 from app.config import Settings
+from app.infrastructure.whatsapp import (
+    CloudWhatsAppProvider,
+    CredentialCipher,
+    MockWhatsAppProvider,
+    PostgresWhatsAppStore,
+    WhatsAppUnavailable,
+)
 
 settings = Settings.from_environment()
 celery = Celery("koinon")
@@ -20,6 +28,7 @@ celery.conf.update(
         Queue("connect"),  # type: ignore[no-untyped-call]
         Queue("notifications"),  # type: ignore[no-untyped-call]
         Queue("diagnostics"),  # type: ignore[no-untyped-call]
+        Queue("whatsapp"),  # type: ignore[no-untyped-call]
     ),
     task_track_started=True,
     task_acks_late=True,
@@ -30,6 +39,43 @@ celery.conf.update(
     broker_connection_retry_on_startup=True,
 )
 logger = logging.getLogger("koinon.tasks")
+
+# The database outbox is the queue of record; the broker only carries the tick,
+# so a lost or duplicated tick neither loses nor repeats a message.
+if settings.whatsapp_messaging_enabled:
+    celery.conf.beat_schedule = {
+        "whatsapp-dispatch": {
+            "task": "koinon.whatsapp.dispatch",
+            "schedule": 10.0,
+            "options": {"queue": "whatsapp", "expires": 9},
+        }
+    }
+
+
+def build_dispatcher(configured: Settings) -> Dispatcher | None:
+    if not (configured.whatsapp_messaging_enabled and configured.whatsapp_database_url
+            and configured.whatsapp_credential_key):
+        return None
+    provider: WhatsAppProvider = (
+        CloudWhatsAppProvider(configured.whatsapp_graph_api_version)
+        if configured.whatsapp_provider == "cloud" else MockWhatsAppProvider())
+    return Dispatcher(
+        PostgresWhatsAppStore(configured.whatsapp_database_url), provider,
+        CredentialCipher(configured.whatsapp_credential_key).decrypt,
+        configured.whatsapp_outbound_enabled)
+
+
+@celery.task(name="koinon.whatsapp.dispatch", queue="whatsapp", ignore_result=True)  # type: ignore[untyped-decorator]
+def whatsapp_dispatch() -> dict[str, int]:
+    dispatcher = build_dispatcher(settings)
+    if dispatcher is None:
+        return {}
+    try:
+        return dispatcher.run()
+    except WhatsAppUnavailable:
+        # The next tick tries again; unfinished claims become uncertain, not resent.
+        logger.error("whatsapp_gateway_unavailable")
+        return {}
 
 
 class DiagnosticRetryError(ConnectionError):

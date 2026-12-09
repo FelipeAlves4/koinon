@@ -4,41 +4,42 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 
 ## Agente anterior
 
-Claude Code (Sonnet 5.5). Skills: `koinon-architecture`, `koinon-security`, `koinon-database`, `koinon-design-system`, `koinon-quality-assurance`, `agent-handoff`.
+Claude Code (Sonnet 5.5).
 
 ## Commit de referência
 
-Base: `3593869`. Entrega: commit `feat(people): public signup links with QR codes` na branch `launch/forms-qr-mvp`.
+Base: `8ba34bf`. Entrega: branch `launch/whatsapp-commercial-mvp`.
 
 ## Última entrega
 
-Launch Sprint 02: links de cadastro em Pessoas, página pública `/f/{endereço}`, QR local, gateway Flask com papel `koinon_forms_gateway`. Uma migration aditiva. Nada remoto foi alterado.
+Launch Sprint 03: central de disparos WhatsApp (Cloud API), duas migrations, worker dedicado com provedor mock por padrão, webhook encaminhado ao Flask e revisão manual de jornada para pessoa já cadastrada. Nada remoto foi alterado e nada foi enviado.
 
 ## Testes aprovados
 
-- Local: Vitest 98, `typecheck`, `lint`, build, Pytest, ruff, mypy, Playwright `tests/signup-links.spec.ts` (2).
-- SQL e fluxo autenticado: somente no CI da branch (conferir o run do commit).
+- Local: Vitest, Pytest, ruff, mypy, `typecheck`, `lint`, build, Playwright `tests/whatsapp-center.spec.ts` e `tests/signup-links.spec.ts`.
+- SQL, concorrência, fluxo mock no banco e Compose: somente no CI da branch.
+- Local no Windows: `KOINON_TEST_PYTHON` precisa apontar para um Python com `backend/requirements.txt`; o primeiro teste de integração a frio pode estourar o tempo de subida do Flask.
 
 ## Decisões
 
-- Submissão por Next → Flask → duas funções SQL; sem `anon` e sem `service_role`.
-- Ator de sistema sem login; responsável vem do link publicado.
-- Dados de pessoa identificada nunca são sobrescritos; dúvida vai para revisão.
-- Desligado por padrão (`KOINON_PUBLIC_FORMS_ENABLED`).
+- O banco é a fila; Celery só dispara o processamento.
+- Resultado incerto nunca é reenviado.
+- Token só entra pelo CLI do operador, cifrado; o navegador nunca envia número ou credencial.
+- Finalidade vem do modelo; marketing não usa consentimento de acolhimento.
 
 ## Pendências
 
-- Operador: migrations 06B e Sprint 02, login do gateway, variáveis (ver o relatório).
-- Revisão LGPD do texto e da retenção. AUTH-01C.2.
+- Operador: migrations, logins, variáveis, override de Compose e homologação (ver o relatório).
+- Revisão LGPD. AUTH-01C.2. Sincronização de modelos e retenção de eventos.
 
 ## Arquivos prioritários
 
-`docs/design/launch-sprint-02-forms-qr.md`, `supabase/migrations/20261210120000_forms_signup_links.sql`, `src/components/signup-links-panel.tsx`, `backend/app/presentation/signup.py`.
+`docs/design/launch-sprint-03-whatsapp.md`, `supabase/migrations/20261212120000_whatsapp_messaging.sql`, `backend/app/application/whatsapp.py`, `backend/app/infrastructure/whatsapp.py`, `src/components/whatsapp-center.tsx`.
 
 ## Próxima ação
 
-Planejar a aplicação hospedada com o operador.
+Planejar a aplicação hospedada e a homologação com o operador.
 
 ## Bloqueios
 
-Aplicação hospedada e homologação Firebase dependem do operador.
+Número de teste, credenciais da Meta, aplicação hospedada e homologação Firebase dependem do operador.

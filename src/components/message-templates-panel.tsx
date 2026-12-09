@@ -11,10 +11,10 @@ export function MessageTemplatesPanel({ organizationId, templates }: { organizat
   const [editor, setEditor] = useState<MessageTemplate | { name: string; purpose: TemplatePurpose; body: string } | null>(null);
   return <div className="templates-page">
     <header className="templates-heading">
-      <div><span>KOINON COMUNICAÇÃO</span><h2>Mensagens com intenção, revisão humana.</h2><p>Crie modelos reutilizáveis para sua equipe. Esta central não envia mensagens nem acessa dados de membros.</p></div>
+      <div><span>KOINON COMUNICAÇÃO</span><h2>Mensagens com intenção, revisão humana.</h2><p>Crie modelos reutilizáveis para sua equipe. Estes modelos internos não são enviados daqui nem substituem os modelos aprovados pela Meta.</p></div>
       <button className="button button-primary button-md" onClick={() => setEditor({ name: "", purpose: "boas-vindas", body: "" })}><Plus size={17} />Novo modelo</button>
     </header>
-    <section className="templates-notice"><MessageCircle size={18} /><div><b>Envio externo desabilitado</b><p>Os modelos ficam prontos para a próxima etapa de automações; nenhuma mensagem é enviada nesta tela.</p></div></section>
+    <section className="templates-notice"><MessageCircle size={18} /><div><b>Modelos internos</b><p>Servem às automações simuladas. Disparos pelo WhatsApp usam somente modelos aprovados pela Meta.</p></div></section>
     {!templates.length && <section className="starter-library" aria-label="Modelos iniciais"><div><span>COMECE RÁPIDO</span><h3>Modelos iniciais personalizáveis</h3><p>Escolha um ponto de partida e ajuste a linguagem da sua comunidade.</p></div><div className="starter-grid">{starterTemplates.map(template => <article key={template.purpose}><b>{template.name}</b><small>{purposeLabel(template.purpose)}</small><button className="text-link" onClick={() => setEditor(template)}>Usar modelo</button></article>)}</div></section>}
     {templates.length > 0 && <section className="template-list" aria-label="Modelos salvos">{templates.map(template => <TemplateCard key={template.id} template={template} organizationId={organizationId} edit={() => setEditor(template)} />)}</section>}
     {editor && <TemplateEditor organizationId={organizationId} template={editor} close={() => setEditor(null)} />}
