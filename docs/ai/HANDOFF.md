@@ -15,7 +15,7 @@ Claude Code (Sonnet 5.5).
 
 ## Commit de referência
 
-Base: `017120d`. Branch `ux/signup-modal-journey-custom` (local, sem push nem merge).
+Base: `017120d`. Branch `ux/signup-modal-journey-custom`, publicada também como `launch/ux-signup-modal-journeys` (o CI só roda em `launch/**`). Sem merge.
 
 ## Testes
 
@@ -32,13 +32,13 @@ Base: `017120d`. Branch `ux/signup-modal-journey-custom` (local, sem push nem me
 
 ## Pendências
 
-- Push e CI da branch (precisam de pedido).
+- Conferir o CI de `launch/ux-signup-modal-journeys`.
 - Operador: migrations (agora cinco), logins, variáveis e homologação.
 - Revisão LGPD. AUTH-01C.2.
 
 ## Próxima ação
 
-Revisar o diff e, se aprovado, fazer push para validar o SQL no CI.
+Conferir o resultado do CI (inclui o SQL novo) e revisar o diff.
 
 ## Bloqueios
 
