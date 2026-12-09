@@ -19,3 +19,5 @@ supabase/signing_keys.json
 # Firebase service-account files never enter git or images
 *firebase-adminsdk*.json
 secrets/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

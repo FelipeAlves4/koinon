@@ -18,6 +18,10 @@ Read `docs/design/design-review.md`, the relevant `UX-CONTRACT.md` row, test con
 - Visual evidence: capture before/after only when baseline ownership is clear. Never replace already-modified screenshots without comparing and preserving them.
 - Accessibility: keyboard and visible focus, accessible names, form errors/status announcements, reduced motion, contrast and touch target review; automated tooling does not prove full WCAG conformance.
 
+## Interactive browser check
+
+After a visual implementation, also inspect it in a real browser with the `playwright-cli` skill, following `docs/ai/SKILLS-INDEX.md` (section "Validação no navegador"): local synthetic data first, VPS tunnel only with specific authorization, never the user's personal browser profile, no credentials or destructive actions. It complements the Playwright suite and CI and never replaces or weakens them.
+
 ## Method
 
 1. Pick the narrowest relevant checks; do not run unrelated or destructive tests.

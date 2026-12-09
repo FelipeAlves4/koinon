@@ -27,6 +27,10 @@ Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pe
 
 Código validado em `b760d3a` na branch publicada `launch/ux-signup-modal-journeys`; CI com os quatro jobs verdes (run 48302888773), incluindo a cobertura autenticada de indicadores, tarefas vinculadas, permissões e isolamento entre organizações. Sem migration nova. Limitação: tarefa liga à jornada, não à etapa, e a tela não edita tarefa criada. A prova de RLS e isolamento é o `auth-stack-smoke`; detalhes e GO em `docs/ai/HANDOFF.md`.
 
+## Validação no navegador
+
+`playwright-cli` (skill `.agents/skills/playwright-cli/`) é o passo de inspeção manual depois de mudanças visuais; complementa Playwright e CI. Local sintético por padrão; VPS pelo túnel só com autorização específica. Ver `docs/ai/SKILLS-INDEX.md`.
+
 ## Ambiente hospedado (informado pelo usuário em 2026-12-09)
 
 A VPS executa `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120000_care_journey_step_options.sql`. Não verificado por agentes. O Cuidado unificado não exige migration nova.

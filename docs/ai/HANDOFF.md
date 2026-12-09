@@ -2,6 +2,14 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · Skill `playwright-cli`
+
+- `@playwright/cli` 0.1.25 integrado ao processo: depois de cada implementação visual, inspeção no navegador (fluxos, capturas, responsividade, teclado, console, estados de carga e erro, persistência após recarregar). Protocolo, ambientes e proibições em `docs/ai/SKILLS-INDEX.md` (seção "Validação no navegador"); procedência em `docs/agent-skills/README.md`; resumo em `AGENTS.md` e em `koinon-quality-assurance`.
+- A instalação tinha criado `.claude/skills/playwright-cli/` direto. Movida para a fonte canônica `.agents/skills/playwright-cli/` (sem `allowed-tools`, com os limites do Koinon no topo) e o adapter foi gerado por `node scripts/sync-claude-skills.mjs` (20 adapters, `--check` ok). Config do projeto: `.playwright/cli.config.json` (canal `msedge`); saídas em `.playwright-cli/`, já ignorada pelo git.
+- Regras: local com dados sintéticos primeiro; VPS por `https://localhost:8443` só com autorização específica por sessão e somente leitura; nunca o perfil pessoal, `attach --extension/--cdp`, `state-save` ou `cookie-*` com sessões reais; sem credenciais em respostas; sem ações destrutivas. Complementa os testes Playwright e o CI, não os substitui; nenhum teste foi alterado.
+- Verificado nesta etapa contra `/visual-test/cuidado` local: `open`, `find`, `resize`, `press`, `eval`, `console`, `screenshot`, `reload`, `route`/`unroute` e `set-reduced-motion` funcionam. Cuidado: `screenshot --filename=` sem pasta grava na raiz do repositório; usar `.playwright-cli/`.
+- Nenhuma mudança na aplicação, nenhum acesso à VPS, nenhum push.
+
 ## 2026-12-09 · Cuidado pastoral unificado
 
 - Problema: o painel contava só o legado (`definition_version_id is null`), então "Em acompanhamento" ficava em zero com jornada personalizada. Agora há um cabeçalho único, indicadores e abas **Acompanhamentos**, **Tarefas** e **Histórico**. Sem migration, sem RPC novo, sem disparo.

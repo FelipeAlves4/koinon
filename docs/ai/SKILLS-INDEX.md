@@ -41,7 +41,36 @@ A documentação local do Next.js instalado prevalece sobre orientação genéri
 | `mobile-native` | web mobile | ajustes de toque e viewport | — |
 | `break-ui` | dados extremos | só pedido exploratório (manual no Claude) | não altera produto |
 | `learn-taste` | correções viram regras | só manual | não altera identidade sem aprovação |
+| `playwright-cli` | validação interativa no navegador: fluxos, capturas, responsividade, teclado, console, estados de carga e erro, persistência | depois de cada implementação visual, antes de declarar a interface verificada (seção abaixo) | complementa `koinon-quality-assurance`, os testes Playwright e o CI; nunca os substitui |
 | `design-taste-frontend` | landing e marketing | só pedido de marketing (manual no Claude) | scripts e navegação exigem opt-in; nunca substitui `DESIGN.md` |
+
+## Validação no navegador (`playwright-cli`)
+
+Ferramenta: `@playwright/cli` 0.1.25 (global; Playwright do projeto 1.65.1). Skill canônica em `.agents/skills/playwright-cli/` (adapter gerado). Configuração do projeto: `.playwright/cli.config.json` (Chromium pelo canal `msedge`). Saídas em `.playwright-cli/`, ignorada pelo git.
+
+**Papel.** Depois de cada implementação visual, e antes de dizer que a interface foi verificada, inspecionar o resultado num navegador real. Complementa `koinon-quality-assurance`, a suíte Playwright em `tests/` e o CI: não os substitui, não os altera e não enfraquece nenhum teste. Se a inspeção achar uma regressão que merece prova permanente, propor um teste em `tests/` ao usuário em vez de gerar ou "curar" testes por conta própria (a referência `test-generation` da skill não se aplica sem pedido).
+
+**Ambiente, em ordem de preferência.**
+1. Local com dados sintéticos: `npm run dev` e as rotas `/visual-test/...` (só existem em desenvolvimento), ou a pilha descartável do CI.
+2. VPS pelo túnel SSH em `https://localhost:8443`: **só com autorização específica do usuário para aquela sessão** e somente leitura (navegar, ler, capturar). Sem login com conta real, sem enviar formulários, sem ação que grave. A autorização não vale para sessões seguintes.
+3. Nunca produção aberta, dados reais de membros ou o perfil pessoal do navegador.
+
+**Proibido.** `attach --extension`, `attach --cdp` e qualquer ligação ao navegador do usuário; `--profile` apontando para perfil pessoal; `state-save`, `state-load` e `cookie-*`/`localstorage-*`/`sessionstorage-*` com sessões reais; imprimir ou colar cookies, tokens, senhas ou cabeçalhos de `requests`; ações destrutivas (excluir, arquivar, encerrar, enviar mensagem, publicar, desativar). Login só com as contas sintéticas do seed local, com a senha vinda do ambiente e nunca escrita em arquivo ou resposta. Sessão sempre nomeada (`-s=koinon-<tarefa>`) e encerrada com `close`; `delete-data` ao fim se houve `--persistent`.
+
+**Roteiro mínimo (o que olhar e como).**
+
+| Verificação | Comandos |
+|---|---|
+| Fluxo funcional | `open <url>`, `snapshot` ou `find "<texto>"`, `click`/`fill` por ref, novo `snapshot` |
+| Captura | `screenshot --filename=.playwright-cli/<tela>-<largura>.png` (sem `--filename` ou com caminho solto a imagem cai na raiz do repositório). Evidência permanente só quando pedida, em `docs/evidence/<fase>/` |
+| Responsividade | `resize 320 812`, `375`, `768`, `1280`, `1920`; `eval "document.documentElement.scrollWidth <= window.innerWidth"` deve dar `true`; `open --mobile` para emulação de toque |
+| Teclado | `press Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, setas; `eval "document.activeElement.outerHTML.slice(0,120)"` para saber onde está o foco; captura para conferir foco visível |
+| Console | `console` e `console warning` depois do fluxo; qualquer erro ou aviso de hidratação é achado |
+| Carga e erro | `route "**/<padrão>" --status=500` (ou `--body=`) para simular falha, conferir a mensagem na tela e remover com `unroute`; `requests` só para ver status e URL |
+| Persistência | `reload`, comparar `eval "location.href"` e um novo `snapshot` (`--raw snapshot > antes.yml` e depois, `diff`); conferir que `org` e demais parâmetros continuam |
+| Movimento reduzido | `set-reduced-motion reduce` e repetir o fluxo |
+
+**Limites do resultado.** Isto é inspeção manual por um agente: não prova conformidade WCAG, não substitui leitor de tela nem aparelho real e não roda no CI. Reportar o que foi visto, os comandos usados e o que ficou sem medir.
 
 ## Plugins instalados no cliente (fora do repositório)
 

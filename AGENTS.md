@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Use `koinon-design-system` for visual, interaction, accessibility, motion, or copy changes; use `koinon-react-bits` only when considering a React Bits pattern.
 - Use `koinon-architecture` for structural/backend design and `koinon-security` for auth, authorization, tenant boundaries, data protection, or tool execution.
-- Use `koinon-quality-assurance` for test plans, responsive/accessibility review, and regression verification.
+- Use `koinon-quality-assurance` for test plans, responsive/accessibility review, and regression verification. After visual changes, also run the `playwright-cli` browser check described in `docs/ai/SKILLS-INDEX.md` (local synthetic data; VPS tunnel only with specific authorization; never the personal browser profile); it complements the Playwright tests and CI.
 - External helpers: `vercel-react-best-practices` for React/Next performance; Emil `emil-design-eng` for component detail, `animate` to add motion, `review-animations` to audit it, `animation-performance` for dropped frames, `remove-animations` to subtract motion, `fix-layout-shift` for CLS, `mobile-native` for mobile web, and `break-ui`/`learn-taste` only for explicitly requested exploration.
 - Use `design-taste-frontend` only for requested Marketing/landing work and `transitions-polish` only to tune existing motion; neither can replace official Koinon guidance.
 - Before visual changes, read `DESIGN.md`, `UX-CONTRACT.md`, and the relevant `docs/design/` guide. Treat values labeled proposal as unapproved. External skills are subordinate to Koinon rules and do not authorize redesign or functional changes.
