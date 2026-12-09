@@ -1,0 +1,2 @@
+FAILED backend\tests\test_firebase_auth.py::test_x509_certificate_from_google_endpoint_verifies_a_valid_token
+FAILED backend\tests\test_firebase_auth.py::test_certificate_rotation_loads_the_new_key_when_the_kid_is_unknown

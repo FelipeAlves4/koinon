@@ -2,6 +2,14 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · AUTH-01C.2 · Hotfix do validador Firebase (X.509)
+
+- **Causa raiz (confirmada na homologação real, mesmo token):** o endpoint de certificados do Google devolve X.509; `FirebaseIdTokenValidator` passava o PEM do certificado ao PyJWT, que lançava `InvalidKeyError` (virava `AuthenticationError` e HTTP 401 antes da verificação do e-mail). Os testes antigos usavam chave pública RSA em PEM e não detectavam. Com a chave extraída do certificado o mesmo token passou.
+- **Correção** (`backend/app/infrastructure/auth.py`): `_rsa_public_key` extrai a chave RSA (>= 2048 bits) do certificado (aceita também PEM de chave pública); o cache guarda chaves já extraídas, com a mesma janela de 1 h e recarga por `kid` desconhecido (rotação). Entrada ilegível é descartada; conjunto sem chave utilizável é recusado. RS256, issuer, audience, exp, iat, sub, auth_time e role inalterados; mensagens de erro não incluem token nem PEM.
+- **TDD:** teste vermelho com certificado X.509 sintético (falhou com `InvalidKeyError`), depois verde. Novos testes: certificado válido (`validate` e `validate_for_provisioning`), claims inválidas com controle positivo, assinatura de outra chave, `kid` desconhecido, certificado malformado (sem vazar), rotação com chave aposentada. Evidência: `docs/evidence/auth-01c2/`.
+- Local: pytest completo ok, ruff e mypy ok, Vitest 153/153 com `KOINON_TEST_PYTHON` (venv 3.12 temporário), typecheck ok. Sem mudança de migration, VPS, Firebase/Supabase remoto ou flag.
+- Retomar a homologação real exige reimplantar a VPS com o commit desta correção.
+
 ## 2026-12-09 · Sprint comercial Salmo23 (branch `launch/salmo23-mvp`)
 
 - Base: `178ff6f` contém `aa14f3e` (implantado na VPS). Branch criada a partir dele; sem merge na main, sem migration, sem VPS, sem Supabase/Firebase remoto, sem flag ligada.
@@ -80,7 +88,7 @@ VPS em `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120
 
 - Operador: `IMPECCABLE_BIN` em `.claude/settings.local.json` (os hooks de sessão ainda executam o binário).
 - Reatribuição em jornada personalizada: revisar autorização antes de implementar.
-- Número de teste da Meta, revisão LGPD, AUTH-01C.2.
+- Número de teste da Meta, revisão LGPD. AUTH-01C.2 corrigido (ver acima); falta repetir a homologação real na VPS.
 
 ## Próxima ação
 

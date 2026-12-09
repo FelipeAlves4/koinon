@@ -9,6 +9,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 import jwt
+from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
 from app.application.authorization import AuthenticationError
 from app.domain.auth import AuthenticatedPrincipal, AuthProvider, TokenValidator
@@ -105,6 +108,24 @@ class DisabledFirebaseAuthProvider(AuthProvider):
         raise AuthenticationError("firebase authentication is disabled")
 
 
+_MIN_RSA_BITS = 2048
+
+
+def _rsa_public_key(material: str) -> RSAPublicKey | None:
+    """RSA key from an X.509 certificate PEM (Google) or a public-key PEM; None if unusable."""
+    data = material.encode()
+    try:
+        if b"BEGIN CERTIFICATE" in data:
+            key: object = x509.load_pem_x509_certificate(data).public_key()
+        else:
+            key = load_pem_public_key(data)
+    except (ValueError, TypeError):
+        return None
+    if isinstance(key, RSAPublicKey) and key.key_size >= _MIN_RSA_BITS:
+        return key
+    return None
+
+
 @dataclass(slots=True)
 class FirebaseIdTokenValidator(TokenValidator):
     """Verifies Firebase ID tokens against Google's rotating Secure Token certificates."""
@@ -112,7 +133,7 @@ class FirebaseIdTokenValidator(TokenValidator):
     project_id: str
     timeout_seconds: float = 3.0
     fetcher: FirebaseCertificateFetcher | None = None
-    _certificates: dict[str, str] = field(default_factory=dict, init=False)
+    _certificates: dict[str, RSAPublicKey] = field(default_factory=dict, init=False)
     _certificates_loaded_at: float = field(default=0.0, init=False)
 
     @property
@@ -140,7 +161,7 @@ class FirebaseIdTokenValidator(TokenValidator):
                 raise AuthenticationError("unsupported Firebase token header")
             claims = jwt.decode(
                 token,
-                cast(Any, self._certificate(kid)),
+                self._certificate(kid),
                 algorithms=["RS256"],
                 audience=self.project_id,
                 issuer=self.issuer,
@@ -168,7 +189,7 @@ class FirebaseIdTokenValidator(TokenValidator):
             raise AuthenticationError("invalid Firebase authentication time")
         return AuthenticatedPrincipal(subject=subject, claims=claims)
 
-    def _certificate(self, kid: str) -> str:
+    def _certificate(self, kid: str) -> RSAPublicKey:
         if time.monotonic() - self._certificates_loaded_at > 3600 or kid not in self._certificates:
             self._load_certificates()
         certificate = self._certificates.get(kid)
@@ -182,7 +203,12 @@ class FirebaseIdTokenValidator(TokenValidator):
             isinstance(kid, str) and isinstance(value, str) for kid, value in certificates.items()
         ):
             raise AuthenticationError("invalid Firebase certificate set")
-        self._certificates = certificates
+        # Google publishes X.509 certificates; PyJWT needs the RSA public key inside.
+        # Entries that cannot be parsed are dropped, and a set with no usable key is refused.
+        keys = {kid: key for kid, value in certificates.items() if (key := _rsa_public_key(value))}
+        if not keys:
+            raise AuthenticationError("invalid Firebase certificate set")
+        self._certificates = keys
         self._certificates_loaded_at = time.monotonic()
 
     def _download_certificates(self) -> dict[str, str]:
