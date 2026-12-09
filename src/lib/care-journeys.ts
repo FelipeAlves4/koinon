@@ -31,6 +31,13 @@ export async function getJourneyDefinitions(organizationId: string): Promise<Jou
   });
 }
 
+/** Active members of the organization. `null` keeps the editor usable without the list. */
+export async function getJourneyAssignees(organizationId: string): Promise<{ id: string; label: string }[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_signup_assignees", { p_organization_id: organizationId });
+  return error ? null : ((data ?? []) as { user_id: string; label: string }[]).map(row => ({ id: row.user_id, label: row.label }));
+}
+
 export async function getJourneyInstances(organizationId: string, options: { personId?: string; openOnly?: boolean } = {}): Promise<JourneyInstance[] | null> {
   const supabase = await createClient();
   let query = supabase.from("journeys").select("id,person_id,current_step_id,due_date,completed_at,cancelled_at,people(name),care_journey_versions(version_number,snapshot)").eq("organization_id", organizationId).not("definition_version_id", "is", null);

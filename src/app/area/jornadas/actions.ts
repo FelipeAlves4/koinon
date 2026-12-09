@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { journeyDraftSchema } from "@/domain/care-journey";
+import { compactStep, journeyDraftSchema } from "@/domain/care-journey";
 import { createClient } from "@/lib/supabase/server";
 
 // Results are returned instead of thrown: production builds redact thrown messages.
@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   "person already has an open journey": "Esta pessoa já está em outra jornada personalizada. Conclua ou encerre a atual antes.",
   "journey step changed": "A etapa já foi atualizada. Recarregue a página para ver a situação atual.",
   "open journey not found": "Esta jornada já foi concluída ou encerrada.",
+  "active organization assignee required": "Um responsável escolhido não está mais ativo nesta organização. Revise as etapas.",
   "active person required": "Selecione uma pessoa ativa desta organização.",
   "journey definition not found": "Jornada não encontrada nesta organização.",
   "active organization manager required": "Sua conta não tem vínculo de gestor nesta organização.",
@@ -42,7 +43,7 @@ export async function saveJourneyDraft(input: { organizationId: string; definiti
   const draft = journeyDraftSchema.safeParse(input.draft);
   if (!draft.success) return { ok: false, message: draft.error.issues[0]?.message ?? "Revise a jornada." };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("save_care_journey_definition", { p_organization_id: ids.data.organizationId, p_definition_id: ids.data.definitionId, p_name: draft.data.name, p_description: draft.data.description, p_steps: draft.data.steps, p_expected_revision: ids.data.revision });
+  const { data, error } = await supabase.rpc("save_care_journey_definition", { p_organization_id: ids.data.organizationId, p_definition_id: ids.data.definitionId, p_name: draft.data.name, p_description: draft.data.description, p_steps: draft.data.steps.map(compactStep), p_expected_revision: ids.data.revision });
   if (error) return failure(error);
   refresh();
   return { ok: true, id: data as string, revision: ids.data.definitionId ? (ids.data.revision ?? 0) + 1 : 1 };

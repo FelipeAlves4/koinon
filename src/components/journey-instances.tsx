@@ -43,6 +43,7 @@ export function JourneyInstances({ organizationId, instances, options, people, p
           <p><strong>Etapa {current.position} de {current.total}: {current.step?.title}</strong></p>
           {current.step?.instructions && <p>{current.step.instructions}</p>}
           <small className={late ? "journey-late" : undefined}>{item.dueDate ? `${late ? "Atrasada desde" : "Prazo"} ${date(item.dueDate)}` : "Sem prazo"}</small>
+          <small>{current.step?.allowMessages ? "Mensagens permitidas nesta etapa, respeitando o consentimento." : "Etapa sem mensagens."}</small>
           <progress max={current.total} value={current.position - 1} aria-label={`${current.position - 1} de ${current.total} etapas concluídas`}/>
           <div className="journey-card-actions">
             <button type="button" className="button button-secondary button-sm" disabled={pending} onClick={() => run(() => completeJourneyStep(organizationId, item.id, item.currentStepId, item.personId), current.position === current.total ? "Jornada concluída." : "Etapa concluída.")} aria-label={`Concluir etapa de ${item.personName}`}><CheckCircle2 size={14} aria-hidden="true"/>Concluir etapa</button>

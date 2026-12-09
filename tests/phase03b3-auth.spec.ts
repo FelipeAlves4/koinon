@@ -322,10 +322,11 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.getByRole("button", { name: "Links de cadastro" }).click();
     const dialog = page.getByRole("dialog", { name: "Links de cadastro" });
     await dialog.getByRole("button", { name: "Novo link" }).click();
-    await dialog.getByRole("textbox", { name: "Título", exact: true }).fill("Visitantes Beta");
-    await dialog.getByRole("combobox", { name: "Vínculo com jornada" }).selectOption("auto");
-    await dialog.getByRole("combobox", { name: "Jornada publicada" }).selectOption({ label: "Acolhimento Beta" });
-    await dialog.getByRole("button", { name: "Salvar e publicar" }).click();
+    const editor = page.getByRole("dialog", { name: "Novo link" });
+    await editor.getByRole("textbox", { name: "Título", exact: true }).fill("Visitantes Beta");
+    await editor.getByRole("combobox", { name: "Vínculo com jornada" }).selectOption("auto");
+    await editor.getByRole("combobox", { name: "Jornada publicada" }).selectOption({ label: "Acolhimento Beta" });
+    await editor.getByRole("button", { name: "Salvar e publicar" }).click();
     await expect(dialog.getByText("Link publicado.")).toBeVisible();
     const address = (await dialog.locator(".signup-url").first().innerText()).trim();
     expect(address).toMatch(/\/f\/[A-Za-z0-9_-]{22}$/);

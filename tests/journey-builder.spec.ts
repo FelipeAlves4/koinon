@@ -23,6 +23,34 @@ test("lista, editor e Cuidado em desktop e mobile", async ({ page }) => {
   await noOverflow(page);
 });
 
+test("responsável e mensagens por etapa", async ({ page }) => {
+  const dir = join(process.cwd(), "docs", "evidence", "ux-signup-modal-journeys");
+  mkdirSync(dir, { recursive: true });
+  for (const viewport of [{ name: "desktop", width: 1366, height: 900 }, { name: "mobile", width: 390, height: 844 }, { name: "reflow-320", width: 320, height: 700 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/visual-test/jornadas?view=editor");
+    const second = page.getByRole("listitem", { name: "Etapa 2" });
+    const owner = second.getByRole("combobox", { name: "Responsável padrão (opcional)" });
+    const messages = second.getByRole("checkbox", { name: "Permitir mensagens nesta etapa" });
+    await expect(messages).not.toBeChecked();
+    // Retry until hydration has attached the handlers.
+    await expect(async () => {
+      await owner.selectOption("");
+      await owner.selectOption({ label: "pastoral@exemplo.invalid" });
+      await messages.setChecked(false);
+      await messages.check();
+      await expect(page.getByRole("complementary", { name: "Prévia da jornada" })).toContainText("pastoral@exemplo.invalid · permite mensagens", { timeout: 1000 });
+    }).toPass();
+    await noOverflow(page);
+    await page.screenshot({ path: join(dir, `jornada-editor-${viewport.name}.png`), fullPage: true, caret: "initial" });
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/visual-test/jornadas?view=care");
+  await expect(page.getByText("Mensagens permitidas nesta etapa, respeitando o consentimento.")).toBeVisible();
+  await expect(page.getByText("Etapa sem mensagens.")).toBeVisible();
+  await page.screenshot({ path: join(dir, "jornada-cuidado.png"), fullPage: true });
+});
+
 test("editor reordena e valida pelo teclado", async ({ page }) => {
   mkdirSync(evidenceDir, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 900 });

@@ -47,3 +47,5 @@
   .journey-layout { grid-template-columns: minmax(0, 1fr); }
   .journey-preview { position: static; }
 }
+.journey-hint { margin: 0; color: var(--k-text-muted); font-size: 13px; }
+.journey-count { color: var(--k-text-muted); font-size: 13px; font-weight: 400; }

@@ -45,3 +45,11 @@ Migration aditiva `20261209150000_care_journey_builder.sql`:
 ## Backlog
 
 Migrar uma instância para outra versão; escolher responsável na inserção e por etapa; gatilhos (visitante, formulário, QR); avanço automático e lembretes; paginação (a lista de jornadas abertas mostra até 200) e busca de pessoas na inserção; métricas por jornada; ferramentas do Connect para jornadas personalizadas.
+
+## Opções por etapa (2026-12-08)
+
+Migration `20261213120000_care_journey_step_options.sql` (não aplicada). Cada etapa aceita `assigneeId` (responsável padrão) e `allowMessages`; as chaves só são gravadas quando definidas, então rascunhos e versões anteriores não mudam. Substitui o item "responsável por etapa" do backlog.
+
+- Ao entrar na etapa, a jornada (e a tarefa) passa para o responsável padrão ativo, com registro no histórico.
+- O cadastro público não passa por `open_journey_step`: a primeira etapa usa o responsável do link.
+- `allowMessages` não dispara nem libera envio. Uma automação futura por etapa deve usar o outbox existente e o consentimento por canal e finalidade.

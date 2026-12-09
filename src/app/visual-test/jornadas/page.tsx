@@ -15,6 +15,8 @@ export default async function JourneyVisualFixture({ searchParams }: { searchPar
   const organization = { id: "00000000-0000-4000-8000-000000000001", name: "Comunidade Exemplo" };
   let counter = 0;
   const draft = draftFromTemplate(journeyTemplates[0], () => `00000000-0000-4000-8000-${String(++counter).padStart(12, "0")}`);
+  draft.steps[0] = { ...draft.steps[0], assigneeId: "00000000-0000-4000-8000-0000000000b1", allowMessages: true };
+  const assignees = [{ id: "00000000-0000-4000-8000-0000000000b1", label: "acolhimento@exemplo.invalid" }, { id: "00000000-0000-4000-8000-0000000000b2", label: "pastoral@exemplo.invalid" }];
   const published = { ...draft, versionId: "00000000-0000-4000-8000-0000000000f1", number: 2 };
   const definitions: JourneyDefinition[] = [
     { id: "00000000-0000-4000-8000-0000000000d1", name: draft.name, description: draft.description, revision: 3, archived: false, draft, published },
@@ -22,7 +24,7 @@ export default async function JourneyVisualFixture({ searchParams }: { searchPar
   ];
   const instance = (id: string, personName: string, step: number, dueDate: string): JourneyInstance => ({ id, personId: id, personName, journeyName: draft.name, version: 2, currentStepId: draft.steps[step].id, steps: draft.steps, dueDate, state: "open" });
   return <AreaShellClient module={view === "care" ? "cuidado" : "jornadas"} organization={organization} organizations={[organization]} userEmail="pessoa@exemplo.invalid" canAdminister={false}>
-    {view === "editor" ? <JourneyEditor organizationId={organization.id} definitionId={null} revision={null} initial={draft} published={null}/>
+    {view === "editor" ? <JourneyEditor assignees={assignees} organizationId={organization.id} definitionId={null} revision={null} initial={draft} published={null}/>
       : view === "care" ? <JourneyInstances organizationId={organization.id} today="2027-01-10" instances={[instance("00000000-0000-4000-8000-0000000000a1", "Pessoa Sintética Um", 0, "2027-01-08"), instance("00000000-0000-4000-8000-0000000000a2", "Pessoa Sintética Dois", 2, "2027-01-20")]} options={[{ versionId: published.versionId, label: `${draft.name} (v2)` }]} people={[{ id: "00000000-0000-4000-8000-0000000000a3", name: "Pessoa Sintética Três" }]}/>
       : <JourneyList organizationId={organization.id} definitions={definitions} openCounts={{ "00000000-0000-4000-8000-0000000000d1": 2 }}/>}
   </AreaShellClient>;

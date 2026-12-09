@@ -8,6 +8,10 @@ export const journeyStepSchema = z.strictObject({
   instructions: z.string().trim().max(600, "A orientação deve ter até 600 caracteres.").default(""),
   dueDays: z.number("Informe o prazo em dias.").int("O prazo deve ser um número inteiro de dias.").min(0, "O prazo não pode ser negativo.").max(365, "O prazo máximo é de 365 dias.").nullable().default(null),
   createTask: z.boolean().default(false),
+  // Default responsible of the step; empty keeps whoever already follows the person.
+  assigneeId: z.uuid("Selecione um responsável válido.").nullable().optional(),
+  // Permission only: a journey sends nothing, and consent is still required to send.
+  allowMessages: z.boolean().optional(),
 });
 
 export const journeyDraftSchema = z.object({
@@ -18,6 +22,11 @@ export const journeyDraftSchema = z.object({
 
 export type JourneyStep = z.infer<typeof journeyStepSchema>;
 export type JourneyDraft = z.infer<typeof journeyDraftSchema>;
+
+/** Unset options are omitted, so steps without them keep the 06B stored shape. */
+export function compactStep({ assigneeId, allowMessages, ...step }: JourneyStep): JourneyStep {
+  return { ...step, ...(assigneeId ? { assigneeId } : {}), ...(allowMessages ? { allowMessages } : {}) };
+}
 
 export function moveStep<T>(steps: T[], index: number, offset: -1 | 1): T[] {
   const target = index + offset;
@@ -30,7 +39,7 @@ export function moveStep<T>(steps: T[], index: number, offset: -1 | 1): T[] {
 /** True when the draft differs from what is published. Key order is irrelevant. */
 export function differsFromPublished(draft: JourneyDraft, published: JourneyDraft | null): boolean {
   if (!published) return true;
-  const canonical = (value: JourneyDraft) => JSON.stringify([value.name, value.description, value.steps.map(step => [step.id, step.title, step.instructions, step.dueDays, step.createTask])]);
+  const canonical = (value: JourneyDraft) => JSON.stringify([value.name, value.description, value.steps.map(step => [step.id, step.title, step.instructions, step.dueDays, step.createTask, step.assigneeId ?? null, step.allowMessages ?? false])]);
   return canonical(draft) !== canonical(published);
 }
 

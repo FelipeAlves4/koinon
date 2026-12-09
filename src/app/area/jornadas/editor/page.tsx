@@ -4,7 +4,7 @@ import { JourneyEditor } from "@/components/journey-editor";
 import { PendingAccess } from "@/components/pending-access";
 import { draftFromTemplate, journeyTemplates } from "@/domain/care-journey";
 import { getAreaContext } from "@/lib/area-data";
-import { getJourneyDefinitions } from "@/lib/care-journeys";
+import { getJourneyAssignees, getJourneyDefinitions } from "@/lib/care-journeys";
 import { canManagePeople } from "@/lib/people-list";
 import "../../pessoas/people.css";
 import "../journeys.css";
@@ -27,5 +27,6 @@ export default async function JourneyEditorPage({ searchParams }: { searchParams
   }
   const template = journeyTemplates.find(item => item.key === query.modelo);
   const initial = definition?.draft ?? (template ? draftFromTemplate(template, randomUUID) : { name: "", description: "", steps: [] });
-  return <AreaShell context={context} module="jornadas"><JourneyEditor organizationId={organizationId} definitionId={definition?.id ?? null} revision={definition?.revision ?? null} initial={initial} published={definition?.published ?? null}/></AreaShell>;
+  const assignees = await getJourneyAssignees(organizationId);
+  return <AreaShell context={context} module="jornadas"><JourneyEditor assignees={assignees} organizationId={organizationId} definitionId={definition?.id ?? null} revision={definition?.revision ?? null} initial={initial} published={definition?.published ?? null}/></AreaShell>;
 }

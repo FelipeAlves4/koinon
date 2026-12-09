@@ -10,7 +10,7 @@ import { differsFromPublished, dueLabel, MAX_JOURNEY_STEPS, moveStep, type Journ
 
 type Published = (JourneyDraft & { number: number }) | null;
 
-export function JourneyEditor({ organizationId, definitionId, revision, initial, published }: { organizationId: string; definitionId: string | null; revision: number | null; initial: JourneyDraft; published: Published }) {
+export function JourneyEditor({ organizationId, definitionId, revision, initial, published, assignees }: { organizationId: string; definitionId: string | null; revision: number | null; initial: JourneyDraft; published: Published; assignees: { id: string; label: string }[] | null }) {
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState<{ id: string | null; revision: number | null; draft: JourneyDraft | null }>({ id: definitionId, revision, draft: definitionId ? initial : null });
@@ -48,6 +48,8 @@ export function JourneyEditor({ organizationId, definitionId, revision, initial,
     setStatus(`Etapa movida para a posição ${target + 1} de ${steps.length}.`);
   };
 
+  const assigneeName = (id: string) => assignees?.find(item => item.id === id)?.label ?? "Responsável fora da lista ativa";
+
   // Returns the saved identity, or null after showing the failure.
   async function persist() {
     if (saved.id && !dirty) return { id: saved.id, revision: saved.revision! };
@@ -84,7 +86,8 @@ export function JourneyEditor({ organizationId, definitionId, revision, initial,
           <label className="form-field">Nome da jornada<input className="field" value={draft.name} maxLength={120} required onChange={event => change({ ...draft, name: event.target.value })}/></label>
           <label className="form-field">Descrição<textarea className="textarea" value={draft.description} maxLength={600} onChange={event => change({ ...draft, description: event.target.value })}/></label>
         </section>
-        <h3>Etapas</h3>
+        <h3>Etapas <small className="journey-count">{draft.steps.length} de {MAX_JOURNEY_STEPS}</small></h3>
+        <p className="journey-hint">Use os nomes, a ordem e a quantidade de etapas do processo da sua igreja.</p>
         {!draft.steps.length && <p className="journey-empty">Nenhuma etapa ainda. Adicione a primeira para poder publicar.</p>}
         <ol className="journey-steps">{draft.steps.map((step, index) => <li key={step.id} className="journey-card" aria-label={`Etapa ${index + 1}`}>
           <div className="journey-step-head"><span aria-hidden="true">{index + 1}</span><b>Etapa {index + 1}</b>
@@ -98,13 +101,19 @@ export function JourneyEditor({ organizationId, definitionId, revision, initial,
             <label className="form-field">Prazo em dias (opcional)<input className="field" type="number" inputMode="numeric" min={0} max={365} value={step.dueDays ?? ""} onChange={event => updateStep(step.id, { dueDays: event.target.value === "" ? null : Number(event.target.value) })}/></label>
             <label className="journey-check"><input type="checkbox" checked={step.createTask} onChange={event => updateStep(step.id, { createTask: event.target.checked })}/>Criar tarefa ao entrar na etapa</label>
           </div>
+          {assignees ? <label className="form-field">Responsável padrão (opcional)<select className="select" value={step.assigneeId ?? ""} onChange={event => updateStep(step.id, { assigneeId: event.target.value || null })}>
+            <option value="">Manter quem já acompanha</option>
+            {step.assigneeId && !assignees.some(item => item.id === step.assigneeId) && <option value={step.assigneeId}>{assigneeName(step.assigneeId)}</option>}
+            {assignees.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select></label> : <p className="journey-hint">A lista de responsáveis não está disponível neste momento.</p>}
+          <label className="journey-check"><input type="checkbox" checked={step.allowMessages ?? false} onChange={event => updateStep(step.id, { allowMessages: event.target.checked })}/>Permitir mensagens nesta etapa</label>
         </li>)}</ol>
         <button type="button" className="button button-secondary button-md" onClick={addStep} disabled={draft.steps.length >= MAX_JOURNEY_STEPS}><Plus size={16} aria-hidden="true"/>Adicionar etapa</button>
       </div>
       <aside className="journey-card journey-preview" aria-label="Prévia da jornada">
         <h3>Prévia</h3><strong>{draft.name || "Sem nome"}</strong>
-        <ol>{draft.steps.map(step => <li key={step.id}><b>{step.title || "Etapa sem título"}</b><small>{dueLabel(step.dueDays)}{step.createTask ? " · cria tarefa" : ""}</small></li>)}</ol>
-        <p>O prazo conta a partir da entrada na etapa. A equipe conclui cada etapa manualmente e nenhuma mensagem é enviada.</p>
+        <ol>{draft.steps.map(step => <li key={step.id}><b>{step.title || "Etapa sem título"}</b><small>{dueLabel(step.dueDays)}{step.createTask ? " · cria tarefa" : ""}{step.assigneeId ? ` · ${assigneeName(step.assigneeId)}` : ""}{step.allowMessages ? " · permite mensagens" : ""}</small></li>)}</ol>
+        <p>O prazo conta a partir da entrada na etapa. A equipe conclui cada etapa manualmente. A jornada não envia mensagens: a permissão apenas orienta a equipe, e todo envio em Comunicação continua exigindo consentimento por canal e finalidade.</p>
       </aside>
       <div className="journey-actions">
         {error && <p role="alert" className="people-v2-form-error">{error}</p>}

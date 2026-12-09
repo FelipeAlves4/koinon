@@ -15,7 +15,7 @@ export function JourneyList({ organizationId, definitions, openCounts }: { organ
   const run = (task: () => Promise<ActionResult>, done: string) => start(async () => { setError(""); setStatus(""); const result = await task(); if (result.ok) setStatus(done); else setError(result.message); });
 
   return <div className="journey-list">
-    <header className="journey-head"><div><h2>Jornadas de acompanhamento</h2><p>Desenhe os passos do cuidado, publique uma versão e insira pessoas.</p></div><Link className="button button-primary button-md" href={editor("")}><Plus size={16} aria-hidden="true"/>Nova jornada</Link></header>
+    <header className="journey-head"><div><h2>Jornadas de acompanhamento</h2><p>Crie do zero ou parta de um modelo, publique uma versão e insira pessoas.</p></div><Link className="button button-primary button-md" href={editor("")}><Plus size={16} aria-hidden="true"/>Nova jornada</Link></header>
     {error && <p role="alert" className="people-v2-form-error">{error}</p>}
     <p role="status" aria-live="polite" className="people-v2-success">{status}</p>
     {definitions.length ? <ul className="journey-grid">{definitions.map(item => <li key={item.id} className="journey-card">

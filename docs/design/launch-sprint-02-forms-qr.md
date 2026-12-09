@@ -67,3 +67,7 @@ navegador → Next /api/forms/{endereço} → Flask /api/v1/public/signup → ko
 - Sem expiração de link, CAPTCHA, campos personalizados, exportação, métricas ou notificação ao responsável.
 - O painel mostra até 100 links e 50 revisões.
 - Não medido: leitor de tela, contraste automatizado (a paleta tem teste de 4,5:1), aparelho real e leitura do QR por câmera.
+
+## Ajuste de interface (2026-12-08)
+
+O editor (novo e edição) deixou de substituir o conteúdo do painel lateral: abre em modal centralizado sobre a lista, com rolagem interna, ações fixas, confirmação ao descartar e tela cheia abaixo de 600 px.
