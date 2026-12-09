@@ -104,3 +104,8 @@
 @media(max-width:1000px){.care-page .care-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.care-page .care-metrics{grid-template-columns:1fr}.care-views{display:flex;width:100%}.care-views button{flex:1;padding:0 8px}.care-toolbar .form-field{min-width:100%}}
 @media(prefers-reduced-motion:reduce){.care-card{transition:none}}
+.care-page .care-metric{min-height:0}
+@media(min-width:1001px){.care-page .care-metrics{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}}
+.care-page,.care-tabpanel,.care-legacy{min-width:0;max-width:100%}
+.care-legacy .care-kanban{overflow-x:auto;max-width:100%}
+.care-legacy .care-kanban{position:relative}
