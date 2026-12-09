@@ -146,6 +146,8 @@ Esforços são estimativas sem medição de velocidade da equipe.
 
 ## 11. Pendência: Kanban com as etapas das jornadas personalizadas
 
+**Implementado em 2026-12-09** (`0b87ff1`), exceto o item 4 (reatribuição). O texto abaixo registra a situação anterior.
+
 **Situação (verificado no código em 2026-12-09):** não implementado. O quadro de Cuidado tem seis etapas fixas (`careStages` em `care-panel.tsx`) e consulta só jornadas sem `definition_version_id`. As jornadas personalizadas aparecem acima, em lista de cartões (`journey-instances.tsx`). Também não há como trocar o responsável de uma jornada personalizada já iniciada: o cartão não o mostra e não existe RPC para isso.
 
 **Plano (aguarda aprovação):**

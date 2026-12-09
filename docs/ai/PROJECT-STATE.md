@@ -21,11 +21,15 @@ O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-
 
 ## Módulos existentes
 
-Workspace com Pessoas 2.0, Care (inclui o construtor de jornadas 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
+Workspace com Pessoas 2.0, Care (jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
+
+## Ambiente hospedado (informado pelo usuário em 2026-12-09)
+
+A VPS executa `017120d`. O Supabase remoto tem as 24 migrations dessa versão; falta apenas `20261213120000_care_journey_step_options.sql`. Não verificado por agentes.
 
 ## Pendências de produto
 
-- Kanban operacional do Cuidado não usa as etapas das jornadas personalizadas, e não há como reatribuir o responsável de uma jornada personalizada em andamento. Plano na seção 11 de `docs/design/ux-intelligence-audit-2026-12.md`.
+- Reatribuir o responsável de uma jornada personalizada em andamento: planejado, não implementado (`docs/superpowers/plans/2026-12-09-care-journey-board.md`); exige revisão de autorização e migration aditiva.
 - Fases 1 a 4 da auditoria de UX aguardam aprovação.
 
 ## Feature flags (padrão `false` em `.env.example`)
@@ -38,4 +42,4 @@ Não alterar Supabase/Firebase remotos, VPS ou Vercel. Não aplicar migrations h
 
 ## Próxima tarefa
 
-**Lançamento controlado (12 e 13/12/2026)**: planejar com o operador as cinco migrations pendentes (06B, Sprint 02, as duas da Sprint 03 e as opções por etapa), os logins de menor privilégio e a homologação do número de teste da Meta. **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).
+**Lançamento controlado (12 e 13/12/2026)**: planejar com o operador a migration pendente (opções por etapa), os logins de menor privilégio e a homologação do número de teste da Meta. **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).
