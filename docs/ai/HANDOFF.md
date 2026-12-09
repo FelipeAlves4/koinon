@@ -7,7 +7,8 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 - CI corrigido: fixture de telefone e regex `{1,512}` (limite do Postgres é 255) em `20261212120000` (migration ainda não aplicada em lugar nenhum).
 - Revisão: modelo recadastrado com outra finalidade ou corpo não é enviado; 131050 pelo webhook descadastra marketing; sem nova tentativa após desconexão.
 - Deploy: `KOINON_WHATSAPP_DISPATCH` liga o override nos scripts; segredos em `whatsapp-worker.env`; envio real exige `KOINON_WHATSAPP_REAL_SENDING=true`; rollback remove o worker. Detalhes em `docs/design/launch-sprint-03-whatsapp.md`.
-- Próximo: conferir o CI do commit desta revisão.
+- CI: run 48204394947 de `b5cdb87` com os quatro jobs verdes (quality, isolated-sql, infrastructure, auth-stack-smoke).
+- Próximo (operador): migrations, logins, ambiente e homologação em mock; nada foi aplicado remotamente nem enviado.
 
 ## Agente anterior
 
