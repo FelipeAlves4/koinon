@@ -318,6 +318,8 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
   test("Cuidado: o responsável é escolhido pelo nome e fica gravado", async ({ page }) => {
     await login(page, "manager-beta@koinon.invalid");
     await page.goto(`/area/cuidado?org=${beta}`);
+    // Custom journeys are the main view now; the legacy board is one explicit choice away.
+    await page.getByRole("button", { name: "Acompanhamento legado" }).click();
     const board = page.getByRole("region", { name: "Kanban de integração" });
     const card = board.getByRole("article").filter({ hasText: "Visitante Beta Um" });
     const owner = card.getByRole("combobox", { name: "Responsável por Visitante Beta Um" });
@@ -413,5 +415,123 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     expect(await attempt("manager-beta@koinon.invalid", beta, "99999999-9999-4999-8999-999999999999")).toContain("journey step changed");
     expect(await attempt("manager-beta@koinon.invalid", alpha, journey.current_step_id)).toContain("manager required");
     expect(await attempt("colleague-alpha@koinon.invalid", beta, journey.current_step_id)).toContain("manager required");
+  });
+
+  // Runs after the journeys, signup and board tests: Beta now has custom journeys, legacy follow-ups and tasks.
+  test("Cuidado unificado: indicadores sem duplicidade, visões e abas", async ({ page }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/cuidado?org=${beta}`);
+    const people = page.getByRole("region", { name: "Indicadores de cuidado" }).locator("article").filter({ hasText: "Pessoas em acompanhamento" });
+    const total = Number(await people.locator("strong").innerText());
+    const [, custom, legacy, both] = (await people.innerText()).match(/(\d+) em jornadas personalizadas · (\d+) no acompanhamento legado · (\d+) nos dois/)!.map(Number);
+    // "Visitante Beta Um" is in both engines and must count once.
+    expect(both).toBeGreaterThanOrEqual(1);
+    expect(custom).toBeGreaterThanOrEqual(2);
+    expect(total).toBe(custom + legacy - both);
+    const overdue = page.getByRole("region", { name: "Indicadores de cuidado" }).locator("article").filter({ hasText: "Tarefas atrasadas" });
+    expect(Number(await overdue.locator("strong").innerText())).toBeGreaterThanOrEqual(1);
+
+    await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Kanban de integração" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+    const board = page.getByRole("region", { name: "Kanban de integração" });
+    await expect(board.getByRole("article").filter({ hasText: "Visitante Beta Um" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toHaveCount(0);
+    await expect(page.getByText("Taxa de integração do acompanhamento legado")).toBeVisible();
+    await page.getByRole("button", { name: "Jornadas personalizadas", exact: true }).click();
+    await expect(page.getByText("Taxa de integração do acompanhamento legado")).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Tarefas" }).click();
+    await expect(page.getByRole("region", { name: "Tarefas de cuidado" })).toContainText("Acompanhamento sintético Beta");
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await page.getByRole("tab", { name: "Histórico" }).click();
+    await expect(page.getByRole("region", { name: "Jornadas encerradas" })).toContainText("não significa integração");
+    await page.screenshot({ path: info.outputPath("care-unified-beta.png"), fullPage: true });
+  });
+
+  test("Cuidado: tarefa vinculada à jornada personalizada, concluída e cancelada", async ({ page, request }) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/cuidado?org=${beta}`);
+    const create = async (title: string) => {
+      await page.getByRole("button", { name: "Nova tarefa" }).click();
+      const dialog = page.getByRole("dialog", { name: "Criar tarefa" });
+      const journey = dialog.getByRole("combobox", { name: "Jornada (opcional)" });
+      await expect(journey).toBeDisabled();
+      await dialog.getByRole("combobox", { name: "Pessoa" }).selectOption({ label: "Visitante Beta Um" });
+      await expect(journey).toBeEnabled();
+      const labels = await journey.locator("option").allInnerTexts();
+      expect(labels.some(label => /Visitante Beta Um — Legado/.test(label))).toBe(true);
+      await journey.selectOption({ label: labels.find(label => /Visitante Beta Um — Acolhimento Beta · etapa/.test(label))! });
+      await dialog.getByRole("textbox", { name: "Título" }).fill(title);
+      await dialog.getByRole("button", { name: "Criar tarefa" }).click();
+      await expect(dialog).toBeHidden();
+    };
+    await create("Tarefa vinculada Beta");
+    await create("Tarefa cancelável Beta");
+    await page.getByRole("tab", { name: "Tarefas" }).click();
+    const tasks = page.getByRole("region", { name: "Tarefas de cuidado" });
+    await expect(tasks.getByRole("listitem").filter({ hasText: "Tarefa vinculada Beta" })).toContainText("Jornada: Visitante Beta Um — Acolhimento Beta");
+
+    // The link is stored on the task, pointing at the person's custom journey.
+    const manager = await token("manager-beta@koinon.invalid");
+    const headers = { apikey: anonKey!, Authorization: `Bearer ${manager}` };
+    const journeys = await (await request.get(`${apiUrl}/rest/v1/journeys?organization_id=eq.${beta}&person_id=eq.42222222-2222-4222-8222-222222222222&definition_version_id=not.is.null&select=id`, { headers })).json() as { id: string }[];
+    const linked = await (await request.get(`${apiUrl}/rest/v1/care_tasks?organization_id=eq.${beta}&title=eq.Tarefa vinculada Beta&select=journey_id,person_id`, { headers })).json() as { journey_id: string; person_id: string }[];
+    expect(journeys).toHaveLength(1);
+    expect(linked).toEqual([{ journey_id: journeys[0].id, person_id: "42222222-2222-4222-8222-222222222222" }]);
+
+    await tasks.getByRole("button", { name: "Concluir tarefa: Tarefa vinculada Beta" }).click();
+    await expect(tasks.getByText("Tarefa vinculada Beta")).toHaveCount(0);
+    await tasks.getByRole("button", { name: "Cancelar tarefa: Tarefa cancelável Beta" }).click();
+    await expect(tasks.getByText("Tarefa cancelável Beta")).toHaveCount(0);
+    await page.getByRole("tab", { name: "Histórico" }).click();
+    const finished = page.getByRole("region", { name: "Tarefas encerradas" });
+    await expect(finished.getByRole("listitem").filter({ hasText: "Tarefa vinculada Beta" })).toContainText("Concluída");
+    await expect(finished.getByRole("listitem").filter({ hasText: "Tarefa cancelável Beta" })).toContainText("Cancelada");
+  });
+
+  test("Cuidado: permissões das abas e isolamento entre organizações", async ({ page, request }) => {
+    // A collaborator never gets the custom journeys, the view switch or the tasks.
+    await login(page, "colleague-alpha@koinon.invalid", false);
+    await page.goto(`/area/cuidado?org=${alpha}`);
+    await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Visualização" })).toHaveCount(0);
+    await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
+    await expect(page.getByText("Acolhimento Beta")).toHaveCount(0);
+
+    // Alfa has only a legacy follow-up: one person, no custom journeys, none of Beta's data.
+    await page.context().clearCookies();
+    await login(page, "manager-alpha@koinon.invalid");
+    await page.goto(`/area/cuidado?org=${alpha}`);
+    await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");
+    const people = page.getByRole("region", { name: "Indicadores de cuidado" }).locator("article").filter({ hasText: "Pessoas em acompanhamento" });
+    await expect(people.locator("strong")).toHaveText("1");
+    await expect(people).toContainText("0 em jornadas personalizadas · 1 no acompanhamento legado · 0 nos dois");
+    await expect(page.getByRole("region", { name: "Kanban de integração" }).getByRole("article").filter({ hasText: "Visitante Alfa Um" })).toBeVisible();
+    await page.getByRole("tab", { name: "Tarefas" }).click();
+    await expect(page.getByRole("region", { name: "Tarefas de cuidado" })).toContainText("Acompanhamento sintético Alfa");
+    for (const foreign of ["Visitante Beta Um", "Acolhimento Beta", "Tarefa vinculada Beta", "Acompanhamento sintético Beta"]) await expect(page.getByText(foreign)).toHaveCount(0);
+
+    // The database agrees: Beta's manager reads nothing of Alfa, and Alfa's collaborator nothing of Beta.
+    const read = async (email: string, table: string, organization: string) => {
+      const response = await request.get(`${apiUrl}/rest/v1/${table}?organization_id=eq.${organization}&select=id`, { headers: { apikey: anonKey!, Authorization: `Bearer ${await token(email)}` } });
+      expect(response.ok()).toBe(true);
+      return await response.json() as unknown[];
+    };
+    for (const table of ["journeys", "care_tasks"]) {
+      expect(await read("manager-beta@koinon.invalid", table, alpha)).toEqual([]);
+      expect(await read("colleague-alpha@koinon.invalid", table, beta)).toEqual([]);
+    }
+
+    // A task cannot point at another person's journey, nor be created in a foreign organization.
+    const manager = await token("manager-beta@koinon.invalid");
+    const headers = { apikey: anonKey!, Authorization: `Bearer ${manager}` };
+    const journeys = await (await request.get(`${apiUrl}/rest/v1/journeys?organization_id=eq.${beta}&definition_version_id=not.is.null&select=id,person_id`, { headers })).json() as { id: string; person_id: string }[];
+    const other = journeys.find(item => item.person_id !== "42222222-2222-4222-8222-222222222222")!;
+    const save = (organization: string, journey: string) => request.post(`${apiUrl}/rest/v1/rpc/save_care_task`, { headers, data: { p_task_id: null, p_organization_id: organization, p_person_id: "42222222-2222-4222-8222-222222222222", p_journey_id: journey, p_title: "Recusada" } });
+    const mismatch = await save(beta, other.id);
+    expect(mismatch.ok()).toBe(false);
+    expect((await mismatch.json() as { message: string }).message).toContain("journey does not match person");
+    expect((await save(alpha, other.id)).ok()).toBe(false);
   });
 });

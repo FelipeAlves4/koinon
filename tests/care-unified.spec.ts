@@ -12,7 +12,7 @@ test("só legado: abre no quadro legado e conta cada pessoa uma vez", async ({ p
   await page.goto("/visual-test/cuidado?cenario=legado");
   await expect(page.getByRole("heading", { level: 2, name: "Cuidado pastoral" })).toHaveCount(1);
   await expect(people(page)).toContainText("2");
-  await expect(page.getByRole("region", { name: "Quadro do acompanhamento legado" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Acompanhamento legado" })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -20,7 +20,7 @@ test("só personalizadas: abre nas jornadas e o legado fica à escolha", async (
   await page.goto("/visual-test/cuidado?cenario=personalizado");
   await expect(people(page)).toContainText("2");
   await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Quadro do acompanhamento legado" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toHaveCount(0);
   await page.getByRole("button", { name: "Acompanhamento legado" }).click();
   await expect(page.getByText("Nenhum acompanhamento legado em andamento.")).toBeVisible();
 });
@@ -104,7 +104,7 @@ for (const [width, name] of [[320, "320"], [375, "mobile"], [768, "768"], [1280,
       if (width === 375 || width === 1280) await page.screenshot({ path: join(evidenceDir, `${aba}-${name}.png`), fullPage: true });
     }
     await page.goto("/visual-test/cuidado?cenario=ambos&visao=legado");
-    await expect(page.getByRole("region", { name: "Quadro do acompanhamento legado" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (width === 375 || width === 1280) {
       await page.screenshot({ path: join(evidenceDir, `legado-${name}.png`), fullPage: true });

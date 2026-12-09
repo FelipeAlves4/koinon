@@ -13,6 +13,9 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 - Limites: pendentes até 300 e encerradas até 100 (listas separadas, para tarefa antiga não esconder pendente); pessoas e jornadas legadas usam contagem exata para marcar "pelo menos N" quando o PostgREST corta linhas. Quem não gerencia pessoas vê só o legado, sem mensagem de indisponibilidade.
 - Revisão independente feita; achados Importantes corrigidos com teste. Menores adiados: truncamento falso quando há exatamente 500 abertas; histórico de tarefas sem data nem aviso próprio; consultas de jornadas personalizadas ainda rodam para quem não gerencia (RLS filtra).
 - Arquivos: `care-workspace.tsx`, `care-tasks.tsx`, `care-legacy-board.tsx`, `care-types.ts` (o antigo `care-panel.tsx` saiu), carga em `src/app/area/[module]/page.tsx`, fixture `src/app/visual-test/cuidado`, spec `tests/care-unified.spec.ts`. Desenho e plano: `docs/superpowers/specs|plans/2026-12-09-care-unification*.md`. Capturas: `docs/evidence/care-unification/`.
+- CI do `10ef9d2` (run 48230095762): `quality`, `infrastructure` e `isolated-sql` ok; `auth-stack-smoke` falhou em "Jornadas: modelo, publicação, entrada…" por timeout em `selectOption`. Causa real, não do teste: numa organização só com legado e jornada recém-publicada, a tela abria no legado e escondia o formulário de inserir na jornada personalizada. Regra corrigida: abre em personalizadas quando há pessoa em jornada personalizada **ou** jornada publicada (ou nada em legado); abre no legado só quando há legado e nenhuma jornada publicada.
+- Teste autenticado legado (`phase03b3-auth.spec.ts`, "o responsável é escolhido pelo nome"): só ganhou o passo explícito de clicar "Acompanhamento legado"; nenhuma asserção foi removida ou afrouxada. O quadro mantém o nome acessível iniciado em "Kanban de integração".
+- Novos testes autenticados no mesmo arquivo (rodam só no CI; sem Docker local): indicadores sem duplicidade (total = personalizadas + legado − nos dois, com pessoa nos dois), visões e abas; tarefa vinculada a jornada personalizada (conferida via REST), concluída e cancelada; permissões do colaborador; isolamento Alfa/Beta pela tela e por REST/RPC (leitura entre organizações vazia, tarefa com jornada de outra pessoa recusada). Não cobertos de forma autenticada: organização sem nenhuma jornada (coberto no spec sintético).
 - Lição: rótulos `.sr-only` (absolute) dentro de contêiner com rolagem vazavam largura para a página; o quadro legado agora é `position: relative`.
 
 ## 2026-12-09 · Quadro de jornadas no Cuidado
@@ -37,7 +40,7 @@ Código validado: `0b87ff1`. Branch `ux/signup-modal-journey-custom`, publicada 
 
 ## Testes (2026-12-09, Cuidado unificado)
 
-- Local: Vitest 149 passaram e 2 pulados (`connect-ai.integration` falha sem o servidor Flask sintético); typecheck, lint e build ok; Playwright `care-unified` 15/15. Suíte completa: `flow.spec.ts` (demo) oscilou e passou na repetição. CI e fluxo autenticado com Docker não rodaram.
+- Local: Vitest completo 152/152 com `KOINON_TEST_PYTHON` (venv 3.12 temporário com `backend/requirements.txt`); antes, sem a variável, `connect-ai.integration` falhava por falta do Flask sintético; typecheck, lint e build ok; Playwright `care-unified` 15/15. Instável, registrado à parte: `flow.spec.ts` "visitante, cuidado, presença, conversão e restauração" (demo) falhou uma vez na suíte completa e passou em 12/12 execuções repetidas; já havia oscilado antes e não toca o Cuidado real. CI e fluxo autenticado com Docker não rodaram.
 
 ## Testes anteriores (2026-12-09)
 

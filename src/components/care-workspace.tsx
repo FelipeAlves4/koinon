@@ -17,6 +17,8 @@ export type CareWorkspaceProps = {
   organizationId: string; currentUserId: string; canManage: boolean; overview: CareOverview;
   /** The custom journeys panel; `null` when unavailable or the user cannot manage people. */
   customSlot: ReactNode | null; hasCustom: boolean; hasLegacy: boolean;
+  /** A custom journey is published, so people can be enrolled from the custom view. */
+  hasPublished: boolean;
   assignees: Assignee[] | null; people: CarePerson[]; legacyJourneys: CareJourney[];
   tasks: CareTask[]; journeyOptions: TaskJourneyOption[]; tasksTruncated: boolean;
   history: { journeys: JourneyInstance[] | null; truncated: boolean };
@@ -26,10 +28,10 @@ export type CareWorkspaceProps = {
 };
 
 export function CareWorkspace(props: CareWorkspaceProps) {
-  const { organizationId, currentUserId, canManage, overview, customSlot, hasCustom, hasLegacy, assignees, people, legacyJourneys, tasks, journeyOptions, tasksTruncated, history, today } = props;
+  const { organizationId, currentUserId, canManage, overview, customSlot, hasCustom, hasLegacy, hasPublished, assignees, people, legacyJourneys, tasks, journeyOptions, tasksTruncated, history, today } = props;
   const customAvailable = canManage && customSlot !== null;
   const [tab, setTab] = useState<Tab>(props.initialTab ?? "acompanhamentos");
-  const [view, setView] = useState<View>(props.initialView ?? (customAvailable && !(hasLegacy && !hasCustom) ? "custom" : "legacy"));
+  const [view, setView] = useState<View>(props.initialView ?? (customAvailable && (hasCustom || hasPublished || !hasLegacy) ? "custom" : "legacy"));
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const onKey = (event: KeyboardEvent, index: number) => {
     const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;

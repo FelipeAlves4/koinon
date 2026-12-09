@@ -13,7 +13,7 @@ const closed = { id: "c1", personId: "p9", personName: "Pessoa Encerrada", journ
 const task = { id: "t1", person_id: "p1", journey_id: null, title: "Tarefa feita", priority: "media" as const, status: "concluida" as const, due_date: null, assigned_user_id: null };
 
 const props = (over: object = {}) => ({
-  organizationId: "o1", currentUserId: "u1", canManage: true, overview, customSlot: createElement("div", null, "SLOT-PERSONALIZADAS"), hasCustom: true, hasLegacy: true,
+  organizationId: "o1", currentUserId: "u1", canManage: true, overview, customSlot: createElement("div", null, "SLOT-PERSONALIZADAS"), hasCustom: true, hasLegacy: true, hasPublished: true,
   today: "2026-12-09", assignees: null, people: [person], legacyJourneys: [legacyJourney], tasks: [task], journeyOptions: [], tasksTruncated: false,
   history: { journeys: [closed], truncated: false }, ...over,
 });
@@ -45,9 +45,12 @@ describe("care workspace", () => {
     expect(html).not.toContain("Primeira visita");
   });
   it("opens on the legacy board when only legacy exists", () => {
-    const html = render({ hasCustom: false });
+    const html = render({ hasCustom: false, hasPublished: false });
     expect(html).not.toContain("SLOT-PERSONALIZADAS");
     expect(html).toContain("Primeira visita");
+  });
+  it("opens on custom journeys when legacy has people but a journey is already published, so people can be enrolled", () => {
+    expect(render({ hasCustom: false, hasPublished: true })).toContain("SLOT-PERSONALIZADAS");
   });
   it("lets the user choose the view", () => {
     const html = render();

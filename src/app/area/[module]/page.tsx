@@ -93,7 +93,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const customSlot = customReady ? <JourneyInstances organizationId={organizationId} assignees={assignees} published={published} truncated={openTruncated || closed.length === journeyLimit("closed")} instances={[...open, ...closed]} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={today}/> : null;
     return <AreaShell context={context} module={module}>
       {manage && !customReady && <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}
-      <CareWorkspace organizationId={organizationId} currentUserId={user.id} canManage={manage} overview={overview} customSlot={customSlot} hasCustom={Boolean(open?.length)} hasLegacy={careJourneys.some(item => item.stage !== "integrado")} today={today}
+      <CareWorkspace organizationId={organizationId} currentUserId={user.id} canManage={manage} overview={overview} customSlot={customSlot} hasCustom={Boolean(open?.length)} hasLegacy={careJourneys.some(item => item.stage !== "integrado")} hasPublished={options.length > 0} today={today}
         assignees={assignees} people={carePeople} legacyJourneys={careJourneys} tasks={taskRows} journeyOptions={journeyOptions} tasksTruncated={tasksTruncated}
         history={{ journeys: manage ? closed : null, truncated: closed?.length === journeyLimit("closed") }} />
     </AreaShell>;
