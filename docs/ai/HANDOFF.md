@@ -2,6 +2,19 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · Cuidado pastoral unificado
+
+- Problema: o painel contava só o legado (`definition_version_id is null`), então "Em acompanhamento" ficava em zero com jornada personalizada. Agora há um cabeçalho único, indicadores e abas **Acompanhamentos**, **Tarefas** e **Histórico**. Sem migration, sem RPC novo, sem disparo.
+- Indicadores (`src/domain/care-overview.ts`): **Pessoas em acompanhamento** = pessoas únicas (personalizadas abertas ∪ legadas não integradas; quem está nas duas conta uma vez, com detalhe "X personalizadas · Y legado · Z nos dois"); **Novos visitantes** = pessoas dos últimos 30 dias; **Tarefas pendentes/atrasadas** = tarefas, por contagem exata no banco. Consulta indisponível mostra "—"; truncada (500 abertas) mostra "pelo menos N". A taxa de integração existe só na visão legada; concluir jornada personalizada nunca é integração.
+- Acompanhamentos: jornadas personalizadas é a visão padrão; "Acompanhamento legado" é seletável (padrão quando só há legado). Equipe sem permissão de gerir pessoas vê só o legado.
+- Tarefas: criar, concluir e cancelar, com vínculo opcional a jornada legada **ou** personalizada (a RPC `save_care_task` já aceitava). Limitação: a tarefa liga à jornada, não à etapa; a tela não edita tarefa já criada. Lista traz até 300 (aviso se truncar).
+- Histórico: jornadas personalizadas encerradas (até 100) e tarefas concluídas/canceladas.
+- Removidos (decisão de desenho, a confirmar): contagem "Visitas registradas", filtro de período, resumo de etapas e indicador "Contatos pendentes"; janela de visitantes fixa em 30 dias.
+- Limites: pendentes até 300 e encerradas até 100 (listas separadas, para tarefa antiga não esconder pendente); pessoas e jornadas legadas usam contagem exata para marcar "pelo menos N" quando o PostgREST corta linhas. Quem não gerencia pessoas vê só o legado, sem mensagem de indisponibilidade.
+- Revisão independente feita; achados Importantes corrigidos com teste. Menores adiados: truncamento falso quando há exatamente 500 abertas; histórico de tarefas sem data nem aviso próprio; consultas de jornadas personalizadas ainda rodam para quem não gerencia (RLS filtra).
+- Arquivos: `care-workspace.tsx`, `care-tasks.tsx`, `care-legacy-board.tsx`, `care-types.ts` (o antigo `care-panel.tsx` saiu), carga em `src/app/area/[module]/page.tsx`, fixture `src/app/visual-test/cuidado`, spec `tests/care-unified.spec.ts`. Desenho e plano: `docs/superpowers/specs|plans/2026-12-09-care-unification*.md`. Capturas: `docs/evidence/care-unification/`.
+- Lição: rótulos `.sr-only` (absolute) dentro de contêiner com rolagem vazavam largura para a página; o quadro legado agora é `position: relative`.
+
 ## 2026-12-09 · Quadro de jornadas no Cuidado
 
 - Jornadas personalizadas em lista e quadro por versão publicada; colunas são as etapas da versão, com contagem e filtros de responsável, situação e prazo. Transição só por `complete_care_journey_step`; recusa atualiza a tela. Quadro legado inalterado. Sem migration e sem RPC novo.
@@ -22,7 +35,11 @@ Claude Code (Sonnet 5.5).
 
 Código validado: `0b87ff1`. Branch `ux/signup-modal-journey-custom`, publicada em `launch/ux-signup-modal-journeys`. Sem merge.
 
-## Testes (2026-12-09)
+## Testes (2026-12-09, Cuidado unificado)
+
+- Local: Vitest 149 passaram e 2 pulados (`connect-ai.integration` falha sem o servidor Flask sintético); typecheck, lint e build ok; Playwright `care-unified` 15/15. Suíte completa: `flow.spec.ts` (demo) oscilou e passou na repetição. CI e fluxo autenticado com Docker não rodaram.
+
+## Testes anteriores (2026-12-09)
 
 - CI: https://github.com/FelipeAlves4/koinon/actions/runs/48221146180 · quatro jobs com sucesso; fluxo autenticado sintético 12/12 e Firebase simulado 14/14.
 - Local: Vitest 119/119; Pytest 114 passaram e 7 pulados; ruff, mypy, typecheck, lint e build ok.

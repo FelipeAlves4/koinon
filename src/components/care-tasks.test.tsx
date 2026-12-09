@@ -10,7 +10,7 @@ const me = "u1", other = "u2";
 const person = { id: "p1", name: "Pessoa Sintética", status: "visitante", created_at: "2026-12-01T00:00:00Z", congregation_id: "c1", congregations: { name: "Centro" } };
 const task = (over: Partial<CareTask>): CareTask => ({ id: "t1", person_id: "p1", journey_id: null, title: "Ligar", priority: "media", status: "pendente", due_date: "2026-12-20", assigned_user_id: me, ...over });
 const options: TaskJourneyOption[] = [{ id: "j1", personId: "p1", label: "Pessoa — Boas-vindas · etapa 1" }, { id: "j2", personId: "p2", label: "Outra — Legado · Primeira visita" }];
-const render = (tasks: CareTask[], truncated = false) => renderToStaticMarkup(createElement(CareTasks, { organizationId: "o1", people: [person], tasks, journeyOptions: options, assignees: null, currentUserId: me, truncated }));
+const render = (tasks: CareTask[], truncated = false) => renderToStaticMarkup(createElement(CareTasks, { organizationId: "o1", people: [person], tasks, journeyOptions: options, assignees: null, currentUserId: me, truncated, today: "2026-12-09" }));
 
 describe("care tasks", () => {
   it("lists pending tasks with person and due date", () => {
@@ -32,6 +32,14 @@ describe("care tasks", () => {
   it("warns when the list is truncated", () => {
     expect(render([task({})], true)).toContain("mais tarefas do que o exibido");
     expect(render([task({})], false)).not.toContain("mais tarefas do que o exibido");
+  });
+  it("uses the server date for late tasks, so a task due today is not late", () => {
+    const html = render([task({ due_date: "2026-12-09" }), task({ id: "t2", title: "Antiga", due_date: "2026-12-08" })]);
+    expect(html.match(/Em atraso/g)).toHaveLength(1);
+  });
+  it("keeps the clear-filters button outside the live region", () => {
+    const html = renderToStaticMarkup(createElement(CareTasks, { organizationId: "o1", people: [person], tasks: [], journeyOptions: options, assignees: null, currentUserId: me, truncated: false, today: "2026-12-09", initialStatus: "all" } as never));
+    expect(html).not.toMatch(/role="status"[^>]*>[^<]*<button/);
   });
   it("has an empty state without pending tasks", () => expect(render([])).toContain("Nenhuma tarefa pendente"));
   it("exposes a filter group", () => expect(render([])).toContain('aria-label="Filtros das tarefas"'));

@@ -37,6 +37,15 @@ describe("careOverview", () => {
     expect(o.legacy.atLeast).toBe(false);
   });
 
+  it("marks legacy and visitor counts as lower bounds when their queries were cut off", () => {
+    const o = careOverview({ ...base, custom: [{ personId: "p1" }], legacy: [{ personId: "p2", stage: "integracao" }], legacyTruncated: true, visitors: 3, visitorsTruncated: true });
+    expect(o.legacy.atLeast).toBe(true);
+    expect(o.people.atLeast).toBe(true);
+    expect(o.both.atLeast).toBe(true);
+    expect(o.visitors.atLeast).toBe(true);
+    expect(o.custom.atLeast).toBe(false);
+  });
+
   it("passes task and visitor counts through, null stays null", () => {
     const o = careOverview({ ...base, visitors: 4, pendingTasks: 7, overdueTasks: null });
     expect([o.visitors.value, o.pendingTasks.value, o.overdueTasks.value]).toEqual([4, 7, null]);

@@ -18,7 +18,7 @@ import "../../f/signup.css";
 import { SignupLinksButton } from "@/components/signup-links-panel";
 import { getSignupAdmin } from "@/lib/signup-links";
 export const dynamic = "force-dynamic";
-const CARE_TASK_LIMIT = 300;
+const CARE_TASK_LIMIT = 300, CARE_CLOSED_TASK_LIMIT = 100;
 
 export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string }> }) {
   const { module } = await params, q = await searchParams, context = await getAreaContext(q.org);
@@ -45,16 +45,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (module === "cuidado") {
     const s = await createClient(), organizationId = context.organization.id, today = businessToday();
-    const [user, people, journeys, tasks, pendingCount, overdueCount] = await Promise.all([
+    const [user, people, journeys, pendingTasks, closedTasks, pendingCount, overdueCount] = await Promise.all([
       getSessionUser(),
-      s.from("people").select("id,name,status,created_at,congregation_id,congregations(name)").eq("organization_id", organizationId).neq("status", "arquivado").order("created_at", { ascending: false }),
-      s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))").eq("organization_id", organizationId).is("definition_version_id", null).order("updated_at", { ascending: false }),
-      s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).order("due_date", { ascending: true, nullsFirst: false }).limit(CARE_TASK_LIMIT),
+      s.from("people").select("id,name,status,created_at,congregation_id,congregations(name)", { count: "exact" }).eq("organization_id", organizationId).neq("status", "arquivado").order("created_at", { ascending: false }),
+      s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))", { count: "exact" }).eq("organization_id", organizationId).is("definition_version_id", null).order("updated_at", { ascending: false }),
+      // Pending work is never crowded out by old closed tasks: each list has its own limit (one extra row detects truncation).
+      s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).eq("status", "pendente").order("due_date", { ascending: true, nullsFirst: false }).limit(CARE_TASK_LIMIT + 1),
+      s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).neq("status", "pendente").order("updated_at", { ascending: false }).limit(CARE_CLOSED_TASK_LIMIT + 1),
       s.from("care_tasks").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "pendente"),
       s.from("care_tasks").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "pendente").lt("due_date", today),
     ]);
-    if (people.error || journeys.error || tasks.error || !user) {
-      console.error("care load failed", people.error?.code, journeys.error?.code, tasks.error?.code);
+    if (people.error || journeys.error || pendingTasks.error || closedTasks.error || !user) {
+      console.error("care load failed", people.error?.code, journeys.error?.code, pendingTasks.error?.code, closedTasks.error?.code);
       return <AreaShell context={context} module={module}><EmptyState title="Cuidado pastoral indisponível" body="Não foi possível carregar os acompanhamentos. Tente novamente em alguns minutos. Se continuar, peça ao gestor da sua igreja para conferir seu acesso." /></AreaShell>;
     }
     const normalizePerson = (person: unknown) => {
@@ -74,9 +76,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     });
     const openTruncated = open?.length === journeyLimit("open");
     const overview = careOverview({
-      custom: manage && open ? open.map(item => ({ personId: item.personId })) : null, customTruncated: openTruncated,
-      legacy: careJourneys.map(item => ({ personId: item.person_id, stage: item.stage })),
-      visitors: visitorsInLast30Days(carePeople, today),
+      // Not being allowed to see custom journeys is not an outage: those people simply are not part of this user's count.
+      custom: !manage ? [] : open ? open.map(item => ({ personId: item.personId })) : null, customTruncated: openTruncated,
+      legacy: careJourneys.map(item => ({ personId: item.person_id, stage: item.stage })), legacyTruncated: (journeys.count ?? 0) > careJourneys.length,
+      visitors: visitorsInLast30Days(carePeople, today), visitorsTruncated: (people.count ?? 0) > carePeople.length,
       pendingTasks: pendingCount.error ? null : pendingCount.count, overdueTasks: overdueCount.error ? null : overdueCount.count,
     });
     const personName = (id: string, fallback?: string) => carePeople.find(item => item.id === id)?.name ?? fallback ?? "Pessoa";
@@ -84,12 +87,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       ...careJourneys.map(item => ({ id: item.id, personId: item.person_id, label: `${personName(item.person_id)} — Legado · ${careStages.find(([id]) => id === item.stage)?.[1] ?? item.stage}` })),
       ...(manage ? (open ?? []).map(item => { const at = stepPosition(item.steps, item.currentStepId); return { id: item.id, personId: item.personId, label: `${item.personName} — ${item.journeyName} · etapa ${at.position} de ${at.total}: ${at.step?.title ?? ""}` }; }) : []),
     ];
-    const taskRows = (tasks.data ?? []) as CareTask[];
+    const pendingRows = (pendingTasks.data ?? []) as CareTask[], closedRows = (closedTasks.data ?? []) as CareTask[];
+    const taskRows = [...pendingRows.slice(0, CARE_TASK_LIMIT), ...closedRows.slice(0, CARE_CLOSED_TASK_LIMIT)];
+    const tasksTruncated = pendingRows.length > CARE_TASK_LIMIT || closedRows.length > CARE_CLOSED_TASK_LIMIT;
     const customSlot = customReady ? <JourneyInstances organizationId={organizationId} assignees={assignees} published={published} truncated={openTruncated || closed.length === journeyLimit("closed")} instances={[...open, ...closed]} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={today}/> : null;
     return <AreaShell context={context} module={module}>
       {manage && !customReady && <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}
-      <CareWorkspace organizationId={organizationId} currentUserId={user.id} canManage={manage} overview={overview} customSlot={customSlot} hasCustom={Boolean(open?.length)} hasLegacy={careJourneys.length > 0}
-        assignees={assignees} people={carePeople} legacyJourneys={careJourneys} tasks={taskRows} journeyOptions={journeyOptions} tasksTruncated={taskRows.length === CARE_TASK_LIMIT}
+      <CareWorkspace organizationId={organizationId} currentUserId={user.id} canManage={manage} overview={overview} customSlot={customSlot} hasCustom={Boolean(open?.length)} hasLegacy={careJourneys.some(item => item.stage !== "integrado")} today={today}
+        assignees={assignees} people={carePeople} legacyJourneys={careJourneys} tasks={taskRows} journeyOptions={journeyOptions} tasksTruncated={tasksTruncated}
         history={{ journeys: manage ? closed : null, truncated: closed?.length === journeyLimit("closed") }} />
     </AreaShell>;
   }

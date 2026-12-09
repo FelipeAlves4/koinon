@@ -7,7 +7,10 @@ export type CareOverviewInput = {
   customTruncated: boolean;
   /** Legacy journeys of any stage. `null` means the query failed. */
   legacy: { personId: string; stage: string }[] | null;
+  /** The legacy list was cut off (more rows exist than were returned). */
+  legacyTruncated?: boolean;
   visitors: number | null;
+  visitorsTruncated?: boolean;
   pendingTasks: number | null;
   overdueTasks: number | null;
 };
@@ -20,14 +23,14 @@ const exact = (value: number | null): Count => ({ value, atLeast: false });
 export function careOverview(input: CareOverviewInput): CareOverview {
   const custom = input.custom && new Set(input.custom.map(item => item.personId));
   const legacy = input.legacy && new Set(input.legacy.filter(item => item.stage !== "integrado").map(item => item.personId));
-  const lower = input.customTruncated;
+  const lower = input.customTruncated || Boolean(input.legacyTruncated);
   const both = custom && legacy ? [...custom].filter(id => legacy.has(id)).length : null;
   return {
     people: custom && legacy ? { value: new Set([...custom, ...legacy]).size, atLeast: lower } : exact(null),
-    custom: { value: custom ? custom.size : null, atLeast: Boolean(custom) && lower },
-    legacy: exact(legacy ? legacy.size : null),
+    custom: { value: custom ? custom.size : null, atLeast: Boolean(custom) && input.customTruncated },
+    legacy: { value: legacy ? legacy.size : null, atLeast: Boolean(legacy) && Boolean(input.legacyTruncated) },
     both: { value: both, atLeast: both !== null && lower },
-    visitors: exact(input.visitors),
+    visitors: { value: input.visitors, atLeast: input.visitors !== null && Boolean(input.visitorsTruncated) },
     pendingTasks: exact(input.pendingTasks),
     overdueTasks: exact(input.overdueTasks),
   };

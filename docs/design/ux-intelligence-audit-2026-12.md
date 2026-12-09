@@ -158,3 +158,7 @@ Esforços são estimativas sem medição de velocidade da equipe.
 4. Separado, com revisão de segurança: reatribuir responsável de uma instância exige RPC e migration novas.
 
 O quadro legado de seis etapas permanece como está.
+
+## 12. Cuidado unificado (2026-12-09)
+
+Cabeçalho, indicadores por pessoa única e abas Acompanhamentos, Tarefas e Histórico; jornada personalizada como visão principal e legado selecionável. Limitação documentada: tarefa vinculada à jornada, não à etapa; tarefa criada não é editável pela tela. Detalhes em `docs/superpowers/specs/2026-12-09-care-unification-design.md`.

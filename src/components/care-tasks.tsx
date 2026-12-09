@@ -18,9 +18,8 @@ export function filterTasks(tasks: CareTask[], filters: TaskFilters, currentUser
     && (filters.owner === "all" || (filters.owner === "mine" ? task.assigned_user_id === currentUserId : task.assigned_user_id === null)));
 }
 
-export function CareTasks({ organizationId, people, tasks, journeyOptions, assignees, currentUserId, truncated }: { organizationId: string; people: CarePerson[]; tasks: CareTask[]; journeyOptions: TaskJourneyOption[]; assignees: Assignee[] | null; currentUserId: string; truncated: boolean }) {
+export function CareTasks({ organizationId, people, tasks, journeyOptions, assignees, currentUserId, truncated, today }: { organizationId: string; people: CarePerson[]; tasks: CareTask[]; journeyOptions: TaskJourneyOption[]; assignees: Assignee[] | null; currentUserId: string; truncated: boolean; today: string }) {
   const [filters, setFilters] = useState<TaskFilters>(noTaskFilters);
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const visible = useMemo(() => filterTasks(tasks, filters, currentUserId).sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999")), [tasks, filters, currentUserId]);
   const filtered = filters.status !== "pendente" || filters.owner !== "all";
   const set = (change: Partial<TaskFilters>) => setFilters(current => ({ ...current, ...change }));
@@ -28,9 +27,9 @@ export function CareTasks({ organizationId, people, tasks, journeyOptions, assig
     <div className="care-toolbar" role="group" aria-label="Filtros das tarefas">
       <label className="form-field">Situação<select className="select" value={filters.status} onChange={e => set({ status: e.target.value as TaskFilters["status"] })}><option value="pendente">Pendentes</option><option value="concluida">Concluídas</option><option value="cancelada">Canceladas</option><option value="all">Todas</option></select></label>
       <label className="form-field">Responsável<select className="select" value={filters.owner} onChange={e => set({ owner: e.target.value as TaskFilters["owner"] })}><option value="all">Todos</option><option value="mine">Atribuídas a você</option><option value="none">Sem responsável</option></select></label>
-      <p className="care-count" role="status">{visible.length} {visible.length === 1 ? "tarefa" : "tarefas"}{filtered && <button type="button" className="text-link" onClick={() => setFilters(noTaskFilters)}>Limpar filtros</button>}</p>
+      <p className="care-count"><span role="status">{visible.length} {visible.length === 1 ? "tarefa" : "tarefas"}</span>{filtered && <button type="button" className="text-link" onClick={() => setFilters(noTaskFilters)}>Limpar filtros</button>}</p>
     </div>
-    {truncated && <p className="care-note" role="note">Há mais tarefas do que o exibido; aparecem as de prazo mais próximo.</p>}
+    {truncated && <p className="care-note" role="note">Há mais tarefas do que o exibido; aparecem as pendentes de prazo mais próximo e as encerradas mais recentes.</p>}
     <ul className="care-task-rows">{visible.map(task => <TaskRow key={task.id} task={task} organizationId={organizationId} person={people.find(p => p.id === task.person_id)} journey={journeyOptions.find(o => o.id === task.journey_id)} owner={owner(task, assignees, currentUserId)} late={task.status === "pendente" && isLate(task.due_date, today)} />)}</ul>
     {!visible.length && <p className="muted">{filters.status === "pendente" && !filtered ? "Nenhuma tarefa pendente. Crie uma em “Nova tarefa”." : "Nenhuma tarefa neste recorte."}</p>}
   </section>;
@@ -69,7 +68,7 @@ export function NewTaskButton({ organizationId, people, journeyOptions }: { orga
       </div>
       <p className="muted">A tarefa liga à jornada da pessoa, não a uma etapa específica.</p>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div className="dialog-actions"><button type="button" className="button button-secondary button-md" onClick={() => setOpen(false)}>Cancelar</button><button className="button button-primary button-md" disabled={pending}>{pending ? "Salvando…" : "Criar tarefa"}</button></div>
+      <div className="dialog-actions"><button type="button" className="button button-secondary button-md" onClick={() => { setOpen(false); setPersonId(""); }}>Cancelar</button><button className="button button-primary button-md" disabled={pending}>{pending ? "Salvando…" : "Criar tarefa"}</button></div>
     </form></div>}
   </>;
 }

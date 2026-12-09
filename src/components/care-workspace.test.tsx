@@ -14,7 +14,7 @@ const task = { id: "t1", person_id: "p1", journey_id: null, title: "Tarefa feita
 
 const props = (over: object = {}) => ({
   organizationId: "o1", currentUserId: "u1", canManage: true, overview, customSlot: createElement("div", null, "SLOT-PERSONALIZADAS"), hasCustom: true, hasLegacy: true,
-  assignees: null, people: [person], legacyJourneys: [legacyJourney], tasks: [task], journeyOptions: [], tasksTruncated: false,
+  today: "2026-12-09", assignees: null, people: [person], legacyJourneys: [legacyJourney], tasks: [task], journeyOptions: [], tasksTruncated: false,
   history: { journeys: [closed], truncated: false }, ...over,
 });
 const render = (over: object = {}, extra: object = {}) => renderToStaticMarkup(createElement(CareWorkspace, { ...props(over), ...extra } as never));
@@ -59,6 +59,21 @@ describe("care workspace", () => {
     expect(html).not.toContain("SLOT-PERSONALIZADAS");
     expect(html).toContain("Primeira visita");
     expect(render({ canManage: false, customSlot: null, history: { journeys: null, truncated: false } }, { initialTab: "historico" })).not.toContain("Pessoa Encerrada");
+  });
+  it("shows non managers the legacy count without custom parts or an outage message", () => {
+    const staff = { canManage: false, customSlot: null, history: { journeys: null, truncated: false }, overview: careOverview({ custom: [], customTruncated: false, legacy: [{ personId: "p1", stage: "integracao" }], visitors: 1, pendingTasks: 0, overdueTasks: 0 }) };
+    const html = render(staff);
+    expect(html).toMatch(/<strong>1<\/strong><span>Pessoas em acompanhamento/);
+    expect(html).not.toContain("em jornadas personalizadas");
+    expect(render(staff, { initialTab: "historico" })).not.toContain("indisponível");
+  });
+  it("points aria-controls only at the panel that exists", () => {
+    const html = render();
+    expect(html.match(/aria-controls="/g)).toHaveLength(1);
+    expect(html).toContain('aria-controls="care-panel-acompanhamentos"');
+  });
+  it("opens on custom journeys when legacy holds only integrated people", () => {
+    expect(render({ hasCustom: false, hasLegacy: false })).toContain("SLOT-PERSONALIZADAS");
   });
   it("labels a finished custom journey as concluded, never integrated", () => {
     const html = render({}, { initialTab: "historico" });
