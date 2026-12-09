@@ -39,7 +39,7 @@ insert into public.people (id, organization_id, congregation_id, name, status, p
 select ('d1000000-0000-4000-8000-00000000000' || n)::uuid,
        '11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111',
        'Wa Sintética ' || n, case when n = 5 then 'arquivado' else 'visitante' end,
-       case n when 6 then '+5511123' when 7 then '+5511970000001'
+       case n when 6 then '+55111234567' when 7 then '+5511970000001'
          else '+551197000000' || n end
 from generate_series(1, 7) n;
 insert into public.communication_preferences
