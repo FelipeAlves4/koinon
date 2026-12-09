@@ -2,6 +2,16 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · Sprint comercial Salmo23 (branch `launch/salmo23-mvp`)
+
+- Base: `178ff6f` contém `aa14f3e` (implantado na VPS). Branch criada a partir dele; sem merge na main, sem migration, sem VPS, sem Supabase/Firebase remoto, sem flag ligada.
+- **Identidade:** Salmo23 é o nome visível; Koinon segue como nome técnico (pacotes, chaves, variáveis, testes técnicos). Ponto único: `src/lib/brand.ts` (nome, slogan, módulos) e `src/components/brand.tsx` + `public/brand-*.svg` (wordmark **provisório**, trocar quando chegarem os arquivos oficiais; nenhuma logomarca definitiva foi inventada). Módulos: "Cuidado Pastoral", "Salmo23 Conexão", "Salmo23 Fluxo". Metadados com template de título e Open Graph. Faltam ícone Apple, imagem OG e manifest (dependem dos arquivos oficiais).
+- **Login/onboarding:** layout dividido (painel de marca + formulário), Google primeiro quando configurado, abas Entrar/Criar conta, recuperação de senha, texto de acesso pendente com três passos. Só UI: fluxos, flags e autorização intactos; o formulário do piloto mantém rótulos "E-mail", "Senha" e "Entrar com segurança". Os provedores Firebase não foram vistos na tela (flag desligada localmente); só tipos/lint.
+- **Workspace:** tipografia sans moderna (pilha de sistema, sem fonte externa) em `.area-shell`/`.platform-shell`, títulos compactos, grupos da sidebar mais respiráveis, acento verde em Cuidado Pastoral (antes roxo), números sem serifa. Sidebar recolhível, ícones lucide e navegação mobile inferior já existiam.
+- Testes ajustados só pelo nome renomeado: `tests/flow.spec.ts` ("Cuidado Pastoral"), `tests/product-evolution-shell.spec.ts` ("Administração Salmo23", "Bem-vindo ao Salmo23"). Nenhuma asserção removida.
+- Local: typecheck, lint e build ok; Vitest 152/153 (a falha é `connect-ai.integration` sem `KOINON_TEST_PYTHON`, anterior a esta sprint); Playwright completo 35 passaram, 15 pulados (autenticados, sem Docker) e 4 falhas de instabilidade sob carga (`flow`, `flow` mobile, `journey-builder` teclado, `dashboard` estados) que passam 9/9 em repetição. As suítes regravam capturas antigas em `docs/evidence`; foram restauradas. Capturas desta sprint: `docs/evidence/commercial-launch/`.
+- Não feito: polimento mais profundo de Pessoas e dos formulários de Comunicação/Conexão (só tipografia/cartões), modais centralizados, estados de carregamento além do esqueleto existente. CI dos quatro jobs: ver Próxima ação.
+
 ## 2026-12-09 · Skill `playwright-cli`
 
 - `@playwright/cli` 0.1.25 integrado ao processo: depois de cada implementação visual, inspeção no navegador (fluxos, capturas, responsividade, teclado, console, estados de carga e erro, persistência após recarregar). Protocolo, ambientes e proibições em `docs/ai/SKILLS-INDEX.md` (seção "Validação no navegador"); procedência em `docs/agent-skills/README.md`; resumo em `AGENTS.md` e em `koinon-quality-assurance`.
