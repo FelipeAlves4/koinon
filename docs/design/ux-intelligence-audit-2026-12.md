@@ -143,3 +143,16 @@ Esforços são estimativas sem medição de velocidade da equipe.
 2. "Salmo23" é o novo nome?
 3. Desligar o hook do Impeccable neste projeto?
 4. A demo continua como peça comercial ou passa a espelhar o produto?
+
+## 11. Pendência: Kanban com as etapas das jornadas personalizadas
+
+**Situação (verificado no código em 2026-12-09):** não implementado. O quadro de Cuidado tem seis etapas fixas (`careStages` em `care-panel.tsx`) e consulta só jornadas sem `definition_version_id`. As jornadas personalizadas aparecem acima, em lista de cartões (`journey-instances.tsx`). Também não há como trocar o responsável de uma jornada personalizada já iniciada: o cartão não o mostra e não existe RPC para isso.
+
+**Plano (aguarda aprovação):**
+
+1. Em "Jornadas personalizadas", seletor de jornada publicada e alternância lista/quadro. Colunas = etapas da versão; cartões = instâncias na etapa atual.
+2. Versões diferentes têm etapas diferentes: um quadro por versão, com a versão no nome. A consulta passa a trazer `definition_version_id`.
+3. Mover só significa "Concluir etapa" (`complete_care_journey_step`). Sem arrastar livre, sem voltar etapa e sem segundo motor. Sem migration. Estimativa: 1 a 2 dias, com Vitest e um passo no fluxo autenticado.
+4. Separado, com revisão de segurança: reatribuir responsável de uma instância exige RPC e migration novas.
+
+O quadro legado de seis etapas permanece como está.

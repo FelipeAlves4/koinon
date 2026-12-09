@@ -315,6 +315,22 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Acolhimento Beta")).toHaveCount(0);
   });
 
+  test("Cuidado: o responsável é escolhido pelo nome e fica gravado", async ({ page }) => {
+    await login(page, "manager-beta@koinon.invalid");
+    await page.goto(`/area/cuidado?org=${beta}`);
+    const board = page.getByRole("region", { name: "Kanban de integração" });
+    const card = board.getByRole("article").filter({ hasText: "Visitante Beta Um" });
+    const owner = card.getByRole("combobox", { name: "Responsável por Visitante Beta Um" });
+    await owner.selectOption({ label: "manager-alpha@koinon.invalid" });
+    await card.getByRole("button", { name: "Atribuir" }).click();
+    await expect(card.locator("dd").first()).toHaveText("manager-alpha@koinon.invalid");
+    await page.reload();
+    await expect(card.locator("dd").first()).toHaveText("manager-alpha@koinon.invalid");
+    // Only members of the active organization are offered.
+    await expect(owner.getByRole("option")).toHaveText(["Escolha o responsável", "manager-alpha@koinon.invalid", "manager-beta@koinon.invalid"]);
+    await expect(page.getByText("UUID")).toHaveCount(0);
+  });
+
   // Runs after the journeys test, which publishes "Acolhimento Beta".
   test("Links de cadastro: publicação, envio público, Pessoas e Care", async ({ page }, info) => {
     await login(page, "manager-beta@koinon.invalid");
