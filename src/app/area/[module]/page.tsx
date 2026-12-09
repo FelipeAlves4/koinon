@@ -7,7 +7,7 @@ import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearc
 import { createClient } from "@/lib/supabase/server";
 import { JourneyInstances } from "@/components/journey-instances";
 import { businessToday } from "@/lib/area-dashboard";
-import { getJourneyDefinitions, getJourneyInstances } from "@/lib/care-journeys";
+import { getJourneyAssignees, getJourneyDefinitions, getJourneyInstances } from "@/lib/care-journeys";
 import { getSessionUser } from "@/lib/auth/session";
 import "../pessoas/people.css";
 import "../pessoas/signup-links.css";
@@ -48,20 +48,23 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).order("due_date", { ascending: true }),
       s.from("visits").select("id", { count: "exact", head: true }).eq("organization_id", organizationId),
     ]);
-    if (people.error || journeys.error || tasks.error || !user) return <AreaShell context={context} module={module}><EmptyState title="Koinon Care indisponível" body="A migration Care ainda não foi aplicada ou sua conta não possui um vínculo gestor ativo." /></AreaShell>;
+    if (people.error || journeys.error || tasks.error || !user) {
+      console.error("care load failed", people.error?.code, journeys.error?.code, tasks.error?.code);
+      return <AreaShell context={context} module={module}><EmptyState title="Cuidado pastoral indisponível" body="Não foi possível carregar os acompanhamentos. Tente novamente em alguns minutos. Se continuar, peça ao gestor da sua igreja para conferir seu acesso." /></AreaShell>;
+    }
     const normalizePerson = (person: unknown) => {
       const row = person as CarePerson & { congregations?: CarePerson["congregations"] | CarePerson["congregations"][] };
       return { ...row, congregations: Array.isArray(row.congregations) ? row.congregations[0] ?? null : row.congregations ?? null } as CarePerson;
     };
     const carePeople = (people.data ?? []).map(normalizePerson);
-    const [definitions, instances] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { openOnly: true })]);
+    const [definitions, instances, assignees] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { openOnly: true }), getJourneyAssignees(organizationId)]);
     const options = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, label: `${item.published.name} (v${item.published.number})` }] : []);
     const careJourneys = (journeys.data ?? []).map(row => {
       const item = row as unknown as CareJourney & { people?: CarePerson | CarePerson[] | null };
       const related = Array.isArray(item.people) ? item.people[0] ?? null : item.people ?? null;
       return { ...item, people: related ? normalizePerson(related) : null } as CareJourney;
     });
-    return <AreaShell context={context} module={module}>{canManagePeople(context) && definitions && instances ? <JourneyInstances organizationId={organizationId} instances={instances} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={businessToday()}/> : <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}<CarePanel organizationId={organizationId} currentUserId={user.id} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
+    return <AreaShell context={context} module={module}>{canManagePeople(context) && definitions && instances ? <JourneyInstances organizationId={organizationId} instances={instances} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={businessToday()}/> : <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}<CarePanel organizationId={organizationId} currentUserId={user.id} assignees={assignees} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
   }
   if (module === "automacoes") {
     const s = await createClient();
@@ -71,7 +74,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,attempts,last_error,created_at").eq("organization_id", context.organization.id).not("automation_id", "is", null).order("scheduled_at", { ascending: true }).limit(80),
       s.from("communication_delivery_attempts").select("id,outbox_id,outcome,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false }).limit(200),
     ]);
-    if (automations.error || templates.error || messages.error || attempts.error) return <AreaShell context={context} module={module}><EmptyState title="Koinon Flow indisponível" body="A migration local do Flow ainda não foi aplicada ou sua conta não possui vínculo gestor ativo." /></AreaShell>;
+    if (automations.error || templates.error || messages.error || attempts.error) {
+      console.error("flow load failed", automations.error?.code, templates.error?.code, messages.error?.code, attempts.error?.code);
+      return <AreaShell context={context} module={module}><EmptyState title="Automações indisponíveis" body="Não foi possível carregar as automações. Tente novamente em alguns minutos. Se continuar, peça ao gestor da sua igreja para conferir seu acesso." /></AreaShell>;
+    }
     return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={(automations.data ?? []) as FlowAutomation[]} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} /></AreaShell>;
   }
   const labels: Record<string, string> = { agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };

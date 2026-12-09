@@ -40,7 +40,7 @@ export async function saveMessageTemplate(form: FormData) {
     p_body: parsed.data.body,
     p_active: parsed.data.active === "true",
   });
-  if (error) throw new Error("Não foi possível salvar o modelo. Confirme seu vínculo de gestor e a migration local.");
+  if (error) throw new Error("Não foi possível salvar o modelo. Tente novamente; se continuar, confira se sua conta é de gestor.");
   refresh();
 }
 

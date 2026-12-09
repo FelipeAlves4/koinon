@@ -2,6 +2,13 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-08 · Auditoria UX e fase 0
+
+- Relatório: `docs/design/ux-intelligence-audit-2026-12.md`. Só a fase 0 foi aprovada; as demais aguardam decisão.
+- Fase 0: responsável no quadro de Cuidado é escolhido pelo nome (`list_signup_assignees`; sem a lista, só "Atribuir a mim"); mover etapa não grava mais uma escolha não confirmada. Mensagens sem "migration" (código do erro vai para o log do servidor). Roteiro em `docs/product/demo-roteiro-lancamento.md`.
+- A lista por nome depende da migration `20261210120000` (Sprint 02).
+- Testes: Vitest 108 passaram, `connect-ai.integration` não subiu o Flask (2 pulados); typecheck e lint limpos. Playwright e telas autenticadas não executados. Commit local, sem push.
+
 ## 2026-12-08 · UX: modal de novo link e opções por etapa nas jornadas
 
 - Links de cadastro: "Novo link" e "Editar" abrem modal centralizado sobre o painel (que continua listando os links); Esc, overlay, X e Cancelar pedem confirmação se houver alteração; tela cheia no celular.

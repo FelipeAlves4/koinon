@@ -13,7 +13,10 @@ export default async function CommunicationPage({ searchParams }: { searchParams
   if (!context) return <main className="access-state"><EmptyState title="Acesso pendente" body="Sua conta não possui vínculo ativo para este ambiente." /></main>;
   const s = await createClient();
   const result = await s.from("communication_templates").select("id,name,purpose,body,active,updated_at").eq("organization_id", context.organization.id).order("updated_at", { ascending: false });
-  if (result.error) return <AreaShell context={context} module="comunicacao"><EmptyState title="Central de modelos indisponível" body="A migration local de modelos ainda não foi aplicada ou sua conta não possui vínculo gestor ativo." /></AreaShell>;
+  if (result.error) {
+    console.error("templates load failed", result.error.code);
+    return <AreaShell context={context} module="comunicacao"><EmptyState title="Modelos indisponíveis" body="Não foi possível carregar os modelos. Tente novamente em alguns minutos. Se continuar, peça ao gestor da sua igreja para conferir seu acesso." /></AreaShell>;
+  }
   const whatsapp = process.env.KOINON_WHATSAPP_MESSAGING_ENABLED === "true" ? await getWhatsAppCenter(context.organization.id) : null;
   return <AreaShell context={context} module="comunicacao">
     {whatsapp && <WhatsAppCenter organizationId={context.organization.id} {...whatsapp} />}
