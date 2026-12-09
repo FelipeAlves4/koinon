@@ -2,6 +2,9 @@ import { AreaShell, EmptyState } from "@/components/area-shell";
 import { MessageTemplatesPanel, type MessageTemplate } from "@/components/message-templates-panel";
 import { getAreaContext } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
+import { WhatsAppCenter, type WhatsAppPerson } from "@/components/whatsapp-center";
+import type { WhatsAppCampaign, WhatsAppConnection, WhatsAppTemplate } from "@/domain/whatsapp";
+import "./whatsapp.css";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +13,33 @@ export default async function CommunicationPage({ searchParams }: { searchParams
   if (!context) return <main className="access-state"><EmptyState title="Acesso pendente" body="Sua conta não possui vínculo ativo para este ambiente." /></main>;
   const s = await createClient();
   const result = await s.from("communication_templates").select("id,name,purpose,body,active,updated_at").eq("organization_id", context.organization.id).order("updated_at", { ascending: false });
-  if (result.error) return <AreaShell context={context} module="comunicacao"><EmptyState title="Central de modelos indisponível" body="A migration local de modelos ainda não foi aplicada ou sua conta não possui vínculo gestor ativo." /></AreaShell>;
-  return <AreaShell context={context} module="comunicacao"><MessageTemplatesPanel organizationId={context.organization.id} templates={result.data as MessageTemplate[]} /></AreaShell>;
+  if (result.error) {
+    console.error("templates load failed", result.error.code);
+    return <AreaShell context={context} module="comunicacao"><EmptyState title="Modelos indisponíveis" body="Não foi possível carregar os modelos. Tente novamente em alguns minutos. Se continuar, peça ao gestor da sua igreja para conferir seu acesso." /></AreaShell>;
+  }
+  const whatsapp = process.env.KOINON_WHATSAPP_MESSAGING_ENABLED === "true" ? await getWhatsAppCenter(context.organization.id) : null;
+  return <AreaShell context={context} module="comunicacao">
+    {whatsapp && <WhatsAppCenter organizationId={context.organization.id} {...whatsapp} />}
+    <MessageTemplatesPanel organizationId={context.organization.id} templates={result.data as MessageTemplate[]} />
+  </AreaShell>;
+}
+
+/** `null` hides the center: migration not applied or no manager membership. */
+async function getWhatsAppCenter(organizationId: string) {
+  const s = await createClient();
+  const [connection, templates, campaigns, people, congregations] = await Promise.all([
+    s.from("whatsapp_connections").select("waba_id,phone_number_id,display_phone,verified_name,quality_rating,state,mocked,paused,per_minute_limit,daily_limit,last_check_at,last_error,last_webhook_at").eq("organization_id", organizationId).maybeSingle(),
+    s.from("whatsapp_templates").select("id,name,language,category,purpose,body,variables").eq("organization_id", organizationId).eq("status", "approved").order("name"),
+    s.rpc("list_whatsapp_campaigns", { p_organization_id: organizationId }),
+    s.from("people").select("id,name,status").eq("organization_id", organizationId).neq("status", "arquivado").order("name").limit(1000),
+    s.from("congregations").select("id,name").eq("organization_id", organizationId).eq("active", true).order("name"),
+  ]);
+  if (connection.error || templates.error || campaigns.error || people.error || congregations.error) return null;
+  return {
+    connection: connection.data as WhatsAppConnection | null,
+    templates: templates.data as WhatsAppTemplate[],
+    campaigns: (campaigns.data ?? []) as WhatsAppCampaign[],
+    people: people.data as WhatsAppPerson[],
+    congregations: congregations.data as { id: string; name: string }[],
+  };
 }

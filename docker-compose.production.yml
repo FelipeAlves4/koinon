@@ -15,6 +15,7 @@ services:
         NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
         NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
         NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+        NEXT_PUBLIC_FIREBASE_AUTH_PROVIDERS: ${NEXT_PUBLIC_FIREBASE_AUTH_PROVIDERS:-}
     env_file:
       - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/frontend.env
     environment:
@@ -22,6 +23,8 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
       BACKEND_API_BASE_URL: http://api:8000
+      # Caddy is the only ingress and rewrites X-Forwarded-For.
+      KOINON_TRUSTED_PROXY_COUNT: "1"
       NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Set the public Supabase project URL}
     depends_on:
       api:

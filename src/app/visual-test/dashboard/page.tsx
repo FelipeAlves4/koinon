@@ -17,7 +17,7 @@ const context = {
 const work = {
   mine: [task], pending: [task, otherTask], overdueCount: 1,
   visitors: [{ id: "person-a", name: "Visitante Exemplo", created_at: "2026-12-05T14:00:00Z" }],
-  journeys: [{ id: "journey-a", person_id: "person-a", stage: "contato-pendente", due_date: "2026-12-08", assigned_user_id: "user-a", people: { name: "Pessoa de exemplo" } }],
+  journeys: [{ id: "journey-a", person_id: "person-a", stage: "contato pendente", due_date: "2026-12-08", assigned_user_id: "user-a", people: { name: "Pessoa de exemplo" } }],
   recentTasks: [task, otherTask], today: "2026-12-07",
 } satisfies DashboardWork;
 

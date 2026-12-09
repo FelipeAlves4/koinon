@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
   rpc: mocks.rpc, auth: { getUser: mocks.getUser, getSession: mocks.getSession },
 }) }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/backend-api", () => ({ getAiAnswer: mocks.getAiAnswer }));
 vi.mock("@/lib/pilot-auth", () => ({ getPilotSession: mocks.getPilotSession }));
 

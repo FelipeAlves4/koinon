@@ -11,8 +11,9 @@ from app.application.authorization import (
     AuthorizationError,
     AuthorizationService,
 )
+from app.application.identity import IdentityDependencyUnavailable, IdentityFlowError
 from app.domain.auth import AuthProvider, TenantContext
-from app.infrastructure.supabase import SupabaseUnavailable
+from app.infrastructure.supabase import SupabaseDenied, SupabaseUnavailable
 
 View = Callable[..., object]
 
@@ -40,9 +41,14 @@ def require_tenant(*, roles: frozenset[str]) -> Callable[[View], View]:
                 g.access_token = token
             except AuthenticationError:
                 return jsonify(error="unauthenticated"), 401
+            except IdentityFlowError as error:
+                status = 403 if error.http_status == 403 else 401
+                return jsonify(error="forbidden" if status == 403 else "unauthenticated"), status
             except AuthorizationError:
                 return jsonify(error="forbidden"), 403
-            except SupabaseUnavailable:
+            except SupabaseDenied:
+                return jsonify(error="forbidden"), 403
+            except (SupabaseUnavailable, IdentityDependencyUnavailable):
                 return jsonify(error="dependency_unavailable"), 503
             return handler(*args, **kwargs)
 

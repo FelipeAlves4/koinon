@@ -167,3 +167,28 @@
 @media (prefers-reduced-motion: reduce) {
   .area-shell *, .login-page * { scroll-behavior: auto; }
 }
+
+/* Salmo23 launch: modern sans UI type inside the workspace (the wordmark stays as is). */
+.area-shell, .platform-shell { --font-ui: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; font-family: var(--font-ui); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+.area-shell.area-shell :is(h1, h2, h3, h4), .platform-shell.platform-shell :is(h1, h2, h3, h4) { font-family: var(--font-ui); letter-spacing: -.015em; font-weight: 650; }
+.area-shell.area-shell .work-intro h2 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; letter-spacing: -.02em; margin-bottom: 6px; }
+.area-shell.area-shell :is(.work-card, section, article) > header h2, .area-shell.area-shell :is(.work-card, section, article) > header h3 { font-size: 17px; line-height: 1.3; }
+.area-shell button, .area-shell input, .area-shell select, .area-shell textarea { font-family: inherit; }
+.area-shell.area-shell .work-panel-head h3 { font-size: 17px; line-height: 1.3; margin-bottom: 3px; }
+/* Cuidado Pastoral: institutional green accent, compact heading, sans numerals. */
+.area-shell .care-page { --care: #1a6a58; --care-soft: #e6f0eb; }
+.area-shell.area-shell .care-heading h2 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; letter-spacing: -.02em; margin: 0 0 6px; }
+.area-shell .care-heading > div > span { display: none; }
+.area-shell .care-heading { align-items: center; margin-bottom: 18px; }
+.area-shell .care-metric strong { font: 650 28px/1 var(--font-ui); letter-spacing: -.02em; }
+.area-shell .care-metric { min-height: 0; padding: 16px; }
+.area-nav-group + .area-nav-group { margin-top: 14px; }
+.area-nav-label { letter-spacing: .06em; opacity: .75; }
+/* Salmo23 Conexão / Comunicação: same modern type and tighter cards as the rest of the workspace. */
+.area-shell .wa-center :is(h1, h2, h3, h4), .area-shell .connect-page :is(h1, h2, h3, h4) { font-family: var(--font-ui, inherit); font-weight: 650; letter-spacing: -.015em; }
+.area-shell .wa-center :is(h2, h3), .area-shell .connect-page header h2 { font-size: 18px; line-height: 1.3; }
+.area-shell .wa-center .wa-card { padding: 18px 20px; border-radius: 14px; background: #fff; border: 1px solid #dfe7e1; box-shadow: 0 5px 18px #102d2908; }
+/* Provider buttons (login and linked accounts): wrap instead of overflowing on narrow screens. */
+.form-field > .dialog-actions { flex-wrap: wrap; }
+.form-field > .dialog-actions > .auth-google { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.form-field > .dialog-actions > .button { max-width: 100%; }

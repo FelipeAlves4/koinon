@@ -27,7 +27,7 @@ test("visitante, cuidado, presença, conversão e restauração",async({page})=>
   await page.getByRole("combobox",{name:"Evento para inscrição"}).selectOption({index:1});
   await page.getByRole("button",{name:"Inscrever"}).click();
   await page.getByRole("button",{name:"Fechar"}).first().click();
-  await page.getByRole("link",{name:"Koinon Care"}).click();
+  await page.getByRole("link",{name:"Cuidado Pastoral"}).click();
   await page.getByRole("combobox",{name:"Mover Visitante Roteiro para etapa"}).selectOption("contato-realizado");
   await page.getByRole("link",{name:"Frequência"}).click();
   await page.getByRole("combobox",{name:"Selecionar evento"}).selectOption({label:"Encontro de líderes · 10 dez 2026"});

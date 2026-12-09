@@ -11,7 +11,10 @@ CONFIG = Path(os.environ.get("KOINON_CONFIG_DIR", "/opt/koinon/config"))
 DOCKER_CLI = Path(__file__).with_name("docker-cli.sh")
 VERSION = os.environ.get("KOINON_VERSION")
 PRIVATE_KEYS = {
+    "KOINON_WHATSAPP_CREDENTIAL_KEY",
+    "KOINON_WHATSAPP_DATABASE_URL",
     "REDIS_PASSWORD",
+    "KOINON_IDENTITY_BROKER_DATABASE_URL",
     "RABBITMQ_DEFAULT_PASS",
     "GEMINI_API_KEY",
     "KOINON_AI_MEMORY_SECRET",
@@ -29,7 +32,9 @@ PRIVATE_KEYS = {
 
 def configured_secrets() -> list[bytes]:
     values: set[bytes] = set()
-    for name in ("production.env", "frontend.env", "api.env", "worker.env"):
+    for name in ("production.env", "frontend.env", "api.env", "worker.env", "whatsapp-worker.env"):
+        if name == "whatsapp-worker.env" and not (CONFIG / name).is_file():
+            continue
         for line in (CONFIG / name).read_text(encoding="utf-8").splitlines():
             if not line or line.lstrip().startswith("#") or "=" not in line:
                 continue

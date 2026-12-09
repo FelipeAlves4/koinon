@@ -1,0 +1,29 @@
+.wa-center { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 24px; }
+.wa-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--k-border); border-radius: var(--k-radius-card); overflow-wrap: anywhere; }
+.wa-card h2, .wa-card h3, .wa-card p, .wa-card figure, .wa-card blockquote { margin: 0; }
+.wa-card h2 { font-size: 18px; }
+.wa-card h3 { font-size: 15px; }
+.wa-card p, .wa-card blockquote { font-size: 14px; }
+.wa-note, .wa-facts dt, .wa-card figcaption { color: var(--k-text-muted); font-size: 12px; }
+.wa-card p.wa-note { font-size: 12px; }
+.wa-card p.wa-error { color: var(--k-danger, #a1261a); font-weight: 700; }
+.wa-card p.wa-success { color: var(--k-success); font-weight: 700; }
+.wa-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; }
+.wa-facts dd { margin: 0; font-size: 14px; font-weight: 700; }
+.wa-actions, .wa-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wa-confirm { padding: 10px; border-radius: 8px; background: var(--k-bg-subtle); }
+.wa-confirm p { flex: 1 1 100%; }
+.wa-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; }
+.wa-form > .button { justify-self: start; }
+.wa-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; font-size: 13px; font-weight: 700; }
+.wa-form :is(.field, .select, .textarea) { width: 100%; min-width: 0; min-height: 42px; font-size: 14px; font-weight: 400; }
+.wa-form fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
+.wa-form legend { padding: 0 5px; font-size: 13px; font-weight: 700; }
+.wa-form label.wa-inline { display: flex; align-items: center; gap: 9px; min-height: 40px; font-weight: 400; }
+.wa-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.wa-people { max-height: 240px; overflow-y: auto; }
+.wa-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding: 14px; border-radius: var(--k-radius-card); background: var(--k-bg-subtle); }
+.wa-preview blockquote { padding: 10px 12px; border-left: 3px solid var(--k-border); white-space: pre-wrap; }
+.wa-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.wa-history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--k-border); }
+.wa-history .button { white-space: normal; height: auto; }

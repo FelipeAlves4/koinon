@@ -15,3 +15,9 @@ signing_keys_path = "./signing_keys.json"
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+
+# AUTH-01A: keep disabled until identity/RLS migration and real homologation.
+# Confirm the actual Firebase Console Project ID before enabling.
+[auth.third_party.firebase]
+enabled = false
+project_id = "koinon-projeto"

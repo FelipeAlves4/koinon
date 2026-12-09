@@ -1,0 +1,63 @@
+# Estado do projeto
+
+Atualizado em 2026-12-09. Atualizar quando arquitetura, módulos, flags, restrições ou a próxima tarefa mudarem.
+
+## Nome
+
+O nome comercial oficial do produto é **Salmo23**. **Koinon** continua como nome técnico do projeto, repositório, infraestrutura e namespaces. O rebranding da interface não foi feito e não está autorizado.
+
+## Arquitetura
+
+- **Web/BFF**: Next.js 16.4.6 App Router e React 19, em `src/app`, `src/components`, `src/domain`, `src/repositories`, `src/lib` e `src/proxy.ts`. Antes de mudar código Next, consultar `node_modules/next/dist/docs/`.
+- **Backend**: Flask em `backend/app`, com testes em `backend/tests` (pytest, ruff, mypy).
+- **Dados**: Supabase Postgres com RLS. São 25 migrations em `supabase/migrations`, testes SQL em `supabase/tests` e seed só local.
+- **Identidade**: Supabase Auth é operacional. O UUID canônico (`koinon_private.identities`) vem de AUTH-01A/B.1. AUTH-01B.2 adicionou o broker de menor privilégio (`koinon_identity_broker`), o provisionamento Firebase e o vínculo verificado (Flask `/api/v1/identity/*`). AUTH-01B.3 adicionou o adapter Firebase Admin, a sessão SSR por ID token em cookie `HttpOnly`, a integração Next/Flask/Connect e a interface. AUTH-01C.1 adicionou revogação e idade máxima no resolvedor SQL, os dois logouts e o preflight de deploy. Firebase Auth segue desativado e sem homologação real.
+- **Infra**: `docker-compose.yml` com Flask, Redis, RabbitMQ e Celery. O CI (`.github/workflows/ci.yml`) roda frontend, Flask, infraestrutura, RLS isolada de IA e `auth-stack-smoke` (stack Supabase descartável + Playwright).
+- **Referências**: `docs/ARCHITECTURE.md`, `docs/architecture/` (ADRs e contratos), `docs/SECURITY.md`, `docs/product/product-roadmap.md`.
+
+## Branch
+
+O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-commercial-mvp`), publicado em `launch/ux-signup-modal-journeys`, onde o CI roda. Não fazer merge sem pedido explícito.
+
+## Módulos existentes
+
+Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pessoa única, abas Acompanhamentos/Tarefas/Histórico; jornadas personalizadas como visão principal e legado selecionável; `docs/superpowers/specs/2026-12-09-care-unification-design.md`; jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
+
+## Cuidado unificado (2026-12-09)
+
+Código validado em `b760d3a` na branch publicada `launch/ux-signup-modal-journeys`; CI com os quatro jobs verdes (run 48302888773), incluindo a cobertura autenticada de indicadores, tarefas vinculadas, permissões e isolamento entre organizações. Sem migration nova. Limitação: tarefa liga à jornada, não à etapa, e a tela não edita tarefa criada. A prova de RLS e isolamento é o `auth-stack-smoke`; detalhes e GO em `docs/ai/HANDOFF.md`.
+
+## Validação no navegador
+
+`playwright-cli` (skill `.agents/skills/playwright-cli/`) é o passo de inspeção manual depois de mudanças visuais; complementa Playwright e CI. Local sintético por padrão; VPS pelo túnel só com autorização específica. Ver `docs/ai/SKILLS-INDEX.md`.
+
+## Ambiente hospedado (informado pelo usuário em 2026-12-09)
+
+A VPS executa `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120000_care_journey_step_options.sql`. Não verificado por agentes. O Cuidado unificado não exige migration nova.
+
+## Firebase: validador de ID token (AUTH-01C.2)
+
+`FirebaseIdTokenValidator` extrai a chave RSA dos certificados X.509 do Google (antes entregava o certificado ao PyJWT e falhava com 401). Cache de 1 h e rotação por `kid` preservados; chaves < 2048 bits recusadas. Homologação real na VPS ainda precisa ser repetida com este commit.
+
+## Imagens Docker: permissões (hotfix P0)
+
+As imagens não dependem do umask do checkout: o backend normaliza o código para root:root, diretórios 755 e arquivos 644 (executáveis 755) e roda como `koinon` sem poder gravar em `/app`; o frontend normaliza `.next` e `public` no build. `update.sh` faz o checkout com `umask 022`. Regressão em `scripts/deploy/tests/test-image-permissions.sh` (CI, job `infrastructure`). Causa do incidente: checkout sob `umask 077` na VPS (`5384aad` voltou para `aa14f3e`).
+
+## Pendências de produto
+
+- Cuidado unificado, evoluções futuras (sem bloquear a homologação): voltar com "Visitas registradas", filtro de período, resumo de etapas legado e "Contatos pendentes" se o produto pedir; aviso de truncamento falso com exatamente 500 jornadas abertas; histórico de tarefas sem data nem aviso próprio; tarefa ligada à jornada, não à etapa, e sem edição pela tela.
+
+- Reatribuir o responsável de uma jornada personalizada em andamento: planejado, não implementado (`docs/superpowers/plans/2026-12-09-care-journey-board.md`); exige revisão de autorização e migration aditiva.
+- Fases 1 a 4 da auditoria de UX aguardam aprovação.
+
+## Feature flags (padrão `false` em `.env.example`)
+
+`FIREBASE_AUTH_ENABLED`, `NEXT_PUBLIC_FIREBASE_AUTH_ENABLED`, `WHATSAPP_CLOUD_ENABLED`, `WHATSAPP_OUTBOUND_ENABLED`, `KOINON_GEMINI_REAL_ENABLED`, `KOINON_VISITORS_READ_ENABLED`, `KOINON_AI_CONNECT_ENABLED` `KOINON_FIREBASE_ADMIN_ENABLED`, `KOINON_PUBLIC_FORMS_ENABLED` e `KOINON_WHATSAPP_MESSAGING_ENABLED` (com `KOINON_WHATSAPP_PROVIDER=mock`). Nenhuma deve ser ativada sem pedido explícito. No deploy, `KOINON_WHATSAPP_DISPATCH` (override do worker) e `KOINON_WHATSAPP_REAL_SENDING` também ficam `false`.
+
+## Restrições
+
+Não alterar Supabase/Firebase remotos, VPS ou Vercel. Não aplicar migrations hospedadas, fazer deploy ou merge. Não editar migrations já aplicadas. Não transmitir dados de membros. O issuer Firebase só é habilitado por operador, depois de AUTH-01C.
+
+## Próxima tarefa
+
+**Lançamento controlado (12 e 13/12/2026)**: planejar com o operador a migration pendente (opções por etapa), os logins de menor privilégio e a homologação do número de teste da Meta. **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).

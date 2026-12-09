@@ -17,3 +17,6 @@ benchmarks
 *.p12
 *.pfx
 *.log
+# Firebase service-account files never enter git or images
+*firebase-adminsdk*.json
+secrets/

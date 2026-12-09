@@ -1,0 +1,108 @@
+# Handoff entre agentes
+
+Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
+
+## 2026-12-09 · Hotfix P0 · Permissões da imagem Docker comercial
+
+- **Sintoma (VPS):** com a imagem `5384aad0cb1e` o backend caiu com `PermissionError: [Errno 13] ... '/app/app/infrastructure/auth.py'`; o rollback automático restaurou `aa14f3e` (seis serviços saudáveis). Diagnóstico na imagem: usuário `uid=100(koinon)`, `/app/app/infrastructure` `drwxrwxr-x root root`, `auth.py` `-rw------- root root`.
+- **Causa:** o checkout feito na VPS sob `umask 077` gerou arquivos 600; `COPY` preserva o modo e a imagem ficou ilegível para o usuário `koinon`. A homologação anterior rodou com o UID do operador, o que mascarou o problema. Além disso `adduser --home /app` deixava `/app` pertencente a `koinon` (código substituível pelo usuário da aplicação).
+- **Correção:** `backend/Dockerfile`: `--no-create-home` (o `/app` é criado pelo `WORKDIR`, do root); depois dos `COPY`, `chown -R root:root /app`, `chmod 755 /app`, `chmod -R u=rwX,go=rX` (diretórios 755, arquivos 644, executáveis 755, sem escrita de grupo/outros), verificação que falha o build se algum modo fugir disso, e, já como `USER koinon`, checagem de leitura de `wsgi.py`, `app/` e `rulebook/`. `USER koinon` mantido; sem chmod 777, sem root, segredos não tocados (ficam em `$CONFIG_DIR`, fora da imagem, e `.dockerignore` segue excluindo `.env*` e chaves). `Dockerfile` (frontend): o estágio `builder` normaliza `.next/standalone`, `.next/static` e `public` (`u=rwX,go=rX`) antes do `COPY --chown=node:node`; o frontend já funcionava porque o dono é `node`, mas agora o modo não depende do umask. `scripts/deploy/update.sh`: checkout (e rollback) por `checkout_revision`, subshell com `umask 022`, só no git; segredos continuam com `chmod 600` explícito.
+- **Teste de regressão:** `scripts/deploy/tests/test-image-permissions.sh [backend|frontend|all]` monta o contexto com arquivos 600/diretórios 700 (efeito do umask 077), constrói as imagens, roda como usuário padrão (sem `--user`), valida UID != 0, leitura/travessia do código, dono root e não gravável, `import app`, `create_app`, `wsgi`, Gunicorn com `/health/live` e `/api/v1/status`, e a regra do `update.sh`. Ligado ao job `infrastructure` do CI.
+- **Verificação:** esta máquina (Windows) não tem Docker/WSL, então a construção da imagem e o teste novo **não rodaram localmente**; a evidência é o CI: o commit `cb46246` passou nos quatro jobs (`quality`, `isolated-sql`, `auth-stack-smoke`, `infrastructure`), incluindo o teste novo (build backend e frontend sob contexto 600/700, execução como usuário padrão, Gunicorn e health checks). O primeiro push (`10651b6`) falhou só por um flag inválido no script (`--no-deps` em `docker run`); o build do backend com o guard já tinha passado. **Correção posterior (`d69e49b`):** o `docker run` das assertions Python (heredoc) não tinha `-i`, então o stdin não chegava ao `python -I -` e o bloco saía com sucesso sem executar nada (o `cb46246` passou em vazio nessa parte). Com `-i` o CI mostra `imports ok as uid 100` e os quatro jobs passaram. Só o primeiro `docker run` usa heredoc; o do frontend usa `sh -c`. Não foi feita a prova negativa (rodar o teste contra o Dockerfile antigo). Localmente: `bash -n`, `test-docker-cli.sh` ok, `git diff --check` limpo. `test-whatsapp-deploy.sh` falha aqui só porque o NTFS não aplica `chmod 600` (preexistente, não relacionado).
+- Não feito por instrução: merge, deploy, migrations, qualquer ação na VPS ou serviços remotos. Reimplantar a VPS exige o commit desta correção; para o checkout já restritivo na VPS o Dockerfile corrige sozinho (não precisa de `chmod` manual).
+
+## 2026-12-09 · AUTH-01C.2 · Hotfix do validador Firebase (X.509)
+
+- **Causa raiz (confirmada na homologação real, mesmo token):** o endpoint de certificados do Google devolve X.509; `FirebaseIdTokenValidator` passava o PEM do certificado ao PyJWT, que lançava `InvalidKeyError` (virava `AuthenticationError` e HTTP 401 antes da verificação do e-mail). Os testes antigos usavam chave pública RSA em PEM e não detectavam. Com a chave extraída do certificado o mesmo token passou.
+- **Correção** (`backend/app/infrastructure/auth.py`): `_rsa_public_key` extrai a chave RSA (>= 2048 bits) do certificado (aceita também PEM de chave pública); o cache guarda chaves já extraídas, com a mesma janela de 1 h e recarga por `kid` desconhecido (rotação). Entrada ilegível é descartada; conjunto sem chave utilizável é recusado. RS256, issuer, audience, exp, iat, sub, auth_time e role inalterados; mensagens de erro não incluem token nem PEM.
+- **TDD:** teste vermelho com certificado X.509 sintético (falhou com `InvalidKeyError`), depois verde. Novos testes: certificado válido (`validate` e `validate_for_provisioning`), claims inválidas com controle positivo, assinatura de outra chave, `kid` desconhecido, certificado malformado (sem vazar), rotação com chave aposentada. Evidência: `docs/evidence/auth-01c2/`.
+- Local: pytest completo ok, ruff e mypy ok, Vitest 153/153 com `KOINON_TEST_PYTHON` (venv 3.12 temporário), typecheck ok. Sem mudança de migration, VPS, Firebase/Supabase remoto ou flag.
+- Retomar a homologação real exige reimplantar a VPS com o commit desta correção.
+
+## 2026-12-09 · Sprint comercial Salmo23 (branch `launch/salmo23-mvp`)
+
+- Base: `178ff6f` contém `aa14f3e` (implantado na VPS). Branch criada a partir dele; sem merge na main, sem migration, sem VPS, sem Supabase/Firebase remoto, sem flag ligada.
+- **Identidade:** Salmo23 é o nome visível; Koinon segue como nome técnico (pacotes, chaves, variáveis, testes técnicos). Ponto único: `src/lib/brand.ts` (nome, slogan, módulos) e `src/components/brand.tsx` + `public/brand-*.svg` (wordmark **provisório**, trocar quando chegarem os arquivos oficiais; nenhuma logomarca definitiva foi inventada). Módulos: "Cuidado Pastoral", "Salmo23 Conexão", "Salmo23 Fluxo". Metadados com template de título e Open Graph. Faltam ícone Apple, imagem OG e manifest (dependem dos arquivos oficiais).
+- **Login/onboarding:** layout dividido (painel de marca + formulário), Google primeiro quando configurado, abas Entrar/Criar conta, recuperação de senha, texto de acesso pendente com três passos. Só UI: fluxos, flags e autorização intactos; o formulário do piloto mantém rótulos "E-mail", "Senha" e "Entrar com segurança". Os provedores Firebase não foram vistos na tela (flag desligada localmente); só tipos/lint.
+- **Workspace:** tipografia sans moderna (pilha de sistema, sem fonte externa) em `.area-shell`/`.platform-shell`, títulos compactos, grupos da sidebar mais respiráveis, acento verde em Cuidado Pastoral (antes roxo), números sem serifa. Sidebar recolhível, ícones lucide e navegação mobile inferior já existiam.
+- Testes ajustados só pelo nome renomeado: `tests/flow.spec.ts` ("Cuidado Pastoral"), `tests/product-evolution-shell.spec.ts` ("Administração Salmo23", "Bem-vindo ao Salmo23"). Nenhuma asserção removida.
+- Local: typecheck, lint e build ok; Vitest 152/153 (a falha é `connect-ai.integration` sem `KOINON_TEST_PYTHON`, anterior a esta sprint); Playwright completo 35 passaram, 15 pulados (autenticados, sem Docker) e 4 falhas de instabilidade sob carga (`flow`, `flow` mobile, `journey-builder` teclado, `dashboard` estados) que passam 9/9 em repetição. As suítes regravam capturas antigas em `docs/evidence`; foram restauradas. Capturas desta sprint: `docs/evidence/commercial-launch/`.
+- Não feito: polimento mais profundo de Pessoas e dos formulários de Comunicação/Conexão (só tipografia/cartões), modais centralizados, estados de carregamento além do esqueleto existente. CI do `a60afb7`: `auth-stack-smoke` falhou na suíte Firebase simulada (mobile, vínculo de conta): o ícone do Google alargou a linha de botões e ultrapassou a tela. Corrigido com quebra de linha (`workspace.css`); suíte Firebase 14/14 local. Regra: botões de provedor em `.dialog-actions` devem quebrar linha. **CI do `5b66a1b`: os quatro jobs passaram** (`quality`, `auth-stack-smoke`, `isolated-sql`, `infrastructure`). GO para homologação assistida na branch `launch/salmo23-mvp`, com as limitações acima.
+
+## 2026-12-09 · Skill `playwright-cli`
+
+- `@playwright/cli` 0.1.25 integrado ao processo: depois de cada implementação visual, inspeção no navegador (fluxos, capturas, responsividade, teclado, console, estados de carga e erro, persistência após recarregar). Protocolo, ambientes e proibições em `docs/ai/SKILLS-INDEX.md` (seção "Validação no navegador"); procedência em `docs/agent-skills/README.md`; resumo em `AGENTS.md` e em `koinon-quality-assurance`.
+- A instalação tinha criado `.claude/skills/playwright-cli/` direto. Movida para a fonte canônica `.agents/skills/playwright-cli/` (sem `allowed-tools`, com os limites do Koinon no topo) e o adapter foi gerado por `node scripts/sync-claude-skills.mjs` (20 adapters, `--check` ok). Config do projeto: `.playwright/cli.config.json` (canal `msedge`); saídas em `.playwright-cli/`, já ignorada pelo git.
+- Regras: local com dados sintéticos primeiro; VPS por `https://localhost:8443` só com autorização específica por sessão e somente leitura; nunca o perfil pessoal, `attach --extension/--cdp`, `state-save` ou `cookie-*` com sessões reais; sem credenciais em respostas; sem ações destrutivas. Complementa os testes Playwright e o CI, não os substitui; nenhum teste foi alterado.
+- Verificado nesta etapa contra `/visual-test/cuidado` local: `open`, `find`, `resize`, `press`, `eval`, `console`, `screenshot`, `reload`, `route`/`unroute` e `set-reduced-motion` funcionam. Cuidado: `screenshot --filename=` sem pasta grava na raiz do repositório; usar `.playwright-cli/`.
+- Nenhuma mudança na aplicação, nenhum acesso à VPS, nenhum push.
+
+## 2026-12-09 · Cuidado pastoral unificado
+
+- Problema: o painel contava só o legado (`definition_version_id is null`), então "Em acompanhamento" ficava em zero com jornada personalizada. Agora há um cabeçalho único, indicadores e abas **Acompanhamentos**, **Tarefas** e **Histórico**. Sem migration, sem RPC novo, sem disparo.
+- Indicadores (`src/domain/care-overview.ts`): **Pessoas em acompanhamento** = pessoas únicas (personalizadas abertas ∪ legadas não integradas; quem está nas duas conta uma vez, com detalhe "X personalizadas · Y legado · Z nos dois"); **Novos visitantes** = pessoas dos últimos 30 dias; **Tarefas pendentes/atrasadas** = tarefas, por contagem exata no banco. Consulta indisponível mostra "—"; truncada (500 abertas) mostra "pelo menos N". A taxa de integração existe só na visão legada; concluir jornada personalizada nunca é integração.
+- Acompanhamentos: jornadas personalizadas é a visão padrão; "Acompanhamento legado" é seletável (padrão quando só há legado). Equipe sem permissão de gerir pessoas vê só o legado.
+- Tarefas: criar, concluir e cancelar, com vínculo opcional a jornada legada **ou** personalizada (a RPC `save_care_task` já aceitava). Limitação: a tarefa liga à jornada, não à etapa; a tela não edita tarefa já criada. Lista traz até 300 (aviso se truncar).
+- Histórico: jornadas personalizadas encerradas (até 100) e tarefas concluídas/canceladas.
+- Removidos (decisão de desenho, a confirmar): contagem "Visitas registradas", filtro de período, resumo de etapas e indicador "Contatos pendentes"; janela de visitantes fixa em 30 dias.
+- Limites: pendentes até 300 e encerradas até 100 (listas separadas, para tarefa antiga não esconder pendente); pessoas e jornadas legadas usam contagem exata para marcar "pelo menos N" quando o PostgREST corta linhas. Quem não gerencia pessoas vê só o legado, sem mensagem de indisponibilidade.
+- Evoluções futuras (não bloqueiam a homologação): reintroduzir, se o produto quiser, "Visitas registradas", filtro de período, resumo de etapas legado e "Contatos pendentes" (removidos nesta tela por decisão de desenho); e os menores adiados abaixo.
+- Revisão independente feita; achados Importantes corrigidos com teste. Menores adiados: truncamento falso quando há exatamente 500 abertas; histórico de tarefas sem data nem aviso próprio; consultas de jornadas personalizadas ainda rodam para quem não gerencia (RLS filtra).
+- Arquivos: `care-workspace.tsx`, `care-tasks.tsx`, `care-legacy-board.tsx`, `care-types.ts` (o antigo `care-panel.tsx` saiu), carga em `src/app/area/[module]/page.tsx`, fixture `src/app/visual-test/cuidado`, spec `tests/care-unified.spec.ts`. Desenho e plano: `docs/superpowers/specs|plans/2026-12-09-care-unification*.md`. Capturas: `docs/evidence/care-unification/`.
+- CI do `10ef9d2` (run 48230095762): `quality`, `infrastructure` e `isolated-sql` ok; `auth-stack-smoke` falhou em "Jornadas: modelo, publicação, entrada…" por timeout em `selectOption`. Causa real, não do teste: numa organização só com legado e jornada recém-publicada, a tela abria no legado e escondia o formulário de inserir na jornada personalizada. Regra corrigida: abre em personalizadas quando há pessoa em jornada personalizada **ou** jornada publicada (ou nada em legado); abre no legado só quando há legado e nenhuma jornada publicada.
+- Teste autenticado legado (`phase03b3-auth.spec.ts`, "o responsável é escolhido pelo nome"): só ganhou o passo explícito de clicar "Acompanhamento legado"; nenhuma asserção foi removida ou afrouxada. O quadro mantém o nome acessível iniciado em "Kanban de integração".
+- CI do `15f375f` (run 48298498925): `quality`, `isolated-sql` e `infrastructure` ok; `auth-stack-smoke` 9 passaram e 1 falhou ("o responsável é escolhido pelo nome"): após `page.reload()` a tela voltava à visão padrão e o quadro legado sumia. Correção de produto: aba e visão ficam na URL (`?aba=`, `?visao=legado|personalizada`, via `history.replaceState`), então recarregar ou compartilhar o link mantém o lugar. O teste não foi alterado além do clique já registrado.
+- CI do `9b9742f` (run 48300354765): mesmos três jobs ok e o mesmo teste falhou (9 passaram, 1 falhou; os testes autenticados novos, que vêm depois na ordem serial, não chegaram a rodar). Causa: `replaceState(window.history.state, …)` faz o Next tratar a chamada como interna e não atualizar a URL canônica; o refresh de uma Server Action reescrevia a URL antiga. O spec sintético não pegava porque recarregava antes do refresh terminar. Correção: `replaceState(null, …)` (padrão da documentação do Next); teste sintético reproduz o refresh e esperava falhar antes (URL voltava a `aba=tarefas`). Pinos novos: a URL mantém `org` e demais parâmetros; pedido `visao=personalizada` por quem não gerencia não abre jornadas personalizadas.
+- **CI do `b760d3a` (run 48302888773): os quatro jobs passaram** (`quality`, `isolated-sql`, `auth-stack-smoke`, `infrastructure`). `phase03b3-auth.spec.ts`: 15 passaram, 0 pulados, 0 falhas, incluindo os três testes autenticados novos (indicadores sem duplicidade, tarefa vinculada a jornada personalizada com conferência via REST, permissões e isolamento Alfa/Beta pela tela e pela API); suíte Firebase simulada: 14 passaram. Nenhum teste existente foi enfraquecido.
+- Novos testes autenticados no mesmo arquivo (rodam só no CI; sem Docker local): indicadores sem duplicidade (total = personalizadas + legado − nos dois, com pessoa nos dois), visões e abas; tarefa vinculada a jornada personalizada (conferida via REST), concluída e cancelada; permissões do colaborador; isolamento Alfa/Beta pela tela e por REST/RPC (leitura entre organizações vazia, tarefa com jornada de outra pessoa recusada). Não cobertos de forma autenticada: organização sem nenhuma jornada (coberto no spec sintético).
+- Lição: rótulos `.sr-only` (absolute) dentro de contêiner com rolagem vazavam largura para a página; o quadro legado agora é `position: relative`.
+
+## 2026-12-09 · Quadro de jornadas no Cuidado
+
+- Jornadas personalizadas em lista e quadro por versão publicada; colunas são as etapas da versão, com contagem e filtros de responsável, situação e prazo. Transição só por `complete_care_journey_step`; recusa atualiza a tela. Quadro legado inalterado. Sem migration e sem RPC novo.
+- A nota "mensagem permitida" das etapas virou anotação, sem sentido de autorização. O editor de jornadas ainda usa "Permitir mensagens", com explicação ao lado.
+- Limites: consulta traz até 500 abertas e 100 encerradas (a tela avisa); versão atual de jornada arquivada aparece como "(anterior)".
+- Plano e reatribuição (separada): `docs/superpowers/plans/2026-12-09-care-journey-board.md`. Capturas: `docs/evidence/care-journey-board/`.
+- Fase 0, auditoria e nome (Salmo23 comercial, Koinon técnico) seguem como antes.
+
+## 2026-12-09 · Skill `frontend-design`
+
+Registrada em `docs/ai/SKILLS-INDEX.md` (finalidade, limites e ordem com Superpowers e Impeccable). Só documentação. Escopo de produto inalterado.
+
+## Agente anterior
+
+Claude Code (Sonnet 5.5).
+
+## Commit de referência
+
+Código validado: `0b87ff1`. Branch `ux/signup-modal-journey-custom`, publicada em `launch/ux-signup-modal-journeys`. Sem merge.
+
+## Testes (2026-12-09, Cuidado unificado)
+
+- Local: Vitest completo 152/152 com `KOINON_TEST_PYTHON` (venv 3.12 temporário com `backend/requirements.txt`); antes, sem a variável, `connect-ai.integration` falhava por falta do Flask sintético; typecheck, lint e build ok; Playwright `care-unified` 15/15. Instável, registrado à parte: `flow.spec.ts` "visitante, cuidado, presença, conversão e restauração" (demo) falhou uma vez na suíte completa e passou em 12/12 execuções repetidas; já havia oscilado antes e não toca o Cuidado real. CI e fluxo autenticado com Docker não rodaram.
+
+## Testes anteriores (2026-12-09)
+
+- CI: https://github.com/FelipeAlves4/koinon/actions/runs/48221146180 · quatro jobs com sucesso; fluxo autenticado sintético 12/12 e Firebase simulado 14/14.
+- Local: Vitest 119/119; Pytest 114 passaram e 7 pulados; ruff, mypy, typecheck, lint e build ok.
+- Playwright local: 20 passaram, 12 autenticados pulados (sem Docker) e 1 falha em `flow.spec.ts` (demo, "visitante, cuidado, presença…") que passou na repetição. Já tinha oscilado antes; vale estabilizar.
+- Larguras 320, 375, 768, 1280 e 1920 px sem rolagem de página. Teclado coberto na troca de visão e nas ações; sem leitor de tela nem aparelho real.
+- `KOINON_TEST_PYTHON`: venv temporário 3.12 com `backend/requirements.txt`. As suítes Playwright regravam capturas em `docs/`; restaurar o que não for da tarefa.
+
+## Hospedado (informado pelo usuário)
+
+VPS em `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120000_care_journey_step_options.sql` (aplicada; informado pelo usuário, não verificado por agentes). O Cuidado unificado não exige migration nova.
+
+## Pendências
+
+- Operador: `IMPECCABLE_BIN` em `.claude/settings.local.json` (os hooks de sessão ainda executam o binário).
+- Reatribuição em jornada personalizada: revisar autorização antes de implementar.
+- Número de teste da Meta, revisão LGPD. AUTH-01C.2 corrigido (ver acima); falta repetir a homologação real na VPS.
+
+## Próxima ação
+
+**GO para homologação na VPS (decisão do operador)** com o código validado em `b760d3a` (os commits seguintes são só documentação). Não há migration a aplicar: o remoto já tem as 25. Publicar a aplicação com as flags como estão e conferir na tela: "Pessoas em acompanhamento" soma pessoas únicas, abas e visões, tarefa vinculada a jornada personalizada, e `?aba=`/`?visao=` preservando `org`. Reversão: voltar a aplicação para `ca77c65`; nada a desfazer no banco.
+
+## Bloqueios
+
+Número de teste, credenciais da Meta e homologação Firebase dependem do operador.

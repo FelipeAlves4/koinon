@@ -30,7 +30,7 @@ describe("operational dashboard queries", () => {
         const builder = {
           select: () => builder,
           eq: (field: string, value: unknown) => { query.filters.push([field, value]); return builder; },
-          lt: () => builder, neq: () => builder, not: () => builder, order: () => builder,
+          lt: () => builder, neq: () => builder, not: () => builder, or: () => builder, order: () => builder,
           limit: () => builder,
           then: (resolve: (value: { data: []; count: number; error: null }) => unknown) => Promise.resolve(resolve({ data: [], count: 0, error: null })),
         };

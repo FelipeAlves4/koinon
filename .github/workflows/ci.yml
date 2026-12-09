@@ -2,7 +2,7 @@ name: Koinon CI
 
 on:
   push:
-    branches: [main, "codex/**"]
+    branches: [main, "codex/**", "launch/**"]
   pull_request:
     branches: [main]
 
@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      - name: Check Claude skill adapters are in sync
+        run: node scripts/sync-claude-skills.mjs --check
       - name: Install Python dependencies
         run: pip install -r backend/requirements.txt
       - name: Test Flask
@@ -57,6 +59,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Compose
         run: docker compose config --quiet
+      - name: Verify Firebase deploy override with synthetic values
+        run: bash scripts/deploy/tests/test-firebase-compose.sh
+      - name: Verify the WhatsApp deploy and rollback wiring with synthetic values
+        run: bash scripts/deploy/tests/test-whatsapp-deploy.sh
+      - name: Build images from a umask 077 context and run as the default user
+        run: bash scripts/deploy/tests/test-image-permissions.sh all
       - name: Start infrastructure
         run: docker compose up --build --detach --wait
       - name: Verify Flask health checks
@@ -173,6 +181,22 @@ jobs:
             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
             -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret" \
             -f supabase/tests/auth_e2e_seed.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" \
+            -f supabase/tests/auth_01a_identity.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" \
+            -f supabase/tests/auth_01b1_identity.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID"             -f supabase/tests/auth_01b2_identity.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" \
+            -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
+            -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
+            -f supabase/tests/auth_01b3_session.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID"             -f supabase/tests/care_journey_builder.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/care_journey_step_options.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
+          echo "MANAGER_A_ID=$MANAGER_A_ID" >> "$GITHUB_ENV"
           {
             echo "API_URL=$API_URL"
             echo "ANON_KEY=$ANON_KEY"
@@ -196,11 +220,69 @@ jobs:
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
       - name: Run Flask and authenticated Playwright flow
         run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          forms_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v forms_password="$forms_password" > /dev/null <<'SQL'
+          create role koinon_forms_ci login nosuperuser nobypassrls password :'forms_password';
+          grant koinon_forms_gateway to koinon_forms_ci;
+          SQL
+          export KOINON_PUBLIC_FORMS_ENABLED=true
+          export KOINON_FORMS_INGRESS_TOKEN="$(openssl rand -hex 32)"
+          export KOINON_FORMS_DATABASE_URL="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_forms_ci:${forms_password}@#")"
+          export KOINON_APP_ORIGIN=http://localhost:3000
           PYTHONPATH=backend python -m flask --app app:create_app run \
             --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 \
             --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
           npx playwright test tests/phase03b3-auth.spec.ts
+      - name: Run Firebase UI flows with mocked providers
+        run: npx playwright test -c playwright.firebase.config.ts
+      - name: Race the identity broker as a least-privilege login
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          broker_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v broker_password="$broker_password" > /dev/null <<'SQL'
+          create role koinon_broker_ci login nosuperuser nobypassrls password :'broker_password';
+          grant koinon_identity_broker to koinon_broker_ci;
+          SQL
+          export KOINON_IDENTITY_ADMIN_TEST_DSN="$DB_URL"
+          export KOINON_IDENTITY_BROKER_TEST_DSN="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_broker_ci:${broker_password}@#")"
+          pytest -c backend/pyproject.toml backend/tests/test_identity_broker_integration.py -rs
+      - name: Race journey publication and entry
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          bash supabase/tests/care_journey_concurrency.sh
+          bash supabase/tests/forms_signup_concurrency.sh
+          bash supabase/tests/whatsapp_concurrency.sh
+      - name: Run the mock dispatch with the least-privilege WhatsApp logins
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          wa_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v wa_password="$wa_password" > /dev/null <<'SQL'
+          create role koinon_whatsapp_ci login nosuperuser nobypassrls password :'wa_password';
+          grant koinon_whatsapp_gateway to koinon_whatsapp_ci;
+          SQL
+          export KOINON_WHATSAPP_TEST_DSN="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_whatsapp_ci:${wa_password}@#")"
+          export KOINON_WHATSAPP_ADMIN_TEST_DSN="$DB_URL"
+          pytest -c backend/pyproject.toml backend/tests/test_whatsapp_integration.py -rs
+      # Resets the database, so it runs after every other database check.
+      - name: Rehearse the identity migration rollout and rollback
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          bash supabase/tests/rollout_simulation.sh
       - name: Save synthetic UI screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -211,6 +293,9 @@ jobs:
             test-results/**/intelligence-*.png
             test-results/**/operational-dashboard-*.png
             test-results/**/people-*.png
+            test-results/**/journeys-*.png
+            test-results/**/signup-*.png
+            test-results/**/whatsapp-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated stack

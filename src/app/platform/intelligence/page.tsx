@@ -69,7 +69,7 @@ export default async function IntelligencePage({ searchParams }: {
       <button className="button button-primary button-md" type="submit">Aplicar filtros</button>
     </form>
     {!values ? <section className="platform-card" role="alert">
-      Métricas indisponíveis. Verifique a migration local e tente novamente.
+      Métricas indisponíveis. Tente novamente em alguns minutos.
     </section> : <>
       <IntelligenceCharts data={values} start={start} end={end}/>
       <section className="platform-card"><h2>Organizações</h2>

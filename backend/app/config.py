@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -46,12 +47,27 @@ class Settings:
     gemini_max_retries: int = 2
     firebase_auth_enabled: bool = False
     firebase_project_id: str | None = None
+    identity_broker_database_url: str | None = None
+    firebase_admin_enabled: bool = False
+    firebase_admin_credentials_file: str | None = None
+    firebase_session_max_age_seconds: int = 43200
+    trusted_proxy_count: int = 0
     ai_connect_enabled: bool = False
     ai_telemetry_secret: str | None = None
     ai_price_table_json: str | None = None
     gemini_real_enabled: bool = False
     gemini_free_tier_confirmed: bool = False
     gemini_approved_models: tuple[str, ...] = ()
+    public_forms_enabled: bool = False
+    forms_database_url: str | None = None
+    forms_ingress_token: str | None = None
+    whatsapp_messaging_enabled: bool = False
+    whatsapp_provider: str = "mock"
+    whatsapp_database_url: str | None = None
+    whatsapp_credential_key: str | None = None
+    whatsapp_app_secret: str | None = None
+    whatsapp_outbound_enabled: bool = False
+    whatsapp_graph_api_version: str = "v27.0"
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -62,6 +78,31 @@ class Settings:
         firebase_project_id = _optional("FIREBASE_PROJECT_ID")
         if firebase_auth_enabled and not firebase_project_id:
             raise RuntimeError("FIREBASE_PROJECT_ID is required when Firebase Auth is enabled")
+        session_max_age = int(os.getenv("KOINON_FIREBASE_SESSION_MAX_AGE_SECONDS", "43200"))
+        if not 600 <= session_max_age <= 1_209_600:
+            raise RuntimeError("KOINON_FIREBASE_SESSION_MAX_AGE_SECONDS is out of range")
+        trusted_proxy_count = int(os.getenv("KOINON_TRUSTED_PROXY_COUNT", "0"))
+        if not 0 <= trusted_proxy_count <= 5:
+            raise RuntimeError("KOINON_TRUSTED_PROXY_COUNT is out of range")
+        broker_dsn = _optional("KOINON_IDENTITY_BROKER_DATABASE_URL")
+        if (broker_dsn and environment in {"staging", "production"}
+                and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", broker_dsn)):
+            # The DSN carries a password: the server must be authenticated.
+            raise RuntimeError("identity broker DSN requires sslmode=verify-full")
+        forms_dsn = _optional("KOINON_FORMS_DATABASE_URL")
+        if (forms_dsn and environment in {"staging", "production"}
+                and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", forms_dsn)):
+            raise RuntimeError("forms gateway DSN requires sslmode=verify-full")
+        forms_token = _optional("KOINON_FORMS_INGRESS_TOKEN")
+        if forms_token and len(forms_token) < 32:
+            raise RuntimeError("KOINON_FORMS_INGRESS_TOKEN must have at least 32 characters")
+        whatsapp_dsn = _optional("KOINON_WHATSAPP_DATABASE_URL")
+        if (whatsapp_dsn and environment in {"staging", "production"}
+                and not re.search(r"sslmode=verify-(full|ca)(?![A-Za-z-])", whatsapp_dsn)):
+            raise RuntimeError("whatsapp gateway DSN requires sslmode=verify-full")
+        whatsapp_provider = os.getenv("KOINON_WHATSAPP_PROVIDER", "mock").strip().lower()
+        if whatsapp_provider not in {"mock", "cloud"}:
+            raise RuntimeError("KOINON_WHATSAPP_PROVIDER must be mock or cloud")
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -87,6 +128,12 @@ class Settings:
             gemini_output_token_cost=_decimal_optional("GEMINI_OUTPUT_TOKEN_COST"),
             firebase_auth_enabled=firebase_auth_enabled,
             firebase_project_id=firebase_project_id,
+            identity_broker_database_url=broker_dsn,
+            firebase_admin_enabled=os.getenv("KOINON_FIREBASE_ADMIN_ENABLED", "false").lower()
+            == "true",
+            firebase_admin_credentials_file=_optional("FIREBASE_ADMIN_CREDENTIALS_FILE"),
+            firebase_session_max_age_seconds=session_max_age,
+            trusted_proxy_count=trusted_proxy_count,
             ai_connect_enabled=os.getenv("KOINON_AI_CONNECT_ENABLED", "false").lower() == "true",
             ai_telemetry_secret=_optional("KOINON_AI_TELEMETRY_SECRET"),
             ai_price_table_json=_optional("KOINON_AI_PRICE_TABLE_JSON"),
@@ -98,6 +145,19 @@ class Settings:
             gemini_approved_models=tuple(model.strip() for model in os.getenv(
                 "KOINON_GEMINI_APPROVED_MODELS", ""
             ).split(",") if model.strip()),
+            public_forms_enabled=os.getenv("KOINON_PUBLIC_FORMS_ENABLED", "false").lower()
+            == "true",
+            forms_database_url=forms_dsn,
+            forms_ingress_token=forms_token,
+            whatsapp_messaging_enabled=os.getenv(
+                "KOINON_WHATSAPP_MESSAGING_ENABLED", "false").lower() == "true",
+            whatsapp_provider=whatsapp_provider,
+            whatsapp_database_url=whatsapp_dsn,
+            whatsapp_credential_key=_optional("KOINON_WHATSAPP_CREDENTIAL_KEY"),
+            whatsapp_app_secret=_optional("WHATSAPP_APP_SECRET"),
+            whatsapp_outbound_enabled=os.getenv(
+                "WHATSAPP_OUTBOUND_ENABLED", "false").lower() == "true",
+            whatsapp_graph_api_version=os.getenv("WHATSAPP_GRAPH_API_VERSION", "v27.0").strip(),
         )
 
 

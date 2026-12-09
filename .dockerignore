@@ -23,3 +23,6 @@ signing_keys.json
 *.log
 Dockerfile*
 docker-compose*.yml
+# Firebase service-account files never enter git or images
+*firebase-adminsdk*.json
+secrets/

@@ -20,6 +20,8 @@
 | P1 | Agenda e eventos/check-in básico | Alto | Alto | Recursos/local/timezone, duplicidade, segurança infantil e dados offline |
 | P1 | Voluntários e escalas | Alto | Alto | Agenda, disponibilidade, convites, recusas/substituições e comunicação consentida |
 | P1 | Comunicação operacional consentida | Alto | Médio/alto | Provedor, opt-in/opt-out, templates aprovados, entrega, rate limits e custo |
+| P1 | Jornadas configuráveis Care/Flow | Alto | Alto | 06A definiu Care como dono das instâncias; versões imutáveis, compatibilidade com Care 2.0, ações allowlist, histórico/idempotência e UI acessível pendentes em 06B/06C |
+| P1 | Forms/QR de entrada em jornada | Alto | Alto | Próxima evolução: token não enumerável/revogável, rate limit, anti-spam, dedupe revisável, consentimento separado e RPC estreita; sem escrita anônima direta |
 | P2 | Relatórios operacionais e exportação governada | Médio/alto | Médio | Definição de métricas, autorização, privacidade, volume e retenção |
 | P2 | Famílias completas | Médio | Médio | Consentimento, responsáveis/crianças, relações e permissões de campo |
 | P2 | Administração de plataforma e billing | Alto comercial | Alto | Modelo de suporte, billing/taxas, auditoria, suspensão e segregação |
@@ -96,6 +98,14 @@
 
 Não estabelecer metas numéricas até haver linha de base e entrevistas. Métricas de fé, crescimento espiritual, “risco de afastamento” ou aconselhamento não devem ser inferidas por IA.
 
+## AUTH-01B · Estado de integração
+
+AUTH-01B.1 prepara o banco para UUID canônico com migrations e testes em stack descartável. AUTH-01B.2 (provisionamento/vínculo verificado) e AUTH-01B.3 (sessões Next/Flask/Connect) ainda são gates. Firebase operacional permanece desativado até AUTH-01C e homologação real. Ver [matriz de migração](../design/auth-01b-implementation.md).
+
 ## Decisões pendentes
 
 Público inicial (igreja local, multisite, denominação); MVP comercial; prioridade de app/membro; escopo self-hosted versus SaaS; política de privacidade e retenção; desenho RBAC por campo; provedor de comunicação; modelo de cobrança; suporte/onboarding humano; se haverá integração de pagamentos; limites e finalidades de IA.
+
+## Oportunidades de benchmark — 2026-12-08
+
+O site público do Navidi posiciona trilhos de cuidado, tarefas distribuídas, histórico, comunicação e onboarding/importação como a mesma rotina. O QR citado é para conectar WhatsApp; não foi possível verificar QR de cadastro. Planning Center documenta passos humanos, responsáveis, instruções, prazos, histórico e entrada por listas/form. HubSpot e Attio documentam gatilhos, esperas/condições, publicação e inspeção de falhas. Isso reforça priorizar a trilha linear explicável, estado da pessoa e próxima tarefa, modelos revisáveis e observabilidade antes de ramificações/canvas. É evidência pública de produto, não validação de mercado nem comprovação de segurança; fontes e limitações estão em [Product Evolution 06A](../design/product-evolution-06-implementation.md).

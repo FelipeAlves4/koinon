@@ -1,0 +1,55 @@
+# WhatsApp dispatch override for docker-compose.production.yml. scripts/deploy
+# adds it only with KOINON_WHATSAPP_DISPATCH=true in production.env.
+# The general worker stays isolated. Only this one, with its own env file, gets
+# outbound access (database and graph.facebook.com). No port is published.
+services:
+  api:
+    secrets:
+      - db_ca
+
+  worker-whatsapp:
+    image: koinon/backend:${KOINON_VERSION:?Set KOINON_VERSION to a committed Git revision}
+    command: ["celery", "-A", "app.celery_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO", "--queues=whatsapp", "--concurrency=1", "--prefetch-multiplier=1", "--hostname=whatsapp@%h"]
+    env_file:
+      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/whatsapp-worker.env
+    environment:
+      KOINON_ENV: production
+      KOINON_CORS_ALLOWED_ORIGINS: ${KOINON_CORS_ALLOWED_ORIGINS:?Set an explicit HTTPS origin}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:?Set RabbitMQ user}:${RABBITMQ_DEFAULT_PASS:?Set RabbitMQ password}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:?Set RabbitMQ vhost}
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/1
+    secrets:
+      - db_ca
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [services, whatsapp_egress]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.35"
+          memory: 384M
+          pids: 64
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping -d whatsapp@$$(hostname) --timeout=3 2>/dev/null | grep -q pong"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+networks:
+  whatsapp_egress:
+    driver: bridge
+
+secrets:
+  db_ca:
+    file: ${KOINON_DB_CA_HOST_FILE:?Set the host path of the database CA certificate}

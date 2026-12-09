@@ -16,7 +16,7 @@ test("shell visual com dados fictícios, foco, colapso e drawer", async ({ page 
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/visual-test/area");
     await expect(page.getByRole("heading", { name: "Visão geral", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Administração Koinon" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Administração Salmo23" })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: join(evidenceDir, `workspace-${viewport.name}.png`) });
   }
@@ -41,7 +41,7 @@ test("shell visual com dados fictícios, foco, colapso e drawer", async ({ page 
 test("login visível sem credenciais", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Bem-vindo ao Koinon" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bem-vindo ao Salmo23" })).toBeVisible();
   await expect(page.getByLabel("E-mail")).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: join(evidenceDir, "login-mobile.png") });
