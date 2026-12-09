@@ -7,7 +7,7 @@ import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearc
 import { createClient } from "@/lib/supabase/server";
 import { JourneyInstances } from "@/components/journey-instances";
 import { businessToday } from "@/lib/area-dashboard";
-import { getJourneyAssignees, getJourneyDefinitions, getJourneyInstances } from "@/lib/care-journeys";
+import { getJourneyAssignees, getJourneyDefinitions, getJourneyInstances, journeyLimit } from "@/lib/care-journeys";
 import { getSessionUser } from "@/lib/auth/session";
 import "../pessoas/people.css";
 import "../pessoas/signup-links.css";
@@ -57,14 +57,16 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return { ...row, congregations: Array.isArray(row.congregations) ? row.congregations[0] ?? null : row.congregations ?? null } as CarePerson;
     };
     const carePeople = (people.data ?? []).map(normalizePerson);
-    const [definitions, instances, assignees] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { openOnly: true }), getJourneyAssignees(organizationId)]);
+    const [definitions, open, closed, assignees] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { state: "open" }), getJourneyInstances(organizationId, { state: "closed" }), getJourneyAssignees(organizationId)]);
+    const instances = open && closed ? [...open, ...closed] : null;
+    const published = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, name: item.published.name, number: item.published.number, steps: item.published.steps }] : []);
     const options = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, label: `${item.published.name} (v${item.published.number})` }] : []);
     const careJourneys = (journeys.data ?? []).map(row => {
       const item = row as unknown as CareJourney & { people?: CarePerson | CarePerson[] | null };
       const related = Array.isArray(item.people) ? item.people[0] ?? null : item.people ?? null;
       return { ...item, people: related ? normalizePerson(related) : null } as CareJourney;
     });
-    return <AreaShell context={context} module={module}>{canManagePeople(context) && definitions && instances ? <JourneyInstances organizationId={organizationId} instances={instances} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={businessToday()}/> : <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}<CarePanel organizationId={organizationId} currentUserId={user.id} assignees={assignees} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
+    return <AreaShell context={context} module={module}>{canManagePeople(context) && definitions && instances ? <JourneyInstances organizationId={organizationId} assignees={assignees} published={published} truncated={open?.length === journeyLimit("open") || closed?.length === journeyLimit("closed")} instances={instances} options={options} people={carePeople.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} today={businessToday()}/> : <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}<CarePanel organizationId={organizationId} currentUserId={user.id} assignees={assignees} people={carePeople} journeys={careJourneys} tasks={(tasks.data ?? []) as CareTask[]} periodVisits={visits.count ?? 0} /></AreaShell>;
   }
   if (module === "automacoes") {
     const s = await createClient();

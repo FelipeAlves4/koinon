@@ -49,3 +49,33 @@
 }
 .journey-hint { margin: 0; color: var(--k-text-muted); font-size: 13px; }
 .journey-count { color: var(--k-text-muted); font-size: 13px; font-weight: 400; }
+
+.journey-feedback:focus-visible, .journey-board:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+.journey-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--k-space-3); margin-top: var(--k-space-4); padding-top: var(--k-space-4); border-top: 1px solid var(--k-border); }
+.journey-toolbar .form-field { flex: 1 1 160px; min-width: 0; }
+.journey-views { display: flex; border: 1px solid var(--k-border); border-radius: var(--k-radius-control); overflow: hidden; background: var(--k-surface); }
+.journey-views button { display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 var(--k-space-3); border: 0; background: transparent; color: var(--k-text); font-weight: 700; }
+.journey-views button[aria-pressed="true"] { background: var(--k-action); color: var(--k-text-inverse); }
+.journey-views button:focus-visible { outline: 2px solid var(--k-focus); outline-offset: -4px; }
+.journey-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-3); margin: var(--k-space-3) 0 0; color: var(--k-text-muted); font-size: 14px; }
+.journey-summary .text-link { min-height: 32px; border: 0; background: transparent; }
+.journey-label { display: block; font-size: 12px; }
+.journey-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.journey-meta svg { flex: none; }
+.journey-badge.is-late { border-color: var(--k-danger); color: var(--k-danger); }
+.journey-card-actions .button svg { flex: none; }
+.journey-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: var(--k-space-3); margin-top: var(--k-space-3); padding-bottom: var(--k-space-2); overflow-x: auto; }
+.journey-column { min-width: 0; padding: var(--k-space-2); background: var(--k-bg-subtle); border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
+.journey-column > h4 { display: flex; justify-content: space-between; align-items: start; gap: var(--k-space-2); margin: var(--k-space-1) var(--k-space-1) var(--k-space-3); font-size: 15px; overflow-wrap: anywhere; }
+.journey-column-count { flex: none; min-width: 26px; padding: 0 6px; border-radius: 99px; background: #e5f2eb; color: var(--k-action); text-align: center; }
+.journey-column > ul { display: grid; gap: var(--k-space-2); margin: 0; padding: 0; list-style: none; }
+.journey-column > p { margin: 0; padding: var(--k-space-2); color: var(--k-text-muted); font-size: 13px; }
+.journey-card h5 { margin: 0; font-size: 16px; }
+@media (max-width: 760px) {
+  .journey-board { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .journey-views, .journey-views button { flex: 1; justify-content: center; }
+  .journey-card-actions .button { min-height: 44px; }
+}
+/* The version is part of the journey's identity, so its selector must not clip it. */
+.journey-toolbar .form-field:first-child { flex: 2 1 300px; }
+@media (max-width: 760px) { .journey-toolbar .form-field:first-child { flex-basis: 100%; } }

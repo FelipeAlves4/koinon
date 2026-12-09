@@ -18,7 +18,7 @@ const messages: Record<string, string> = {
   "journey needs at least one step": "Adicione pelo menos uma etapa antes de publicar.",
   "published journey not found": "Esta versão não está mais disponível. Recarregue a página e tente novamente.",
   "person already has an open journey": "Esta pessoa já está em outra jornada personalizada. Conclua ou encerre a atual antes.",
-  "journey step changed": "A etapa já foi atualizada. Recarregue a página para ver a situação atual.",
+  "journey step changed": "Esta etapa já tinha sido concluída. A tela foi atualizada com a situação atual.",
   "open journey not found": "Esta jornada já foi concluída ou encerrada.",
   "active organization assignee required": "Um responsável escolhido não está mais ativo nesta organização. Revise as etapas.",
   "active person required": "Selecione uma pessoa ativa desta organização.",

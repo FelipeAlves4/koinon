@@ -46,8 +46,7 @@ test("responsável e mensagens por etapa", async ({ page }) => {
   }
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/visual-test/jornadas?view=care");
-  await expect(page.getByText("Mensagens permitidas nesta etapa, respeitando o consentimento.")).toBeVisible();
-  await expect(page.getByText("Etapa sem mensagens.")).toBeVisible();
+  await expect(page.getByText("Anotação da etapa: contato por mensagem sugerido. A jornada não envia nada.")).toBeVisible();
   await page.screenshot({ path: join(dir, "jornada-cuidado.png"), fullPage: true });
 });
 

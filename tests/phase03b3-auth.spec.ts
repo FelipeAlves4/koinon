@@ -290,7 +290,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.goto(`/area/cuidado?org=${beta}`);
     const section = page.getByRole("region", { name: "Jornadas personalizadas" });
     await section.getByRole("combobox", { name: "Pessoa" }).selectOption("42222222-2222-4222-8222-222222222222");
-    await section.getByRole("combobox", { name: "Jornada" }).selectOption({ label: "Acolhimento Beta (v1)" });
+    await section.getByRole("combobox", { name: "Jornada", exact: true }).selectOption({ label: "Acolhimento Beta (v1)" });
     await section.getByRole("button", { name: "Inserir na jornada" }).click();
     await expect(section.getByText("Etapa 1 de 4: Agradecer a visita")).toBeVisible();
     await section.getByRole("button", { name: "Concluir etapa de Visitante Beta Um" }).click();
@@ -369,5 +369,49 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.context().clearCookies();
     await page.goto(address);
     await expect(page.getByRole("heading", { name: "Formulário indisponível" })).toBeVisible();
+  });
+
+  // Runs last: the public signup above left a person on step 1 of "Acolhimento Beta".
+  test("Quadro da jornada: persiste, recusa etapa repetida e isola organizações", async ({ page, context, request }, info) => {
+    await login(page, "manager-beta@koinon.invalid");
+    const open = async (target: Page) => {
+      await target.goto(`/area/cuidado?org=${beta}`);
+      const section = target.getByRole("region", { name: "Jornadas personalizadas" });
+      await section.getByRole("button", { name: "Quadro" }).click();
+      await section.getByRole("combobox", { name: "Jornada exibida" }).selectOption({ label: "Acolhimento Beta · versão 1" });
+      return section.locator(".journey-column");
+    };
+    const columns = await open(page);
+    await expect(columns).toHaveCount(4);
+    const person = "Cadastro Publico Sintetico";
+    await expect(columns.nth(0)).toContainText(person);
+
+    const staleTab = await context.newPage();
+    const staleColumns = await open(staleTab);
+    const complete = (target: Page) => target.getByRole("button", { name: `Concluir etapa de ${person}` }).click();
+    await complete(page);
+    await expect(columns.nth(1)).toContainText(person);
+    await complete(staleTab);
+    await expect(staleTab.getByRole("alert").filter({ hasText: "já tinha sido concluída" })).toBeVisible();
+    await expect(staleColumns.nth(1)).toContainText(person);
+    await staleTab.close();
+
+    const reloaded = await open(page);
+    await expect(reloaded.nth(1)).toContainText(person);
+    await expect(reloaded.nth(2)).not.toContainText(person);
+    await page.screenshot({ path: info.outputPath("journeys-board.png"), fullPage: true });
+
+    // The database refuses a repeated or foreign step, and anyone outside the organization.
+    const manager = await token("manager-beta@koinon.invalid");
+    const rows = await request.get(`${apiUrl}/rest/v1/journeys?organization_id=eq.${beta}&definition_version_id=not.is.null&completed_at=is.null&cancelled_at=is.null&select=id,current_step_id`, { headers: { apikey: anonKey!, Authorization: `Bearer ${manager}` } });
+    const [journey] = await rows.json() as { id: string; current_step_id: string }[];
+    const attempt = async (email: string, organization: string, step: string) => {
+      const response = await request.post(`${apiUrl}/rest/v1/rpc/complete_care_journey_step`, { headers: { apikey: anonKey!, Authorization: `Bearer ${await token(email)}` }, data: { p_organization_id: organization, p_journey_id: journey.id, p_step_id: step } });
+      expect(response.ok()).toBe(false);
+      return (await response.json() as { message: string }).message;
+    };
+    expect(await attempt("manager-beta@koinon.invalid", beta, "99999999-9999-4999-8999-999999999999")).toContain("journey step changed");
+    expect(await attempt("manager-beta@koinon.invalid", alpha, journey.current_step_id)).toContain("manager required");
+    expect(await attempt("colleague-alpha@koinon.invalid", beta, journey.current_step_id)).toContain("manager required");
   });
 });
