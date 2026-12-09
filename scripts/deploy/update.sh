@@ -15,7 +15,7 @@ rollback_on_failure() {
     echo "Update failed; restoring the previous image revision." >&2
     git -C "$REPO_ROOT" checkout --detach "$previous" >/dev/null
     export KOINON_VERSION="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
-    if compose up -d --no-build && "$SCRIPT_DIR/check-health.sh"; then
+    if compose up -d --no-build --remove-orphans && "$SCRIPT_DIR/check-health.sh"; then
       echo "Previous revision is healthy again: $KOINON_VERSION" >&2
     else
       echo "Automatic rollback needs operator attention; inspect service status." >&2
@@ -30,7 +30,7 @@ export KOINON_VERSION="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
 compose pull redis rabbitmq caddy
 compose build --pull frontend api
 "$SCRIPT_DIR/check-image-secrets.sh"
-compose up -d --no-build
+compose up -d --no-build --remove-orphans
 "$SCRIPT_DIR/check-health.sh"
 "$SCRIPT_DIR/smoke-test.sh"
 trap - EXIT

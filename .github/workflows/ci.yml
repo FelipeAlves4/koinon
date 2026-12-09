@@ -61,17 +61,8 @@ jobs:
         run: docker compose config --quiet
       - name: Verify Firebase deploy override with synthetic values
         run: bash scripts/deploy/tests/test-firebase-compose.sh
-      - name: Verify the WhatsApp egress override with synthetic values
-        run: |
-          export KOINON_CONFIG_DIR="$RUNNER_TEMP/wa-config"
-          mkdir -p "$KOINON_CONFIG_DIR"
-          for name in api frontend worker; do cp "deploy/env/$name.env.example" "$KOINON_CONFIG_DIR/$name.env"; done
-          : > "$RUNNER_TEMP/ca.crt"
-          KOINON_VERSION=composetest00 KOINON_DB_CA_HOST_FILE="$RUNNER_TEMP/ca.crt" \
-          NEXT_PUBLIC_SUPABASE_URL=https://synthetic.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=synthetic \
-          REDIS_PASSWORD=synthetic \
-          docker compose -f docker-compose.production.yml -f docker-compose.whatsapp.example.yml config --format json |
-            python3 scripts/deploy/tests/test-whatsapp-compose.py
+      - name: Verify the WhatsApp deploy and rollback wiring with synthetic values
+        run: bash scripts/deploy/tests/test-whatsapp-deploy.sh
       - name: Start infrastructure
         run: docker compose up --build --detach --wait
       - name: Verify Flask health checks

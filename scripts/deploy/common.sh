@@ -79,8 +79,16 @@ firebase_homologation() {
   [[ -f "$CONFIG_DIR/production.env" ]] && grep -qx 'KOINON_FIREBASE_HOMOLOGATION=true' "$CONFIG_DIR/production.env"
 }
 
+# Opt-in dispatch worker. rollback.sh sets KOINON_WHATSAPP_SUPPORTED=false for a
+# revision without it, and a checkout without the override file never uses it.
+whatsapp_dispatch() {
+  [[ "${KOINON_WHATSAPP_SUPPORTED:-true}" == true && -f "$REPO_ROOT/docker-compose.whatsapp.example.yml" \
+    && -f "$CONFIG_DIR/production.env" ]] && grep -qx 'KOINON_WHATSAPP_DISPATCH=true' "$CONFIG_DIR/production.env"
+}
+
 compose() {
   local -a files=(-f "$COMPOSE_FILE")
   if firebase_homologation; then files+=(-f "$REPO_ROOT/docker-compose.firebase.example.yml"); fi
+  if whatsapp_dispatch; then files+=(-f "$REPO_ROOT/docker-compose.whatsapp.example.yml"); fi
   docker_cli compose --project-directory "$REPO_ROOT" --env-file "$CONFIG_DIR/production.env" "${files[@]}" "$@"
 }

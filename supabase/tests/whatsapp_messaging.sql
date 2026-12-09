@@ -64,6 +64,8 @@ insert into wa values
     array['primeiro_nome', 'texto'])),
   ('beta', koinon_whatsapp.operator_save_template('22222222-2222-4222-8222-222222222222',
     'beta', 'pt_BR', 'utility', 'acolhimento', 'Olá', '{}')),
+  ('welcome', koinon_whatsapp.operator_save_template('11111111-1111-4111-8111-111111111111',
+    'boas_vindas', 'pt_BR', 'utility', 'acolhimento', 'Olá', '{}')),
   ('paused', koinon_whatsapp.operator_save_template('11111111-1111-4111-8111-111111111111',
     'pausado', 'pt_BR', 'utility', 'acolhimento', 'Olá', '{}', 'paused'));
 select pg_temp.expect_error($q$select koinon_whatsapp.operator_save_template(
@@ -351,9 +353,81 @@ select pg_temp.ensure(public.preview_whatsapp_campaign('11111111-1111-4111-8111-
 select pg_temp.ensure((select count(*) = 5 from public.list_whatsapp_campaigns(
   '11111111-1111-4111-8111-111111111111')), 'history');
 
--- 7. Disconnection erases the credential.
+-- 7. A template re-registered for another purpose, and Meta's marketing opt-out.
+do $$
+declare
+  org_one constant uuid := '11111111-1111-4111-8111-111111111111';
+  message jsonb := jsonb_build_object('kind', 'template',
+    'templateId', (select value from wa where name = 'invite'), 'texts', '{"2":"hoje"}'::jsonb);
+  audience constant jsonb := '{"personIds":["d1000000-0000-4000-8000-000000000003"]}';
+begin
+  perform pg_temp.become('manager_a');
+  perform public.set_communication_consent('d1000000-0000-4000-8000-000000000003', org_one,
+    'eventos', true);
+  insert into wa values ('changed', public.create_whatsapp_campaign(
+    org_one, gen_random_uuid(), 'Modelo alterado', message, audience, 1));
+end$$;
+reset role;
+set local role koinon_whatsapp_operator;
+select koinon_whatsapp.operator_save_template('11111111-1111-4111-8111-111111111111',
+  'convite', 'pt_BR', 'marketing', 'comunicados', 'Olá, {{1}}! Venha {{2}}.',
+  array['primeiro_nome', 'texto']);
+reset role;
+set local role koinon_whatsapp_gateway;
+select pg_temp.ensure(koinon_whatsapp.claim_send(true) is null, 'changed template is not sent');
+reset role;
+select pg_temp.ensure((select error_code = 'template_indisponivel'
+  from public.communication_outbox
+  where campaign_id = (select value from wa where name = 'changed')::uuid), 'template changed');
+set local role koinon_whatsapp_operator;
+select koinon_whatsapp.operator_save_template('11111111-1111-4111-8111-111111111111',
+  'convite', 'pt_BR', 'marketing', 'eventos', 'Olá, {{1}}! Venha {{2}}.',
+  array['primeiro_nome', 'texto']);
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
+insert into wa values ('marketing', public.create_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111', gen_random_uuid(), 'Recusado pela Meta',
+  jsonb_build_object('kind', 'template',
+    'templateId', (select value from wa where name = 'invite'), 'texts', '{"2":"hoje"}'::jsonb),
+  '{"personIds":["d1000000-0000-4000-8000-000000000003"]}', 1));
+reset role;
+set local role koinon_whatsapp_gateway;
+select koinon_whatsapp.record_send(
+  (koinon_whatsapp.claim_send(true) ->> 'id')::uuid, 'accepted', 'wamid.marketing', null);
+select koinon_whatsapp.ingest_status('100000000000001', 'wamid.marketing', 'failed', '131050',
+  now());
+reset role;
+select pg_temp.ensure(not exists (select 1 from public.communication_preferences
+  where person_id = 'd1000000-0000-4000-8000-000000000003'
+    and purpose in ('eventos', 'comunicados') and allowed)
+  and exists (select 1 from public.communication_preferences
+  where person_id = 'd1000000-0000-4000-8000-000000000003'
+    and purpose = 'acolhimento' and allowed), 'webhook marketing opt-out by purpose');
+
+-- 8. Disconnection erases the credential and stops a retry still in flight.
+set local role authenticated;
+select pg_temp.become('manager_a');
+insert into wa values ('last', public.create_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111', gen_random_uuid(), 'Em voo',
+  jsonb_build_object('kind', 'template',
+    'templateId', (select value from wa where name = 'welcome')),
+  '{"personIds":["d1000000-0000-4000-8000-000000000003"]}', 1));
+reset role;
+set local role koinon_whatsapp_gateway;
+insert into wa values ('lastmessage', koinon_whatsapp.claim_send(true) ->> 'id');
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
 select public.set_whatsapp_connection('11111111-1111-4111-8111-111111111111', 'disconnect');
 reset role;
+set local role koinon_whatsapp_gateway;
+select koinon_whatsapp.record_send(
+  (select value from wa where name = 'lastmessage')::uuid, 'retry', null, '130429');
+reset role;
+select pg_temp.ensure((select status = 'cancelada' from public.communication_outbox
+  where id = (select value from wa where name = 'lastmessage')::uuid),
+  'no retry after disconnection');
 select pg_temp.ensure(not exists (select 1 from koinon_whatsapp.credentials
   where organization_id = '11111111-1111-4111-8111-111111111111'), 'credential erased');
 rollback;

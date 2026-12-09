@@ -2,6 +2,13 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-08 · Sprint 03, revisão pós-CI
+
+- CI corrigido: fixture de telefone e regex `{1,512}` (limite do Postgres é 255) em `20261212120000` (migration ainda não aplicada em lugar nenhum).
+- Revisão: modelo recadastrado com outra finalidade ou corpo não é enviado; 131050 pelo webhook descadastra marketing; sem nova tentativa após desconexão.
+- Deploy: `KOINON_WHATSAPP_DISPATCH` liga o override nos scripts; segredos em `whatsapp-worker.env`; envio real exige `KOINON_WHATSAPP_REAL_SENDING=true`; rollback remove o worker. Detalhes em `docs/design/launch-sprint-03-whatsapp.md`.
+- Próximo: conferir o CI do commit desta revisão.
+
 ## Agente anterior
 
 Claude Code (Sonnet 5.5).

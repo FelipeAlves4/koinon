@@ -60,9 +60,21 @@ Perder a chave de cifra exige configurar os tokens de novo.
 
 1. Migrations pendentes, em ordem: `20261209150000`, `20261210120000`, `20261211120000`, `20261212120000`. A última altera `communication_outbox` (bloqueio curto; aplicar fora do horário de uso).
 2. Criar os logins fora do repositório e conceder um papel a cada: `grant koinon_whatsapp_gateway to <login>;` e `grant koinon_whatsapp_operator to <login_operador>;`.
-3. Preencher os arquivos de ambiente, com `KOINON_WHATSAPP_PROVIDER=mock` e a CA do banco (`KOINON_DB_CA_HOST_FILE`).
-4. Publicar a aplicação e subir o worker com os dois arquivos: `docker compose -f docker-compose.production.yml -f docker-compose.whatsapp.example.yml up -d`. Os scripts de `scripts/deploy` **não** incluem esse override.
-5. Homologar em mock e só depois trocar para `cloud` (abaixo).
+3. Com `KOINON_WHATSAPP_DISPATCH=false`, publicar a revisão com `update.sh`. Nada de WhatsApp sobe.
+4. Criar `whatsapp-worker.env` (modo 600) a partir de `deploy/env/whatsapp-worker.env.example`, com `KOINON_WHATSAPP_PROVIDER=mock`. Preencher também `api.env` e `frontend.env`. A chave de cifra e o DSN do worker nunca vão no `worker.env`.
+5. Em `production.env`: `KOINON_WHATSAPP_DISPATCH=true` e `KOINON_DB_CA_HOST_FILE`. Rodar `scripts/deploy/start.sh`: ele valida a configuração, inclui o override, sobe o `worker-whatsapp` e confere a saúde.
+6. Homologar em mock. Envio real exige, com autorização expressa, `KOINON_WHATSAPP_REAL_SENDING=true` e `KOINON_WHATSAPP_PROVIDER=cloud`.
+
+## Comandos do operador
+
+Rodam no contêiner de disparo, que tem a chave e a CA. O DSN do operador é digitado na sessão e não é gravado:
+
+```bash
+source scripts/deploy/common.sh
+compose run --rm worker-whatsapp sh
+read -rs KOINON_WHATSAPP_OPERATOR_DATABASE_URL; export KOINON_WHATSAPP_OPERATOR_DATABASE_URL
+flask --app app:create_app whatsapp connect --organization <uuid> --waba <id> --phone-number-id <id>
+```
 
 ## Egress do worker
 
@@ -75,9 +87,9 @@ Webhook: a única rota pública é `/api/webhooks/whatsapp`, no Next atrás do C
 1. Criar o app Business na Meta, adicionar WhatsApp e usar o número de teste; cadastrar os telefones de teste como destinatários permitidos.
 2. Gerar token de usuário do sistema com `whatsapp_business_messaging` e `whatsapp_business_management`.
 3. No painel, callback `https://<domínio>/api/webhooks/whatsapp`, o verify token e o campo `messages`.
-4. `flask --app app:create_app whatsapp connect --organization <uuid> --waba <id> --phone-number-id <id>`
+4. `whatsapp connect`, como em "Comandos do operador".
 5. Registrar cada modelo exatamente como aprovado: `flask --app app:create_app whatsapp template --organization <uuid> --name <nome> --language pt_BR --category utility --purpose acolhimento --body "Olá, {{1}}!" --variables primeiro_nome`
-6. Com autorização expressa para envio real: `KOINON_WHATSAPP_PROVIDER=cloud` e `WHATSAPP_OUTBOUND_ENABLED=true`. O número é revalidado antes de qualquer envio.
+6. Com autorização expressa para envio real: `KOINON_WHATSAPP_REAL_SENDING=true` em `production.env`; `KOINON_WHATSAPP_PROVIDER=cloud` e `WHATSAPP_OUTBOUND_ENABLED=true` em `whatsapp-worker.env`; depois `start.sh`. O número é revalidado antes de qualquer envio.
 7. Conferir: validação, modelo para um telefone de teste, estados entregue e lido, resposta e mensagem livre, "parar", cancelamento, pausa e assinatura inválida (401).
 
 ## Custos e limites (documentação da Meta consultada em 2026-12-08)
@@ -104,7 +116,10 @@ O fluxo futuro (v4, as anteriores foram descontinuadas) entrega um código ao ba
 
 ## Rollback
 
-- Imediato: `pause-all`, depois `KOINON_WHATSAPP_MESSAGING_ENABLED=false` e parar `worker-whatsapp`. Revogar o token na Meta se houver suspeita.
+- Imediato: `whatsapp pause-all` (ver "Comandos do operador") ou `scripts/deploy/stop.sh worker-whatsapp`. Revogar o token na Meta se houver suspeita.
+- Desligar o recurso: `KOINON_WHATSAPP_DISPATCH=false` em `production.env`, `KOINON_WHATSAPP_MESSAGING_ENABLED=false` em `api.env` e `frontend.env`, depois `start.sh`, que remove o `worker-whatsapp`.
+- Voltar de revisão: `scripts/deploy/rollback.sh [commit]`. Para uma revisão sem o override, o script o ignora e remove o worker. A restauração automática do `update.sh` faz o mesmo.
+- Mensagens em voo num worker parado viram `resultado_incerto` quando ele volta; não são reenviadas.
 - As migrations só acrescentam. A versão anterior convive com elas, exceto que a tela de Automações antiga listaria linhas de disparos. Não apagar tabelas com histórico; remoção é uma nova migration.
 
 ## Validação

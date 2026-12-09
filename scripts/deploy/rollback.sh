@@ -12,6 +12,10 @@ else
 fi
 export KOINON_VERSION="$(git -C "$REPO_ROOT" rev-parse --short=12 "$revision")"
 docker_cli image inspect "koinon/frontend:$KOINON_VERSION" "koinon/backend:$KOINON_VERSION" >/dev/null
-compose up -d --no-build
+if ! git -C "$REPO_ROOT" cat-file -e "$revision:docker-compose.whatsapp.example.yml" 2>/dev/null; then
+  export KOINON_WHATSAPP_SUPPORTED=false
+fi
+# Removes the dispatch worker when it was disabled or the revision lacks it.
+compose up -d --no-build --remove-orphans
 "$SCRIPT_DIR/check-health.sh"
 echo "Rolled back image selection to revision $KOINON_VERSION. Persistent volumes were kept."

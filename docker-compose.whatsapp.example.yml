@@ -1,7 +1,7 @@
-# WhatsApp dispatch override for docker-compose.production.yml. Not applied by any
-# script: add it with a second -f only when the operator enables messaging.
-# The general worker stays isolated. Only this one, which holds no other secret,
-# gets outbound access (database and graph.facebook.com). No port is published.
+# WhatsApp dispatch override for docker-compose.production.yml. scripts/deploy
+# adds it only with KOINON_WHATSAPP_DISPATCH=true in production.env.
+# The general worker stays isolated. Only this one, with its own env file, gets
+# outbound access (database and graph.facebook.com). No port is published.
 services:
   api:
     secrets:
@@ -11,7 +11,7 @@ services:
     image: koinon/backend:${KOINON_VERSION:?Set KOINON_VERSION to a committed Git revision}
     command: ["celery", "-A", "app.celery_app.celery", "worker", "--beat", "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO", "--queues=whatsapp", "--concurrency=1", "--prefetch-multiplier=1", "--hostname=whatsapp@%h"]
     env_file:
-      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/worker.env
+      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/whatsapp-worker.env
     environment:
       KOINON_ENV: production
       KOINON_CORS_ALLOWED_ORIGINS: ${KOINON_CORS_ALLOWED_ORIGINS:?Set an explicit HTTPS origin}

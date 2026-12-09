@@ -87,7 +87,7 @@ create table koinon_whatsapp.status_events (
 create table public.whatsapp_templates (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
-  name text not null check (name ~ '^[a-z0-9_]{1,512}$'),
+  name text not null check (name ~ '^[a-z0-9_]+$' and char_length(name) <= 512),
   language text not null check (language ~ '^[a-z]{2,3}(_[A-Z]{2})?$'),
   category text not null check (category in ('utility', 'marketing')),
   purpose text not null check (purpose in ('acolhimento', 'eventos', 'comunicados')),
@@ -587,6 +587,12 @@ begin
   set status = v_status, sent_at = o.sent_at, delivered_at = o.delivered_at,
       read_at = o.read_at, error_code = o.error_code, updated_at = now()
   where id = o.id;
+  -- Meta usually reports a marketing opt-out here, after having accepted the send.
+  if v_status = 'falhou' and o.error_code = '131050' then
+    perform koinon_whatsapp.opt_out(o.organization_id,
+      koinon_whatsapp.phone_key(o.recipient_phone), array['eventos', 'comunicados'],
+      'meta_marketing_opt_out');
+  end if;
 end$$;
 
 create function koinon_whatsapp.ingest_status(
@@ -746,7 +752,9 @@ begin
       end if;
       if v_reason is null and c.kind = 'template' then
         select * into t from public.whatsapp_templates
-        where id = c.template_id and status = 'approved';
+        where id = c.template_id and status = 'approved'
+          -- Re-registered with another meaning: the confirmed consent no longer covers it.
+          and purpose = o.purpose and body = c.body;
         if not found then v_reason := 'template_indisponivel'; end if;
       end if;
       if v_reason is null and not exists (select 1 from public.whatsapp_connections w
@@ -811,9 +819,11 @@ begin
     when 'accepted' then 'aceita' when 'uncertain' then 'resultado_incerto'
     when 'failed' then 'falhou'
     else case when o.attempts >= 5 then 'falhou' else 'pendente' end end;
-  -- A campaign cancelled while this message was in flight is not retried.
-  if v_status = 'pendente' and exists (select 1 from public.whatsapp_campaigns
-      where id = o.campaign_id and cancelled_at is not null) then
+  -- Cancelled or disconnected while this message was in flight: not retried.
+  if v_status = 'pendente' and (exists (select 1 from public.whatsapp_campaigns
+        where id = o.campaign_id and cancelled_at is not null)
+      or exists (select 1 from public.whatsapp_connections
+        where organization_id = o.organization_id and state = 'desconectado')) then
     v_status := 'cancelada';
   end if;
   update public.communication_outbox
