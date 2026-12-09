@@ -48,7 +48,7 @@ test_backend() {
     || fail "context wsgi.py is not restrictive"
   docker build --quiet --build-arg KOINON_VERSION=permtest -t "$tag-backend" "$ctx" >/dev/null
   # Default user, no --user override.
-  docker run --rm --no-deps -e KOINON_ENV=test -e KOINON_CORS_ALLOWED_ORIGINS=http://localhost:3000 \
+  docker run --rm -e KOINON_ENV=test -e KOINON_CORS_ALLOWED_ORIGINS=http://localhost:3000 \
     --entrypoint python "$tag-backend" -I - <<'PY'
 import os, subprocess, sys
 assert os.getuid() != 0, "must not run as root"
