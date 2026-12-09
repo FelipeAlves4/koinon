@@ -21,7 +21,7 @@ Base: `017120d`. Branch `ux/signup-modal-journey-custom`, publicada também como
 
 - Local: `typecheck`, `lint`, Playwright `tests/signup-links.spec.ts` e `tests/journey-builder.spec.ts` (fixtures sintéticas).
 - Vitest: 105 passaram; a suíte `connect-ai.integration` falhou por falta de `KOINON_TEST_PYTHON` (Flask sintético não subiu).
-- Não executados: `supabase/tests/care_journey_step_options.sql` (incluído no CI) e `tests/phase03b3-auth.spec.ts` (ajustado para o modal).
+- Só no CI: `supabase/tests/care_journey_step_options.sql` e `tests/phase03b3-auth.spec.ts`.
 - Evidências: `docs/evidence/ux-signup-modal-journeys/`.
 
 ## Decisões
@@ -32,13 +32,13 @@ Base: `017120d`. Branch `ux/signup-modal-journey-custom`, publicada também como
 
 ## Pendências
 
-- Conferir o CI de `launch/ux-signup-modal-journeys`.
+- CI verde no run 48214322934 de `5b3cb62` (quality, isolated-sql, infrastructure, auth-stack-smoke).
 - Operador: migrations (agora cinco), logins, variáveis e homologação.
 - Revisão LGPD. AUTH-01C.2.
 
 ## Próxima ação
 
-Conferir o resultado do CI (inclui o SQL novo) e revisar o diff.
+Revisar o diff e decidir sobre PR/merge.
 
 ## Bloqueios
 
