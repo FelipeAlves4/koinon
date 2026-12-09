@@ -123,3 +123,32 @@ test("a visão e a aba escolhidas sobrevivem ao recarregamento", async ({ page }
   await page.getByRole("tab", { name: "Acompanhamentos" }).click();
   await expect(page).toHaveURL(/visao=legado/);
 });
+
+test("a escolha na URL resiste ao refresh que uma ação dispara", async ({ page }) => {
+  await page.goto("/visual-test/cuidado?cenario=ambos&aba=tarefas");
+  await page.getByRole("tab", { name: "Acompanhamentos" }).click();
+  // The synthetic fixture has no backend, so the action is refused and the page refreshes itself.
+  await page.getByRole("button", { name: "Concluir etapa de Pessoa Sintética Um" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/aba=acompanhamentos/);
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Acompanhamentos" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a URL guarda a organização ativa e não abre o que a pessoa não pode ver", async ({ page }) => {
+  await page.goto("/visual-test/cuidado?cenario=ambos&org=00000000-0000-4000-8000-000000000001");
+  await page.getByRole("tab", { name: "Tarefas" }).click();
+  await page.getByRole("tab", { name: "Acompanhamentos" }).click();
+  await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+  const url = new URL(page.url());
+  expect(url.searchParams.get("org")).toBe("00000000-0000-4000-8000-000000000001");
+  expect(url.searchParams.get("cenario")).toBe("ambos");
+  expect(url.searchParams.get("aba")).toBe("acompanhamentos");
+  expect(url.searchParams.get("visao")).toBe("legado");
+  // A link asking for the custom view does not give it to someone who cannot manage people.
+  await page.goto("/visual-test/cuidado?cenario=ambos&papel=equipe&visao=personalizada");
+  await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Visualização" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toBeVisible();
+});

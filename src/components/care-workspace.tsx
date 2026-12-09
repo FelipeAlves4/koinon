@@ -31,7 +31,8 @@ export type CareWorkspaceProps = {
 const remember = (key: "aba" | "visao", value: string) => {
   const url = new URL(window.location.href);
   url.searchParams.set(key, value);
-  window.history.replaceState(window.history.state, "", url);
+  // `null`, as the Next docs show: passing the router's own history state would bypass its integration and a later refresh would restore the old address.
+  window.history.replaceState(null, "", url);
 };
 const viewParam = { custom: "personalizada", legacy: "legado" } as const;
 

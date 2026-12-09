@@ -78,6 +78,11 @@ describe("care workspace", () => {
   it("opens on custom journeys when legacy holds only integrated people", () => {
     expect(render({ hasCustom: false, hasLegacy: false })).toContain("SLOT-PERSONALIZADAS");
   });
+  it("ignores a requested custom view the user is not allowed to see", () => {
+    const html = render({ canManage: false, customSlot: null, history: { journeys: null, truncated: false } }, { initialView: "custom" });
+    expect(html).not.toContain("SLOT-PERSONALIZADAS");
+    expect(html).toContain("Primeira visita");
+  });
   it("labels a finished custom journey as concluded, never integrated", () => {
     const html = render({}, { initialTab: "historico" });
     expect(html).toContain("Pessoa Encerrada");
