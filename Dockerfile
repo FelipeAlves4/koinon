@@ -22,6 +22,10 @@ RUN test -n "$NEXT_PUBLIC_SUPABASE_URL" \
     && chown -R node:node /app
 USER node
 RUN npm run build
+# COPY . . keeps whatever modes a restrictive-umask checkout produced (600/700).
+# Normalize what the runtime stage copies so other users can read and traverse
+# it, while only the owner can write.
+RUN chmod -R u=rwX,go=rX .next/standalone .next/static public
 
 FROM node:22.22.0-bookworm-slim AS runtime
 ARG KOINON_VERSION

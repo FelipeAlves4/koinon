@@ -39,6 +39,10 @@ A VPS executa `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `2026
 
 `FirebaseIdTokenValidator` extrai a chave RSA dos certificados X.509 do Google (antes entregava o certificado ao PyJWT e falhava com 401). Cache de 1 h e rotação por `kid` preservados; chaves < 2048 bits recusadas. Homologação real na VPS ainda precisa ser repetida com este commit.
 
+## Imagens Docker: permissões (hotfix P0)
+
+As imagens não dependem do umask do checkout: o backend normaliza o código para root:root, diretórios 755 e arquivos 644 (executáveis 755) e roda como `koinon` sem poder gravar em `/app`; o frontend normaliza `.next` e `public` no build. `update.sh` faz o checkout com `umask 022`. Regressão em `scripts/deploy/tests/test-image-permissions.sh` (CI, job `infrastructure`). Causa do incidente: checkout sob `umask 077` na VPS (`5384aad` voltou para `aa14f3e`).
+
 ## Pendências de produto
 
 - Cuidado unificado, evoluções futuras (sem bloquear a homologação): voltar com "Visitas registradas", filtro de período, resumo de etapas legado e "Contatos pendentes" se o produto pedir; aviso de truncamento falso com exatamente 500 jornadas abertas; histórico de tarefas sem data nem aviso próprio; tarefa ligada à jornada, não à etapa, e sem edição pela tela.
