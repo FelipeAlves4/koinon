@@ -47,6 +47,6 @@ export async function saveMembership(formData: FormData) {
   const org=z.string().uuid().safeParse(text(formData,"organizationId")), user=z.string().uuid().safeParse(text(formData,"userId")), role=z.enum(["gestor","lider","colaborador"]).safeParse(text(formData,"role"));
   if (!org.success || !user.success || !role.success) throw new Error("Vínculo inválido.");
   const s=await createClient(), {error}=await s.rpc("assign_organization_membership",{p_organization_id:org.data,p_target_user_id:user.data,p_role:role.data,p_active:text(formData,"active")!=="false"});
-  if(error) throw new Error("O vínculo não foi alterado. Confirme que a conta já acessou o Koinon e não é administradora global.");
+  if(error) throw new Error("O vínculo não foi alterado. Confirme que a conta já acessou o Salmo23 e não é administradora global.");
   revalidatePath("/platform"); revalidatePath(`/platform/igrejas/${org.data}`);
 }

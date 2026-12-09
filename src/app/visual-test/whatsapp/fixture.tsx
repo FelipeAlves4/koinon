@@ -26,7 +26,7 @@ export function WhatsAppFixture() {
     setConnection: async () => ({ ok: true, data: null }),
   };
   return <WhatsAppCenter organizationId={id(7)} actions={actions} campaigns={campaigns}
-    connection={{ waba_id: "200000000000001", phone_number_id: "100000000000001", display_phone: "Número de demonstração", verified_name: "Demonstração Koinon", quality_rating: "GREEN", state: "conectado", mocked: true, paused: false, per_minute_limit: 20, daily_limit: 250, last_check_at: "2026-12-08T14:00:00Z", last_error: null, last_webhook_at: null }}
+    connection={{ waba_id: "200000000000001", phone_number_id: "100000000000001", display_phone: "Número de demonstração", verified_name: "Demonstração Salmo23", quality_rating: "GREEN", state: "conectado", mocked: true, paused: false, per_minute_limit: 20, daily_limit: 250, last_check_at: "2026-12-08T14:00:00Z", last_error: null, last_webhook_at: null }}
     templates={[{ id: id(3), name: "convite_culto", language: "pt_BR", category: "marketing", purpose: "eventos", body: "Olá, {{1}}! Esperamos você na {{2}} no {{3}}.", variables: ["primeiro_nome", "igreja", "texto"] }]}
     people={[{ id: id(4), name: "Pessoa Sintética Um", status: "visitante" }, { id: id(5), name: "Pessoa Sintética Dois", status: "membro" }]}
     congregations={[{ id: id(6), name: "Centro" }]}/>;

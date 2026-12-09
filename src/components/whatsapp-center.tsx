@@ -48,7 +48,7 @@ function Connection({ organizationId, connection, actions }: { organizationId: s
   });
   if (!connection || connection.state === "desconectado") return <section className="wa-card" aria-labelledby="wa-connection">
     <h2 id="wa-connection">WhatsApp não conectado</h2>
-    <p>A conexão com a API oficial do WhatsApp é configurada com o apoio do operador da Koinon. Nenhuma senha ou token é digitado nesta tela.</p>
+    <p>A conexão com a API oficial do WhatsApp é configurada com o apoio do operador do Salmo23. Nenhuma senha ou token é digitado nesta tela.</p>
   </section>;
   return <section className="wa-card" aria-labelledby="wa-connection">
     <h2 id="wa-connection">Conexão: {connectionStateLabels[connection.state]}{connection.paused ? " · envios pausados" : ""}</h2>
@@ -59,7 +59,7 @@ function Connection({ organizationId, connection, actions }: { organizationId: s
       <div><dt>Conta WhatsApp Business</dt><dd>{connection.waba_id}</dd></div>
       <div><dt>ID do número</dt><dd>{connection.phone_number_id}</dd></div>
       <div><dt>Qualidade informada</dt><dd>{connection.quality_rating ?? "—"}</dd></div>
-      <div><dt>Limites da Koinon</dt><dd>{connection.per_minute_limit}/min · {connection.daily_limit}/24 h</dd></div>
+      <div><dt>Limites do Salmo23</dt><dd>{connection.per_minute_limit}/min · {connection.daily_limit}/24 h</dd></div>
       <div><dt>Última validação</dt><dd>{when(connection.last_check_at)}</dd></div>
       <div><dt>Último evento recebido</dt><dd>{when(connection.last_webhook_at)}</dd></div>
     </dl>

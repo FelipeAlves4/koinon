@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 import "./workspace.css";
-export const metadata:Metadata={title:"Koinon — Tecnologia que conecta vidas",description:"Uma plataforma para conectar pessoas, organizar sua comunidade e transformar gestão em cuidado.",icons:{icon:"/brand-symbol.svg"}};
+export const metadata: Metadata = {
+  applicationName: BRAND.name,
+  title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },
+  description: BRAND.description,
+  icons: { icon: "/brand-symbol.svg" },
+  openGraph: { siteName: BRAND.name, title: `${BRAND.name} — ${BRAND.tagline}`, description: BRAND.description, locale: "pt_BR", type: "website" },
+};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="pt-BR" data-scroll-behavior="smooth"><body>{children}</body></html>}

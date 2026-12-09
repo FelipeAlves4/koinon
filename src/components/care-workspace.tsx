@@ -50,7 +50,7 @@ export function CareWorkspace(props: CareWorkspaceProps) {
     event.preventDefault(); setTab(tabs[next][0]); refs.current[tabs[next][0]]?.focus();
   };
   return <div className="care-page">
-    <header className="care-heading"><div><span>KOINON CARE</span><h2>Cuidado pastoral</h2><p>Quem está sendo acompanhado, o que precisa ser feito e o que já foi concluído.</p></div><NewTaskButton organizationId={organizationId} people={people} journeyOptions={journeyOptions} /></header>
+    <header className="care-heading"><div><span>CUIDADO PASTORAL</span><h2>Cuidado pastoral</h2><p>Quem está sendo acompanhado, o que precisa ser feito e o que já foi concluído.</p></div><NewTaskButton organizationId={organizationId} people={people} journeyOptions={journeyOptions} /></header>
     <section className="care-metrics" aria-label="Indicadores de cuidado">
       <Metric icon={<HeartHandshake />} count={overview.people} label="Pessoas em acompanhamento" unit={canManage ? "pessoas únicas; quem está nas duas jornadas conta uma vez" : "pessoas no acompanhamento legado"} detail={canManage ? `${formatCount(overview.custom)} em jornadas personalizadas · ${formatCount(overview.legacy)} no acompanhamento legado · ${formatCount(overview.both)} nos dois` : undefined} />
       <Metric icon={<UserRoundPlus />} count={overview.visitors} label="Novos visitantes" unit="pessoas, nos últimos 30 dias" />
