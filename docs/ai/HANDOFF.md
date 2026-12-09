@@ -11,12 +11,14 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 - Histórico: jornadas personalizadas encerradas (até 100) e tarefas concluídas/canceladas.
 - Removidos (decisão de desenho, a confirmar): contagem "Visitas registradas", filtro de período, resumo de etapas e indicador "Contatos pendentes"; janela de visitantes fixa em 30 dias.
 - Limites: pendentes até 300 e encerradas até 100 (listas separadas, para tarefa antiga não esconder pendente); pessoas e jornadas legadas usam contagem exata para marcar "pelo menos N" quando o PostgREST corta linhas. Quem não gerencia pessoas vê só o legado, sem mensagem de indisponibilidade.
+- Evoluções futuras (não bloqueiam a homologação): reintroduzir, se o produto quiser, "Visitas registradas", filtro de período, resumo de etapas legado e "Contatos pendentes" (removidos nesta tela por decisão de desenho); e os menores adiados abaixo.
 - Revisão independente feita; achados Importantes corrigidos com teste. Menores adiados: truncamento falso quando há exatamente 500 abertas; histórico de tarefas sem data nem aviso próprio; consultas de jornadas personalizadas ainda rodam para quem não gerencia (RLS filtra).
 - Arquivos: `care-workspace.tsx`, `care-tasks.tsx`, `care-legacy-board.tsx`, `care-types.ts` (o antigo `care-panel.tsx` saiu), carga em `src/app/area/[module]/page.tsx`, fixture `src/app/visual-test/cuidado`, spec `tests/care-unified.spec.ts`. Desenho e plano: `docs/superpowers/specs|plans/2026-12-09-care-unification*.md`. Capturas: `docs/evidence/care-unification/`.
 - CI do `10ef9d2` (run 48230095762): `quality`, `infrastructure` e `isolated-sql` ok; `auth-stack-smoke` falhou em "Jornadas: modelo, publicação, entrada…" por timeout em `selectOption`. Causa real, não do teste: numa organização só com legado e jornada recém-publicada, a tela abria no legado e escondia o formulário de inserir na jornada personalizada. Regra corrigida: abre em personalizadas quando há pessoa em jornada personalizada **ou** jornada publicada (ou nada em legado); abre no legado só quando há legado e nenhuma jornada publicada.
 - Teste autenticado legado (`phase03b3-auth.spec.ts`, "o responsável é escolhido pelo nome"): só ganhou o passo explícito de clicar "Acompanhamento legado"; nenhuma asserção foi removida ou afrouxada. O quadro mantém o nome acessível iniciado em "Kanban de integração".
 - CI do `15f375f` (run 48298498925): `quality`, `isolated-sql` e `infrastructure` ok; `auth-stack-smoke` 9 passaram e 1 falhou ("o responsável é escolhido pelo nome"): após `page.reload()` a tela voltava à visão padrão e o quadro legado sumia. Correção de produto: aba e visão ficam na URL (`?aba=`, `?visao=legado|personalizada`, via `history.replaceState`), então recarregar ou compartilhar o link mantém o lugar. O teste não foi alterado além do clique já registrado.
 - CI do `9b9742f` (run 48300354765): mesmos três jobs ok e o mesmo teste falhou (9 passaram, 1 falhou; os testes autenticados novos, que vêm depois na ordem serial, não chegaram a rodar). Causa: `replaceState(window.history.state, …)` faz o Next tratar a chamada como interna e não atualizar a URL canônica; o refresh de uma Server Action reescrevia a URL antiga. O spec sintético não pegava porque recarregava antes do refresh terminar. Correção: `replaceState(null, …)` (padrão da documentação do Next); teste sintético reproduz o refresh e esperava falhar antes (URL voltava a `aba=tarefas`). Pinos novos: a URL mantém `org` e demais parâmetros; pedido `visao=personalizada` por quem não gerencia não abre jornadas personalizadas.
+- **CI do `b760d3a` (run 48302888773): os quatro jobs passaram** (`quality`, `isolated-sql`, `auth-stack-smoke`, `infrastructure`). `phase03b3-auth.spec.ts`: 15 passaram, 0 pulados, 0 falhas, incluindo os três testes autenticados novos (indicadores sem duplicidade, tarefa vinculada a jornada personalizada com conferência via REST, permissões e isolamento Alfa/Beta pela tela e pela API); suíte Firebase simulada: 14 passaram. Nenhum teste existente foi enfraquecido.
 - Novos testes autenticados no mesmo arquivo (rodam só no CI; sem Docker local): indicadores sem duplicidade (total = personalizadas + legado − nos dois, com pessoa nos dois), visões e abas; tarefa vinculada a jornada personalizada (conferida via REST), concluída e cancelada; permissões do colaborador; isolamento Alfa/Beta pela tela e por REST/RPC (leitura entre organizações vazia, tarefa com jornada de outra pessoa recusada). Não cobertos de forma autenticada: organização sem nenhuma jornada (coberto no spec sintético).
 - Lição: rótulos `.sr-only` (absolute) dentro de contêiner com rolagem vazavam largura para a página; o quadro legado agora é `position: relative`.
 
@@ -54,7 +56,7 @@ Código validado: `0b87ff1`. Branch `ux/signup-modal-journey-custom`, publicada 
 
 ## Hospedado (informado pelo usuário)
 
-VPS em `017120d`; só falta a migration `20261213120000_care_journey_step_options.sql`. O quadro não depende dela; salvar responsável padrão e "Permitir mensagens" por etapa depende.
+VPS em `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120000_care_journey_step_options.sql` (aplicada; informado pelo usuário, não verificado por agentes). O Cuidado unificado não exige migration nova.
 
 ## Pendências
 
@@ -64,7 +66,7 @@ VPS em `017120d`; só falta a migration `20261213120000_care_journey_step_option
 
 ## Próxima ação
 
-Homologação na VPS pelo operador: aplicar a migration pendente antes de publicar a aplicação, com as flags como estão.
+**GO para homologação na VPS (decisão do operador)** com o código validado em `b760d3a` (os commits seguintes são só documentação). Não há migration a aplicar: o remoto já tem as 25. Publicar a aplicação com as flags como estão e conferir na tela: "Pessoas em acompanhamento" soma pessoas únicas, abas e visões, tarefa vinculada a jornada personalizada, e `?aba=`/`?visao=` preservando `org`. Reversão: voltar a aplicação para `ca77c65`; nada a desfazer no banco.
 
 ## Bloqueios
 

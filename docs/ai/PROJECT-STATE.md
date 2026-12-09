@@ -25,13 +25,15 @@ Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pe
 
 ## Cuidado unificado (2026-12-09)
 
-Commit de código `10ef9d2` e correções posteriores na branch publicada `launch/ux-signup-modal-journeys`. Limitação: tarefa liga à jornada, não à etapa, e a tela não edita tarefa criada. A validação autenticada (CI `auth-stack-smoke`) é a prova de RLS e isolamento; ver `docs/ai/HANDOFF.md`.
+Código validado em `b760d3a` na branch publicada `launch/ux-signup-modal-journeys`; CI com os quatro jobs verdes (run 48302888773), incluindo a cobertura autenticada de indicadores, tarefas vinculadas, permissões e isolamento entre organizações. Sem migration nova. Limitação: tarefa liga à jornada, não à etapa, e a tela não edita tarefa criada. A prova de RLS e isolamento é o `auth-stack-smoke`; detalhes e GO em `docs/ai/HANDOFF.md`.
 
 ## Ambiente hospedado (informado pelo usuário em 2026-12-09)
 
-A VPS executa `017120d`. O Supabase remoto tem as 24 migrations dessa versão; falta apenas `20261213120000_care_journey_step_options.sql`. Não verificado por agentes.
+A VPS executa `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120000_care_journey_step_options.sql`. Não verificado por agentes. O Cuidado unificado não exige migration nova.
 
 ## Pendências de produto
+
+- Cuidado unificado, evoluções futuras (sem bloquear a homologação): voltar com "Visitas registradas", filtro de período, resumo de etapas legado e "Contatos pendentes" se o produto pedir; aviso de truncamento falso com exatamente 500 jornadas abertas; histórico de tarefas sem data nem aviso próprio; tarefa ligada à jornada, não à etapa, e sem edição pela tela.
 
 - Reatribuir o responsável de uma jornada personalizada em andamento: planejado, não implementado (`docs/superpowers/plans/2026-12-09-care-journey-board.md`); exige revisão de autorização e migration aditiva.
 - Fases 1 a 4 da auditoria de UX aguardam aprovação.
