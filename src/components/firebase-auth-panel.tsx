@@ -71,6 +71,6 @@ export function FirebaseAuthPanel({ providers, next, resume, signedOut }: {
       <button className="text-link" type="button" disabled={busy} onClick={resendVerification}>Reenviar verificação</button>
     </div>}
     <FirebaseSignIn providers={providers} disabled={busy} allowSignUp onUser={user => enter(user)}/>
-    <small className="muted">O acesso a uma organização depende de liberação. Não unimos contas pelo e-mail.</small>
+    <small className="muted">Entrar não libera uma igreja automaticamente: o acesso depende de liberação por quem administra. Não unimos contas pelo e-mail.</small>
   </section>;
 }

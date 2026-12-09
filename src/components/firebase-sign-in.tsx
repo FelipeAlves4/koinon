@@ -71,10 +71,11 @@ export function FirebaseSignIn({ providers, disabled, allowSignUp, onUser }: {
     {error && <p role="alert" className="field-error">{error}</p>}
     {status && <p role="status" className="settings-callout">{status}</p>}
     {(providers.includes("google") || providers.includes("facebook")) && <div className="dialog-actions">
-      {providers.includes("google") && <button className="button button-secondary button-md" disabled={busy} type="button" onClick={() => popup("google")}>Continuar com Google</button>}
+      {providers.includes("google") && <button className="button button-secondary button-md auth-google" disabled={busy} type="button" onClick={() => popup("google")}><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.500 14.500 0 0 1 0-9.400l-7.900-6.100a24 24 0 0 0 0 21.600l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>Continuar com Google</button>}
       {providers.includes("facebook") && <button className="button button-secondary button-md" disabled={busy} type="button" onClick={() => popup("facebook")}>Continuar com Facebook</button>}
     </div>}
     {providers.includes("password") && <>
+      {allowSignUp && mode !== "recovery" && <div className="auth-tabs" role="group" aria-label="Modo de acesso"><button type="button" aria-pressed={mode === "signin"} onClick={() => setMode("signin")}>Entrar</button><button type="button" aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>Criar conta</button></div>}
       <form className="form-field" onSubmit={submit}>
         <label htmlFor="firebase-email">E-mail</label>
         <input className="field" id="firebase-email" name="firebase-email" type="email" autoComplete="email" required maxLength={254}/>
@@ -85,8 +86,7 @@ export function FirebaseSignIn({ providers, disabled, allowSignUp, onUser }: {
         <button className="button button-secondary button-md" disabled={busy} type="submit">{pending ? "Aguarde…" : mode === "signup" ? "Criar conta e verificar e-mail" : mode === "recovery" ? "Enviar recuperação" : "Entrar com e-mail"}</button>
       </form>
       <div className="dialog-actions">
-        {mode !== "signin" && <button className="text-link" type="button" onClick={() => setMode("signin")}>Já tenho conta</button>}
-        {allowSignUp && mode !== "signup" && <button className="text-link" type="button" onClick={() => setMode("signup")}>Criar conta</button>}
+        {mode === "recovery" && <button className="text-link" type="button" onClick={() => setMode("signin")}>Voltar para entrar</button>}
         {mode !== "recovery" && <button className="text-link" type="button" onClick={() => setMode("recovery")}>Recuperar senha</button>}
       </div>
     </>}

@@ -109,3 +109,5 @@
 .care-page,.care-tabpanel,.care-legacy{min-width:0;max-width:100%}
 .care-legacy .care-kanban{overflow-x:auto;max-width:100%}
 .care-legacy .care-kanban{position:relative}
+
+.access-steps{max-width:46ch;margin:12px auto;padding-left:20px;display:grid;gap:6px;color:#4b625b;text-align:left}
