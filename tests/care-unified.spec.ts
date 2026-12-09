@@ -111,3 +111,15 @@ for (const [width, name] of [[320, "320"], [375, "mobile"], [768, "768"], [1280,
     }
   });
 }
+
+test("a visão e a aba escolhidas sobrevivem ao recarregamento", async ({ page }) => {
+  await page.goto("/visual-test/cuidado?cenario=ambos");
+  await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Acompanhamento legado" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Tarefas" }).click();
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Tarefas" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Acompanhamentos" }).click();
+  await expect(page).toHaveURL(/visao=legado/);
+});

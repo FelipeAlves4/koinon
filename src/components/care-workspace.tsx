@@ -27,11 +27,21 @@ export type CareWorkspaceProps = {
   initialTab?: Tab; initialView?: View;
 };
 
+/** Keeps the chosen tab and view in the address, so a reload or a shared link lands in the same place. */
+const remember = (key: "aba" | "visao", value: string) => {
+  const url = new URL(window.location.href);
+  url.searchParams.set(key, value);
+  window.history.replaceState(window.history.state, "", url);
+};
+const viewParam = { custom: "personalizada", legacy: "legado" } as const;
+
 export function CareWorkspace(props: CareWorkspaceProps) {
   const { organizationId, currentUserId, canManage, overview, customSlot, hasCustom, hasLegacy, hasPublished, assignees, people, legacyJourneys, tasks, journeyOptions, tasksTruncated, history, today } = props;
   const customAvailable = canManage && customSlot !== null;
-  const [tab, setTab] = useState<Tab>(props.initialTab ?? "acompanhamentos");
-  const [view, setView] = useState<View>(props.initialView ?? (customAvailable && (hasCustom || hasPublished || !hasLegacy) ? "custom" : "legacy"));
+  const [tab, setTabState] = useState<Tab>(props.initialTab ?? "acompanhamentos");
+  const [view, setViewState] = useState<View>(props.initialView ?? (customAvailable && (hasCustom || hasPublished || !hasLegacy) ? "custom" : "legacy"));
+  const setTab = (next: Tab) => { setTabState(next); remember("aba", next); };
+  const setView = (next: View) => { setViewState(next); remember("visao", viewParam[next]); };
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const onKey = (event: KeyboardEvent, index: number) => {
     const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;

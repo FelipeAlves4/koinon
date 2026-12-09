@@ -20,7 +20,7 @@ import { getSignupAdmin } from "@/lib/signup-links";
 export const dynamic = "force-dynamic";
 const CARE_TASK_LIMIT = 300, CARE_CLOSED_TASK_LIMIT = 100;
 
-export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string; aba?: string; visao?: string }> }) {
   const { module } = await params, q = await searchParams, context = await getAreaContext(q.org);
   if (!context) return <main className="access-state"><EmptyState title="Acesso pendente" body="Sua conta não possui vínculo ativo para este ambiente." /></main>;
   if (module === "pessoas") {
@@ -94,6 +94,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return <AreaShell context={context} module={module}>
       {manage && !customReady && <p className="muted" role="status">Jornadas personalizadas indisponíveis neste momento.</p>}
       <CareWorkspace organizationId={organizationId} currentUserId={user.id} canManage={manage} overview={overview} customSlot={customSlot} hasCustom={Boolean(open?.length)} hasLegacy={careJourneys.some(item => item.stage !== "integrado")} hasPublished={options.length > 0} today={today}
+        initialTab={q.aba === "tarefas" || q.aba === "historico" ? q.aba : undefined} initialView={q.visao === "legado" ? "legacy" : q.visao === "personalizada" ? "custom" : undefined}
         assignees={assignees} people={carePeople} legacyJourneys={careJourneys} tasks={taskRows} journeyOptions={journeyOptions} tasksTruncated={tasksTruncated}
         history={{ journeys: manage ? closed : null, truncated: closed?.length === journeyLimit("closed") }} />
     </AreaShell>;
