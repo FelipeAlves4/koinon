@@ -1,6 +1,10 @@
 # Estado do projeto
 
-Atualizado em 2026-12-08. Atualizar quando arquitetura, módulos, flags, restrições ou a próxima tarefa mudarem.
+Atualizado em 2026-12-09. Atualizar quando arquitetura, módulos, flags, restrições ou a próxima tarefa mudarem.
+
+## Nome
+
+O nome comercial oficial do produto é **Salmo23**. **Koinon** continua como nome técnico do projeto, repositório, infraestrutura e namespaces. O rebranding da interface não foi feito e não está autorizado.
 
 ## Arquitetura
 
@@ -13,11 +17,16 @@ Atualizado em 2026-12-08. Atualizar quando arquitetura, módulos, flags, restri�
 
 ## Branch
 
-O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-commercial-mvp`). Não fazer merge sem pedido explícito.
+O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-commercial-mvp`), publicado em `launch/ux-signup-modal-journeys`, onde o CI roda. Não fazer merge sem pedido explícito.
 
 ## Módulos existentes
 
 Workspace com Pessoas 2.0, Care (inclui o construtor de jornadas 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
+
+## Pendências de produto
+
+- Kanban operacional do Cuidado não usa as etapas das jornadas personalizadas, e não há como reatribuir o responsável de uma jornada personalizada em andamento. Plano na seção 11 de `docs/design/ux-intelligence-audit-2026-12.md`.
+- Fases 1 a 4 da auditoria de UX aguardam aprovação.
 
 ## Feature flags (padrão `false` em `.env.example`)
 
