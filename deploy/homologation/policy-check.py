@@ -119,7 +119,8 @@ def check_compose(doc: dict) -> None:
         net = net or {}
         if net.get("external"):
             fail(f"rede {name}: external não permitido (sem compartilhar redes)")
-        if "name" in net:
+        # `docker compose config` já renderiza o nome final (koinon-hml_<rede>); qualquer outro nome fixo aponta para fora do projeto.
+        if "name" in net and net["name"] != f"{PROJECT}_{name}":
             fail(f"rede {name}: 'name' fixo não permitido (o prefixo do projeto garante o isolamento)")
     for name in ("data", "core"):
         if not (networks.get(name) or {}).get("internal"):
@@ -128,7 +129,7 @@ def check_compose(doc: dict) -> None:
         vol = vol or {}
         if vol.get("external"):
             fail(f"volume {name}: external não permitido")
-        if "name" in vol or vol.get("driver_opts"):
+        if ("name" in vol and vol["name"] != f"{PROJECT}_{name}") or vol.get("driver_opts"):
             fail(f"volume {name}: 'name'/driver_opts não permitidos")
     ingress_users = [n for n, s in services.items() if "ingress" in (s.get("networks") or {})]
     if ingress_users != [ALLOWED_PUBLISHER]:
