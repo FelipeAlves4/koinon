@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCheck, Clock3, HeartHandshake, MessageCircle, Sparkles, UsersRound, Workflow } from "lucide-react";
+import { ArrowRight, CheckCheck, Clock3, HeartHandshake, MessageCircle, Sparkles, UserRoundPlus, UsersRound, Workflow } from "lucide-react";
 import type { AreaContext } from "@/lib/area-data";
 import type { DashboardTask, DashboardWork } from "@/lib/area-dashboard";
 
@@ -34,7 +34,7 @@ export function AreaDashboard({ context, work, connectEnabled, preview = false }
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
 
   return <div className="work-dashboard">
-    <section className="work-intro"><div><span className="work-eyebrow">CENTRAL DE TRABALHO</span><h2>O que precisa de atenção</h2><p>{preview ? "Prévia visual com dados fictícios, sem consulta operacional." : `Prioridades e registros da ${context.organization.name}, conforme seu acesso.`}</p></div><Link className="button button-primary button-md" href={peopleHref}><UsersRound size={17} aria-hidden="true"/> Abrir pessoas</Link></section>
+    <section className="work-intro"><div><span className="work-eyebrow">CENTRAL DE TRABALHO</span><h2>O que precisa de atenção</h2><p>{preview ? "Prévia visual com dados fictícios, sem consulta operacional." : `Prioridades e registros da ${context.organization.name}, conforme seu acesso.`}</p></div>{work && !preview ? <Link className="button button-primary button-md" href={`${peopleHref}&novo=visitante`}><UserRoundPlus size={17} aria-hidden="true"/> Novo visitante</Link> : <Link className="button button-primary button-md" href={peopleHref}><UsersRound size={17} aria-hidden="true"/> Abrir pessoas</Link>}</section>
 
     {!work ? <section className="work-access" role="status"><h3>Dados operacionais restritos</h3><p>Esta conta tem vínculo com a organização, mas as informações de pessoas e cuidado exigem o papel de gestor.</p></section> : <>
       {context.unavailable && <section className="work-error" role="alert"><h3>Parte dos indicadores está indisponível</h3><p>A leitura de pessoas ou jornadas foi bloqueada ou o esquema operacional ainda não está disponível. As seções abaixo mostram apenas resultados carregados com autorização.</p></section>}

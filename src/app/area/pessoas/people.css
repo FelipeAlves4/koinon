@@ -99,3 +99,31 @@
   .people-v2-care-actions > div { margin: 10px 0; }
   .people-v2-consent { padding: 8px 0; }
 }
+
+/* PX 04 · cadastro rápido de visitante: campos essenciais primeiro, o resto recolhido. */
+.people-v2-more { border-top: 1px solid var(--k-border); padding-top: 4px; }
+.people-v2-more > summary { display: flex; align-items: center; min-height: var(--k-control-h-touch); color: var(--k-action); font-weight: 700; cursor: pointer; }
+.people-v2-more-body { display: grid; gap: 12px; padding: 4px 0 8px; }
+.people-v2-saved { display: grid; gap: 16px; }
+.people-v2-saved .dialog-actions { flex-wrap: wrap; }
+.people-v2-saved .dialog-actions .button { flex: 1 1 auto; }
+.people-v2-phone { display: grid; gap: 4px; align-content: start; }
+
+@media (max-width: 800px) {
+  /* PX 04 · Perfil no celular: uma seção por vez, escolhida pela barra de seções (âncoras, sem JavaScript).
+     `#secao` na URL continua abrindo a seção certa; sem âncora, abre Visão geral. As outras seções seguem no HTML e acessíveis pela barra. */
+  .people-v2-profile-grid > .people-v2-section { display: none; }
+  .people-v2-profile-grid > .people-v2-section:target { display: block; }
+  .people-v2-profile-grid:not(:has(.people-v2-section:target)) > #visao { display: block; }
+  .people-v2-profile:not(:has(.people-v2-section:target)) .ds-tab[href="#visao"],
+  .people-v2-profile:has(#visao:target) .ds-tab[href="#visao"],
+  .people-v2-profile:has(#cadastro:target) .ds-tab[href="#cadastro"],
+  .people-v2-profile:has(#visitas:target) .ds-tab[href="#visitas"],
+  .people-v2-profile:has(#acompanhamento:target) .ds-tab[href="#acompanhamento"],
+  .people-v2-profile:has(#jornadas:target) .ds-tab[href="#jornadas"],
+  .people-v2-profile:has(#tarefas:target) .ds-tab[href="#tarefas"],
+  .people-v2-profile:has(#comunicacao:target) .ds-tab[href="#comunicacao"],
+  .people-v2-profile:has(#consentimentos:target) .ds-tab[href="#consentimentos"],
+  .people-v2-profile:has(#historico:target) .ds-tab[href="#historico"] { color: var(--k-text); border-bottom-color: var(--ds-tab-accent, var(--emerald)); }
+  .people-v2-name { overflow-wrap: anywhere; }
+}

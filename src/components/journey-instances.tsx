@@ -26,6 +26,7 @@ export function JourneyInstances({ organizationId, instances, options, people: c
   const [status, setStatus] = useState("");
   const [closing, setClosing] = useState<JourneyInstance | null>(null);
   const [view, setView] = useState(initialView);
+  const [mobileStep, setMobileStep] = useState<string | null>(null); // celular: uma etapa por vez; mesmos dados do quadro
   const [filters, setFilters] = useState<BoardFilters>(noFilters);
   const closeTrigger = useRef<HTMLButtonElement | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
@@ -105,10 +106,12 @@ export function JourneyInstances({ organizationId, instances, options, people: c
     </>}
     {workspace && view === "kanban" && chosen ? <>
       {!visible.length && <p className="journey-empty">{empty}</p>}
-      <div className="journey-board" role="region" aria-label={`Quadro: ${chosen.label}`} tabIndex={0}>{boardColumns(chosen.steps, visible).map(({ step, items }, index) => <section key={step.id} className="journey-column" aria-label={`${step.title}: ${people(items.length)}`}>
+      {(() => { const columns = boardColumns(chosen.steps, visible); const active = columns.some(({ step }) => step.id === mobileStep) ? mobileStep : (columns.find(({ items }) => items.length) ?? columns[0])?.step.id; return <>
+      <div className="journey-stage-chips" role="group" aria-label="Etapa da jornada">{columns.map(({ step, items }, index) => <button key={step.id} type="button" aria-pressed={active === step.id} onClick={() => setMobileStep(step.id)}><span>{index + 1}. {step.title}</span><b>{items.length}</b></button>)}</div>
+      <div className="journey-board" role="region" aria-label={`Quadro: ${chosen.label}`} tabIndex={0}>{columns.map(({ step, items }, index) => <section key={step.id} className="journey-column" data-mobile-active={active === step.id} aria-label={`${step.title}: ${people(items.length)}`}>
         <h4><span>{index + 1}. {step.title}</span><span className="journey-column-count">{items.length}</span></h4>
         {items.length ? <ul>{items.map(item => card(item, true))}</ul> : <p>Ninguém nesta etapa.</p>}
-      </section>)}</div>
+      </section>)}</div></>; })()}
     </> : visible.length ? <ul className="journey-grid">{visible.map(item => card(item, false))}</ul>
       : <p className="journey-empty">{personId ? "Nenhuma jornada personalizada em andamento." : empty}</p>}
     <Dialog open={closing !== null} onOpenChange={value => { if (!value && !pending) setClosing(null); }}>
