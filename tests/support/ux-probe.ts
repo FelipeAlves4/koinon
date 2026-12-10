@@ -38,7 +38,7 @@ export function uxProbe() {
     h1: document.querySelectorAll("h1").length, main: document.querySelectorAll("main").length,
     targets: { total: targets.length, ge44: targets.length - failing.length, inlineExcluded: inline.length,
       pct44: targets.length ? Math.round(((targets.length - failing.length) / targets.length) * 1000) / 10 : 100,
-      tiny24: measured.filter((m) => m.w < 24 || m.h < 24).length, failing: failing.slice(0, 10).map((m) => `${desc(m.e)} ${Math.round(m.w)}x${Math.round(m.h)}`) },
+      tiny24: measured.filter((m) => m.w < 24 || m.h < 24).length, failing: failing.slice(0, 30).map((m) => `${desc(m.e)} ${Math.round(m.w)}x${Math.round(m.h)}`) },
     unnamed: targets.filter((e) => !label(e)).slice(0, 5).map((e) => e.outerHTML.slice(0, 90)),
     text: { total: fs.length, lt12: fs.filter((x) => x.px < 12).length, lt14: fs.filter((x) => x.px < 14).length },
     fields: { total: fields.length, under16: fields.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length,

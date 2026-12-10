@@ -87,10 +87,6 @@
 /* Cuidado unificado: indicadores, abas, visões e tarefas */
 .care-page .care-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .care-metric>div{min-width:0}.care-metric strong{font-size:clamp(22px,2.4vw,32px);overflow-wrap:anywhere}.care-metric small{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-top:4px}.care-metric .care-metric-detail{color:var(--deep)}
-.care-tabs{display:flex;gap:4px;margin:22px 0 14px;border-bottom:1px solid var(--line);overflow-x:auto}
-.care-tabs button{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
-.care-tabs button[aria-selected="true"]{color:var(--care);border-bottom-color:var(--care)}
-.care-tabs button:focus-visible,.care-views button:focus-visible{outline:3px solid var(--care);outline-offset:-3px;border-radius:6px}
 .care-views{display:inline-flex;gap:0;margin:0 0 14px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .care-views button{min-height:44px;padding:0 16px;border:0;background:transparent;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
 .care-views button[aria-pressed="true"]{background:var(--care-soft);color:var(--care)}

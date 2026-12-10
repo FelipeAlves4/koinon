@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 import "./workspace.css";
+import "./design-system.css";
 export const metadata: Metadata = {
   applicationName: BRAND.name,
   title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },

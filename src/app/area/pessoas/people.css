@@ -53,9 +53,6 @@
 .people-v2-back { display: inline-block; margin-bottom: 19px; color: var(--k-action); font-weight: 700; font-size: 13px; }
 .people-v2-profile-head p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .people-v2-profile-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
-.people-v2-sections { display: flex; gap: 5px; overflow-x: auto; margin: 18px 0; padding-bottom: 6px; border-bottom: 1px solid var(--k-border); scrollbar-width: thin; }
-.people-v2-sections a { flex: none; min-height: 38px; padding: 10px 12px; border-radius: 7px; color: var(--k-text-muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
-.people-v2-sections a:hover { background: var(--k-surface-hover); color: var(--k-action); }
 .people-v2-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .people-v2-section { padding: 21px 23px; scroll-margin-top: 24px; }
 .people-v2-section-wide { grid-column: 1 / -1; }

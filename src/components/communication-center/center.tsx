@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createCenterApi, messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import {
   channelStateLabels, contextualAction, currentChannel, failureText, formatWhen,
   type ActivityItem, type Channel, type Summary,
 } from "@/domain/whatsapp-center";
 import { Button } from "@/components/ui/button";
+import { Tabs } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Connections } from "./connections";
 import { Messages } from "./messages";
@@ -22,7 +23,6 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
   const [tab, setTab] = useState<TabId>(initialTab);
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [problem, setProblem] = useState<{ error: string; status: number } | null>(null);
-  const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
 
   const apply = useCallback((result: Awaited<ReturnType<CenterApi["list"]>>) => {
     if (!result.ok) {
@@ -42,21 +42,11 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
 
   const channel = channels ? currentChannel(channels) : null;
 
-  function onKey(event: React.KeyboardEvent, index: number) {
-    const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    setTab(tabs[next][0]);
-    refs.current[tabs[next][0]]?.focus();
-  }
 
   if (problem && !channels) return <Unavailable problem={problem} onRetry={() => { setProblem(null); void reload(); }} />;
   return <div className="cc">
     {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
-    <div className="cc-tabs" role="tablist" aria-label="Seções da Central de Comunicação">
-      {tabs.map(([id, name], index) => <button key={id} ref={node => { refs.current[id] = node; }} id={`cc-tab-${id}`} type="button" role="tab"
-        aria-selected={tab === id} aria-controls={`cc-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={event => onKey(event, index)}>{name}</button>)}
-    </div>
+    <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
       {channels === null ? <LoadingState /> : <>
         {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}

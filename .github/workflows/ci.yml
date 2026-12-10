@@ -267,6 +267,8 @@ jobs:
                   'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
           SQL
           KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true             npx playwright test tests/communication-center.spec.ts
+          # PX 02: shared components on dev-only fixtures and the demo (no login needed)
+          npx playwright test tests/design-system.spec.ts
           # AUD-01: observation only (screenshots + metrics for the UX audit); it never gates the build.
           KOINON_PX_AUDIT=true KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true npx playwright test tests/product-experience-audit.spec.ts || echo "::warning::AUD-01 capture did not finish"
       - name: Run Firebase UI flows with mocked providers
