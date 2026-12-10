@@ -30,6 +30,16 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.getByRole("link",{name:"Já tenho conta · entrar"}).click();
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
+ expect(await member.locator("form").first().evaluate(el=>(el as HTMLFormElement).checkValidity())).toBe(true);
+ const authTraffic:{path:string;status:number}[]=[];
+ const memberNavigations:string[]=[];
+ member.on("response",response=>{
+  if(response.request().method()==="POST"&&response.url().startsWith("http://localhost:3000"))
+   authTraffic.push({path:new URL(response.url()).pathname,status:response.status()});
+ });
+ member.on("framenavigated",frame=>{
+  if(frame===member.mainFrame())memberNavigations.push(new URL(frame.url()).pathname);
+ });
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
  await expect.poll(async()=>{
   const url=new URL(member.url());
@@ -37,7 +47,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
   const form=await member.locator("form").first().evaluate(el=>({valid:(el as HTMLFormElement).checkValidity(),
    fields:[...el.querySelectorAll("input")].map(input=>({name:input.name,length:input.value.length,valid:input.checkValidity()}))})).catch(()=>null);
   return JSON.stringify({path:url.pathname,error:url.searchParams.get("error"),
-   headings:await member.locator("h1").allTextContents(),form});
+   headings:await member.locator("h1").allTextContents(),form,authTraffic,memberNavigations});
  },{timeout:30000}).toBe("convite");
  await expect(member.getByRole("button",{name:"Solicitar acesso"}),
   `Convite após login: ${JSON.stringify({headings:await member.locator("h1").allTextContents(),buttons:await member.locator("button").allTextContents()})}`
