@@ -28,6 +28,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
+ await expect(member).toHaveURL(new RegExp(`/convite/${slug}(?:\\?|$)`));
  await expect(member.getByRole("button",{name:"Solicitar acesso"})).toBeVisible();
  await member.getByLabel("Seu nome").fill("Membro Sintético ME01");
  await member.getByRole("button",{name:"Solicitar acesso"}).click();
