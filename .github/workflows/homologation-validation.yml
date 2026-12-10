@@ -43,8 +43,10 @@ jobs:
     steps:
       - name: Paths (the runner context is not available in job-level env)
         run: |
-          echo "HML_EVIDENCE_DIR=$RUNNER_TEMP/hml-evidence" >> "$GITHUB_ENV"
-          echo "HML_CI_TMP=$RUNNER_TEMP/hml-ci" >> "$GITHUB_ENV"
+          # No caminho sudo o operador (hmlop) não entra em /home/runner: evidências e temporários ficam em /var/tmp.
+          base="$RUNNER_TEMP"; [ "$HML_CI_ACCESS" = "sudo" ] && base=/var/tmp
+          echo "HML_EVIDENCE_DIR=$base/hml-evidence" >> "$GITHUB_ENV"
+          echo "HML_CI_TMP=$base/hml-ci" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -132,7 +134,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: homologation-evidence-${{ matrix.access }}
-          path: ${{ runner.temp }}/hml-evidence
+          path: ${{ env.HML_EVIDENCE_DIR }}
           if-no-files-found: warn
           retention-days: 14
 
