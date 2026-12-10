@@ -8,6 +8,13 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · AUD-02 · Fase 1B · validação da infraestrutura no CI (checkpoint, run em andamento)
+
+- Branch publicada **somente** como `homologation/aud-02-integration-ci` (histórico reescrito sem IP/host/fingerprint da VPS; o repositório é público). A branch local `homologation/aud-02-integration` NUNCA vai ao GitHub. Cada correção é commitada na local e aplicada na `-ci` com cherry-pick.
+- Comprovado no CI (runner descartável): build backend 41 s e frontend 106 s; Compose, política e autoteste; PostgreSQL, 28 migrations (inclui a remediação), seed integral, 4 contas, GoTrue ES256, confiança do Node e do Flask na CA interna (com controles negativos), pilha inteira `up.sh` saudável.
+- Defeitos reais corrigidos: `policy-check` com nomes renderizados, `roles.sql` (papel inexistente), falso positivo do preflight em comentários, GoTrue sem chave oct HS256 (admin 403), healthcheck do PostgREST inutilizável, CA privada exposta ao app (agora só `root.crt` via `pki-export`), emissor do Auth não registrado em `identity_issuers` (sem isso todo usuário fica sem acesso), modos executáveis dos scripts.
+- Pendente: confirmar a run `48641882898` (sonda de Auth/PostgREST, RLS, UI Playwright com "Acesso pendente" a investigar), depois `docs/operations/homologation-ci-validation.md` e GO/NO-GO da fase 2. Fases 2 e 3 bloqueadas.
+
 ## 2026-12-10 · AUD-02 · integração com a remediação do Codex e revisão estática (branch local `homologation/aud-02-integration`, não enviada)
 
 - Base `167b372` (`launch/pre-launch-remediation-01`) + merge de `homologation/aud-02-local` (`a1396bb`); sem conflitos, branches de origem intactas. Migration `20261216120000_pre_launch_remediation_01.sql` incluída; `up.sh` só a aplica no banco descartável e confere as duas funções novas.
