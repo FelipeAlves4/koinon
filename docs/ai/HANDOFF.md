@@ -2,6 +2,14 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · Product Experience 04 · Experiência operacional (branch `launch/product-experience-04`)
+
+- Base `02d760f` (PX 03). Documento: `docs/design/product-experience-04.md`; evidências `docs/evidence/product-experience-04/`. Só interface; sem backend, auth, RLS, consentimento, ChannelService, flags, PR ou merge.
+- Entregue: cadastro rápido de visitante (abre direto da Visão geral, 3 campos, confirmação, "cadastrar outro", sem consentimento), Perfil por seção no celular via `:target`/`:has()` (2677 → 844 px), jornadas personalizadas por etapa no celular, feedback na seleção de destinatários, texto operacional 14 px, 9 capturas autenticadas da Central, `tests/px04-auth-flows.spec.ts` no CI.
+- **CI `48554277569`: quatro jobs verdes.** Alvos ≥ 44 px 100% (144/144 a 390), sem overflow, axe 0 achados em 16 rotas de fixture/demo.
+- **Não provado:** aparelho real, jornadas com dados persistidos, expiração do QR e cancelamento do polling, texto < 14 px restante (164). PX-025 adiado por decisão registrada.
+- Próxima ação: GO condicional para PX 05 quando o usuário autorizar; não iniciada.
+
 ## 2026-12-10 · Product Experience 03 · Workspace e Mobile First (branch `launch/product-experience-03`)
 
 - Base `0e04dc6` (PX 02). Documento: `docs/design/product-experience-03.md`; evidências `docs/evidence/product-experience-03/`; roteiro de aparelho `docs/design/mobile-device-test-script.md`. Só frontend; sem PR, merge ou deploy.

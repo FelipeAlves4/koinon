@@ -58,13 +58,13 @@ Hierarquia serifada + ação primária única nas telas operacionais; tabelas qu
 | PX-004 | **Implementado** (campos 16 px no toque, 0/13 abaixo de 16). **Não validado em iOS real** | AUD-02 pendente |
 | PX-005, PX-006 | Pendentes (axe igual: 2 achados) | PX 05 |
 | PX-007, PX-015 | Pendentes | PX 03 |
-| PX-008 | Parcial: campos 16 px/44 px; falta abrir o formulário direto e `inputmode`/`autocomplete` | PX 04 |
+| PX-008 | **Resolvido (PX 04)**: abre direto, 3 campos, `inputmode`/`autocomplete`, 2 ações; teste CI | `tests/px04-auth-flows.spec.ts` |
 | PX-009 | Parcial: botões do diálogo com 44 px; falta folha inferior | PX 03 |
 | PX-010 | **Resolvido** (`Dialog` devolve o foco ao disparador) | teste de foco do pareamento |
 | PX-011 | **Resolvido** (botões do pareamento ≥ 44 px) | teste do diálogo |
-| PX-012 | **Resolvido** (linha do rótulo ≥ 44 px, medida pela caixa do rótulo) | teste de checkbox/radio |
+| PX-012 | **Resolvido** (linha do rótulo ≥ 44 px); PX 04 acrescentou contagem de elegíveis e confirmação do destinatário | teste de checkbox/radio e `mobile-navigation` |
 | PX-013 | **Parcial**: piso de 12 px (94 → 10 textos); operacional ≥ 14 px **não atingido** (195/379 abaixo de 14) | PX 05 |
-| PX-014 | Revisado (ok com dados) | AUD-01 |
+| PX-014 | Revisado (ok com dados); PX 04: 9 estados autenticados capturados | AUD-01, `px-states.json` |
 | PX-016 | **Parcial**: tokens documentados e adotados em `central.css` (8 → 0 hex), `workspace.css` (32 → 19) e componentes; `globals.css` não migrado (213) | `scripts/ux/hardcoded-colors.mjs` |
 | PX-017 | Parcial: formatado só o que foi tocado | PX 05 |
 | PX-018 | **Resolvido** para `/area` e `/platform` (observação) e estado "entregue" da Central | run `48468378836` |
@@ -79,10 +79,15 @@ Hierarquia serifada + ação primária única nas telas operacionais; tabelas qu
 | PX-009 | **Resolvido no fixture** (folha inferior, ação principal visível a 360×640); sem captura autenticada | teste + captura local |
 | PX-015 | **Resolvido** (cabeçalho do demo compacto, Restaurar dados visível) | captura local |
 | PX-022 | **Resolvido para o acompanhamento legado**; jornadas personalizadas só ganharam alvos de 44 px | testes; captura |
-| PX-023 | **Parcial**: barra de seções fixa (1 toque), altura só −8% | métrica `stickyTop`, `scrollH` |
+| PX-023 | **Resolvido (PX 04)**: 2677 → 844 px a 390 (uma seção por vez, âncoras) | métrica `scrollH` |
 | PX-024 | **Resolvido** (Início, Pessoas, Cuidado, Mais) | testes a 320/390 |
 | PX-026 | **Resolvido pela medida** (sem rolagem lateral nas 7 larguras); causa exata não reproduzida | métricas do CI |
 | PX-005/006 | Corrigidos no demo (h2 no Kanban, região rolável focável); axe não reexecutado | PX 05 |
 | Novo PX-027 | Jornadas personalizadas do Cuidado no celular (formulário antes do quadro) | PX 04 |
 | Novo PX-028 | Texto operacional ≥ 14 px e rótulos novos de 12–13 px | PX 05 |
 | Novo PX-029 | Teste em aparelho real e teclado virtual | AUD-02 |
+
+## PX 04 (2026-12-10)
+
+- PX-025: decisão de produto registrada em [product-experience-04.md](product-experience-04.md): adiar (exige preferência persistida no servidor; máscara local não é controle de segurança).
+- Novos pendentes: jornadas personalizadas com dados persistidos no banco descartável; expiração/recuperação do QR e cancelamento do polling; texto operacional < 14 px restante (164 a 390); aparelho real (AUD-02).

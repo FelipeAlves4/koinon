@@ -24,6 +24,10 @@ Status: **pendente**. Nenhum teste em aparelho real foi feito até a PX 03. Emul
 | 11 | Modais | Abrir e fechar o pareamento e o diálogo de nova tarefa | Cabem na tela, rolam por dentro, botão fechar com 44 px |
 | 12 | Demo | Abrir `/demo/admin`; usar Mais para alcançar Configurações; usar Restaurar dados | Todas as seções alcançáveis; seletores compactos |
 | 13 | Orientação e zoom | Girar o aparelho e dar zoom de 200% na Visão geral | Conteúdo reflui sem cortar nem exigir rolagem lateral |
+| 14 | Cadastro rápido (PX 04) | Na Visão geral tocar "Novo visitante"; digitar nome e telefone; salvar; tocar "Cadastrar outro visitante" | Abre direto, nome com foco, teclado numérico no telefone, confirmação visível acima do teclado, sem zoom |
+| 15 | Perfil por seção (PX 04) | Abrir uma pessoa; tocar cada seção da barra; usar Voltar do navegador | Uma seção por vez, Voltar retorna à anterior, sem rolagem lateral |
+| 16 | Jornadas personalizadas (PX 04) | Cuidado > Jornadas personalizadas > Quadro; trocar de etapa pelos botões | Uma etapa por vez, botões de 44 px, sem rolagem lateral |
+| 17 | Seleção de destinatário (PX 04) | Central > Mensagens: finalidade, busca e destinatário | Contagem de elegíveis anunciada, telefone não aparece |
 
 ## Registro
 Preencha em `docs/evidence/product-experience-03/device-results.md` (crie o arquivo) com data, aparelho, versão, resultado por item e capturas. Enquanto isso não existir, qualquer afirmação como "zoom do iOS resolvido" ou "validado em aparelho" é **não comprovada**.
