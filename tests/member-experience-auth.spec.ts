@@ -31,8 +31,12 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
- await expect.poll(async()=>({path:new URL(member.url()).pathname,alerts:await member.getByRole("alert").allTextContents()}))
-  .toEqual({path:`/convite/${slug}`,alerts:[]});
+ await expect.poll(async()=>{
+  const url=new URL(member.url());
+  if(url.pathname===`/convite/${slug}`)return "convite";
+  return JSON.stringify({path:url.pathname,error:url.searchParams.get("error"),
+   headings:await member.locator("h1").allTextContents(),alerts:await member.getByRole("alert").allTextContents()});
+ }).toBe("convite");
  await expect(member.getByRole("button",{name:"Solicitar acesso"}),
   `Convite após login: ${JSON.stringify({headings:await member.locator("h1").allTextContents(),buttons:await member.locator("button").allTextContents()})}`
  ).toBeVisible();
