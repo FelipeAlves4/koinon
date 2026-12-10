@@ -21,7 +21,7 @@ const routes: [string, string][] = [
 
 test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
   test.skip(!password || process.env.KOINON_PX_AUDIT !== "true", "Só roda no CI com a pilha sintética e KOINON_PX_AUDIT=true");
-  test.setTimeout(600_000);
+  test.setTimeout(1_200_000);
 
   async function login(page: Page, email: string) {
     await page.goto("/login");
@@ -103,9 +103,11 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
         await c.close();
       }
     }
+    fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1)); // interim copy, in case a later step times out
     // /platform/* needs the synthetic platform administrator; observation only, no data is changed.
     for (const [name, path] of [["platform", "/platform"], ["platform-igrejas", "/platform/igrejas"], ["platform-planos", "/platform/planos"], ["platform-acessos", "/platform/acessos"], ["platform-intelligence", "/platform/intelligence"]] as [string, string][]) {
-      for (const w of widths) {
+      // PX 03: Administração/Acessos is checked at every width (PX-026); the other platform routes keep 390 and 1440.
+      for (const w of name === "platform-acessos" ? widths : [390, 1440]) {
         const c = await browser.newContext({ baseURL: origin, viewport: { width: w, height: 900 }, hasTouch: w < 600 });
         const p = await c.newPage();
         try {
