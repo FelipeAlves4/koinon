@@ -366,10 +366,10 @@ begin
       v_outcome := 'stale';
     end if;
   elsif p_event_type = 'message_status' and p_message_state is not null then
+    v_new := null;
     select * into v_message from koinon_whatsapp.channel_messages
     where channel_id = v_channel.id and direction = 'outbound'
       and external_message_id = p_external_message_id for update;
-    v_new := null;
     if not found then
       v_outcome := 'stale';
     elsif v_message.state in ('failed', 'cancelled') then

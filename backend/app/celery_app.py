@@ -42,14 +42,23 @@ logger = logging.getLogger("koinon.tasks")
 
 # The database outbox is the queue of record; the broker only carries the tick,
 # so a lost or duplicated tick neither loses nor repeats a message.
+beat_schedule: dict[str, dict[str, Any]] = {}
 if settings.whatsapp_messaging_enabled:
-    celery.conf.beat_schedule = {
-        "whatsapp-dispatch": {
-            "task": "koinon.whatsapp.dispatch",
-            "schedule": 10.0,
-            "options": {"queue": "whatsapp", "expires": 9},
-        }
+    beat_schedule["whatsapp-dispatch"] = {
+        "task": "koinon.whatsapp.dispatch",
+        "schedule": 10.0,
+        "options": {"queue": "whatsapp", "expires": 9},
     }
+# Database-only maintenance of provider channels: it moves stuck 'processing' messages to
+# delivery_unknown and never calls a provider or resends, so it is safe with real traffic off.
+if settings.wa_connections_enabled and settings.whatsapp_database_url:
+    beat_schedule["whatsapp-channels-reconcile"] = {
+        "task": "koinon.whatsapp.channels.reconcile",
+        "schedule": 300.0,
+        "options": {"queue": "whatsapp", "expires": 290},
+    }
+if beat_schedule:
+    celery.conf.beat_schedule = beat_schedule
 
 
 def build_dispatcher(configured: Settings) -> Dispatcher | None:
@@ -76,6 +85,26 @@ def whatsapp_dispatch() -> dict[str, int]:
         # The next tick tries again; unfinished claims become uncertain, not resent.
         logger.error("whatsapp_gateway_unavailable")
         return {}
+
+
+CHANNEL_RECONCILE_WINDOW_SECONDS = 900
+
+
+def reconcile_channels(store: Any, window_seconds: int = CHANNEL_RECONCILE_WINDOW_SECONDS) -> int:
+    """Idempotent; a database outage is retried by the next tick."""
+    try:
+        return int(store.reconcile(window_seconds))
+    except WhatsAppUnavailable:
+        logger.error("whatsapp_channels_reconcile_unavailable")
+        return 0
+
+
+@celery.task(name="koinon.whatsapp.channels.reconcile", queue="whatsapp", ignore_result=True)  # type: ignore[untyped-decorator]
+def whatsapp_channels_reconcile() -> int:
+    if not (settings.wa_connections_enabled and settings.whatsapp_database_url):
+        return 0
+    from app.infrastructure.whatsapp_channels import PostgresChannelStore
+    return reconcile_channels(PostgresChannelStore(settings.whatsapp_database_url))
 
 
 class DiagnosticRetryError(ConnectionError):

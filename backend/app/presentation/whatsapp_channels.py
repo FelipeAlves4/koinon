@@ -12,7 +12,9 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+import click
 from flask import Blueprint, Response, current_app, jsonify, request
+from flask.cli import AppGroup
 from flask.typing import ResponseReturnValue
 
 from app.application.identity import IdentityDependencyUnavailable
@@ -42,6 +44,7 @@ from app.infrastructure.whatsapp_providers.mock import MockWhatsAppProvider
 from app.presentation.authentication import require_tenant, tenant_context
 
 channels_blueprint = Blueprint("whatsapp_channels", __name__)
+channels_cli = AppGroup("whatsapp-channels", help="Maintenance of provider-neutral channels.")
 logger = logging.getLogger("koinon.audit")
 
 _BASE = "/communication/organizations/<uuid:organization_id>/channels"
@@ -351,3 +354,24 @@ def simulate(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseRetur
             return _error("invalid_request", 400)
     return _guarded(lambda s: _json({"outcome": s.simulate(
         tenant_context(), str(channel_id), body["kind"], message_id, event_id)}))
+
+
+@channels_cli.command("reconcile")
+@click.option("--window", "window_seconds", default=900, show_default=True,
+              type=click.IntRange(60, 86400),
+              help="Only messages stuck in processing for longer than this are touched.")
+def reconcile_command(window_seconds: int) -> None:
+    """Mark messages stuck in 'processing' as delivery_unknown. Never resends anything.
+
+    There is no scheduler for provider channels yet (no Celery beat is configured and no
+    real-communication worker is enabled), so an operator or an external cron runs this.
+    Idempotent, batch-limited in the database, and safe next to incoming receipts.
+    """
+    service = current_app.extensions.get("koinon_channel_service")
+    if not isinstance(service, ChannelService):
+        raise click.ClickException("the Communication Center is not enabled")
+    try:
+        changed = service.reconcile_stuck(window_seconds)
+    except WhatsAppUnavailable:
+        raise click.ClickException("the database is unavailable") from None
+    click.echo(f"reconciled={changed}")

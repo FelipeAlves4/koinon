@@ -2,6 +2,14 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · WhatsApp Communication Center 02 (branch `launch/whatsapp-communication-center-02`)
+
+- Base `d02cb22` (Foundation 01B aprovada). Documento: `docs/design/whatsapp-communication-center-02.md`. Tudo simulado/local; sem VPS, Evolution real, migration remota, deploy ou merge.
+- Entregue em quatro blocos (commits incrementais): A) migration `20261215120000_whatsapp_communication_center.sql` (Mock persistente, fingerprint HMAC versionado com 409, linha do tempo, política de destinatário sobre `ineligibility`, listagens/resumo, reconciliação com `skip locked`, tarefa Celery beat + CLI); B) blueprint Flask + BFF Next com allowlist/CSRF/no-store; C) UI em `/area/comunicacao/central`; D) testes SQL, pytest com PostgreSQL, Vitest e Playwright de 18 passos, ligados ao CI.
+- Flags novas (todas desligadas): `KOINON_WHATSAPP_CENTER_UI_ENABLED`, `KOINON_WHATSAPP_SIMULATION_ENABLED` (ignorada fora de dev/test), `KOINON_WHATSAPP_IDEMPOTENCY_SECRET` (+ `_PREVIOUS`).
+- Ver a seção "Resultados" abaixo no relatório final da sessão para o que realmente rodou localmente e no CI; o que não rodou local (SQL, PostgreSQL, Playwright) só tem prova no CI. Não houve validação visual manual.
+- Próxima ação: revisão independente (Codex) e decisão de GO; Fase 03 não iniciada.
+
 ## 2026-12-09 · WhatsApp Foundation 01B (branch `launch/whatsapp-foundation-01b`)
 
 - Base `60757fd`. Detalhes, tabela de problemas e plano da Fase 02: `docs/design/whatsapp-foundation-01b.md`.

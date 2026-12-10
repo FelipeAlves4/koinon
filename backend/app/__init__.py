@@ -46,7 +46,7 @@ from app.presentation.identity_cli import identity_cli
 from app.presentation.signup import signup_blueprint
 from app.presentation.status import status_blueprint
 from app.presentation.whatsapp import whatsapp_blueprint, whatsapp_cli
-from app.presentation.whatsapp_channels import channels_blueprint
+from app.presentation.whatsapp_channels import channels_blueprint, channels_cli
 from app.shared.observability import configure_logging, register_request_context
 
 
@@ -186,6 +186,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     _wire_channels(app, configured_settings)
     app.register_blueprint(whatsapp_blueprint, url_prefix="/api/v1")
     app.register_blueprint(channels_blueprint, url_prefix="/api/v1")
+    app.cli.add_command(channels_cli)
     app.cli.add_command(whatsapp_cli)
     app.register_blueprint(signup_blueprint, url_prefix="/api/v1")
     app.register_blueprint(health_blueprint)

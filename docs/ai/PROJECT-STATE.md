@@ -23,6 +23,10 @@ O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-
 
 Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pessoa única, abas Acompanhamentos/Tarefas/Histórico; jornadas personalizadas como visão principal e legado selecionável; `docs/superpowers/specs/2026-12-09-care-unification-design.md`; jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
 
+## Central de Comunicação do WhatsApp (2026-12-09, simulada)
+
+Branch `launch/whatsapp-communication-center-02` (de `d02cb22`). Central em `/area/comunicacao/central` sobre `ChannelService` e Mock persistente em PostgreSQL; API Flask `/api/v1/communication/organizations/{org}/channels`, BFF Next, migration aditiva `20261215120000`. Idempotência por fingerprint (409), política de destinatário sobre a regra única de consentimento, reconciliação agendada só no banco. **Sem tráfego real**: Evolution não homologada, sem webhook público, campanhas ou créditos. Detalhes e limites: `docs/design/whatsapp-communication-center-02.md`.
+
 ## Cuidado unificado (2026-12-09)
 
 Código validado em `b760d3a` na branch publicada `launch/ux-signup-modal-journeys`; CI com os quatro jobs verdes (run 48302888773), incluindo a cobertura autenticada de indicadores, tarefas vinculadas, permissões e isolamento entre organizações. Sem migration nova. Limitação: tarefa liga à jornada, não à etapa, e a tela não edita tarefa criada. A prova de RLS e isolamento é o `auth-stack-smoke`; detalhes e GO em `docs/ai/HANDOFF.md`.
