@@ -89,7 +89,10 @@ test.describe("PX 05 · jornadas personalizadas persistidas", () => {
     const toggle = page.getByRole("button", { name: "Jornadas personalizadas", exact: true });
     if (await toggle.count()) await toggle.first().click();
     const section = page.getByRole("region", { name: "Jornadas personalizadas" });
-    const board = section.getByRole("button", { name: "Quadro" }); if (await board.count()) await board.click();
+    const board = section.getByRole("button", { name: "Quadro" });
+    await expect(board).toBeVisible();
+    // Antes da hidratação o clique é ignorado: repete até o botão ficar pressionado.
+    await expect(async () => { await board.click(); await expect(board).toHaveAttribute("aria-pressed", "true", { timeout: 1500 }); }).toPass({ timeout: 15000 });
     await expect(section.locator(".journey-column:visible")).toHaveCount(4);
     await expect(section.getByRole("group", { name: "Etapa da jornada" })).toBeHidden();
   });
