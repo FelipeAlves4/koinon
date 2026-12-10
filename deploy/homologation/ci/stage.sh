@@ -154,6 +154,19 @@ verify-db)
   check "koinon_center_local não altera public.people diretamente" sql_true "select not has_table_privilege('koinon_center_local','public.people','insert') and not has_table_privilege('koinon_center_local','public.people','delete')"
   check "anon e authenticated não têm login nem bypass de RLS" sql_true "select bool_and(not rolcanlogin and not rolbypassrls and not rolsuper) from pg_roles where rolname in ('anon','authenticated')"
   check "RLS ligada em public.people, journeys e care_tasks" sql_true "select bool_and(relrowsecurity) from pg_class where oid in ('public.people'::regclass,'public.journeys'::regclass,'public.care_tasks'::regclass)"
+  # Diagnóstico (evidência): como as funções de identidade enxergam as claims do gestor
+  psql_db -qAt <<SQL > "$EVID/rls-diagnostics.txt" 2>&1 || true
+select 'auth.uid definição: ' || pg_get_functiondef('auth.uid'::regproc);
+select id as ma from auth.users where email='manager-alpha@koinon.invalid' \gset
+select 'membros do gestor Alfa: ' || count(*) || ' ativos: ' || count(*) filter (where active) from public.organization_memberships where user_id = :'ma';
+select 'organizações ativas: ' || count(*) filter (where status='active') || ' de ' || count(*) from public.organizations;
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', :'ma', 'role', 'authenticated', 'aud', 'authenticated')::text, true) is not null;
+select 'auth.uid() = ' || coalesce(auth.uid()::text, 'NULL') || ' | is_non_anonymous = ' || coalesce(koinon_private.is_non_anonymous()::text, 'NULL') || ' | has_active_membership(gestor) = ' || coalesce(koinon_private.has_active_membership('$A','gestor')::text, 'NULL');
+set local role authenticated;
+select 'como authenticated: auth.uid() = ' || coalesce(auth.uid()::text, 'NULL') || ' | has_active_membership = ' || coalesce(koinon_private.has_active_membership('$A','gestor')::text, 'NULL');
+rollback;
+SQL
   # Isolamento entre organizações como o PostgREST o vê: papel authenticated + claims do gestor
   iso="$(psql_db -qAt -F'|' <<SQL
 select id as ma from auth.users where email='manager-alpha@koinon.invalid' \gset
@@ -199,10 +212,11 @@ verify-auth-tls)
   echo "controle negativo (Node sem a CA): $neg" | tee "$EVID/tls-negative.txt"
   if [ -n "$neg" ] && [ "$neg" != "ACEITOU" ]; then ok "controle negativo: sem a CA o Node RECUSA o certificado ($neg)"; echo "PASS neg-node" >> "$EVID/checks.log"
   else FAILED=1; echo "FAIL neg-node" >> "$EVID/checks.log"; printf '%sFALHA%s Node sem a CA não recusou\n' "$c_red" "$c_off" >&2; fi
-  pyok="$(dc exec -T api python -c "from urllib.request import urlopen; r = urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print(r.status)" 2>&1 | tail -n 1)"
+  { echo "== permissões da raiz publicada para web/api"; dc exec -T web sh -c 'id; ls -ln /pki' 2>&1; } | tee "$EVID/tls-diagnostics.txt" || true
+  pyok="$(dc exec -T api python -c "from urllib.request import urlopen; r = urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print(r.status)" 2>&1 | tail -n 1 || true)"
   echo "Flask (urlopen com SSL_CERT_FILE) -> JWKS: $pyok" | tee -a "$EVID/tls-negative.txt"
   check "Flask confia na CA interna (JWKS por HTTPS interno responde 200)" [ "$pyok" = "200" ]
-  pyneg="$(dc exec -T api env -u SSL_CERT_FILE python -c "from urllib.request import urlopen; urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print('ACEITOU')" 2>&1 | tail -n 1)"
+  pyneg="$(dc exec -T api env -u SSL_CERT_FILE python -c "from urllib.request import urlopen; urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print('ACEITOU')" 2>&1 | tail -n 1 || true)"
   echo "controle negativo (Flask sem a CA): $pyneg" | tee -a "$EVID/tls-negative.txt"
   case "$pyneg" in *CERTIFICATE_VERIFY_FAILED*|*SSLCertVerificationError*) echo "PASS neg-flask" >> "$EVID/checks.log"; ok "controle negativo: sem a CA o Flask RECUSA o certificado" ;; *) FAILED=1; echo "FAIL neg-flask" >> "$EVID/checks.log"; printf '%sFALHA%s Flask sem a CA não recusou como esperado\n' "$c_red" "$c_off" >&2 ;; esac
   echo "== sonda de Auth, PostgREST e Flask (dentro do contêiner web, rede interna)"
@@ -254,9 +268,9 @@ except Exception as e:
     print('bloqueado', type(e).__name__)" 2>&1 | tail -n 1)"
   egress_db="$(dc exec -T db bash -c 'timeout 5 bash -c "echo > /dev/tcp/1.1.1.1/443" && echo SAIU || echo bloqueado' 2>&1 | tail -n 1)"
   printf 'web: %s\napi: %s\ndb: %s\n' "$egress_web" "$egress_api" "$egress_db" | tee "$EVID/egress.txt"
-  check "web sem saída para a internet" [[ "$egress_web" == bloqueado* ]]
-  check "api sem saída para a internet" [[ "$egress_api" == bloqueado* ]]
-  check "db sem saída para a internet" [[ "$egress_db" == bloqueado* ]]
+  check "web sem saída para a internet" test "${egress_web#bloqueado}" != "$egress_web"
+  check "api sem saída para a internet" test "${egress_api#bloqueado}" != "$egress_api"
+  check "db sem saída para a internet" test "${egress_db#bloqueado}" != "$egress_db"
   finish
   ;;
 

@@ -111,17 +111,21 @@ services:
     # HML_EDGE_PORT não tem valor padrão de propósito: o preflight só o aceita livre no host E no Docker.
     ports:
       - "${HML_BIND_ADDR}:${HML_EDGE_PORT}:8080"
+    # O Caddy grava a PKI com modo 0600 em diretórios 0700 (só root): web (node) e api (koinon) não leriam a raiz. Publicamos SÓ o certificado
+    # público da CA local no volume edge-pki (a chave privada nunca sai de edge-data). Provado no CI: sem isto o Node e o Flask recusam o TLS interno.
+    command: ["sh", "-c", "(until [ -f /data/caddy/pki/authorities/local/root.crt ]; do sleep 1; done; cp /data/caddy/pki/authorities/local/root.crt /pki-public/root.crt && chmod 0644 /pki-public/root.crt) & exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - edge-data:/data
       - edge-config:/config
+      - edge-pki:/pki-public
     tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
     networks:
       ingress: {}
       core:
         aliases: [hml-supabase.internal]   # o app fala com o Supabase por HTTPS interno (CA local do Caddy)
     healthcheck:
-      test: ["CMD-SHELL", "test -f /data/caddy/pki/authorities/local/root.crt && wget -q --spider http://127.0.0.1:8080/healthz"]
+      test: ["CMD-SHELL", "test -f /pki-public/root.crt && wget -q --spider http://127.0.0.1:8080/healthz"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -153,7 +157,7 @@ services:
       KOINON_APP_ORIGIN: ${HML_APP_ORIGIN}
       NEXT_PUBLIC_SUPABASE_URL: ${HML_SUPABASE_URL}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
-      NODE_EXTRA_CA_CERTS: /pki/caddy/pki/authorities/local/root.crt
+      NODE_EXTRA_CA_CERTS: /pki/root.crt
       KOINON_AI_CONNECT_ENABLED: "true"
       KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
       KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
@@ -161,7 +165,7 @@ services:
       KOINON_WHATSAPP_SIMULATION_ENABLED: "true"   # o BFF só repassa /simulate se isto estiver ligado (igual ao CI)
     volumes:
       - next-cache:/app/.next/cache
-      - edge-data:/pki:ro
+      - edge-pki:/pki:ro
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     networks: [core]
     healthcheck:
@@ -192,7 +196,7 @@ services:
       SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
       SUPABASE_JWT_ISSUER: ${HML_SUPABASE_URL}/auth/v1
       SUPABASE_JWT_AUDIENCE: authenticated
-      SSL_CERT_FILE: /pki/caddy/pki/authorities/local/root.crt
+      SSL_CERT_FILE: /pki/root.crt
       KOINON_AI_CONNECT_ENABLED: "true"
       KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
       KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
@@ -203,7 +207,7 @@ services:
       KOINON_WHATSAPP_IDEMPOTENCY_SECRET: ${HML_IDEMPOTENCY_SECRET}
       KOINON_WHATSAPP_DATABASE_URL: postgresql://koinon_center_local:${HML_CENTER_DB_PASSWORD}@db:5432/postgres
     volumes:
-      - edge-data:/pki:ro
+      - edge-pki:/pki:ro
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     networks: [core, data]
     healthcheck:
@@ -247,4 +251,5 @@ volumes:
   db-data: {}
   edge-data: {}
   edge-config: {}
+  edge-pki: {}          # só o certificado público da CA interna (legível por web e api, somente leitura)
   next-cache: {}
