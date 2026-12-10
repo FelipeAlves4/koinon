@@ -128,5 +128,28 @@ select pg_temp.expect_error($q$select koinon_whatsapp.channel_message_begin(
   '11111111-1111-4111-8111-111111111111', 'idem-key-0003', null)$q$, 'not active');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'evolution', 's23-susp-one')$q$, 'not active');
+select pg_temp.ensure(koinon_whatsapp.channel_get(
+  (select id from ch where e = 's23-mock-one'),
+  '11111111-1111-4111-8111-111111111111') is null, 'suspended tenant channel hidden');
 reset role;
+
+-- A failed channel frees the slot; stuck messages are reconciled, never resent.
+update public.organizations set status = 'active' where id = '11111111-1111-4111-8111-111111111111';
+set local role koinon_whatsapp_gateway;
+select koinon_whatsapp.channel_set_state((select id from ch where e = 's23-mock-one'),
+  '11111111-1111-4111-8111-111111111111', 'failed', 'provider_unavailable');
+select pg_temp.ensure(koinon_whatsapp.channel_register(
+  '11111111-1111-4111-8111-111111111111', 'mock', 's23-mock-three') is not null,
+  'failed channel can be replaced');
+select pg_temp.expect_error($q$select koinon_whatsapp.channel_message_reconcile(5)$q$, 'window');
+select koinon_whatsapp.channel_message_begin((select id from ch where e = 's23-mock-one'),
+  '11111111-1111-4111-8111-111111111111', 'idem-key-0009', null);
+reset role;
+update koinon_whatsapp.channel_messages set updated_at = now() - interval '1 hour'
+  where idempotency_key = 'idem-key-0009';
+set local role koinon_whatsapp_gateway;
+select pg_temp.ensure(koinon_whatsapp.channel_message_reconcile(900) >= 1, 'reconciled');
+reset role;
+select pg_temp.ensure((select state from koinon_whatsapp.channel_messages
+  where idempotency_key = 'idem-key-0009') = 'delivery_unknown', 'stuck becomes unknown');
 rollback;

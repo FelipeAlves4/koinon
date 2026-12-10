@@ -7,6 +7,8 @@ from whatsapp_channel_fakes import MemoryChannelStore
 
 from app.application.whatsapp_channels import (
     ChannelAccessDenied,
+    ChannelConflict,
+    ChannelProviderMismatch,
     ChannelService,
     SendRefused,
     valid_webhook_secret,
@@ -19,6 +21,7 @@ from app.domain.whatsapp_provider import (
     ProviderTimeout,
     ProviderUnavailable,
 )
+from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider, HttpResponse
 from app.infrastructure.whatsapp_providers.mock import MockWhatsAppProvider
 
 ORG_A, ORG_B = "aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"
@@ -224,3 +227,91 @@ def test_webhook_secret_comparison() -> None:
     for provided, expected in ((None, secret), ("", secret), ("x", secret), (secret, None),
                                (secret, "short"), ("t" * 40, secret)):
         assert not valid_webhook_secret(provided, expected)
+
+
+# ---- Foundation 01B regressions ---------------------------------------------------------
+class SpyTransport:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def request(self, method, url, headers, body, timeout):  # noqa: ANN001
+        self.calls += 1
+        return HttpResponse(200, b"{}")
+
+
+def real_service(store: MemoryChannelStore) -> tuple[ChannelService, SpyTransport]:
+    spy = SpyTransport()
+    provider = EvolutionProvider("http://127.0.0.1:18080", "k" * 24, "http://127.0.0.1:18080",
+                                 transport=spy)
+    return ChannelService(lambda: provider, store, Recipients()), spy
+
+
+def test_every_operation_refuses_a_channel_of_another_provider(world) -> None:
+    _, store, _ = world
+    channel = connected(world)                      # a *mock* channel
+    service, spy = real_service(store)              # the active provider is now Evolution
+    who = ctx(ORG_A)
+    for call in (lambda: service.refresh_status(who, channel.id),
+                 lambda: service.pairing_qr(who, channel.id),
+                 lambda: service.disconnect(who, channel.id)):
+        with pytest.raises(ChannelProviderMismatch):
+            call()
+    with pytest.raises(SendRefused, match="provider_mismatch"):
+        service.send_text(who, channel.id, "p-ok", "oi", "key-12345678")
+    assert spy.calls == 0                           # nothing reached the real transport
+    assert store.channels[channel.id]["state"] is ConnectionState.CONNECTED
+
+
+def test_a_real_channel_is_never_driven_through_the_mock(world) -> None:
+    mock, store, service = world
+    store.channels["ch-real"] = {"org": ORG_A, "provider": "evolution", "external": "s23-real",
+                                 "state": ConnectionState.CONNECTED, "at": None}
+    for call in (lambda: service.refresh_status(ctx(ORG_A), "ch-real"),
+                 lambda: service.pairing_qr(ctx(ORG_A), "ch-real"),
+                 lambda: service.disconnect(ctx(ORG_A), "ch-real")):
+        with pytest.raises(ChannelProviderMismatch):
+            call()
+    assert mock.sent == []
+
+
+def test_second_live_channel_conflicts_but_a_failed_one_can_be_replaced(world) -> None:
+    mock, _, service = world
+    first = service.create_channel(ctx(ORG_A))
+    with pytest.raises(ChannelConflict):
+        service.create_channel(ctx(ORG_A))
+    other_org = service.create_channel(ctx(ORG_B))          # another tenant is independent
+    assert other_org.id != first.id
+    service.disconnect(ctx(ORG_A), first.id)
+    assert service.create_channel(ctx(ORG_A)).id != first.id
+    service.disconnect(ctx(ORG_B), other_org.id)
+    mock.fail_next("create_connection", ProviderUnavailable())
+    with pytest.raises(ProviderUnavailable):
+        service.create_channel(ctx(ORG_B))                   # registered, then marked failed
+    assert service.create_channel(ctx(ORG_B)).state is ConnectionState.AWAITING_PAIRING
+
+
+def test_result_not_persisted_is_reported_as_processing_and_never_resent(world, caplog) -> None:
+    mock, store, service = world
+    channel = connected(world)
+
+    def broken(*args, **kwargs):  # noqa: ANN002, ANN003
+        raise RuntimeError("database went away: 5511999990000")
+
+    original, store.message_result = store.message_result, broken
+    record = service.send_text(ctx(ORG_A), channel.id, "p-ok", "oi", "key-12345678")
+    store.message_result = original
+    assert record.state is MessageState.PROCESSING and len(mock.sent) == 1
+    assert "5511999990000" not in caplog.text
+    service.send_text(ctx(ORG_A), channel.id, "p-ok", "oi", "key-12345678")
+    assert len(mock.sent) == 1                               # same key: never resent
+    assert service.reconcile_stuck() == 1
+    assert store.messages[record.id]["state"] is MessageState.DELIVERY_UNKNOWN
+
+
+def test_suspended_tenant_gets_no_channel_operations(world) -> None:
+    _, store, service = world
+    suspended = "cccccccc-0000-4000-8000-000000000003"
+    store.channels["ch-s"] = {"org": suspended, "provider": "mock", "external": "s23-susp",
+                              "state": ConnectionState.CONNECTED, "at": None}
+    with pytest.raises(ChannelAccessDenied):
+        service.pairing_qr(ctx(suspended), "ch-s")

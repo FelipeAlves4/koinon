@@ -36,6 +36,16 @@ class ChannelAccessDenied(PermissionError):
     """Unknown channel or another organization's channel: indistinguishable on purpose."""
 
 
+class ChannelConflict(Exception):
+    """The organization already has a live channel for this provider (or a duplicate id)."""
+
+
+class ChannelProviderMismatch(Exception):
+    """The channel belongs to another provider than the one active now. Fails safe: no
+    call is made to any provider, so a mock channel never reaches a real transport and
+    a real channel is never driven through the mock."""
+
+
 @dataclass(frozen=True, slots=True)
 class Channel:
     id: str
@@ -68,6 +78,8 @@ class ChannelStore(Protocol):
                        external_message_id: str | None, failure_code: str | None) -> None: ...
 
     def ingest(self, event: NormalizedEvent) -> str: ...
+
+    def reconcile(self, older_than_seconds: int) -> int: ...
 
 
 class RecipientPolicy(Protocol):
@@ -108,6 +120,15 @@ class ChannelService:
             raise ChannelAccessDenied()
         return channel
 
+    def _bound(self, context: TenantContext, channel_id: str) -> tuple[Channel, WhatsAppProvider]:
+        """Channel of this tenant plus the provider that owns it; anything else is refused."""
+        channel = self._channel(context, channel_id)
+        provider = self._provider()
+        if (channel.provider != provider.name
+                or channel.simulated != provider.capabilities.simulated):
+            raise ChannelProviderMismatch()
+        return channel, provider
+
     # -- connections -----------------------------------------------------------------------
     def create_channel(self, context: TenantContext) -> Channel:
         self._require_manager(context)
@@ -126,9 +147,9 @@ class ChannelService:
 
     def refresh_status(self, context: TenantContext, channel_id: str) -> Channel:
         self._require_manager(context)
-        channel = self._channel(context, channel_id)
+        channel, provider = self._bound(context, channel_id)
         try:
-            info = self._provider().get_connection_status(channel.external_instance_id)
+            info = provider.get_connection_status(channel.external_instance_id)
         except ProviderError as error:
             if error.safe_to_retry:
                 self._store.set_state(channel_id, context.organization_id,
@@ -141,13 +162,13 @@ class ChannelService:
     def pairing_qr(self, context: TenantContext, channel_id: str) -> PairingQr:
         """Transient: returned to the caller only, never stored or logged."""
         self._require_manager(context)
-        channel = self._channel(context, channel_id)
-        return self._provider().get_pairing_qr(channel.external_instance_id)
+        channel, provider = self._bound(context, channel_id)
+        return provider.get_pairing_qr(channel.external_instance_id)
 
     def disconnect(self, context: TenantContext, channel_id: str) -> Channel:
         self._require_manager(context)
-        channel = self._channel(context, channel_id)
-        info = self._provider().disconnect(channel.external_instance_id)
+        channel, provider = self._bound(context, channel_id)
+        info = provider.disconnect(channel.external_instance_id)
         self._store.set_state(channel_id, context.organization_id, info.state, None)
         return self._channel(context, channel_id)
 
@@ -160,10 +181,10 @@ class ChannelService:
             raise SendRefused("invalid_text")
         if not 8 <= len(idempotency_key) <= 120:
             raise SendRefused("invalid_idempotency_key")
-        channel = self._channel(context, channel_id)
-        provider = self._provider()
-        if channel.provider != provider.name:
-            raise SendRefused("provider_mismatch")
+        try:
+            channel, provider = self._bound(context, channel_id)
+        except ChannelProviderMismatch:
+            raise SendRefused("provider_mismatch") from None
         if channel.state is not ConnectionState.CONNECTED:
             raise SendRefused("channel_not_connected")
         if self._recipients is None:
@@ -184,10 +205,23 @@ class ChannelService:
             state, external, failure = MessageState.DELIVERY_UNKNOWN, None, error.code
         except ProviderError as error:
             state, external, failure = MessageState.FAILED, None, error.code
-        self._store.message_result(record.id, context.organization_id, state, external, failure)
+        try:
+            self._store.message_result(record.id, context.organization_id, state, external,
+                                       failure)
+        except Exception:  # noqa: BLE001 - the provider already acted; never report a failure
+            # Left in 'processing': reconcile_stuck() turns it into delivery_unknown, and a
+            # real receipt can still resolve it. Never resent (same idempotency key).
+            logger.error("whatsapp_channel_result_not_persisted",
+                         extra={"channel_id": channel_id, "state": state.value})
+            return MessageRecord(record.id, MessageState.PROCESSING, True)
         logger.info("whatsapp_channel_send", extra={
             "channel_id": channel_id, "state": state.value, "failure": failure})
         return MessageRecord(record.id, state, True)
+
+    def reconcile_stuck(self, window_seconds: int = 900) -> int:
+        """Maintenance entry point (not scheduled in this phase): messages still in
+        'processing' after the window become delivery_unknown. Never resends."""
+        return self._store.reconcile(window_seconds)
 
     # -- events ------------------------------------------------------------------------------
     def ingest_event(self, payload: object) -> str:

@@ -23,9 +23,11 @@ create table public.whatsapp_channels (
   -- An external identity belongs to exactly one organization.
   unique (provider, external_instance_id)
 );
--- At most one live channel per organization and provider.
+-- At most one live channel per organization and provider. A failed or disconnected channel
+-- no longer blocks creating a new one.
 create unique index whatsapp_channel_live_unique
-  on public.whatsapp_channels (organization_id, provider) where state <> 'disconnected';
+  on public.whatsapp_channels (organization_id, provider)
+  where state not in ('disconnected', 'failed');
 
 create table koinon_whatsapp.channel_messages (
   id uuid primary key default gen_random_uuid(),
@@ -111,6 +113,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'provider', c.provider, 'externalInstanceId', c.external_instance_id, 'state', c.state,
     'simulated', c.simulated)
   from public.whatsapp_channels c
+  join public.organizations o on o.id = c.organization_id and o.status = 'active'
   where c.id = p_channel_id and c.organization_id = p_organization_id
 $$;
 
@@ -216,7 +219,7 @@ begin
         where id = v_message.id;
       end if;
     elsif koinon_whatsapp.message_rank(p_message_state)
-          > coalesce(koinon_whatsapp.message_rank(v_message.state), 3) then
+          > coalesce(koinon_whatsapp.message_rank(v_message.state), 2) then
       update koinon_whatsapp.channel_messages
       set state = p_message_state, updated_at = now() where id = v_message.id;
     else
@@ -236,8 +239,27 @@ begin
   return v_outcome;
 end$$;
 
+-- A message left in 'processing' (crash between persistence and provider answer, or a
+-- result that could not be saved) is never resent: after the window it becomes
+-- delivery_unknown, which only a real receipt can resolve.
+create function koinon_whatsapp.channel_message_reconcile(p_older_than_seconds integer)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare v_count integer;
+begin
+  if p_older_than_seconds is null or p_older_than_seconds < 60 then
+    raise exception 'window must be at least 60 seconds' using errcode = '22023';
+  end if;
+  update koinon_whatsapp.channel_messages
+  set state = 'delivery_unknown', failure_code = 'stuck_processing', updated_at = now()
+  where direction = 'outbound' and state in ('processing', 'pending')
+    and updated_at < now() - make_interval(secs => p_older_than_seconds);
+  get diagnostics v_count = row_count;
+  return v_count;
+end$$;
+
 revoke all on function
   koinon_whatsapp.message_rank(text),
+  koinon_whatsapp.channel_message_reconcile(integer),
   koinon_whatsapp.channel_register(uuid, text, text),
   koinon_whatsapp.channel_get(uuid, uuid),
   koinon_whatsapp.channel_set_state(uuid, uuid, text, text),
@@ -246,6 +268,7 @@ revoke all on function
   koinon_whatsapp.channel_ingest_event(text, text, text, text, timestamptz, text, text, text, text)
   from public, anon, authenticated;
 grant execute on function
+  koinon_whatsapp.channel_message_reconcile(integer),
   koinon_whatsapp.channel_register(uuid, text, text),
   koinon_whatsapp.channel_get(uuid, uuid),
   koinon_whatsapp.channel_set_state(uuid, uuid, text, text),

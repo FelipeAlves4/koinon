@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from itertools import count
 
-from app.application.whatsapp_channels import Channel, MessageRecord
+from app.application.whatsapp_channels import Channel, ChannelConflict, MessageRecord
 from app.domain.whatsapp_provider import (
     ConnectionState,
     EventType,
@@ -26,7 +26,11 @@ class MemoryChannelStore:
             raise PermissionError("organization is not active")
         if any(c["provider"] == provider and c["external"] == external_id
                for c in self.channels.values()):
-            raise ValueError("duplicate external identity")
+            raise ChannelConflict()
+        if any(c["org"] == organization_id and c["provider"] == provider
+               and c["state"] not in {ConnectionState.DISCONNECTED, ConnectionState.FAILED}
+               for c in self.channels.values()):
+            raise ChannelConflict()
         channel_id = f"ch-{next(self._ids)}"
         self.channels[channel_id] = {"org": organization_id, "provider": provider,
                                      "external": external_id,
@@ -35,7 +39,7 @@ class MemoryChannelStore:
 
     def get(self, channel_id: str, organization_id: str) -> Channel | None:
         c = self.channels.get(channel_id)
-        if c is None or c["org"] != organization_id:
+        if c is None or c["org"] != organization_id or organization_id in self.suspended:
             return None
         return Channel(channel_id, c["org"], c["provider"], c["external"], c["state"],
                        c["provider"] == "mock")
@@ -88,3 +92,9 @@ class MemoryChannelStore:
                 return "stale"
             m["state"] = new
         return "processed"
+
+    def reconcile(self, older_than_seconds: int) -> int:
+        stuck = [m for m in self.messages.values() if m["state"] is MessageState.PROCESSING]
+        for m in stuck:
+            m["state"] = MessageState.DELIVERY_UNKNOWN
+        return len(stuck)

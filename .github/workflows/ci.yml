@@ -277,6 +277,23 @@ jobs:
             sed -E "s#//[^@]+@#//koinon_whatsapp_ci:${wa_password}@#")"
           export KOINON_WHATSAPP_ADMIN_TEST_DSN="$DB_URL"
           pytest -c backend/pyproject.toml backend/tests/test_whatsapp_integration.py -rs
+      - name: Run the provider-neutral channel service against PostgreSQL
+        run: |
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          wa_password="$(openssl rand -hex 24)"
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v wa_password="$wa_password" > /dev/null <<'SQL'
+          create role koinon_whatsapp_channels_ci login nosuperuser nobypassrls password :'wa_password';
+          grant koinon_whatsapp_gateway to koinon_whatsapp_channels_ci;
+          SQL
+          export KOINON_WHATSAPP_TEST_DSN="$(printf '%s' "$DB_URL" |
+            sed -E "s#//[^@]+@#//koinon_whatsapp_channels_ci:${wa_password}@#")"
+          export KOINON_WHATSAPP_ADMIN_TEST_DSN="$DB_URL"
+          # A missing database must fail, not skip.
+          export KOINON_REQUIRE_DB_TESTS=1
+          pytest -c backend/pyproject.toml backend/tests/test_whatsapp_channels_integration.py -rs             | tee "$RUNNER_TEMP/channels-it.log"
+          ! grep -qi skipped "$RUNNER_TEMP/channels-it.log"
       # Resets the database, so it runs after every other database check.
       - name: Rehearse the identity migration rollout and rollback
         run: |
