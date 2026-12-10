@@ -28,6 +28,8 @@ if [ "$ACCESS" = "sudo" ]; then
   echo "$OP ALL=(root) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/hmlop >/dev/null
   sudo chmod 440 /etc/sudoers.d/hmlop; sudo visudo -cf /etc/sudoers.d/hmlop
   sudo install -d -o "$OP" -g "$OP" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
+  # O /opt do runner tem ACL padrão (default:other::rwx) que anula o umask dos arquivos criados embaixo; a VPS não tem.
+  sudo setfacl -b "$ROOT" "$ROOT/config" "$ROOT/state"
   # Checkout REAL feito pelo operador com umask 077, como na VPS (git clone do mesmo commit; sem rsync, sem modos herdados).
   sha="$(git -C "$WS" rev-parse HEAD)"
   sudo rm -rf /var/tmp/hml-src.git; sudo cp -a "$WS/.git" /var/tmp/hml-src.git; sudo chown -R "$OP:$OP" /var/tmp/hml-src.git
@@ -52,6 +54,7 @@ if [ "$ACCESS" = "sudo" ]; then
   } | tee "$EVID/sudo-path.txt"
 else
   sudo install -d -o "$OP" -g "$(id -gn)" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
+  sudo setfacl -b "$ROOT" "$ROOT/config" "$ROOT/state"   # sem a ACL padrão herdada do /opt do runner (a VPS não tem)
   ln -sfn "$WS" "$ROOT/app"
   # O workspace do Actions vem com umask 022. Reproduz o efeito de um checkout com umask 077 nos arquivos que importam:
   # os montados nos contêineres (o git não registra a mudança; a árvore continua limpa).

@@ -20,6 +20,12 @@ guard_identity
 set_version
 pass "identidade: projeto $HML_PROJECT, checkout $HML_REPO @ $HML_VERSION (árvore limpa), daemon local"
 
+# --- ACL padrão na raiz: anularia o umask e abriria segredos/checkout a outros usuários -----------------------------
+if command -v getfacl >/dev/null 2>&1; then
+  acl="$(getfacl -dpc "$HML_ROOT" 2>/dev/null | grep -v '^$' || true)"
+  [ -z "$acl" ] && pass "sem ACL padrão em $HML_ROOT (o umask vale)" || fail "ACL padrão em $HML_ROOT anula o umask: $(echo "$acl" | tr '\n' ' ') (remova com: setfacl -b $HML_ROOT)"
+fi
+
 # --- arquivos do checkout montados nos contêineres ------------------------------------------------------------
 # Lidos por outro usuário (postgres) ou por root sem CAP_DAC_OVERRIDE: precisam de leitura para "outros", escrita só do dono,
 # e montagem somente leitura. Um checkout com umask 077 (600) derrubaria o banco no initdb ("99-jwt.sql: Permission denied").
