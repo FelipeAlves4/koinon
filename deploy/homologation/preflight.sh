@@ -2,14 +2,17 @@
 # Verificações preventivas da homologação. NÃO altera nada: só lê e decide. Qualquer falha obrigatória => saída 1 (e up.sh aborta).
 # Uso: preflight.sh [--mode init|build|run|status]
 #   init   : identidade, checkout, recursos mínimos de build, portas (antes de existirem segredos)
-#   build  : init + pilha de homologação PARADA e folga de memória para o build do Next
-#   run    : segredos presentes, política do Compose renderizado, portas, recursos para rodar
+#   build  : init + pilha de homologação PARADA e folga de memória para o build. Aceita a 1ª instalação (cold start):
+#            sem segredos ainda (o init.sh só pode gerá-los depois do build do backend). Se já houver segredos, valida-os.
+#   run    : segredos presentes, política do Compose renderizado, portas, recursos para rodar (up.sh SEMPRE roda este antes de subir)
 #   status : como run, mas sem exigir recursos mínimos (só relata)
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 MODE="run"; [ "${1:-}" = "--mode" ] && MODE="${2:?modo}"
 case "$MODE" in init|build|run|status) ;; *) die "modo inválido: $MODE" ;; esac
 
 fails=0
+# Segredos e Compose renderizado: obrigatórios em run/status; em build só se já existirem (cold start); nunca em init.
+secrets_required() { [ "$MODE" = "run" ] || [ "$MODE" = "status" ] || { [ "$MODE" = "build" ] && [ -n "$(envval HML_DB_PASSWORD 2>/dev/null)" ]; }; }
 pass() { ok "$*"; }
 fail() { printf '%sFALHA%s %s\n' "$c_red" "$c_off" "$*" >&2; fails=$((fails + 1)); }
 
@@ -27,7 +30,9 @@ else
   if grep -vE '^[[:space:]]*#' "$HML_ENV" | grep -qiE 'supabase\.co|supabase\.com|firebase|googleapis|graph\.facebook|/opt/koinon/|redis://|amqp://'; then fail "hml.env referencia produção ou serviços externos (Supabase hospedado, Firebase, Google, Meta, Redis, RabbitMQ)"; else pass "hml.env: nenhuma credencial/endereço de produção reconhecido"; fi
   [ "$(envval HML_BIND_ADDR)" = "127.0.0.1" ] && pass "HML_BIND_ADDR=127.0.0.1" || fail "HML_BIND_ADDR deve ser 127.0.0.1"
   [ "$(envval HML_SUPABASE_URL)" = "https://hml-supabase.internal" ] && pass "Supabase de homologação interno" || fail "HML_SUPABASE_URL deve ser https://hml-supabase.internal"
-  [ "$MODE" = "init" ] || [ "$(envval HML_ENV_ID)" = "koinon-hml" ] && pass "HML_ENV_ID coerente" || fail "HML_ENV_ID deve ser koinon-hml (rode up.sh/init para gerar os segredos)"
+  if ! secrets_required; then pass "1ª instalação (modo $MODE): segredos ainda não gerados; o init.sh os cria depois do build do backend e o preflight --mode run os exige antes de subir"
+  elif [ "$(envval HML_ENV_ID)" = "koinon-hml" ]; then pass "HML_ENV_ID coerente"
+  else fail "HML_ENV_ID deve ser koinon-hml (rode up.sh/init para gerar os segredos)"; fi
 
   port="$(envval HML_EDGE_PORT)"
   if ! [[ "$port" =~ ^[0-9]+$ ]] || [ "$port" -lt 1024 ] || [ "$port" -gt 65535 ]; then
@@ -42,7 +47,7 @@ else
   fi
   origin="$(envval HML_APP_ORIGIN)"
   if [[ "$origin" =~ ^https://[a-z0-9.-]+(:[0-9]+)?$ ]] && ! [[ "$origin" =~ (localhost|127\.0\.0\.1) ]]; then pass "HML_APP_ORIGIN é uma origem HTTPS privada"; else fail "HML_APP_ORIGIN deve ser https://<host privado> (fase 2); recebido: '${origin:-vazio}'"; fi
-  if [ "$MODE" != "init" ]; then
+  if secrets_required; then
     for k in HML_DB_PASSWORD HML_CENTER_DB_PASSWORD HML_JWT_SECRET HML_JWT_KEYS HML_JWKS HML_ANON_KEY HML_SERVICE_KEY HML_MEMORY_SECRET HML_TELEMETRY_SECRET HML_IDEMPOTENCY_SECRET HML_E2E_PASSWORD; do
       [ -n "$(envval "$k")" ] || { fail "segredo $k ainda não gerado"; break; }
     done
@@ -95,7 +100,7 @@ if [ -f "$HML_ENV" ]; then
 fi
 
 # --- política do Compose renderizado (flags, rede, portas, limites, credenciais) -----------------------------
-if [ -f "$HML_ENV" ] && [ "$MODE" != "init" ]; then
+if [ -f "$HML_ENV" ] && secrets_required; then
   if rendered="$(dc config --format json 2>/dev/null)"; then
     if echo "$rendered" | python3 "$HML_DIR/policy-check.py" - --raw "$HML_DIR/compose.yaml" --raw "$HML_DIR/Caddyfile" >/tmp/hml-policy.$$ 2>&1; then pass "política do Compose renderizado cumprida"; else fail "política violada:"; sed 's/^/        /' /tmp/hml-policy.$$ >&2; fi
     rm -f /tmp/hml-policy.$$

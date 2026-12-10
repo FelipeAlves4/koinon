@@ -52,28 +52,21 @@ jobs:
           for f in deploy/homologation/*.sh deploy/homologation/ci/*.sh; do bash -n "$f"; done
           python3 deploy/homologation/policy-check.py --raw deploy/homologation/compose.yaml --raw deploy/homologation/Caddyfile --env deploy/homologation/env/hml.env.example
 
-      - name: Build the backend image (timed)
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh build-backend
-
-      - name: Generate synthetic secrets with the real init.sh
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh init-secrets
+      - name: Cold start with the real up.sh (no images, no secrets; build backend, init.sh, build frontend, preflight build+run, migrations, seed, services, smoke)
+        id: up
+        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh cold-start
 
       - name: Compose config, policy-check.py and policy-selftest.py
         run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh static
 
-      - name: Build the frontend image (timed; anon key and URLs are baked in at build time)
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh build-frontend
+      - name: Browser bundle (anon key and URLs are baked in at build time; nothing internal in .next/static)
+        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh bundle
 
-      - name: Start PostgreSQL only
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh db-up
+      - name: PostgreSQL checks (roles, init scripts, no published port)
+        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh db-checks
 
-      - name: Start GoTrue (Auth)
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh auth-up
-
-      - name: Real up.sh (migrations, synthetic accounts, seed, PostgREST, edge, API, web, smoke)
-        id: up
-        continue-on-error: true
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh up
+      - name: GoTrue checks (health, public JWKS only)
+        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh auth-checks
 
       - name: Database proof (migrations, remediation, seed, least privilege, RLS isolation, SQL suites)
         id: verify_db

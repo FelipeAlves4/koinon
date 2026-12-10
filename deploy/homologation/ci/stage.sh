@@ -2,7 +2,8 @@
 # SOMENTE CI (homologation-validation.yml): etapas da validação da infraestrutura de homologação num runner descartável.
 # Reaproveita as funções e os scripts REAIS de deploy/homologation (lib.sh, init.sh, up.sh, status.sh, down.sh): o que roda aqui é o que a fase 2 rodará.
 # Uso (a partir de /opt/koinon-hml/app): bash deploy/homologation/ci/stage.sh <etapa>
-# Etapas: build-backend | init-secrets | static | build-frontend | db-up | auth-up | up | verify-db | verify-auth-tls | verify-security | ui | collect | down
+# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | collect | down
+# cold-start = instalação do zero com o up.sh REAL (sem imagens nem segredos prévios), exatamente como a 1ª subida na VPS.
 source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 [ "${GITHUB_ACTIONS:-}" = "true" ] || die "este script só roda no GitHub Actions (runner descartável)."
 CI_DIR="$HML_DIR/ci"
@@ -42,16 +43,23 @@ timed() {
 secret_keys="HML_DB_PASSWORD HML_CENTER_DB_PASSWORD HML_JWT_SECRET HML_JWT_KEYS HML_JWKS HML_ANON_KEY HML_SERVICE_KEY HML_MEMORY_SECRET HML_TELEMETRY_SECRET HML_IDEMPOTENCY_SECRET HML_E2E_PASSWORD"
 
 case "$stage" in
-build-backend)
-  timed build-backend dc build api
-  docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^koinon-hml/' | tee -a "$EVID/images.txt"
-  ;;
-
-init-secrets)
-  "$HML_DIR/init.sh"
-  for k in $secret_keys; do v="$(envval "$k")"; [ -n "$v" ] || die "segredo $k não foi gerado"; echo "::add-mask::$v"; done
+cold-start)
+  # Pré-condição da prova: nenhuma imagem koinon-hml e nenhum segredo (estado de uma VPS que nunca rodou a homologação).
+  imgs="$(docker image ls --format '{{.Repository}}' | grep -c '^koinon-hml/' || true)"
+  echo "imagens koinon-hml antes: $imgs" | tee "$EVID/cold-start.txt"
+  [ "$imgs" = "0" ] || die "cold start inválido: já existem imagens koinon-hml"
+  for k in $secret_keys; do [ -z "$(envval "$k")" ] || die "cold start inválido: $k já preenchido"; done
+  echo "segredos antes: nenhum (hml.env só com os campos do operador)" | tee -a "$EVID/cold-start.txt"
+  set +e; timed cold-start bash "$HML_DIR/up.sh" 2>&1 | tee "$EVID/up.log"; st="${PIPESTATUS[0]}"; set -e
+  for k in $secret_keys; do v="$(envval "$k")"; [ -z "$v" ] || echo "::add-mask::$v"; done
+  [ "$st" -eq 0 ] || die "up.sh (instalação do zero) falhou"
+  sed -E 's/\x1b\[[0-9;]*m//g' "$EVID/up.log" | grep -E 'Preflight \(|build de .* concluído|segredos gerados' | tee -a "$EVID/cold-start.txt"
+  grep -q 'Preflight (build) aprovado' "$EVID/up.log" && grep -q 'Preflight (run) aprovado' "$EVID/up.log" || die "up.sh não passou pelos dois preflights"
+  for k in $secret_keys; do [ -n "$(envval "$k")" ] || die "segredo $k não foi gerado"; done
   filled="$(grep -cE '^HML_[A-Z0-9_]+=.+$' "$HML_ENV")"
   echo "campos HML_* preenchidos em hml.env: $filled (modo $(stat -c '%a' "$HML_ENV"))" | tee -a "$EVID/secrets.txt"
+  docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^koinon-hml/' | tee "$EVID/images.txt"
+  docker system df | tee -a "$EVID/resources.txt"
   ;;
 
 static)
@@ -69,10 +77,7 @@ static)
   finish
   ;;
 
-build-frontend)
-  timed build-frontend dc build web
-  docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^koinon-hml/' | tee "$EVID/images.txt"
-  docker system df | tee -a "$EVID/resources.txt"
+bundle)
   img="koinon-hml/frontend:$HML_VERSION"
   # A URL interna do Supabase não pode vazar para o código do navegador (o celular nunca a resolve); a chave anon é pública por desenho.
   hits="$(docker run --rm --network none --entrypoint sh "$img" -c 'grep -rl hml-supabase /app/.next/static 2>/dev/null | wc -l')"
@@ -84,8 +89,7 @@ build-frontend)
   finish
   ;;
 
-db-up)
-  timed db-up dc up -d --wait --wait-timeout 240 db
+db-checks)
   dc ps db --format 'table {{.Service}}\t{{.State}}\t{{.Health}}' | tee "$EVID/db-health.txt"
   check "PostgreSQL saudável (healthcheck)" sql_true "select true"
   roles="anon authenticated service_role authenticator supabase_auth_admin supabase_admin"
@@ -100,8 +104,7 @@ db-up)
   finish
   ;;
 
-auth-up)
-  timed auth-up dc up -d --wait --wait-timeout 240 auth
+auth-checks)
   dc ps auth --format 'table {{.Service}}\t{{.State}}\t{{.Health}}' | tee "$EVID/auth-health.txt"
   check "GoTrue /health responde" dc exec -T auth wget -qO- http://127.0.0.1:9999/health
   dc exec -T auth wget -qO- http://127.0.0.1:9999/.well-known/jwks.json > "$TMP/jwks.json" || true
@@ -117,11 +120,6 @@ PY
   finish
   ;;
 
-up)
-  # O script REAL da fase 2: migrations, contas, seed, roles, rest/edge/api/web, fumaça. Imagens já construídas nas etapas anteriores.
-  timed up bash "$HML_DIR/up.sh" --no-build 2>&1 | tee "$EVID/up.log"
-  [ "${PIPESTATUS[0]}" -eq 0 ] || die "up.sh falhou"
-  ;;
 
 verify-db)
   files="$(find "$HML_REPO/supabase/migrations" -name '*.sql' | wc -l)"

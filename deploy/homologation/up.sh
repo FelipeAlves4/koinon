@@ -21,6 +21,7 @@ image_exists() { "${DOCKER[@]}" image inspect "$1" >/dev/null 2>&1; }
 build_service() {
   local svc="$1" floor watcher status
   floor="$(envval HML_ABORT_BUILD_BELOW_MB)"; floor="${floor:-1500}"
+  local t0=$SECONDS
   log "construindo $svc (piso de segurança: ${floor} MB de memória disponível)..."
   dc build "$svc" &
   local pid=$!
@@ -33,6 +34,7 @@ build_service() {
   kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true
   if [ -f "$HML_STATE_DIR/build-aborted" ]; then rm -f "$HML_STATE_DIR/build-aborted"; die "build de $svc cancelado: a memória do host caiu abaixo de ${floor} MB (a produção foi protegida)."; fi
   [ "$status" -eq 0 ] || die "build de $svc falhou (código $status)."
+  ok "build de $svc concluído em $((SECONDS - t0)) s (memória disponível agora: $(mem_available_mb) MB)"
 }
 
 if [ "$BUILD" -eq 1 ]; then
