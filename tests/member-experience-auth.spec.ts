@@ -29,7 +29,9 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.getByLabel("Senha").fill(password);
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
  await expect(member).toHaveURL(new RegExp(`/convite/${slug}(?:\\?|$)`));
- await expect(member.getByRole("button",{name:"Solicitar acesso"})).toBeVisible();
+ await expect(member.getByRole("button",{name:"Solicitar acesso"}),
+  `Convite após login: ${JSON.stringify({headings:await member.locator("h1").allTextContents(),buttons:await member.locator("button").allTextContents()})}`
+ ).toBeVisible();
  await member.getByLabel("Seu nome").fill("Membro Sintético ME01");
  await member.getByRole("button",{name:"Solicitar acesso"}).click();
  await expect(member.getByRole("heading",{name:"Aguardando aprovação"})).toBeVisible();
