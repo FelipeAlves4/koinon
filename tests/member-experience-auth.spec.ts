@@ -28,6 +28,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  const {error:signupError}=await authProbe.auth.signInWithPassword({email,password});
  expect(signupError,"Conta de teste deve existir antes do login visual").toBeNull();
  await member.getByRole("link",{name:"Já tenho conta · entrar"}).click();
+ await member.goto(`/login?next=/convite/${slug}`);
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
  expect(await member.locator("form").first().evaluate(el=>(el as HTMLFormElement).checkValidity())).toBe(true);
