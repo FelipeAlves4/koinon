@@ -46,5 +46,5 @@ export function sessionErrorMessage(error: string) {
 }
 
 export function safeNextPath(value: unknown) {
-  return typeof value === "string" && /^\/(area|platform)(\/[A-Za-z0-9/_-]*)?$/.test(value) ? value : "/area";
+  return typeof value === "string" && /^\/(area|platform|comunidade|convite)(\/[A-Za-z0-9/_-]*)?$/.test(value) ? value : "/area";
 }

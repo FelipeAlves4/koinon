@@ -2,7 +2,7 @@ name: Koinon CI
 
 on:
   push:
-    branches: [main, "codex/**", "launch/**"]
+    branches: [main, "codex/**", "launch/**", "feature/member-experience-01"]
   pull_request:
     branches: [main]
 
@@ -196,6 +196,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/care_journey_step_options.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/pre_launch_remediation.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_01.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
@@ -257,6 +258,7 @@ jobs:
           PYTHONPATH=backend python -m flask --app app:create_app run             --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1             --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
           npx playwright test tests/phase03b3-auth.spec.ts
+          npx playwright test tests/member-experience-auth.spec.ts
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.
           psql -v ON_ERROR_STOP=1 "$DB_URL" > /dev/null <<'SQL'
           insert into public.people (id, organization_id, congregation_id, name, status, phone)
@@ -330,6 +332,7 @@ jobs:
           bash supabase/tests/care_journey_concurrency.sh
           bash supabase/tests/forms_signup_concurrency.sh
           bash supabase/tests/manual_person_concurrency.sh
+          bash supabase/tests/member_experience_concurrency.sh
           bash supabase/tests/whatsapp_concurrency.sh
       - name: Run the mock dispatch with the least-privilege WhatsApp logins
         run: |

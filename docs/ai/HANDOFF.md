@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-10 · Member Experience 01 (`feature/member-experience-01`)
+
+- Base aprovada `167b372`. Plano conceitual `docs/design/member-experience-roadmap.md`; implementação e matriz de evidência `docs/design/member-experience-01.md`.
+- Convite revogável por igreja, conta Supabase Auth SSR, solicitação sem autoaprovação, revisão humana, vínculo People aprovado, revogação e comunidade mínima com seleção de igreja. Migrations somente versionadas para banco descartável; Firebase não habilitado. `/area` e `/platform` preservados.
+- Referências Blinkist, Revolut, Klarna e Stoic recebidas e decisões extraídas no roadmap. Protótipo dev-only capturado em 320/390/768/1280 com dados sintéticos em `docs/evidence/member-experience-01/`.
+- Vitest direcionado e Playwright visual local passaram. SQL e Playwright autenticado estão no job `auth-stack-smoke` para validação descartável. **NO-GO para ME 02 até quatro jobs verdes e revisão final da evidência.** Sem deploy, merge, banco remoto ou VPS.
+
 ## 2026-12-10 · Pre-Launch Remediation 01 (`launch/pre-launch-remediation-01`)
 
 - Base `18f7d3f`, relatório independente `review/pre-launch-technical-01` @ `9857ff3`. Escopo A2/A3/A4 apenas. Relatório: `docs/reviews/pre-launch-remediation-01.md`.

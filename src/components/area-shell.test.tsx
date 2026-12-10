@@ -11,7 +11,7 @@ vi.mock("@/components/area-shell-client", () => ({ AreaShellClient: () => null }
 import { AreaShell } from "./area-shell";
 import type { AreaContext } from "@/lib/area-data";
 
-const context = { userEmail: "pessoa@exemplo.invalid", organization: { id: "org-1", name: "Exemplo" }, organizations: [{ id: "org-1", name: "Exemplo" }] } as AreaContext;
+const context = { userEmail: "pessoa@exemplo.invalid", organization: { id: "org-1", name: "Exemplo" }, organizations: [{ id: "org-1", name: "Exemplo" }], memberships: [] } as unknown as AreaContext;
 
 describe("administration link presentation", () => {
   it("sends access to the client only when the server query confirms an active administrator", async () => {

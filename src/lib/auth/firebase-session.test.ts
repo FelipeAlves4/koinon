@@ -22,7 +22,11 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: (_url: string, _key: str
   mocks.accessToken.mockImplementation(options.accessToken);
   return { rpc: mocks.rpc };
 } }));
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: mocks.getUser, signOut: mocks.signOut, getSession: vi.fn(), signInWithPassword: mocks.signInWithPassword } }) }));
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({
+  auth: { getUser: mocks.getUser, signOut: mocks.signOut, getSession: vi.fn(), signInWithPassword: mocks.signInWithPassword },
+  from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }),
+  rpc: async () => ({ data: [], error: null }),
+}) }));
 
 import { DELETE, POST } from "@/app/api/auth/firebase/session/route";
 import { signIn, signOut, signOutEverywhere } from "@/app/login/actions";

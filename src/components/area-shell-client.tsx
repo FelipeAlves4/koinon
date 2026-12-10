@@ -13,7 +13,7 @@ const groups: { label: string; items: { slug: string; label: string; icon: Lucid
   { label: "Operação", items: [{ slug: "automacoes", label: "Automações", icon: Workflow }, { slug: "comunicacao", label: "Comunicação", icon: MessageCircle }] },
 ];
 const connectItem = { slug: "conectividade", label: "Connect", icon: Sparkles };
-const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", cuidado: "Cuidado Pastoral", jornadas: "Jornadas", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
+const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", membros: "Acessos de membros", cuidado: "Cuidado Pastoral", jornadas: "Jornadas", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
 const preferenceKey = "koinon:workspace:sidebar-collapsed:v1";
 const preferenceEvent = "koinon-sidebar-preference";
 function subscribePreference(callback: () => void) {
@@ -23,9 +23,9 @@ function subscribePreference(callback: () => void) {
 }
 function readPreference() { try { return window.localStorage.getItem(preferenceKey) === "true"; } catch { return false; } }
 
-type ShellProps = { module: string; organization: { id: string; name: string }; organizations: { id: string; name: string }[]; userEmail: string; canAdminister: boolean; canLinkAccount?: boolean; connectEnabled?: boolean; children: React.ReactNode };
+type ShellProps = { module: string; organization: { id: string; name: string }; organizations: { id: string; name: string }[]; userEmail: string; canAdminister: boolean; canManageMembers?: boolean; canLinkAccount?: boolean; connectEnabled?: boolean; children: React.ReactNode };
 
-export function AreaShellClient({ module, organization, organizations, userEmail, canAdminister, canLinkAccount = false, connectEnabled = false, children }: ShellProps) {
+export function AreaShellClient({ module, organization, organizations, userEmail, canAdminister, canManageMembers = false, canLinkAccount = false, connectEnabled = false, children }: ShellProps) {
   const storedCollapsed = useSyncExternalStore(subscribePreference, readPreference, () => false);
   const [memoryCollapsed, setMemoryCollapsed] = useState<boolean | null>(null);
   const collapsed = memoryCollapsed ?? storedCollapsed;
@@ -37,7 +37,7 @@ export function AreaShellClient({ module, organization, organizations, userEmail
   const currentTitle = titles[module] ?? "Módulo";
   const mobileItems = [{ slug: "visao-geral", label: "Visão geral", short: "Início", icon: Home }, { slug: "pessoas", label: "Pessoas", short: "Pessoas", icon: UsersRound }, { slug: "cuidado", label: "Cuidado Pastoral", short: "Cuidado", icon: HeartHandshake }];
   const moreActive = !mobileItems.some(item => item.slug === module);
-  const visibleGroups = connectEnabled ? groups.map(group => group.label === "Operação" ? { ...group, items: [...group.items, connectItem] } : group) : groups;
+  const visibleGroups = groups.map(group => ({...group,items:[...group.items,...(group.label === "Comunidade" && canManageMembers ? [{slug:"membros",label:"Acessos de membros",icon:KeyRound}] : []),...(group.label === "Operação" && connectEnabled ? [connectItem] : [])]}));
   const navigation = (onNavigate?: () => void) => <nav className="area-nav" aria-label="Navegação operacional">{visibleGroups.map(group => <div className="area-nav-group" key={group.label}><span className="area-nav-label">{group.label}</span>{group.items.map(({ slug, label, icon: Icon }) => <Link key={slug} href={href(slug)} onClick={onNavigate} className={`area-nav-link${module === slug ? " active" : ""}`} aria-label={label} aria-current={module === slug ? "page" : undefined} title={collapsed ? label : undefined}><Icon size={18} aria-hidden="true"/><span className="area-nav-text">{label}</span></Link>)}</div>)}</nav>;
   const account = <><div className="area-account-email" title={userEmail}>{userEmail}</div>{canAdminister && <Link className="area-account-link" href="/platform"><Building2 size={17} aria-hidden="true"/> Administração Salmo23</Link>}{canLinkAccount && <Link className="area-account-link" href="/area/conta"><KeyRound size={17} aria-hidden="true"/> Formas de acesso</Link>}<LogoutButtons className="area-account-link"/></>;
   const organizationSelect = <details className="area-org-switcher"><summary><span className="area-org-mark" aria-hidden="true">{organization.name.slice(0, 1).toUpperCase()}</span><span className="area-org-copy"><small>Organização ativa</small><strong title={organization.name}>{organization.name}</strong></span><ChevronDown size={15} aria-hidden="true"/></summary><div className="area-org-menu">{organizations.map(org => <Link key={org.id} href={`/area?org=${encodeURIComponent(org.id)}`} onClick={() => setMobileOpen(false)} aria-current={org.id === organization.id ? "true" : undefined}>{org.name}</Link>)}</div></details>;
