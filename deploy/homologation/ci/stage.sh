@@ -153,6 +153,7 @@ verify-db)
   iso="$(psql_db -qAt -F'|' <<SQL
 select id as ma from auth.users where email='manager-alpha@koinon.invalid' \gset
 select id as mb from auth.users where email='manager-beta@koinon.invalid' \gset
+select id as co from auth.users where email='colleague-alpha@koinon.invalid' \gset
 begin;
 select set_config('request.jwt.claims', json_build_object('sub', :'ma', 'role', 'authenticated', 'aud', 'authenticated', 'iss', '$ISS')::text, true);
 set local role authenticated;
@@ -165,11 +166,18 @@ set local role authenticated;
 select 'beta_ve_alfa', count(*) from public.people where organization_id='$A';
 select 'beta_ve_beta', count(*) from public.people where organization_id='$B';
 rollback;
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', :'co', 'role', 'authenticated', 'aud', 'authenticated', 'iss', '$ISS')::text, true);
+set local role authenticated;
+select 'colaborador_ve_beta', count(*) from public.people where organization_id='$B';
+select 'colaborador_ve_alfa', count(*) from public.people where organization_id='$A';
+rollback;
 SQL
 )"
   printf '%s\n' "$iso" | tee "$EVID/rls-isolation.txt"
   get() { printf '%s\n' "$iso" | awk -F'|' -v k="$1" '$1==k {print $2}'; }
-  [ "$(get alfa_ve_alfa)" -gt 0 ] && [ "$(get alfa_ve_beta)" = "0" ] && echo "PASS RLS Alfa" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL RLS Alfa" >> "$EVID/checks.log"; }
+  # manager-alpha tem vínculo de gestor nas DUAS organizações pelo seed oficial (auth_e2e_seed.sql); o isolamento da Alfa é provado com o colaborador, só da Alfa.
+  [ "$(get alfa_ve_alfa)" -gt 0 ] && [ "$(get colaborador_ve_beta)" = "0" ] && echo "PASS RLS Alfa" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL RLS Alfa" >> "$EVID/checks.log"; }
   [ "$(get beta_ve_beta)" -gt 0 ] && [ "$(get beta_ve_alfa)" = "0" ] && echo "PASS RLS Beta" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL RLS Beta" >> "$EVID/checks.log"; }
   # Suítes SQL existentes do projeto (as mesmas do CI de auth-stack-smoke), todas transacionais (begin ... rollback), contra o banco de homologação
   ids="$(psql_db -qAt -F'|' -c "select (select id from auth.users where email='manager-alpha@koinon.invalid'), (select id from auth.users where email='manager-beta@koinon.invalid'), (select id from auth.users where email='colleague-alpha@koinon.invalid'), (select id from auth.users where email='admin@koinon.invalid')")"
@@ -198,10 +206,10 @@ verify-auth-tls)
   echo "controle negativo (Node sem a CA): $neg" | tee "$EVID/tls-negative.txt"
   if [ -n "$neg" ] && [ "$neg" != "ACEITOU" ]; then ok "controle negativo: sem a CA o Node RECUSA o certificado ($neg)"; echo "PASS neg-node" >> "$EVID/checks.log"
   else FAILED=1; echo "FAIL neg-node" >> "$EVID/checks.log"; printf '%sFALHA%s Node sem a CA não recusou\n' "$c_red" "$c_off" >&2; fi
-  pyok="$(dc exec -T api python -c "from urllib.request import urlopen; r = urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print(r.status)" 2>&1 | tail -n 1)"
+  pyok="$(dc exec -T api python -c "from urllib.request import urlopen; r = urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print(r.status)" 2>&1 | tail -n 1 || true)"
   echo "Flask (urlopen com SSL_CERT_FILE) -> JWKS: $pyok" | tee -a "$EVID/tls-negative.txt"
   check "Flask confia na CA interna (JWKS por HTTPS interno responde 200)" [ "$pyok" = "200" ]
-  pyneg="$(dc exec -T api env -u SSL_CERT_FILE python -c "from urllib.request import urlopen; urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print('ACEITOU')" 2>&1 | tail -n 1)"
+  pyneg="$(dc exec -T api env -u SSL_CERT_FILE python -c "from urllib.request import urlopen; urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print('ACEITOU')" 2>&1 | tail -n 1 || true)"
   echo "controle negativo (Flask sem a CA): $pyneg" | tee -a "$EVID/tls-negative.txt"
   case "$pyneg" in *CERTIFICATE_VERIFY_FAILED*|*SSLCertVerificationError*) echo "PASS neg-flask" >> "$EVID/checks.log"; ok "controle negativo: sem a CA o Flask RECUSA o certificado" ;; *) FAILED=1; echo "FAIL neg-flask" >> "$EVID/checks.log"; printf '%sFALHA%s Flask sem a CA não recusou como esperado\n' "$c_red" "$c_off" >&2 ;; esac
   { echo "# informativo: postgrest --ready dentro do contêiner"; dc exec -T rest postgrest --ready; echo "saída=$?"; } > "$EVID/postgrest-ready-probe.txt" 2>&1 || true
