@@ -131,7 +131,7 @@ export function PairingDialog({ api, channel, simulationEnabled, onClose, onChan
   }, [api, channel.id, onChanged]);
 
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent title="Parear conexão" description={channel.simulated ? "Demonstração simulada" : "Aponte a câmera do WhatsApp para o código"}>
+    <DialogContent className="cc-pairing-sheet" title="Parear conexão" description={channel.simulated ? "Demonstração simulada" : "Aponte a câmera do WhatsApp para o código"}>
       {connected ? <div className="cc-pairing" role="status">
         <p className="cc-ok">Conectado. {channel.simulated ? "Esta é uma conexão simulada: nenhum WhatsApp real foi conectado." : "A conexão está ativa."}</p>
         <div className="cc-actions"><Button onClick={onClose}>Concluir</Button></div>
@@ -145,9 +145,9 @@ export function PairingDialog({ api, channel, simulationEnabled, onClose, onChan
           {pairing?.simulated && <figcaption><strong>QR SIMULADO — demonstração.</strong> Este código não conecta nenhum WhatsApp real.</figcaption>}
         </figure>}
         {pairing && <p className="cc-note" aria-live="polite">{expired ? "Código expirado." : left === null ? "" : `Expira em ${left}s.`}</p>}
-        <div className="cc-actions">
-          <Button variant="secondary" size="sm" disabled={loading} onClick={() => { setLoading(true); setError(null); setRound(value => value + 1); }}>Novo pareamento</Button>
+        <div className="cc-actions cc-pairing-actions">
           {simulationEnabled && channel.simulated && <Button size="sm" disabled={completing || loading} onClick={() => void complete()}>{completing ? "Concluindo…" : "Concluir pareamento simulado"}</Button>}
+          <Button variant="secondary" size="sm" disabled={loading} onClick={() => { setLoading(true); setError(null); setRound(value => value + 1); }}>Novo pareamento</Button>
           <Button variant="ghost" size="sm" onClick={onClose}>Fechar</Button>
         </div>
         {simulationEnabled && channel.simulated && <p className="cc-note">Concluir o pareamento simulado apenas marca a conexão de demonstração como conectada; nenhum WhatsApp real é conectado.</p>}

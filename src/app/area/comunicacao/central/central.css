@@ -47,3 +47,18 @@
 .cc-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; margin-bottom: 16px; border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
 @media (max-width: 640px) { .cc-card { padding: 14px; } .cc-actions .button, .cc-confirm .button { flex: 1 1 auto; } }
 @media (prefers-reduced-motion: reduce) { .cc * { transition: none !important; } }
+
+/* PX 03 · pareamento no celular: folha inferior com a ação principal sempre à vista. Reutiliza o Dialog canônico. */
+@media (max-width: 600px) {
+  .dialog-content.cc-pairing-sheet { top: auto; left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-width: none; max-height: min(92dvh, 92vh); padding: 16px 16px 0; border-radius: 16px 16px 0 0; }
+  .cc-pairing-sheet .dialog-head { margin-bottom: 10px; }
+  .cc-pairing-sheet .cc-pairing { gap: 8px; }
+  .cc-pairing-sheet .cc-steps { margin: 0; font-size: var(--k-fs-ui); }
+  .cc-pairing-sheet .cc-qr { padding: 8px; }
+  .cc-pairing-sheet .cc-qr img { width: min(150px, 40vw); }
+  .cc-pairing-sheet .cc-qr figcaption { max-width: none; }
+  .cc-pairing-sheet .cc-pairing > p { margin: 0; }
+  .cc-pairing-actions { position: sticky; bottom: 0; z-index: 1; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--k-surface); border-top: 1px solid var(--k-border); }
+  .cc-pairing-actions .button { flex: 1 1 100%; }
+  .cc-pairing-actions .button:nth-child(n+2) { flex: 1 1 40%; }
+}
