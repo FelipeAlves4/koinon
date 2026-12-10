@@ -1,7 +1,7 @@
 # SALMOS23 · Member Experience 01 — plano para aprovação
 
-**Estado:** aprovado conceitualmente para iniciar ME 01 em 10/12/2026; detalhes de ME 02–05 permanecem propostos. A implementação ME 01 está registrada em [member-experience-01.md](member-experience-01.md).  
-**Base auditada:** `launch/pre-launch-remediation-01` em `167b372` · branch de documentação `feature/member-experience-01`.  
+**Estado:** aprovado conceitualmente para iniciar ME 01 em 10/12/2026; detalhes de ME 02–05 permanecem propostos. A implementação ME 01 está registrada em [member-experience-01.md](member-experience-01.md).
+**Base auditada:** `launch/pre-launch-remediation-01` em `167b372` · branch de documentação `feature/member-experience-01`.
 **Decisão de escopo:** a comunidade autenticada é uma terceira experiência do produto, com a identidade do Koinon e composição própria. O MVP cobre conta, vínculo, Home, avisos, agenda, eventos e perfil. Notificações são uma caixa interna simples; push, chat, pagamentos, doações, gamificação, aplicativo nativo e integrações novas ficam fora desta entrega.
 
 ## 1. Auditoria da base
