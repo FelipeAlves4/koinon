@@ -24,7 +24,8 @@ else
   perm="$(stat -c '%a' "$HML_ENV")"; owner="$(stat -c '%U' "$HML_ENV")"
   [ "$perm" = "600" ] && [ "$owner" = "$(id -un)" ] && pass "hml.env: modo 600, dono $owner" || fail "hml.env deve ter modo 600 e dono $(id -un) (tem $perm / $owner)"
   if grep -vE '^(#.*|HML_[A-Z0-9_]+=.*|)$' "$HML_ENV" >/dev/null; then fail "hml.env só pode conter linhas HML_*= e comentários"; else pass "hml.env: só variáveis HML_*"; fi
-  if grep -qiE 'supabase\.co|supabase\.com|firebase|googleapis|graph\.facebook|/opt/koinon/|redis://|amqp://' "$HML_ENV"; then fail "hml.env referencia produção ou serviços externos (Supabase hospedado, Firebase, Google, Meta, Redis, RabbitMQ)"; else pass "hml.env: nenhuma credencial/endereço de produção reconhecido"; fi
+  # só as linhas de valor: os comentários do modelo citam "Firebase", "Supabase" etc. para dizer que NÃO podem aparecer
+  if grep -vE '^[[:space:]]*#' "$HML_ENV" | grep -qiE 'supabase\.co|supabase\.com|firebase|googleapis|graph\.facebook|/opt/koinon/|redis://|amqp://'; then fail "hml.env referencia produção ou serviços externos (Supabase hospedado, Firebase, Google, Meta, Redis, RabbitMQ)"; else pass "hml.env: nenhuma credencial/endereço de produção reconhecido"; fi
   [ "$(envval HML_BIND_ADDR)" = "127.0.0.1" ] && pass "HML_BIND_ADDR=127.0.0.1" || fail "HML_BIND_ADDR deve ser 127.0.0.1"
   [ "$(envval HML_SUPABASE_URL)" = "https://hml-supabase.internal" ] && pass "Supabase de homologação interno" || fail "HML_SUPABASE_URL deve ser https://hml-supabase.internal"
   [ "$MODE" = "init" ] || [ "$(envval HML_ENV_ID)" = "koinon-hml" ] && pass "HML_ENV_ID coerente" || fail "HML_ENV_ID deve ser koinon-hml (rode up.sh/init para gerar os segredos)"
