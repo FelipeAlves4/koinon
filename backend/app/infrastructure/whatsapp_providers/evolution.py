@@ -1,14 +1,13 @@
 """Evolution API 2.3.8 adapter (unofficial Baileys transport).
 
-Verified against the 2.3.8 source: routes ``POST /instance/create``,
-``GET /instance/connect|connectionState/{i}``, ``DELETE /instance/logout/{i}``,
-``GET /instance/fetchInstances``, ``POST /message/sendText/{i}`` (201),
-``POST /webhook/set/{i}`` with body ``{"webhook": {enabled, url, headers?, events?}}``,
-auth header ``apikey``, CORS rejects an Origin not in its list, and there is no HMAC
-webhook signature (only custom ``headers``).
-NOT verified in source (parsed defensively, anything else is a protocol error and is
-re-checked at homologation): the exact ``connect``/``connectionState`` response bodies
-and the webhook payload bodies of CONNECTION_UPDATE and MESSAGES_UPDATE.
+Contract checked statically against the 2.3.8 source (see docs/design/whatsapp-foundation-01b.md
+and tests/fixtures/evolution_2_3_8): routes, ``apikey`` header, request bodies, the
+``instance.state`` values open/connecting/close, the ``connect`` QR object
+(``code``, ``pairingCode``, ``base64``, ``count``), the 201 send response (``key.id``), the
+webhook envelope (``event``, ``instance``, ``data``, ``date_time``, ``apikey``) and the
+MESSAGES_UPDATE status names. This is NOT homologation: nothing here was observed on a real
+instance. Evolution has no HMAC; webhook authenticity can only be a shared secret header.
+The webhook body carries the instance ``apikey``: payloads must never be logged.
 The API key is read server-side only; it never appears in errors, logs or ``repr``.
 """
 from __future__ import annotations
@@ -50,6 +49,7 @@ _RECIPIENT = re.compile(r"[0-9]{8,15}")
 _MAX_RESPONSE = 1_048_576
 WEBHOOK_EVENTS = ("CONNECTION_UPDATE", "MESSAGES_UPSERT", "MESSAGES_UPDATE", "QRCODE_UPDATED")
 INTEGRATION = "WHATSAPP-BAILEYS"
+CREATE_TIMEOUT_SECONDS = 30.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +153,7 @@ class EvolutionProvider:
     # --- transport ---------------------------------------------------------------------
     def _call(self, method: str, path: str, body: dict[str, Any] | None = None,
               *, uncertain_on_failure: bool = False, expected: tuple[int, ...] = (200, 201),
-              ) -> Any:
+              timeout: float | None = None) -> Any:
         headers = {"apikey": self._key, "Origin": self._origin, "Accept": "application/json"}
         raw: bytes | None = None
         if body is not None:
@@ -161,7 +161,7 @@ class EvolutionProvider:
             headers["Content-Type"] = "application/json"
         try:
             response = self._transport.request(method, f"{self._base}{path}", headers, raw,
-                                               self._timeout)
+                                               timeout or self._timeout)
         except TransportConnectError:
             logger.warning("evolution_unreachable", extra={"operation": path.split("/")[1]})
             raise ProviderUnavailable() from None
@@ -172,9 +172,13 @@ class EvolutionProvider:
         logger.info("evolution_call", extra={"operation": path.split("/")[1], "status": status})
         if status in expected:
             try:
-                return json.loads(response.body) if response.body else {}
+                parsed = json.loads(response.body) if response.body else {}
             except ValueError:
                 raise ProviderProtocolError() from None
+            # 2.3.8 reports some failures as {"error": true, "message": ...} with HTTP 200.
+            if isinstance(parsed, dict) and parsed.get("error") is True:
+                raise ProviderRejected("provider_reported_error")
+            return parsed
         if status in {401, 403}:
             raise ProviderAuthError()
         if status == 404:
@@ -198,12 +202,17 @@ class EvolutionProvider:
     # --- contract -------------------------------------------------------------------------
     def create_connection(self, external_id: str) -> ConnectionInfo:
         name = self._instance(external_id)
+        # The server waits ~5 s for the QR before answering: allow more than the default.
         body = self._call("POST", "/instance/create", {
-            "instanceName": name, "integration": INTEGRATION, "qrcode": True})
+            "instanceName": name, "integration": INTEGRATION, "qrcode": True},
+            timeout=max(self._timeout, CREATE_TIMEOUT_SECONDS))
         # The response also carries the instance token: it is discarded on purpose.
         if not isinstance(body, dict) or not isinstance(body.get("instance"), dict):
             raise ProviderProtocolError()
-        return ConnectionInfo(external_id, ConnectionState.AWAITING_PAIRING)
+        qr = body.get("qrcode")
+        has_qr = isinstance(qr, dict) and bool(qr.get("code"))
+        return ConnectionInfo(
+            external_id, ConnectionState.AWAITING_PAIRING if has_qr else ConnectionState.CONNECTING)
 
     def get_connection_status(self, external_id: str) -> ConnectionInfo:
         body = self._call("GET", f"/instance/connectionState/{self._instance(external_id)}")
@@ -211,14 +220,27 @@ class EvolutionProvider:
 
     def get_pairing_qr(self, external_id: str) -> PairingQr:
         body = self._call("GET", f"/instance/connect/{self._instance(external_id)}")
-        code = body.get("code") if isinstance(body, dict) else None
-        if not isinstance(code, str) or not code:
+        if not isinstance(body, dict):
             raise ProviderProtocolError()
-        # Real pairing material: transient, and the caller must not log or cache it.
-        return PairingQr(code, simulated=False)
+        code = body.get("code")
+        if isinstance(code, str) and code:
+            # Real pairing material: transient, and the caller must not log or cache it.
+            return PairingQr(code, simulated=False)
+        instance = body.get("instance")
+        if isinstance(instance, dict) and instance.get("state") == "open":
+            raise ProviderRejected("already_connected")   # connect on an open instance
+        if "count" in body or not body:
+            raise ProviderUnavailable("qr_not_ready")     # connecting, QR not generated yet
+        raise ProviderProtocolError()
 
     def disconnect(self, external_id: str) -> ConnectionInfo:
-        self._call("DELETE", f"/instance/logout/{self._instance(external_id)}")
+        try:
+            self._call("DELETE", f"/instance/logout/{self._instance(external_id)}")
+        except ProviderRejected:
+            # 2.3.8 answers 400 when the instance is already closed: that is the goal state.
+            if self.get_connection_status(external_id).state is ConnectionState.DISCONNECTED:
+                return ConnectionInfo(external_id, ConnectionState.DISCONNECTED)
+            raise
         return ConnectionInfo(external_id, ConnectionState.DISCONNECTED)
 
     def send_text(self, external_id: str, recipient: str, text: str) -> SendOutcome:
@@ -272,6 +294,8 @@ class EvolutionProvider:
             return NormalizedEvent(type=EventType.CONNECTION_UPDATE, connection_state=state,
                                    external_event_id=stamp, **base)  # type: ignore[arg-type]
         if name == "MESSAGES_UPDATE":
+            if data.get("fromMe") is False:       # receipts for messages we received
+                return _ignored(base, name)
             key_id, status = data.get("keyId"), data.get("status")
             mapped = _RECEIPT.get(status) if isinstance(status, str) else None
             if not isinstance(key_id, str) or mapped is None:

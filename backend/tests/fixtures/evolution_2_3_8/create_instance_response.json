@@ -1,0 +1,27 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 src/api/controllers/instance.controller.ts (createInstance result, qrcode only for WHATSAPP-BAILEYS)",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "instance": {
+      "instanceName": "s23-fixture",
+      "instanceId": "00000000-0000-4000-8000-000000000000",
+      "integration": "WHATSAPP-BAILEYS",
+      "webhookWaBusiness": null,
+      "accessTokenWaBusiness": "",
+      "status": "connecting"
+    },
+    "hash": "synthetic-instance-token",
+    "webhook": {},
+    "websocket": {},
+    "rabbitmq": {},
+    "nats": {},
+    "sqs": {},
+    "settings": {},
+    "qrcode": {
+      "pairingCode": null,
+      "code": "2@synthetic-qr-fixture",
+      "base64": "data:image/png;base64,AAAA",
+      "count": 1
+    }
+  }
+}

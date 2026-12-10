@@ -5,6 +5,8 @@ import logging
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -178,7 +180,7 @@ def test_evolution_uses_documented_routes_headers_and_origin() -> None:
         ok({"instance": {"state": "open"}}), ok({"code": "2@abc", "count": 1}),
         ok({"status": "SUCCESS"}), ok({"key": {"id": "WAID1"}, "status": "PENDING"}, 201),
         ok([]))
-    assert provider.create_connection("s23-aaaa").state is ConnectionState.AWAITING_PAIRING
+    assert provider.create_connection("s23-aaaa").state is ConnectionState.CONNECTING
     assert provider.get_connection_status("s23-aaaa").state is ConnectionState.CONNECTED
     assert provider.get_pairing_qr("s23-aaaa").payload == "2@abc"
     assert provider.disconnect("s23-aaaa").state is ConnectionState.DISCONNECTED
@@ -190,9 +192,9 @@ def test_evolution_uses_documented_routes_headers_and_origin() -> None:
         ("POST", "/instance/create"), ("GET", "/instance/connectionState/s23-aaaa"),
         ("GET", "/instance/connect/s23-aaaa"), ("DELETE", "/instance/logout/s23-aaaa"),
         ("POST", "/message/sendText/s23-aaaa"), ("GET", "/instance/fetchInstances")]
-    for _, _, headers, _, timeout in t.calls:
+    for index, (_, _, headers, _, timeout) in enumerate(t.calls):
         assert headers["apikey"] == KEY and headers["Origin"] == "http://127.0.0.1:18080"
-        assert timeout == 7.0
+        assert timeout == (30.0 if index == 0 else 7.0)   # only create waits for the QR
     assert json.loads(t.calls[4][3]) == {"number": "5511999990000", "text": "oi"}
     assert json.loads(t.calls[0][3])["integration"] == "WHATSAPP-BAILEYS"
 
@@ -327,3 +329,100 @@ def test_evolution_webhook_normalization() -> None:
                 {"event": "connection.update", "instance": "s23-aaaa", "data": {"state": "?"}}):
         with pytest.raises(ProviderProtocolError):
             provider.normalize_event(bad)
+
+
+# ---- Evolution 2.3.8 static contract fixtures (derived from the source, not captured) ------
+FIXTURES = Path(__file__).parent / "fixtures" / "evolution_2_3_8"
+
+
+def fx(name: str) -> Any:
+    return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))["body"]
+
+
+def test_fixtures_are_marked_as_derived_not_captured() -> None:
+    paths = list(FIXTURES.glob("*.json"))
+    assert len(paths) >= 15
+    for path in paths:
+        document = json.loads(path.read_text(encoding="utf-8"))
+        assert "not captured" in document["_note"]
+        assert document["_derived_from"].startswith("evolution-foundation/evolution-api@2.3.8")
+
+
+def test_create_connect_state_logout_and_send_follow_the_source_shapes() -> None:
+    provider, t = evolution(
+        ok(fx("create_instance_response"), 201), ok(fx("connect_connecting")),
+        ok(fx("connection_state_connecting")), ok(fx("logout_ok")),
+        ok(fx("send_text_response"), 201))
+    created = provider.create_connection("s23-fixture")
+    assert created.state is ConnectionState.AWAITING_PAIRING        # qrcode.code present
+    assert "synthetic-instance-token" not in repr(created)
+    assert provider.get_pairing_qr("s23-fixture").payload == "2@synthetic-qr-fixture"
+    assert provider.get_connection_status("s23-fixture").state is ConnectionState.CONNECTING
+    assert provider.disconnect("s23-fixture").state is ConnectionState.DISCONNECTED
+    sent = provider.send_text("s23-fixture", "5511999990000", "oi")
+    assert (sent.state, sent.external_message_id) == (MessageState.ACCEPTED, "3EB0SYNTHETIC")
+    assert json.loads(t.calls[0][3]) == {"instanceName": "s23-fixture",
+                                         "integration": "WHATSAPP-BAILEYS", "qrcode": True}
+    assert t.calls[0][4] >= 30.0                          # create waits ~5 s server-side
+
+
+def test_create_without_qr_is_connecting() -> None:
+    provider, _ = evolution(ok({**fx("create_instance_response"), "qrcode": None}, 201))
+    assert provider.create_connection("s23-fixture").state is ConnectionState.CONNECTING
+
+
+def test_connect_edge_cases_from_the_controller() -> None:
+    provider, _ = evolution(ok(fx("connect_open")), ok(fx("connect_qr_not_ready")),
+                            ok(fx("connect_error_http200")), ok(fx("connection_state_close")))
+    with pytest.raises(ProviderRejected) as already:
+        provider.get_pairing_qr("s23-fixture")
+    assert already.value.code == "already_connected"
+    with pytest.raises(ProviderUnavailable) as not_ready:
+        provider.get_pairing_qr("s23-fixture")
+    assert not_ready.value.code == "qr_not_ready" and not_ready.value.safe_to_retry
+    with pytest.raises(ProviderRejected) as reported:     # {"error": true} with HTTP 200
+        provider.get_pairing_qr("s23-fixture")
+    assert reported.value.code == "provider_reported_error"
+    with pytest.raises(ProviderProtocolError):            # a state body, not a QR
+        provider.get_pairing_qr("s23-fixture")
+
+
+def test_disconnect_of_an_already_closed_instance_is_idempotent() -> None:
+    provider, t = evolution(HttpResponse(400, b'{"message":"not connected"}'),
+                            ok(fx("connection_state_close")))
+    assert provider.disconnect("s23-fixture").state is ConnectionState.DISCONNECTED
+    assert [c[0] for c in t.calls] == ["DELETE", "GET"]
+    still_open, _ = evolution(HttpResponse(400, b"{}"), ok(fx("connection_state_open")))
+    with pytest.raises(ProviderRejected):
+        still_open.disconnect("s23-fixture")
+
+
+def test_webhook_fixtures_normalize_and_never_keep_content_or_the_instance_key() -> None:
+    provider, _ = evolution()
+    opened = provider.normalize_event(fx("webhook_connection_update_open"))
+    closed = provider.normalize_event(fx("webhook_connection_update_close"))
+    assert opened.connection_state is ConnectionState.CONNECTED
+    assert closed.connection_state is ConnectionState.DISCONNECTED
+    assert opened.occurred_at.utcoffset() == timedelta(hours=-3)
+    assert opened.dedup_key != closed.dedup_key
+    qr = provider.normalize_event(fx("webhook_qrcode_updated"))
+    assert qr.type is EventType.PAIRING_UPDATE
+    receipt = provider.normalize_event(fx("webhook_messages_update_delivered"))
+    assert (receipt.external_message_id, receipt.message_state) == (
+        "3EB0SYNTHETIC", MessageState.DELIVERED)
+    received = provider.normalize_event(fx("webhook_messages_update_received"))
+    assert received.type is EventType.IGNORED
+    inbound = provider.normalize_event(fx("webhook_messages_upsert_inbound"))
+    assert inbound.type is EventType.MESSAGE_INBOUND and inbound.sender_ref == "5511999990000"
+    for event in (opened, qr, receipt, inbound):
+        text = repr(event)
+        for secret in ("synthetic-instance-key", "texto privado", "AAAA", "synthetic-qr"):
+            assert secret not in text
+
+
+def test_webhook_registration_matches_the_documented_request_fixture() -> None:
+    provider, t = evolution(ok({}, 201))
+    expected = fx("webhook_set_request")
+    provider.configure_webhook("s23-fixture", "https://hooks.example.test/w",
+                               expected["webhook"]["headers"]["x-salmo23-webhook-secret"])
+    assert json.loads(t.calls[0][3]) == expected

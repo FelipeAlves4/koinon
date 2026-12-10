@@ -1,0 +1,19 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 integrations/event/webhook/webhook.schema.ts: required webhook.enabled and webhook.url; headers object; events enum",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "webhook": {
+      "enabled": true,
+      "url": "https://hooks.example.test/w",
+      "headers": {
+        "x-salmo23-webhook-secret": "synthetic-secret-synthetic-secret-00"
+      },
+      "events": [
+        "CONNECTION_UPDATE",
+        "MESSAGES_UPSERT",
+        "MESSAGES_UPDATE",
+        "QRCODE_UPDATED"
+      ]
+    }
+  }
+}

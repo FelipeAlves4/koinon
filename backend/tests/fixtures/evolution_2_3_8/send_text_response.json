@@ -1,0 +1,20 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 routes/sendMessage.router.ts sendText -> 201; body is the sent messageRaw (key.id, status via renderStatus)",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "key": {
+      "remoteJid": "5511999990000@s.whatsapp.net",
+      "fromMe": true,
+      "id": "3EB0SYNTHETIC"
+    },
+    "pushName": "Voc\u00ea",
+    "status": "PENDING",
+    "message": {
+      "conversation": "oi"
+    },
+    "messageType": "conversation",
+    "messageTimestamp": 1760000000,
+    "instanceId": "00000000-0000-4000-8000-000000000000",
+    "source": "unknown"
+  }
+}

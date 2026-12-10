@@ -1,0 +1,18 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 baileys.ts stateConnection {state, statusReason}; webhook.controller.ts envelope",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "event": "connection.update",
+    "instance": "s23-fixture",
+    "data": {
+      "instance": "s23-fixture",
+      "state": "open",
+      "statusReason": 200
+    },
+    "destination": "https://hooks.example.test/w",
+    "date_time": "2026-12-09T12:00:00.000-03:00",
+    "sender": "5511999990000@s.whatsapp.net",
+    "server_url": "http://127.0.0.1:18080",
+    "apikey": "synthetic-instance-key-must-never-be-logged"
+  }
+}

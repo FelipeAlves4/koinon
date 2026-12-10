@@ -36,6 +36,8 @@ mapping `whatsapp_connections` into `whatsapp_channels`.
 
 ## Evolution API 2.3.8
 
+> Superseded in detail by `whatsapp-foundation-01b.md` (static contract check, fixtures).
+
 Verified in source: `POST /instance/create`, `GET /instance/connect|connectionState/{i}`,
 `DELETE /instance/logout/{i}`, `GET /instance/fetchInstances`, `POST /message/sendText/{i}`
 (201), `POST /webhook/set/{i}` (`{"webhook":{enabled,url,headers,events}}`), header `apikey`,
