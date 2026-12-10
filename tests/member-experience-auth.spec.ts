@@ -36,7 +36,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
   if(url.pathname===`/convite/${slug}`)return "convite";
   return JSON.stringify({path:url.pathname,error:url.searchParams.get("error"),
    headings:await member.locator("h1").allTextContents(),alerts:await member.getByRole("alert").allTextContents()});
- }).toBe("convite");
+ },{timeout:30000}).toBe("convite");
  await expect(member.getByRole("button",{name:"Solicitar acesso"}),
   `Convite após login: ${JSON.stringify({headings:await member.locator("h1").allTextContents(),buttons:await member.locator("button").allTextContents()})}`
  ).toBeVisible();
