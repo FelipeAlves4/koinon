@@ -21,7 +21,7 @@ const routes: [string, string][] = [
 
 test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
   test.skip(!password || process.env.KOINON_PX_AUDIT !== "true", "Só roda no CI com a pilha sintética e KOINON_PX_AUDIT=true");
-  test.setTimeout(1_200_000);
+  test.setTimeout(900_000);
 
   async function login(page: Page, email: string) {
     await page.goto("/login");
@@ -66,10 +66,12 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
     log.push(`profile=${profile ? "found" : "none"}`);
     await ctx.close();
 
+    const started = Date.now();
     const metrics: unknown[] = [];
     for (const [name, path] of all) {
       for (const w of widths) {
         const c = await browser.newContext({ baseURL: origin, viewport: { width: w, height: w < 600 ? 800 : 900 }, hasTouch: w < 600 });
+        c.setDefaultTimeout(20_000);
         const p = await c.newPage();
         const errors: string[] = [];
         p.on("pageerror", (e) => errors.push(String(e).slice(0, 120)));
@@ -92,7 +94,7 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
             const y = (selector: string) => { const e = [...document.querySelectorAll(selector)].find((x) => (x as HTMLElement).offsetParent !== null); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
             return { quickAction: y(".work-quick-actions a"), stageChip: y(".care-stage-chips button"), newTask: y(".care-heading button"), firstCard: y(".care-card, .journey-card"), profileNav: y(".people-v2-profile .ds-tab") };
           });
-          const stickyTop = name === "pessoa-perfil" ? await p.evaluate(() => { window.scrollTo(0, 1200); const e = document.querySelector(".people-v2-profile .ds-tabs-wrap"); const top = e ? Math.round(e.getBoundingClientRect().top) : null; window.scrollTo(0, 0); return top; }) : undefined;
+          const stickyTop = name === "pessoa-perfil" ? await p.evaluate(() => { window.scrollTo({ top: 1200, behavior: "instant" }); const e = document.querySelector(".people-v2-profile .ds-tabs-wrap"); const top = e ? Math.round(e.getBoundingClientRect().top) : null; window.scrollTo(0, 0); return top; }) : undefined;
           await p.screenshot({ path: `${out}/px-${name}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
           if (w <= 430 && ["dashboard", "cuidado", "pessoa-perfil"].includes(name)) {
             const more = p.getByRole("navigation", { name: "Navegação rápida" }).getByRole("button", { name: "Mais" });
@@ -104,11 +106,13 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
       }
     }
     fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1)); // interim copy, in case a later step times out
+    log.push(`area-done t=${Math.round((Date.now() - started) / 1000)}s`);
     // /platform/* needs the synthetic platform administrator; observation only, no data is changed.
     for (const [name, path] of [["platform", "/platform"], ["platform-igrejas", "/platform/igrejas"], ["platform-planos", "/platform/planos"], ["platform-acessos", "/platform/acessos"], ["platform-intelligence", "/platform/intelligence"]] as [string, string][]) {
       // PX 03: Administração/Acessos is checked at every width (PX-026); the other platform routes keep 390 and 1440.
       for (const w of name === "platform-acessos" ? widths : [390, 1440]) {
         const c = await browser.newContext({ baseURL: origin, viewport: { width: w, height: 900 }, hasTouch: w < 600 });
+        c.setDefaultTimeout(20_000);
         const p = await c.newPage();
         try {
           await p.goto("/login");
@@ -125,10 +129,13 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
         await c.close();
       }
     }
+    log.push(`platform-done t=${Math.round((Date.now() - started) / 1000)}s`);
+    fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
     // PX 03: pairing sheet on a small phone (360x640). Observation only; the simulated connection is not completed.
     if (channelId) {
       const c = await browser.newContext({ baseURL: origin, viewport: { width: 360, height: 640 }, hasTouch: true });
-      const p = await c.newPage();
+      c.setDefaultTimeout(20_000);
+        const p = await c.newPage();
       try {
         await login(p, "manager-alpha@koinon.invalid");
         await p.goto(`/area/comunicacao/central?org=${alpha}`, { waitUntil: "networkidle" });
@@ -139,8 +146,9 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
         await p.screenshot({ path: `${out}/px-pareamento-360.jpg`, type: "jpeg", quality: 60 });
         metrics.push({ name: "pareamento", w: 360, primaryBottom: box ? Math.round(box.y + box.height) : null, viewportH: 640 });
       } catch (e) { metrics.push({ name: "pareamento", w: 360, failed: String(e).slice(0, 120) }); }
-      await c.close();
+      await c.close().catch(() => {});
     }
+    log.push(`pairing-done t=${Math.round((Date.now() - started) / 1000)}s`);
     fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
     expect(metrics.length).toBeGreaterThanOrEqual(all.length * widths.length);
   });
