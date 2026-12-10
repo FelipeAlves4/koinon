@@ -36,7 +36,8 @@ guard_identity() {
   [ -z "${DOCKER_CONTEXT:-}" ] || die "DOCKER_CONTEXT definido: a homologação só opera o contexto padrão."
   command -v python3 >/dev/null || die "python3 não encontrado."
   command -v curl >/dev/null || die "curl não encontrado."
-  if docker info >/dev/null 2>&1; then DOCKER=(docker)
+  # `command`: decide pelo BINÁRIO, nunca por uma função/alias herdada do ambiente.
+  if command docker info >/dev/null 2>&1; then DOCKER=(docker)
   else
     command -v sudo >/dev/null || die "sem acesso ao Docker e sem sudo."
     sudo -v || die "sudo necessário para o Docker (autentique-se e rode de novo)."

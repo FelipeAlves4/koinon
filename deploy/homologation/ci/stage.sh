@@ -14,9 +14,9 @@ stage="${1:?etapa}"
 guard_identity
 set_version
 # Os comandos Docker de verificação seguem o MESMO acesso dos scripts reais: direto ou por sudo (sem herdar ambiente).
-export DOCKER_VIA_SUDO="$([ "${DOCKER[0]}" = "sudo" ] && echo 1 || echo 0)"
+DOCKER_VIA_SUDO="$([ "${DOCKER[0]}" = "sudo" ] && echo 1 || echo 0)"
+# Função LOCAL deste script (não exportada: os scripts reais chamados daqui decidem o acesso sozinhos).
 docker() { if [ "${DOCKER_VIA_SUDO:-0}" = 1 ]; then sudo docker "$@"; else command docker "$@"; fi; }
-export -f docker
 
 FAILED=0
 check() { # descrição comando...
@@ -258,7 +258,8 @@ verify-security)
   echo "api: provedor=$prov mock=$mock KOINON_ENV=$(dc exec -T api printenv KOINON_ENV | tr -d '\r')" | tee -a "$EVID/security-inspect.txt"
   if [ "$prov" = "mock" ] && [ "$mock" = "true" ]; then ok "WhatsApp exclusivamente Mock (provedor mock, Mock ligado)"; echo "PASS whatsapp-mock" >> "$EVID/checks.log"
   else FAILED=1; echo "FAIL whatsapp-mock" >> "$EVID/checks.log"; printf '%sFALHA%s provedor=%s mock=%s\n' "$c_red" "$c_off" "$prov" "$mock" >&2; fi
-  check "api sem variáveis de provedores reais (Evolution, Meta, Gemini, Redis, RabbitMQ)" bash -c "! docker exec $(dc ps -q api) env | cut -d= -f1 | grep -E '^(KOINON_EVOLUTION_|WHATSAPP_|META_|GEMINI_|REDIS_|RABBITMQ_|CELERY_)'"
+  api_env_names="$(docker exec "$(dc ps -q api)" env | cut -d= -f1)"
+  check "api sem variáveis de provedores reais (Evolution, Meta, Gemini, Redis, RabbitMQ)" bash -c '! printf "%s\n" "$1" | grep -qE "^(KOINON_EVOLUTION_|WHATSAPP_|META_|GEMINI_|REDIS_|RABBITMQ_|CELERY_)"' _ "$api_env_names"
   # Sem saída para a internet a partir de web, api e db
   egress_web="$(dc exec -T web node -e "fetch('https://example.com',{signal:AbortSignal.timeout(6000)}).then(r=>{console.log('SAIU '+r.status)}).catch(e=>console.log('bloqueado '+(e.cause&&e.cause.code||e.name)))" 2>&1 | tail -n 1)"
   egress_api="$(dc exec -T api python -c "import urllib.request as u
