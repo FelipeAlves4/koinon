@@ -166,7 +166,7 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
   .area-mobile-trigger, .area-drawer-top button { width: var(--k-control-h-touch); height: var(--k-control-h-touch); }
   /* Text links outside running text get a full-height tap area */
   .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child, .work-panel-link, .people-v2-back, .people-v2-name,
-  .people-v2-profile-link, .people-v2-context-link, .work-item a { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
+  .people-v2-profile-link, .people-v2-context-link { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
   .people-v2-page-disabled { min-height: var(--k-control-h-touch); }
   .journey-card-actions .button, .journey-check, .journey-views button, .area-sidebar .area-nav-link, .area-drawer .area-nav-link { min-height: var(--k-control-h-touch); }
   /* Breadcrumb: tap area grows with padding, cancelled by margin so the header does not grow */

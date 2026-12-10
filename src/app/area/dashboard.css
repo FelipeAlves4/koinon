@@ -59,11 +59,23 @@
   .work-intro { align-items: start; flex-direction: column; gap: 16px; }
   .work-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .work-quick-actions > span { flex-basis: 100%; }
+  /* PX 03 · composição própria no celular: indicadores compactos, acessos rápidos em grade de 44 px. */
+  .work-intro { padding-bottom: 16px; }
+  .work-metrics { gap: 8px; margin: 16px 0 12px; }
+  .work-metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .work-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .work-quick-actions > span { grid-column: 1 / -1; margin: 0; }
+  .work-quick-actions a { justify-content: flex-start; }
+  .work-quick-actions a:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .work-grid { gap: 12px; }
+  .work-panel-head { padding-bottom: 8px; }
+  .work-panel-head p { margin-bottom: 2px; }
+  .work-item { padding: 10px 0; }
 }
 @media (max-width: 480px) {
   .work-intro h2 { font-size: 31px; }
-  .work-metric { min-height: 118px; padding: 14px; }
-  .work-metric strong { font-size: 29px; }
+  .work-metric { min-height: 0; padding: 12px 14px; }
+  .work-metric strong { margin: 6px 0 3px; font-size: 29px; }
   .work-panel { padding: 18px 16px; }
   .work-panel-head { flex-wrap: wrap; }
   .work-panel-head h3 { font-size: 21px; }
@@ -72,4 +84,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .work-metric { transition: none; }
+}
+@media (max-width: 800px), (pointer: coarse) {
+  /* PX 03 · alvo de 44 px sem esticar a lista: o link ganha área com padding e margem negativa. */
+  .work-item-main a { display: block; padding: 13px 0; margin: -13px 0 -9px; }
 }
