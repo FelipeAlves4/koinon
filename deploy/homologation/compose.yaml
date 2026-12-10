@@ -92,12 +92,8 @@ services:
       PGRST_APP_SETTINGS_JWT_EXP: "3600"
       PGRST_ADMIN_SERVER_PORT: "3001"
     networks: [data, core]
-    healthcheck:
-      test: ["CMD", "postgrest", "--ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 10s
+    # Sem healthcheck do Compose: o `postgrest --ready` ficou "unhealthy" no CI mesmo com a API respondendo (a imagem só tem o binário).
+    # A prontidão é provada por uma requisição HTTP real de dentro da rede interna (up.sh e a sonda de autenticação).
     deploy:
       resources:
         limits: { cpus: "0.25", memory: 128M, pids: 64 }

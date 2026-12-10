@@ -99,6 +99,15 @@ fi
 log "== PostgREST, borda, API e app"
 dc up -d --wait --wait-timeout 240 rest edge api web
 
+log "== prontidão do PostgREST (requisição real pela borda interna; a imagem não tem healthcheck utilizável)"
+rest_ready=0
+for _ in $(seq 1 30); do
+  if dc exec -T web node -e "fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/', { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } }).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then rest_ready=1; break; fi
+  sleep 2
+done
+[ "$rest_ready" -eq 1 ] || die "PostgREST não respondeu 200 em /rest/v1/ pela borda interna em 60 s."
+ok "PostgREST responde 200 pela borda interna (HTTPS verificado)"
+
 "$HML_DIR/status.sh" --smoke
 log "== saúde da produção depois da subida"
 if after="$(prod_health)"; then ok "produção continua saudável: $(echo "$after" | tr '\n' ' ')"; else die "A PRODUÇÃO NÃO RESPONDE 200 depois da subida ($after). Rode down.sh agora e investigue."; fi

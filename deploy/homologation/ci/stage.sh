@@ -199,6 +199,7 @@ verify-auth-tls)
   pyneg="$(dc exec -T api env -u SSL_CERT_FILE python -c "from urllib.request import urlopen; urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print('ACEITOU')" 2>&1 | tail -n 1)"
   echo "controle negativo (Flask sem a CA): $pyneg" | tee -a "$EVID/tls-negative.txt"
   case "$pyneg" in *CERTIFICATE_VERIFY_FAILED*|*SSLCertVerificationError*) echo "PASS neg-flask" >> "$EVID/checks.log"; ok "controle negativo: sem a CA o Flask RECUSA o certificado" ;; *) FAILED=1; echo "FAIL neg-flask" >> "$EVID/checks.log"; printf '%sFALHA%s Flask sem a CA não recusou como esperado\n' "$c_red" "$c_off" >&2 ;; esac
+  { echo "# informativo: postgrest --ready dentro do contêiner"; dc exec -T rest postgrest --ready; echo "saída=$?"; } > "$EVID/postgrest-ready-probe.txt" 2>&1 || true
   echo "== sonda de Auth, PostgREST e Flask (dentro do contêiner web, rede interna)"
   dc exec -T -e E2E_PASSWORD="$pw" web node --input-type=module - < "$CI_DIR/auth-probe.mjs" 2>&1 | tee "$EVID/auth-probe.txt"
   [ "${PIPESTATUS[0]}" -eq 0 ] && echo "PASS auth-probe" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL auth-probe" >> "$EVID/checks.log"; }
@@ -297,6 +298,7 @@ collect)
   mkdir -p "$EVID/logs"
   dc --profile tools ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Health}}\t{{.Ports}}' > "$EVID/ps-final.txt" 2>&1 || true
   bash "$HML_DIR/status.sh" --smoke > "$EVID/status-smoke.txt" 2>&1 || true
+  for s in db auth rest edge web api; do docker inspect --format '{{.Name}} {{json .State.Health}}' "$(dc ps -q "$s" 2>/dev/null)" >> "$EVID/health-log.txt" 2>&1 || true; done
   for s in db auth rest edge web api; do dc logs --no-color --timestamps --tail 300 "$s" > "$EVID/logs/$s.log" 2>&1 || true; done
   docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.PIDs}}' $(dc ps -q 2>/dev/null) > "$EVID/docker-stats-final.txt" 2>&1 || true
   { echo "# host depois"; free -m; df -h /; } > "$EVID/host-after.txt" 2>&1 || true
