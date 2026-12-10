@@ -37,12 +37,26 @@ build_service() {
   ok "build de $svc concluído em $((SECONDS - t0)) s (memória disponível agora: $(mem_available_mb) MB)"
 }
 
+# Depois do build a carga de 1 min reflete o PRÓPRIO build (na VPS de 2 vCPU passa de 1,0). O preflight run mede se a
+# produção está ocupada; por isso esperamos a carga assentar (até 5 min) antes dele. O limite não muda: o preflight decide.
+settle_load() {
+  local max t=0
+  max="$(envval HML_MAX_LOAD1)"; max="${max:-1.0}"
+  while ! awk -v l="$(load1)" -v m="$max" 'BEGIN{exit !(l+0 <= m+0)}'; do
+    [ "$t" -eq 0 ] && log "aguardando a carga do host assentar depois do build (agora $(load1), máximo $max)..."
+    [ "$t" -ge 300 ] && { warn "carga ainda $(load1) > $max depois de 5 min; o preflight run decide."; return 0; }
+    sleep 10; t=$((t + 10))
+  done
+  [ "$t" -eq 0 ] || ok "carga do host assentou ($(load1)) em ${t} s"
+}
+
 if [ "$BUILD" -eq 1 ]; then
   "$HML_DIR/preflight.sh" --mode build
   prod_health > "$HML_STATE_DIR/prod-health.before" || true
   image_exists "koinon-hml/backend:$HML_VERSION" || build_service api
   [ -n "$(envval HML_DB_PASSWORD)" ] || "$HML_DIR/init.sh"
   image_exists "koinon-hml/frontend:$HML_VERSION" || build_service web
+  settle_load
 else
   image_exists "koinon-hml/backend:$HML_VERSION" && image_exists "koinon-hml/frontend:$HML_VERSION" || die "imagens da versão $HML_VERSION ausentes (rode sem --no-build)."
   [ -n "$(envval HML_DB_PASSWORD)" ] || die "segredos não gerados (rode sem --no-build)."

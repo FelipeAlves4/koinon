@@ -41,13 +41,22 @@ guard_identity() {
     command -v sudo >/dev/null || die "sem acesso ao Docker e sem sudo."
     sudo -v || die "sudo necessário para o Docker (autentique-se e rode de novo)."
     DOCKER=(sudo docker)
+    # O ticket do sudo expira (15 min por padrão). Um build longo em segundo plano que precisasse pedir a senha de novo
+    # travaria (SIGTTIN). Renova o ticket sem pedir nada enquanto este script viver; morre junto com ele.
+    ( while kill -0 "$$" 2>/dev/null; do sudo -n -v 2>/dev/null || true; sleep 60; done ) >/dev/null 2>&1 &
   fi
   "${DOCKER[@]}" compose version >/dev/null 2>&1 || die "o plugin 'docker compose' não está disponível."
 }
 
 # --- Compose com projeto, arquivo e env FIXOS --------------------------------------------------------------
+# Do ambiente do processo, o Compose só precisa de HML_VERSION (tag das imagens); todo o resto vem do --env-file.
+# Pelo sudo o ambiente é descartado (env_reset), então HML_VERSION vai EXPLICITAMENTE e SOZINHA via env(1): nada de sudo -E,
+# nada de sudoers. Sem HML_VERSION o comando nem roda (a tag sairia vazia: "koinon-hml/backend:").
 dc() {
-  "${DOCKER[@]}" compose --project-name "$HML_PROJECT" --project-directory "$HML_DIR" \
+  : "${HML_VERSION:?HML_VERSION não definido: chame set_version antes de usar o Compose}"
+  local pre=()
+  [ "${DOCKER[0]}" = "sudo" ] && pre=(sudo)
+  "${pre[@]}" env HML_VERSION="$HML_VERSION" docker compose --project-name "$HML_PROJECT" --project-directory "$HML_DIR" \
     --file "$HML_DIR/compose.yaml" --env-file "$HML_ENV" "$@"
 }
 

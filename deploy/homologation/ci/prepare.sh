@@ -15,10 +15,38 @@ ROOT=/opt/koinon-hml
 ORIGIN_HOST="hml-ci.tailnet.test"
 ORIGIN_PORT=8443
 EDGE_PORT=18080
+# direct: o usuário do runner fala com o Docker diretamente.
+# sudo  : como na VPS. Operador "hmlop" FORA do grupo docker, Docker só por sudo (env_reset ativo), checkout REAL dentro de
+#         /opt/koinon-hml (modo 700), não um link para o workspace.
+ACCESS="${HML_CI_ACCESS:-direct}"
+case "$ACCESS" in direct|sudo) ;; *) echo "HML_CI_ACCESS inválido: $ACCESS" >&2; exit 1 ;; esac
+OP="$(id -un)"; [ "$ACCESS" = "sudo" ] && OP=hmlop
 
 mkdir -p "$TMP/edge" "$EVID"
-sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
-ln -sfn "$WS" "$ROOT/app"
+if [ "$ACCESS" = "sudo" ]; then
+  sudo useradd --create-home --shell /bin/bash "$OP"
+  echo "$OP ALL=(root) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/hmlop >/dev/null
+  sudo chmod 440 /etc/sudoers.d/hmlop; sudo visudo -cf /etc/sudoers.d/hmlop
+  sudo install -d -o "$OP" -g "$OP" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
+  sudo rsync -a --exclude node_modules "$WS/" "$ROOT/app/"
+  sudo chown -R "$OP:$OP" "$ROOT/app"
+  chmod 777 "$TMP" "$TMP/edge" "$EVID"
+  # Provas do caminho sudo (falham o job se o ambiente não reproduzir a VPS):
+  {
+    echo "# caminho Docker por sudo (como a VPS)"
+    echo "grupos de $OP: $(id -nG "$OP")"
+    if id -nG "$OP" | tr ' ' '\n' | grep -qx docker; then echo "ERRO: $OP está no grupo docker"; exit 1; fi
+    if sudo -u "$OP" docker info >/dev/null 2>&1; then echo "ERRO: $OP fala com o Docker sem sudo"; exit 1; fi
+    echo "$OP sem acesso direto ao daemon: ok"
+    leaked="$(sudo -u "$OP" env HML_VERSION=sonda HML_PROBE=sonda sudo env | grep -cE '^HML_(VERSION|PROBE)=' || true)"
+    [ "$leaked" = "0" ] || { echo "ERRO: o sudo NÃO filtra o ambiente (env_reset inativo)"; exit 1; }
+    echo "sudo descarta HML_VERSION/HML_PROBE do ambiente (env_reset ativo): ok"
+    sudo -l -U "$OP" | grep -iE 'env_reset|NOPASSWD' | sed 's/^ *//'
+  } | tee "$EVID/sudo-path.txt"
+else
+  sudo install -d -o "$OP" -g "$(id -gn)" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
+  ln -sfn "$WS" "$ROOT/app"
+fi
 
 # --- origem HTTPS simulada -------------------------------------------------------------------------------
 echo "127.0.0.1 $ORIGIN_HOST" | sudo tee -a /etc/hosts >/dev/null
@@ -40,8 +68,8 @@ certutil -d "sql:$HOME/.pki/nssdb" -L | tee "$EVID/nss-trust.txt"
 cd "$WS"
 src=deploy/homologation/env/hml.env.example
 dest="$ROOT/config/hml.env"
-cp "$src" "$dest"
-setvar() { sed -i -E "s|^$1=.*$|$1=$2|" "$dest"; grep -q "^$1=$2\$" "$dest" || { echo "falha ao definir $1" >&2; exit 1; }; }
+sudo install -m 600 -o "$OP" -g "$(id -gn "$OP")" "$src" "$dest"
+setvar() { sudo sed -i -E "s|^$1=.*$|$1=$2|" "$dest"; sudo grep -q "^$1=$2\$" "$dest" || { echo "falha ao definir $1" >&2; exit 1; }; }
 setvar HML_EDGE_PORT "$EDGE_PORT"
 setvar HML_APP_ORIGIN "https://$ORIGIN_HOST:$ORIGIN_PORT"
 setvar HML_PROD_CONTAINERS ""
@@ -49,8 +77,8 @@ setvar HML_PROD_HEALTH_URLS ""            # não existe produção neste runner:
 # Limites do HOST: o runner (4 vCPU / 16 GB) não é a VPS. Só os limites de host mudam; nenhum limite de contêiner nem política muda.
 setvar HML_MAX_LOAD1 "16.0"
 setvar HML_MIN_DISK_GB "8"
-chmod 600 "$dest"
-echo "hml.env criado (somente campos do operador) em $dest, modo $(stat -c '%a' "$dest")"
+sudo chmod 600 "$dest"
+echo "hml.env criado (somente campos do operador) em $dest, modo $(sudo stat -c '%a %U' "$dest"), acesso Docker: $ACCESS"
 
 # --- fatos do host (evidência de consumo) -----------------------------------------------------------------
 {

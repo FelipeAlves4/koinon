@@ -25,10 +25,18 @@ concurrency:
 
 jobs:
   validate:
+    # direct: Docker com acesso direto. sudo: como a VPS (operador fora do grupo docker, Docker só por sudo com env_reset,
+    # checkout real dentro de /opt/koinon-hml). Os dois caminhos instalam do zero com o up.sh real.
+    name: validate (${{ matrix.access }})
+    strategy:
+      fail-fast: false
+      matrix:
+        access: [direct, sudo]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
       HML_ROOT: /opt/koinon-hml
+      HML_CI_ACCESS: ${{ matrix.access }}
     defaults:
       run:
         shell: bash
@@ -48,42 +56,43 @@ jobs:
 
       - name: Static check of the shipped files (no Docker needed)
         run: |
-          cd /opt/koinon-hml/app
+          cd "$GITHUB_WORKSPACE"
           for f in deploy/homologation/*.sh deploy/homologation/ci/*.sh; do bash -n "$f"; done
           python3 deploy/homologation/policy-check.py --raw deploy/homologation/compose.yaml --raw deploy/homologation/Caddyfile --env deploy/homologation/env/hml.env.example
 
       - name: Cold start with the real up.sh (no images, no secrets; build backend, init.sh, build frontend, preflight build+run, migrations, seed, services, smoke)
         id: up
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh cold-start
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" cold-start
 
       - name: Compose config, policy-check.py and policy-selftest.py
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh static
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" static
 
       - name: Browser bundle (anon key and URLs are baked in at build time; nothing internal in .next/static)
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh bundle
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" bundle
 
       - name: PostgreSQL checks (roles, init scripts, no published port)
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh db-checks
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" db-checks
 
       - name: GoTrue checks (health, public JWKS only)
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh auth-checks
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" auth-checks
 
       - name: Database proof (migrations, remediation, seed, least privilege, RLS isolation, SQL suites)
         id: verify_db
         continue-on-error: true
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh verify-db
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-db
 
       - name: Auth and TLS proof (ES256, JWKS, PostgREST, Flask, internal CA, negative controls)
         id: verify_auth
         continue-on-error: true
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh verify-auth-tls
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-auth-tls
 
       - name: Infrastructure security proof (networks, ports, limits, read-only, egress, Mock only)
         id: verify_security
         continue-on-error: true
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh verify-security
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-security
 
       - name: Install browser and dependencies for the functional run
+        if: matrix.access == 'direct'
         run: |
           cd /opt/koinon-hml/app
           npm ci
@@ -95,36 +104,34 @@ jobs:
 
       - name: Functional flows through the simulated HTTPS edge (manager, people, journeys, Central Mock, isolation)
         id: ui
+        if: matrix.access == 'direct'
         continue-on-error: true
-        run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh ui
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" ui
 
       - name: Collect evidence (always)
         if: always()
-        run: |
-          cd /opt/koinon-hml/app
-          if [ -f /opt/koinon-hml/config/hml.env ]; then bash deploy/homologation/ci/stage.sh collect || true; fi
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" --if-installed collect || true
 
       - name: Tear down with the real down.sh --purge --images (always)
         id: down
         if: always()
         continue-on-error: true
-        run: |
-          cd /opt/koinon-hml/app
-          if [ -f /opt/koinon-hml/config/hml.env ]; then bash deploy/homologation/ci/stage.sh down; fi
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" --if-installed down
 
       - name: Sanitize evidence (secrets and JWTs removed; fails if any remains)
         if: always()
         run: |
           if [ -d "$HML_EVIDENCE_DIR" ]; then
-            [ -d /opt/koinon-hml/app/test-results/hml-artifacts ] && mkdir -p "$HML_EVIDENCE_DIR/playwright-artifacts" && cp -r /opt/koinon-hml/app/test-results/hml-artifacts/. "$HML_EVIDENCE_DIR/playwright-artifacts/" || true
-            python3 /opt/koinon-hml/app/deploy/homologation/ci/sanitize.py /opt/koinon-hml/config/hml.env "$HML_EVIDENCE_DIR"
+            [ -d "$GITHUB_WORKSPACE/test-results/hml-artifacts" ] && mkdir -p "$HML_EVIDENCE_DIR/playwright-artifacts" && cp -r "$GITHUB_WORKSPACE/test-results/hml-artifacts/." "$HML_EVIDENCE_DIR/playwright-artifacts/" || true
+            sudo python3 "$GITHUB_WORKSPACE/deploy/homologation/ci/sanitize.py" /opt/koinon-hml/config/hml.env "$HML_EVIDENCE_DIR"
+            sudo chmod -R a+rX "$HML_EVIDENCE_DIR"
           fi
 
       - name: Upload sanitized evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: homologation-evidence
+          name: homologation-evidence-${{ matrix.access }}
           path: ${{ runner.temp }}/hml-evidence
           if-no-files-found: warn
           retention-days: 14

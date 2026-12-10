@@ -13,6 +13,10 @@ mkdir -p "$EVID"
 stage="${1:?etapa}"
 guard_identity
 set_version
+# Os comandos Docker de verificação seguem o MESMO acesso dos scripts reais: direto ou por sudo (sem herdar ambiente).
+export DOCKER_VIA_SUDO="$([ "${DOCKER[0]}" = "sudo" ] && echo 1 || echo 0)"
+docker() { if [ "${DOCKER_VIA_SUDO:-0}" = 1 ]; then sudo docker "$@"; else command docker "$@"; fi; }
+export -f docker
 
 FAILED=0
 check() { # descrição comando...
