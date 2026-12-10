@@ -20,6 +20,20 @@ guard_identity
 set_version
 pass "identidade: projeto $HML_PROJECT, checkout $HML_REPO @ $HML_VERSION (árvore limpa), daemon local"
 
+# --- arquivos do checkout montados nos contêineres ------------------------------------------------------------
+# Lidos por outro usuário (postgres) ou por root sem CAP_DAC_OVERRIDE: precisam de leitura para "outros", escrita só do dono,
+# e montagem somente leitura. Um checkout com umask 077 (600) derrubaria o banco no initdb ("99-jwt.sql: Permission denied").
+mounts=0; f0=$fails
+while read -r rel mmode; do
+  mounts=$((mounts + 1)); f="$HML_DIR/$rel"
+  if [ ! -f "$f" ] || [ -L "$f" ]; then fail "arquivo montado ausente ou link simbólico: $rel"; continue; fi
+  m="$(stat -c '%a' "$f")"
+  [ "$m" = "644" ] || { fail "arquivo montado $rel com modo $m: o usuário do contêiner não o lê (corrija com: chmod 0644 $f; o up.sh faz isso sozinho)"; continue; }
+  [[ ",$mmode," == *,ro,* ]] || { fail "arquivo montado $rel sem :ro no compose.yaml"; continue; }
+done < <(bind_mount_files)
+[ "$mounts" -ge 4 ] || fail "esperava ao menos 4 arquivos montados no compose.yaml, achei $mounts"
+[ "$fails" -eq "$f0" ] && pass "arquivos montados nos contêineres: $mounts, modo 644 e somente leitura ($(bind_mount_files | cut -d' ' -f1 | tr '\n' ' '))"
+
 # --- arquivo de configuração ------------------------------------------------------------------------------
 if [ ! -f "$HML_ENV" ]; then
   fail "falta $HML_ENV (copie deploy/homologation/env/hml.env.example com modo 600 e preencha HML_EDGE_PORT e HML_APP_ORIGIN)"

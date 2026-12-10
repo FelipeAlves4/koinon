@@ -54,12 +54,26 @@ cold-start)
   [ "$imgs" = "0" ] || die "cold start inválido: já existem imagens koinon-hml"
   for k in $secret_keys; do [ -z "$(envval "$k")" ] || die "cold start inválido: $k já preenchido"; done
   echo "segredos antes: nenhum (hml.env só com os campos do operador)" | tee -a "$EVID/cold-start.txt"
+  # Prova negativa: com o checkout em umask 077, o preflight PRECISA barrar a subida antes de qualquer build.
+  set +e; neg="$(bash "$HML_DIR/preflight.sh" --mode build 2>&1)"; nst=$?; set -e
+  printf '%s\n' "$neg" | sed -E 's/\x1b\[[0-9;]*m//g' | grep -E 'arquivo montado|verificação' | tee -a "$EVID/cold-start.txt"
+  [ "$nst" -ne 0 ] && printf '%s\n' "$neg" | grep -q 'arquivo montado db/jwt.sql com modo 600' \
+    || die "o preflight NÃO barrou os arquivos montados ilegíveis (checkout umask 077)"
+  echo "preflight barrou o checkout umask 077 antes do build: ok" | tee -a "$EVID/cold-start.txt"
   set +e; timed cold-start bash "$HML_DIR/up.sh" 2>&1 | tee "$EVID/up.log"; st="${PIPESTATUS[0]}"; set -e
   for k in $secret_keys; do v="$(envval "$k")"; [ -z "$v" ] || echo "::add-mask::$v"; done
   [ "$st" -eq 0 ] || die "up.sh (instalação do zero) falhou"
   sed -E 's/\x1b\[[0-9;]*m//g' "$EVID/up.log" | grep -E 'Preflight \(|build de .* concluído|segredos gerados' | tee -a "$EVID/cold-start.txt"
   grep -q 'Preflight (build) aprovado' "$EVID/up.log" && grep -q 'Preflight (run) aprovado' "$EVID/up.log" || die "up.sh não passou pelos dois preflights"
   for k in $secret_keys; do [ -n "$(envval "$k")" ] || die "segredo $k não foi gerado"; done
+  # Depois: só os arquivos montados viraram 644; segredos e diretórios privados continuam fechados; a árvore git continua limpa.
+  { while read -r rel _; do stat -c "%a %U $rel" "$HML_DIR/$rel"; done < <(bind_mount_files)
+    stat -c '%a %U %n' "$HML_ENV" "$HML_CONFIG_DIR/contas-de-teste.txt" "$HML_ROOT" "$HML_CONFIG_DIR" "$HML_STATE_DIR"; } | tee -a "$EVID/cold-start.txt"
+  while read -r rel _; do [ "$(stat -c %a "$HML_DIR/$rel")" = 644 ] || die "$rel não ficou 644"; done < <(bind_mount_files)
+  for f in "$HML_ENV" "$HML_CONFIG_DIR/contas-de-teste.txt"; do [ "$(stat -c %a "$f")" = 600 ] || die "$f deixou de ser 600"; done
+  for d in "$HML_ROOT" "$HML_CONFIG_DIR" "$HML_STATE_DIR"; do [ "$(stat -c %a "$d")" = 700 ] || die "$d deixou de ser 700"; done
+  [ -z "$(git -C "$HML_REPO" status --porcelain)" ] || die "a correção de permissões sujou a árvore git"
+  echo "permissões: montados 644, hml.env/contas 600, diretórios 700, árvore limpa: ok" | tee -a "$EVID/cold-start.txt"
   filled="$(grep -cE '^HML_[A-Z0-9_]+=.+$' "$HML_ENV")"
   echo "campos HML_* preenchidos em hml.env: $filled (modo $(stat -c '%a' "$HML_ENV"))" | tee -a "$EVID/secrets.txt"
   docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^koinon-hml/' | tee "$EVID/images.txt"

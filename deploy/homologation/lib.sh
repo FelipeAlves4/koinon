@@ -85,6 +85,28 @@ disk_free_gb()     { df -BG --output=avail /var/lib 2>/dev/null | tail -n 1 | tr
 # Saúde da produção, somente leitura: (a) GET em loopback (HML_PROD_HEALTH_URLS) e (b) estado do healthcheck dos contêineres
 # da produção (HML_PROD_CONTAINERS, via docker inspect). Na VPS a API e o frontend da produção não publicam porta (só o Caddy,
 # em 80/443), por isso (b) é a verificação principal. Imprime uma linha por item; retorna 1 se algum não estiver saudável.
+# Arquivos do checkout montados DIRETAMENTE nos contêineres (bind mount de arquivo). Fonte única: o próprio compose.yaml.
+# Saída: "caminho_relativo modo_de_montagem" por linha (ex.: "db/jwt.sql ro").
+bind_mount_files() {
+  sed -nE 's#^[[:space:]]*-[[:space:]]+\./([^:[:space:]]+):[^:[:space:]]+(:([a-z,]+))?[[:space:]]*$#\1 \3#p' "$HML_DIR/compose.yaml"
+}
+# Um checkout feito com umask 077 deixa esses arquivos em 600 (dono do checkout). Dentro dos contêineres eles são lidos por
+# OUTRO usuário (postgres no banco) ou por root SEM CAP_DAC_OVERRIDE (cap_drop ALL: Caddy e o utilitário Node), e a leitura falha.
+# Corrige SÓ esses arquivos, um a um, para 0644: nada recursivo, nunca 777, sem tocar diretórios (o Docker resolve o caminho
+# como root, então /opt/koinon-hml e app/ continuam 700) nem hml.env/contas-de-teste.txt (continuam 600). O git ignora a mudança
+# (só registra o bit de execução), então a árvore continua limpa.
+fix_bind_mount_perms() {
+  local rel mode f me; me="$(id -un)"
+  while read -r rel mode; do
+    f="$HML_DIR/$rel"
+    [ -f "$f" ] && [ ! -L "$f" ] || die "arquivo montado ausente ou link simbólico: $f"
+    [ "$(stat -c '%U' "$f")" = "$me" ] || die "arquivo montado $f não pertence a $me: não altero arquivos de outro usuário."
+    [ "$(stat -c '%a' "$f")" = "644" ] && continue
+    chmod 0644 -- "$f"
+    ok "permissão de $rel ajustada para 644 (leitura pelo usuário interno do contêiner; montagem $mode)"
+  done < <(bind_mount_files)
+}
+
 prod_health() {
   local urls code rc=0 url names name st
   urls="$(envval HML_PROD_HEALTH_URLS)"

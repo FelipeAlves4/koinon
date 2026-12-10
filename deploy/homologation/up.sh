@@ -50,6 +50,8 @@ settle_load() {
   [ "$t" -eq 0 ] || ok "carga do host assentou ($(load1)) em ${t} s"
 }
 
+fix_bind_mount_perms
+
 if [ "$BUILD" -eq 1 ]; then
   "$HML_DIR/preflight.sh" --mode build
   prod_health > "$HML_STATE_DIR/prod-health.before" || true

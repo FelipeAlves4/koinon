@@ -28,8 +28,11 @@ if [ "$ACCESS" = "sudo" ]; then
   echo "$OP ALL=(root) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/hmlop >/dev/null
   sudo chmod 440 /etc/sudoers.d/hmlop; sudo visudo -cf /etc/sudoers.d/hmlop
   sudo install -d -o "$OP" -g "$OP" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
-  sudo rsync -a --exclude node_modules "$WS/" "$ROOT/app/"
-  sudo chown -R "$OP:$OP" "$ROOT/app"
+  # Checkout REAL feito pelo operador com umask 077, como na VPS (git clone do mesmo commit; sem rsync, sem modos herdados).
+  sha="$(git -C "$WS" rev-parse HEAD)"
+  sudo rm -rf /var/tmp/hml-src.git; sudo cp -a "$WS/.git" /var/tmp/hml-src.git; sudo chown -R "$OP:$OP" /var/tmp/hml-src.git
+  sudo -u "$OP" -H bash -c 'umask 077 && git clone -q --no-hardlinks file:///var/tmp/hml-src.git "$1" && git -C "$1" -c advice.detachedHead=false checkout -q --detach "$2"' _ "$ROOT/app" "$sha"
+  sudo rm -rf /var/tmp/hml-src.git
   chmod 777 "$TMP" "$TMP/edge" "$EVID"
   # Provas do caminho sudo (falham o job se o ambiente não reproduzir a VPS):
   {
@@ -42,11 +45,25 @@ if [ "$ACCESS" = "sudo" ]; then
     [ "$leaked" = "0" ] || { echo "ERRO: o sudo NÃO filtra o ambiente (env_reset inativo)"; exit 1; }
     echo "sudo descarta HML_VERSION/HML_PROBE do ambiente (env_reset ativo): ok"
     sudo -l -U "$OP" | grep -iE 'env_reset|NOPASSWD' | sed 's/^ *//'
+    echo "checkout: git clone com umask 077 por $OP @ $(sudo -u "$OP" git -C "$ROOT/app" rev-parse --short=12 HEAD)"
   } | tee "$EVID/sudo-path.txt"
 else
   sudo install -d -o "$OP" -g "$(id -gn)" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
   ln -sfn "$WS" "$ROOT/app"
+  # O workspace do Actions vem com umask 022. Reproduz o efeito de um checkout com umask 077 nos arquivos que importam:
+  # os montados nos contêineres (o git não registra a mudança; a árvore continua limpa).
+  sed -nE 's#^[[:space:]]*-[[:space:]]+\./([^:[:space:]]+):[^:[:space:]]+(:[a-z,]+)?[[:space:]]*$#\1#p' "$WS/deploy/homologation/compose.yaml" \
+    | while read -r rel; do chmod 600 "$WS/deploy/homologation/$rel"; done
 fi
+# Prova de que o checkout reproduz a VPS: os arquivos montados começam ilegíveis para outros usuários (600).
+{
+  echo "# arquivos montados nos contêineres, ANTES do up.sh (checkout com umask 077)"
+  sed -nE 's#^[[:space:]]*-[[:space:]]+\./([^:[:space:]]+):[^:[:space:]]+(:[a-z,]+)?[[:space:]]*$#\1#p' "$WS/deploy/homologation/compose.yaml" \
+    | while read -r rel; do
+        m="$(sudo stat -c '%a %U' "$ROOT/app/deploy/homologation/$rel")"; echo "$m $rel"
+        [ "${m%% *}" = "600" ] || { echo "ERRO: $rel não reproduz o umask 077 ($m)"; exit 1; }
+      done
+} | tee "$EVID/umask077.txt"
 
 # --- origem HTTPS simulada -------------------------------------------------------------------------------
 echo "127.0.0.1 $ORIGIN_HOST" | sudo tee -a /etc/hosts >/dev/null
