@@ -267,6 +267,8 @@ jobs:
                   'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
           SQL
           KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true             npx playwright test tests/communication-center.spec.ts
+          # AUD-01: observation only (screenshots + metrics for the UX audit); it never gates the build.
+          KOINON_PX_AUDIT=true KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true npx playwright test tests/product-experience-audit.spec.ts || echo "::warning::AUD-01 capture did not finish"
       - name: Run Firebase UI flows with mocked providers
         run: npx playwright test -c playwright.firebase.config.ts
       - name: Race the identity broker as a least-privilege login
@@ -329,6 +331,14 @@ jobs:
           source "$RUNNER_TEMP/supabase.env"
           set +a
           bash supabase/tests/rollout_simulation.sh
+      - name: Save the authenticated UX audit captures (AUD-01)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: px-audit-authenticated
+          path: px-audit/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Save synthetic UI screenshots
         if: always()
         uses: actions/upload-artifact@v4

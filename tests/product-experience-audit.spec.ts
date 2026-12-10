@@ -1,0 +1,115 @@
+import fs from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+// AUD-01: authenticated, synthetic-data capture of the real /area routes for the UX audit.
+// It only observes (screenshots + layout metrics). It asserts nothing about design quality and
+// the Mock provider is the only provider: no real WhatsApp, no real send.
+const alpha = "11111111-1111-4111-8111-111111111111";
+const authorized = "e3000000-0000-4000-8000-000000000001";
+const password = process.env.E2E_PASSWORD;
+const origin = "http://localhost:3000";
+const base = `/api/v1/communication/organizations/${alpha}/channels`;
+const out = "px-audit";
+const widths = [320, 360, 390, 430, 768, 1024, 1440];
+const routes: [string, string][] = [
+  ["dashboard", "/area"], ["pessoas", "/area/pessoas"], ["cuidado", "/area/cuidado"],
+  ["jornadas", "/area/jornadas"], ["jornadas-editor", "/area/jornadas/editor"],
+  ["comunicacao", "/area/comunicacao"], ["central", "/area/comunicacao/central"],
+  ["conectividade", "/area/conectividade"], ["conta", "/area/conta"], ["relatorios", "/area/relatorios"],
+];
+
+const probe = () => {
+  const vw = window.innerWidth;
+  const vis = (e: Element) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+  const label = (e: Element) => (e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || (e as HTMLElement).innerText || e.getAttribute("title") || (e as HTMLInputElement).placeholder || ((e as HTMLInputElement).labels?.[0]?.innerText) || "").trim();
+  const targets = [...document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=tab]")].filter(vis);
+  const small = targets.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; });
+  const tiny = targets.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 24 || r.width < 24; });
+  const texts = [...document.querySelectorAll("body *")].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 1));
+  const px = texts.map((e) => parseFloat(getComputedStyle(e).fontSize));
+  return {
+    scrollW: document.documentElement.scrollWidth, vw, hOverflow: document.documentElement.scrollWidth > vw + 1,
+    h1: document.querySelectorAll("h1").length, main: document.querySelectorAll("main").length,
+    targets: targets.length, small44: small.length, tiny24: tiny.length,
+    unnamed: targets.filter((e) => !label(e)).slice(0, 5).map((e) => e.outerHTML.slice(0, 90)),
+    text: { total: px.length, lt12: px.filter((v) => v < 12).length, s12_13: px.filter((v) => v >= 12 && v < 14).length },
+    fieldsUnder16: [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea")].filter((e) => vis(e) && parseFloat(getComputedStyle(e).fontSize) < 16).length,
+    bodyText: document.body.innerText.slice(0, 120).replace(/\s+/g, " "),
+  };
+};
+
+test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
+  test.skip(!password || process.env.KOINON_PX_AUDIT !== "true", "Só roda no CI com a pilha sintética e KOINON_PX_AUDIT=true");
+  test.setTimeout(600_000);
+
+  async function login(page: Page, email: string) {
+    await page.goto("/login");
+    await page.getByRole("textbox", { name: "E-mail" }).fill(email);
+    await page.getByLabel("Senha").fill(password!);
+    await page.getByRole("button", { name: "Entrar com segurança" }).click();
+    await expect(page).toHaveURL(/\/area/);
+  }
+
+  test("capturar telas reais em 7 larguras com dados sintéticos", async ({ browser }) => {
+    fs.mkdirSync(out, { recursive: true });
+    const ctx = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await login(page, "manager-alpha@koinon.invalid");
+
+    // Give the Central real (simulated) content: connected channel, one delivered message.
+    const headers = { origin, "content-type": "application/json" };
+    let channelId: string | undefined;
+    const created = await page.request.post(base, { headers, data: {} });
+    if (created.ok()) channelId = ((await created.json()) as { id: string }).id;
+    else channelId = ((await (await page.request.get(base)).json()) as { items: { id: string }[] }).items[0]?.id;
+    const log: string[] = [`channel=${channelId ? "ok" : "none"} create=${created.status()}`];
+    if (channelId) {
+      const sim = (kind: string) => page.request.post(`${base}/${channelId}/simulate`, { headers, data: { kind } });
+      await page.request.post(`${base}/${channelId}/pairing`, { headers });
+      log.push(`pair=${(await sim("complete_pairing")).status()}`);
+      const sent = await page.request.post(`${base}/${channelId}/messages`, {
+        headers: { ...headers, "idempotency-key": "px-audit-key-0001" },
+        data: { personId: authorized, text: "Mensagem sintética da auditoria", purpose: "comunicados" },
+      });
+      log.push(`send=${sent.status()}`);
+      log.push(`delivered=${(await sim("delivered")).status()}`);
+    }
+
+    // A real profile link, if the list shows one.
+    await page.goto(`/area/pessoas?org=${alpha}`);
+    const profile = await page.locator('a[href^="/area/pessoas/"]').first().getAttribute("href").catch(() => null);
+    const all = profile ? [...routes, ["pessoa-perfil", profile] as [string, string]] : routes;
+    log.push(`profile=${profile ? "found" : "none"}`);
+    await ctx.close();
+
+    const metrics: unknown[] = [];
+    for (const [name, path] of all) {
+      for (const w of widths) {
+        const c = await browser.newContext({ baseURL: origin, viewport: { width: w, height: w < 600 ? 800 : 900 }, hasTouch: w < 600 });
+        const p = await c.newPage();
+        const errors: string[] = [];
+        p.on("pageerror", (e) => errors.push(String(e).slice(0, 120)));
+        p.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 120)); });
+        try {
+          await login(p, "manager-alpha@koinon.invalid");
+          const sep = path.includes("?") ? "&" : "?";
+          const response = await p.goto(`${path}${sep}org=${alpha}`, { waitUntil: "networkidle" });
+          await p.waitForTimeout(600);
+          if (name === "central" && channelId) {
+            for (const tab of ["Visão geral", "Conexões", "Mensagens", "Atividade"]) {
+              await p.getByRole("tab", { name: tab }).click().catch(() => {});
+              await p.waitForTimeout(250);
+              await p.screenshot({ path: `${out}/px-central-${tab.normalize("NFD").replace(/[^\w]/g, "").toLowerCase()}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
+            }
+          }
+          const m = await p.evaluate(probe);
+          await p.screenshot({ path: `${out}/px-${name}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
+          metrics.push({ name, path, w, status: response?.status() ?? 0, ...m, errors: [...new Set(errors)].slice(0, 3) });
+        } catch (e) { metrics.push({ name, path, w, failed: String(e).slice(0, 120) }); }
+        await c.close();
+      }
+    }
+    fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
+    expect(metrics.length).toBe(all.length * widths.length);
+  });
+});

@@ -21,3 +21,4 @@ supabase/signing_keys.json
 secrets/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+px-audit/
