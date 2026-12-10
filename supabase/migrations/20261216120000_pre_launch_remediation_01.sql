@@ -19,6 +19,10 @@ declare
 begin
   perform koinon_private.assert_care_person(p_organization_id, p_person_id);
   if p_request_id is null then raise exception 'enrollment request required'; end if;
+  -- Serialize retries of the same key before checking it. A concurrent INSERT
+  -- would otherwise also hit the independent request-key unique index.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+    'journey-request:' || p_organization_id::text || ':' || p_request_id::text, 0));
   -- A retry still refers to its original journey after that journey has completed.
   select * into v_existing from public.journeys
     where organization_id = p_organization_id and enrollment_request_id = p_request_id;

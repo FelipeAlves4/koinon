@@ -3,7 +3,7 @@
 ## 2026-12-10 · Pre-Launch Remediation 01 (`launch/pre-launch-remediation-01`)
 
 - Base `18f7d3f`, relatório independente `review/pre-launch-technical-01` @ `9857ff3`. Escopo A2/A3/A4 apenas. Relatório: `docs/reviews/pre-launch-remediation-01.md`.
-- Migration aditiva distingue criação/repetição de jornada; cadastro manual verifica contato e insere sob trava por organização compartilhada com Forms; navegação do Perfil atualiza `aria-current` e o teste não ignora falha. Sem UNIQUE de contato e sem mesclar registros.
+- Migration aditiva distingue criação/repetição de jornada sob trava por chave; cadastro manual verifica contato e insere sob trava por organização compartilhada com Forms; navegação do Perfil atualiza `aria-current` e o teste não ignora falha. Sem UNIQUE de contato e sem mesclar registros.
 - Testes locais direcionados: 15 Vitest passaram e lint dos arquivos TS alterados passou; typecheck local bloqueado por `qrcode-generator` ausente no `node_modules` deste host. Integração SQL/E2E e quatro jobs do CI aguardam push nesta branch. Nenhuma migration remota, merge, PR ou deploy.
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
