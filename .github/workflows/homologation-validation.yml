@@ -137,7 +137,7 @@ jobs:
       - name: Gate (any failed proof fails the run)
         if: always()
         env:
-          RESULTS: "db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} down=${{ steps.down.outcome }}"
+          RESULTS: "job=${{ job.status }} db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} down=${{ steps.down.outcome }}"
         run: |
           echo "$RESULTS"
           echo "## Homologation validation" >> "$GITHUB_STEP_SUMMARY"
