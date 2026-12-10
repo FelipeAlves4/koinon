@@ -55,7 +55,9 @@ check("token adulterado NÃO confere", jwk && !verify(forged));
 const rest = (token, path) => fetch(`${base}/rest/v1/${path}`, { headers: { apikey: anon, ...(token ? { authorization: `Bearer ${token}` } : {}) } });
 const orgsOf = async (token) => { const r = await rest(token, "people?select=organization_id&limit=1000"); return { status: r.status, rows: r.ok ? await r.json() : [] }; };
 const ra = await orgsOf(a.token), rb = await orgsOf(b.token);
-check("PostgREST aceita o JWT ES256 do gestor Alfa e devolve só pessoas da Alfa", ra.status === 200 && ra.rows.length > 0 && ra.rows.every((x) => x.organization_id === alpha), `${ra.rows.length} linhas`);
+// Pelo seed oficial (supabase/tests/auth_e2e_seed.sql) manager-alpha é gestor da Alfa E da Beta; o isolamento é provado pelo gestor Beta (só Beta).
+const countBy = (rows, org) => rows.filter((x) => x.organization_id === org).length;
+check("PostgREST aceita o JWT ES256 do gestor Alfa e devolve exatamente as organizações dos vínculos dele (Alfa e Beta)", ra.status === 200 && countBy(ra.rows, alpha) > 0 && countBy(ra.rows, beta) > 0 && ra.rows.every((x) => x.organization_id === alpha || x.organization_id === beta), `Alfa ${countBy(ra.rows, alpha)} · Beta ${countBy(ra.rows, beta)}`);
 check("PostgREST: gestor Beta vê só pessoas da Beta", rb.status === 200 && rb.rows.length > 0 && rb.rows.every((x) => x.organization_id === beta), `${rb.rows.length} linhas`);
 const ranon = await orgsOf(null);
 check("PostgREST: chave anon sozinha não lê pessoas", ranon.rows.length === 0, `HTTP ${ranon.status}`);
