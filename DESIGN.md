@@ -92,3 +92,8 @@ Os princípios consultados reforçam atenção hierárquica e clareza (Linear), 
 ## PX 02 (2026-12-10): fundamentos compartilhados implementados
 
 Camada semântica estendida em `src/app/design-system.css` (tokens `--k-*`, escala tipográfica, alturas de controle, foco), componentes `Button` (loading), `Field`, `StateMessage`, `Tabs`/`SectionNav` e `Dialog` com devolução de foco. Detalhes e medições: `docs/design/product-experience-02.md`; guias de [tokens](docs/design/design-tokens.md), [componentes](docs/design/components.md) e [tipografia](docs/design/typography.md). A decisão de fontes e a conformidade WCAG continuam sem alegação de conformidade integral.
+
+## PX 03 (2026-12-10): navegação e composição no celular
+
+Barra inferior de 4 destinos (Início, Pessoas, Cuidado, Mais) com menu completo em folha inferior; Cuidado em lista por etapa no celular; Perfil com navegação de seções fixa; pareamento em folha inferior; densidade da Visão geral por organização do conteúdo. Paleta, tipografia e tokens da PX 02 inalterados. Detalhes em `docs/design/product-experience-03.md`.
+
