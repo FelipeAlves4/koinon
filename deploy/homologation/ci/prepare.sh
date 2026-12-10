@@ -31,7 +31,10 @@ if [ "$ACCESS" = "sudo" ]; then
   # Checkout REAL feito pelo operador com umask 077, como na VPS (git clone do mesmo commit; sem rsync, sem modos herdados).
   sha="$(git -C "$WS" rev-parse HEAD)"
   sudo rm -rf /var/tmp/hml-src.git; sudo cp -a "$WS/.git" /var/tmp/hml-src.git; sudo chown -R "$OP:$OP" /var/tmp/hml-src.git
-  sudo -u "$OP" -H bash -c 'cd / && umask 077 && git clone -q --no-hardlinks file:///var/tmp/hml-src.git "$1" && git -C "$1" -c advice.detachedHead=false checkout -q --detach "$2"' _ "$ROOT/app" "$sha"
+  # Ambiente limpo (env -i) e sem a configuração de sistema do runner: na imagem do Actions o git global/sistema altera
+  # modos de arquivos (core.sharedRepository), o que mascararia o umask. Na VPS o usuário koinon não tem nada disso.
+  echo "config de permissões do git no runner (ignorada no clone): $(git config --show-origin --get-all core.sharedRepository 2>/dev/null | tr '\t\n' '  ' || true)"
+  sudo -u "$OP" env -i PATH=/usr/bin:/bin HOME="/home/$OP" GIT_CONFIG_NOSYSTEM=1 bash -c 'cd / && umask 077 && git -c core.sharedRepository=false clone -q --no-hardlinks file:///var/tmp/hml-src.git "$1" && git -C "$1" -c advice.detachedHead=false checkout -q --detach "$2"' _ "$ROOT/app" "$sha"
   sudo rm -rf /var/tmp/hml-src.git
   chmod 777 "$TMP" "$TMP/edge" "$EVID"
   # Provas do caminho sudo (falham o job se o ambiente não reproduzir a VPS):
@@ -45,7 +48,7 @@ if [ "$ACCESS" = "sudo" ]; then
     [ "$leaked" = "0" ] || { echo "ERRO: o sudo NÃO filtra o ambiente (env_reset inativo)"; exit 1; }
     echo "sudo descarta HML_VERSION/HML_PROBE do ambiente (env_reset ativo): ok"
     sudo -l -U "$OP" | grep -iE 'env_reset|NOPASSWD' | sed 's/^ *//'
-    echo "checkout: git clone com umask 077 por $OP @ $(cd / && sudo -u "$OP" git -C "$ROOT/app" rev-parse --short=12 HEAD)"
+    echo "checkout: git clone com umask 077 por $OP @ $(cd / && sudo -u "$OP" env -i PATH=/usr/bin:/bin HOME="/home/$OP" git -C "$ROOT/app" rev-parse --short=12 HEAD)"
   } | tee "$EVID/sudo-path.txt"
 else
   sudo install -d -o "$OP" -g "$(id -gn)" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
@@ -61,7 +64,7 @@ fi
   sed -nE 's#^[[:space:]]*-[[:space:]]+\./([^:[:space:]]+):[^:[:space:]]+(:[a-z,]+)?[[:space:]]*$#\1#p' "$WS/deploy/homologation/compose.yaml" \
     | while read -r rel; do
         m="$(sudo stat -c '%a %U' "$ROOT/app/deploy/homologation/$rel")"; echo "$m $rel"
-        [ "${m%% *}" = "600" ] || { echo "ERRO: $rel não reproduz o umask 077 ($m)"; exit 1; }
+        [ "${m%% *}" = "600" ] || { echo "ERRO: $rel não reproduz o umask 077 ($m)"; sudo getfacl -p "$ROOT" "$ROOT/app" 2>&1 | head -20; exit 1; }
       done
 } | tee "$EVID/umask077.txt"
 
