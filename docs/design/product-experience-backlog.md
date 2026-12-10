@@ -70,3 +70,19 @@ Hierarquia serifada + ação primária única nas telas operacionais; tabelas qu
 | PX-018 | **Resolvido** para `/area` e `/platform` (observação) e estado "entregue" da Central | run `48468378836` |
 | PX-019, PX-020, PX-022..025 | Pendentes | PX 05 / PX 03 / PX 04 |
 | Novo PX-026 | `platform-acessos` com rolagem lateral a 390 px (existia antes) | PX 03 |
+
+## Status após PX 03 (2026-12-10, run `48540541247`)
+
+| ID | Status | Evidência |
+|---|---|---|
+| PX-007 | **Resolvido** (demo: 4 destinos + Mais; todas as seções do administrador em até 2 toques) | `mobile-navigation.spec.ts` |
+| PX-009 | **Resolvido no fixture** (folha inferior, ação principal visível a 360×640); sem captura autenticada | teste + captura local |
+| PX-015 | **Resolvido** (cabeçalho do demo compacto, Restaurar dados visível) | captura local |
+| PX-022 | **Resolvido para o acompanhamento legado**; jornadas personalizadas só ganharam alvos de 44 px | testes; captura |
+| PX-023 | **Parcial**: barra de seções fixa (1 toque), altura só −8% | métrica `stickyTop`, `scrollH` |
+| PX-024 | **Resolvido** (Início, Pessoas, Cuidado, Mais) | testes a 320/390 |
+| PX-026 | **Resolvido pela medida** (sem rolagem lateral nas 7 larguras); causa exata não reproduzida | métricas do CI |
+| PX-005/006 | Corrigidos no demo (h2 no Kanban, região rolável focável); axe não reexecutado | PX 05 |
+| Novo PX-027 | Jornadas personalizadas do Cuidado no celular (formulário antes do quadro) | PX 04 |
+| Novo PX-028 | Texto operacional ≥ 14 px e rótulos novos de 12–13 px | PX 05 |
+| Novo PX-029 | Teste em aparelho real e teclado virtual | AUD-02 |

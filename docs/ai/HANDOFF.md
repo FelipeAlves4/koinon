@@ -2,6 +2,14 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · Product Experience 03 · Workspace e Mobile First (branch `launch/product-experience-03`)
+
+- Base `0e04dc6` (PX 02). Documento: `docs/design/product-experience-03.md`; evidências `docs/evidence/product-experience-03/`; roteiro de aparelho `docs/design/mobile-device-test-script.md`. Só frontend; sem PR, merge ou deploy.
+- Entregue: barra inferior Início/Pessoas/Cuidado/Mais (Mais abre o menu completo, Connect só com a flag existente), demo com Mais e cabeçalho compacto, Visão geral compacta, Cuidado legado em lista por etapa no celular (mesmos dados e `moveCareJourney`), Perfil com barra de seções fixa, pareamento em folha inferior, proteção de largura em `platform-acessos`, `h2`/região rolável no demo. Testes: `tests/mobile-navigation.spec.ts` (16), testes antigos atualizados de "Abrir navegação" para "Mais", `ci.yml` roda o spec novo e o job tem 30 min.
+- **CI `48540541247`: quatro jobs verdes.** Alvos ≥ 44 px em `/area` a 320/390: 100% (mantido); `platform-acessos` sem overflow em 7 larguras; Perfil 2677 px a 390 (−8%).
+- **Não provado:** aparelho real/iOS/teclado virtual, pareamento autenticado (conexão já pareada no setup), axe após mudanças, causa exata do overflow de `platform-acessos`. Textos < 14 px subiram (206). Jornadas personalizadas do Cuidado sem composição própria.
+- Próxima ação: GO para PX 04 quando o usuário autorizar; não iniciada.
+
 ## 2026-12-10 · Product Experience 02 · Design System (branch `launch/product-experience-02`)
 
 - Base `c8586b2` (PX 01 + AUD-01). Documento: `docs/design/product-experience-02.md`; evidências `docs/evidence/product-experience-02/`. Só camada visual (sem backend, RLS, migrations, auth, flags, consentimento, provedores). Sem PR, merge ou deploy.

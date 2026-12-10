@@ -23,6 +23,10 @@ O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-
 
 Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pessoa única, abas Acompanhamentos/Tarefas/Histórico; jornadas personalizadas como visão principal e legado selecionável; `docs/superpowers/specs/2026-12-09-care-unification-design.md`; jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
 
+## Product Experience 03 (2026-12-10)
+
+Navegação mobile (barra 3+Mais com menu completo), Cuidado legado por etapa no celular, Perfil com seções fixas, pareamento em folha inferior e correção de overflow em `platform-acessos`, em `launch/product-experience-03` (CI `48540541247` verde). Pendentes: aparelho real, jornadas personalizadas no celular, texto operacional ≥ 14 px. Ver `docs/design/product-experience-03.md`.
+
 ## Product Experience 02 (2026-12-10)
 
 Camada de Design System em `src/app/design-system.css` e componentes `ui/{tabs,field,feedback}` + `Button loading` + `Dialog` com foco devolvido, em `launch/product-experience-02`. Alvos ≥ 44 px em `/area` a 390 px: 33% → 100% (CI `48468378836`). Texto operacional ≥ 14 px e migração do `globals.css` seguem pendentes. Detalhes: `docs/design/product-experience-02.md`.

@@ -1,0 +1,5079 @@
+{
+ "setup": [
+  "channel=ok create=201",
+  "pair=200",
+  "send=202",
+  "delivered=200",
+  "profile=found",
+  "area-done t=198s",
+  "platform-done t=229s",
+  "pairing-done t=251s"
+ ],
+ "metrics": [
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 2671,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 30,
+    "ge44": 30,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 66,
+    "lt12": 0,
+    "lt14": 43,
+    "smallBy": [
+     "16 span.-@13",
+     "6 a.-@13",
+     "5 small.-@13",
+     "5 span.-@12",
+     "5 p.-@13",
+     "3 span.work-priority@12",
+     "2 span.work-status@12",
+     "1 span.work-eyebrow@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Visão geral Visão geral CENTRAL DE TRABALHO O que precisa de a",
+   "first": {
+    "quickAction": 752,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 2536,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 30,
+    "ge44": 30,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 66,
+    "lt12": 0,
+    "lt14": 43,
+    "smallBy": [
+     "16 span.-@13",
+     "6 a.-@13",
+     "5 small.-@13",
+     "5 span.-@12",
+     "5 p.-@13",
+     "3 span.work-priority@12",
+     "2 span.work-status@12",
+     "1 span.work-eyebrow@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Visão geral Visão geral CENTRAL DE TRABALHO O que precisa de a",
+   "first": {
+    "quickAction": 729,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 2416,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 30,
+    "ge44": 30,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 66,
+    "lt12": 0,
+    "lt14": 43,
+    "smallBy": [
+     "16 span.-@13",
+     "6 a.-@13",
+     "5 small.-@13",
+     "5 span.-@12",
+     "5 p.-@13",
+     "3 span.work-priority@12",
+     "2 span.work-status@12",
+     "1 span.work-eyebrow@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Visão geral Visão geral CENTRAL DE TRABALHO O que precisa de a",
+   "first": {
+    "quickAction": 700,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 2285,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 30,
+    "ge44": 30,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 66,
+    "lt12": 0,
+    "lt14": 43,
+    "smallBy": [
+     "16 span.-@13",
+     "6 a.-@13",
+     "5 small.-@13",
+     "5 span.-@12",
+     "5 p.-@13",
+     "3 span.work-priority@12",
+     "2 span.work-status@12",
+     "1 span.work-eyebrow@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Visão geral Visão geral CENTRAL DE TRABALHO O que precisa de a",
+   "first": {
+    "quickAction": 666,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 2173,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 30,
+    "ge44": 25,
+    "inlineExcluded": 0,
+    "pct44": 83.3,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.work-panel-link \"Abrir cuidado\" 126x31",
+     "a.work-panel-link \"Ver todas\" 94x31",
+     "a.work-panel-link \"Ver pessoas\" 114x31",
+     "a.work-panel-link \"Abrir cuidado\" 126x31"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 66,
+    "lt12": 0,
+    "lt14": 43,
+    "smallBy": [
+     "16 span.-@13",
+     "6 a.-@13",
+     "5 small.-@13",
+     "5 span.-@12",
+     "5 p.-@13",
+     "3 span.work-priority@12",
+     "2 span.work-status@12",
+     "1 span.work-eyebrow@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Visão geral Visão geral CENTRAL DE TRABALHO O que precisa de a",
+   "first": {
+    "quickAction": 726,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 1973,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 39,
+    "ge44": 15,
+    "inlineExcluded": 0,
+    "pct44": 38.5,
+    "tiny24": 11,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.work-panel-link \"Abrir cuidado\" 126x31",
+     "a.- \"Acompanhamento sintéti\" 252x20",
+     "a.work-panel-link \"Ver todas\" 94x31",
+     "a.- \"Acompanhamento sintéti\" 252x20",
+     "a.work-panel-link \"Ver pessoas\" 114x31",
+     "a.- \"Visitante Alfa Um\" 229x20",
+     "a.- \"Visitante Alfa Dois\" 229x20",
+     "a.work-panel-link \"Abrir cuidado\" 126x31",
+     "a.- \"Visitante Alfa Um\" 286x20",
+     "a.- \"Pessoa Central Sintéti\" 260x20",
+     "a.- \"Sem Consentimento Cent\" 260x20",
+     "a.- \"Acompanhamento sintéti\" 252x20",
+     "a.- \"Visitante Alfa Dois\" 260x20",
+     "a.- \"Visitante Alfa Um\" 260x20"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 84,
+    "lt12": 1,
+    "lt14": 60,
+    "smallBy": [
+     "16 span.-@13",
+     "8 a.-@13",
+     "7 span.area-nav-text@13",
+     "5 small.-@13",
+     "5 p.-@13",
+     "3 span.area-nav-label@12",
+     "3 span.work-priority@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "2 span.work-status@12",
+     "1 span.area-user-copy@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": 565,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "dashboard",
+   "path": "/area",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 1411,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 39,
+    "ge44": 14,
+    "inlineExcluded": 0,
+    "pct44": 35.9,
+    "tiny24": 11,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.work-panel-link \"Abrir cuidado\" 126x31",
+     "a.- \"Acompanhamento sintéti\" 252x20",
+     "a.work-panel-link \"Ver todas\" 94x31",
+     "a.- \"Acompanhamento sintéti\" 252x20",
+     "a.work-panel-link \"Ver pessoas\" 114x31",
+     "a.- \"Visitante Alfa Um\" 229x20",
+     "a.- \"Visitante Alfa Dois\" 229x20",
+     "a.work-panel-link \"Abrir cuidado\" 126x31",
+     "a.- \"Visitante Alfa Um\" 286x20",
+     "a.- \"Pessoa Central Sintéti\" 260x20",
+     "a.- \"Sem Consentimento Cent\" 260x20",
+     "a.- \"Acompanhamento sintéti\" 252x20",
+     "a.- \"Visitante Alfa Dois\" 260x20",
+     "a.- \"Visitante Alfa Um\" 260x20"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 84,
+    "lt12": 1,
+    "lt14": 60,
+    "smallBy": [
+     "16 span.-@13",
+     "8 a.-@13",
+     "7 span.area-nav-text@13",
+     "5 small.-@13",
+     "5 p.-@13",
+     "3 span.area-nav-label@12",
+     "3 span.work-priority@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "2 span.work-status@12",
+     "1 span.area-user-copy@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": 416,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 2304,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 20,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 55,
+    "lt12": 1,
+    "lt14": 48,
+    "smallBy": [
+     "13 span.-@12",
+     "8 td.-@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "2 span.people-v2-page-disabled@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas PESSOAS · 4 RESULTADOS Relações que merecem cu",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 2233,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 20,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 55,
+    "lt12": 1,
+    "lt14": 48,
+    "smallBy": [
+     "13 span.-@12",
+     "8 td.-@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "2 span.people-v2-page-disabled@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas PESSOAS · 4 RESULTADOS Relações que merecem cu",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 2233,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 20,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 55,
+    "lt12": 1,
+    "lt14": 48,
+    "smallBy": [
+     "13 span.-@12",
+     "8 td.-@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "2 span.people-v2-page-disabled@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas PESSOAS · 4 RESULTADOS Relações que merecem cu",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 2149,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 20,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 55,
+    "lt12": 1,
+    "lt14": 48,
+    "smallBy": [
+     "13 span.-@12",
+     "8 td.-@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "2 span.people-v2-page-disabled@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas PESSOAS · 4 RESULTADOS Relações que merecem cu",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 1308,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 7,
+    "inlineExcluded": 0,
+    "pct44": 35,
+    "tiny24": 7,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "input:search.field \"Nome da pessoa\" 265x40",
+     "select:select-one.select \"Todas\nVisitantes\nMembr\" 185x40",
+     "select:select-one.select \"Todas\nAlfa Centro\" 185x40",
+     "select:select-one.select \"Mais recentes\nNome A–Z\" 555x40",
+     "a.people-v2-name \"Pessoa Central Sintéti\" 110x35",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Sem Consentimento Cent\" 147x35",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Visitante Alfa Um\" 128x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Visitante Alfa Dois\" 136x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 55,
+    "lt12": 1,
+    "lt14": 48,
+    "smallBy": [
+     "13 span.-@12",
+     "8 td.-@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "2 span.people-v2-page-disabled@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 4,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas PESSOAS · 4 RESULTADOS Relações que merecem cu",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 1146,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 29,
+    "ge44": 7,
+    "inlineExcluded": 0,
+    "pct44": 24.1,
+    "tiny24": 8,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "input:search.field \"Nome da pessoa\" 365x40",
+     "select:select-one.select \"Todas\nVisitantes\nMembr\" 140x40",
+     "select:select-one.select \"Todas\nAlfa Centro\" 140x40",
+     "select:select-one.select \"Mais recentes\nNome A–Z\" 151x40",
+     "a.people-v2-name \"Pessoa Central Sintéti\" 179x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Sem Consentimento Cent\" 147x35",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Visitante Alfa Um\" 128x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Visitante Alfa Dois\" 136x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 73,
+    "lt12": 2,
+    "lt14": 65,
+    "smallBy": [
+     "9 span.-@12",
+     "8 td.-@13",
+     "7 span.area-nav-text@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 4,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoas",
+   "path": "/area/pessoas",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 1038,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 29,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 20.7,
+    "tiny24": 9,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "input:search.field \"Nome da pessoa\" 472x40",
+     "select:select-one.select \"Todas\nVisitantes\nMembr\" 140x40",
+     "select:select-one.select \"Todas\nAlfa Centro\" 140x40",
+     "select:select-one.select \"Mais recentes\nNome A–Z\" 151x40",
+     "a.people-v2-name \"Pessoa Central Sintéti\" 179x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Sem Consentimento Cent\" 205x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Visitante Alfa Um\" 128x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20",
+     "a.people-v2-name \"Visitante Alfa Dois\" 136x15",
+     "a.people-v2-profile-link \"Ver perfil\" 88x20"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 73,
+    "lt12": 2,
+    "lt14": 65,
+    "smallBy": [
+     "9 span.-@12",
+     "8 td.-@13",
+     "7 span.area-nav-text@13",
+     "4 small.-@13",
+     "4 th.-@12",
+     "4 a.people-v2-name@13",
+     "4 span.people-v2-status@12",
+     "4 a.people-v2-profile-link@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 4,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1654,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 22,
+    "ge44": 22,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 49,
+    "lt12": 6,
+    "lt14": 36,
+    "smallBy": [
+     "12 span.-@13",
+     "6 small.-@13",
+     "4 dt.-@12",
+     "4 span.-@12",
+     "3 dd.-@11",
+     "1 a.-@13",
+     "1 small.care-metric-detail@13",
+     "1 b.-@13",
+     "1 dd.late@11",
+     "1 span.care-priority@10",
+     "1 span.care-late@10",
+     "1 button.text-link@12"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Cuidado Pastoral Cuidado Pastoral Cuidado pastoral Quem está ",
+   "first": {
+    "quickAction": null,
+    "stageChip": 386,
+    "newTask": 225,
+    "firstCard": 508,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 1540,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 22,
+    "ge44": 22,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 49,
+    "lt12": 6,
+    "lt14": 36,
+    "smallBy": [
+     "12 span.-@13",
+     "6 small.-@13",
+     "4 dt.-@12",
+     "4 span.-@12",
+     "3 dd.-@11",
+     "1 a.-@13",
+     "1 small.care-metric-detail@13",
+     "1 b.-@13",
+     "1 dd.late@11",
+     "1 span.care-priority@10",
+     "1 span.care-late@10",
+     "1 button.text-link@12"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Cuidado Pastoral Cuidado Pastoral Cuidado pastoral Quem está ",
+   "first": {
+    "quickAction": null,
+    "stageChip": 362,
+    "newTask": 201,
+    "firstCard": 484,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1505,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 22,
+    "ge44": 22,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 49,
+    "lt12": 6,
+    "lt14": 36,
+    "smallBy": [
+     "12 span.-@13",
+     "6 small.-@13",
+     "4 dt.-@12",
+     "4 span.-@12",
+     "3 dd.-@11",
+     "1 a.-@13",
+     "1 small.care-metric-detail@13",
+     "1 b.-@13",
+     "1 dd.late@11",
+     "1 span.care-priority@10",
+     "1 span.care-late@10",
+     "1 button.text-link@12"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Cuidado Pastoral Cuidado Pastoral Cuidado pastoral Quem está ",
+   "first": {
+    "quickAction": null,
+    "stageChip": 362,
+    "newTask": 201,
+    "firstCard": 484,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 1448,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 22,
+    "ge44": 22,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 49,
+    "lt12": 6,
+    "lt14": 36,
+    "smallBy": [
+     "12 span.-@13",
+     "6 small.-@13",
+     "4 dt.-@12",
+     "4 span.-@12",
+     "3 dd.-@11",
+     "1 a.-@13",
+     "1 small.care-metric-detail@13",
+     "1 b.-@13",
+     "1 dd.late@11",
+     "1 span.care-priority@10",
+     "1 span.care-late@10",
+     "1 button.text-link@12"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Cuidado Pastoral Cuidado Pastoral Cuidado pastoral Quem está ",
+   "first": {
+    "quickAction": null,
+    "stageChip": 362,
+    "newTask": 201,
+    "firstCard": 484,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 1248,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 22,
+    "ge44": 16,
+    "inlineExcluded": 0,
+    "pct44": 72.7,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "select:select-one.select \"Congregação\" 364x40",
+     "select:select-one.select \"Responsável\" 364x40",
+     "select:select-one.select \"Primeira visita\nContat\" 710x40",
+     "select:select-one.field \"Escolha o responsável\n\" 645x36",
+     "button:submit.text-link \"Atribuir\" 60x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 49,
+    "lt12": 6,
+    "lt14": 36,
+    "smallBy": [
+     "12 span.-@13",
+     "6 small.-@13",
+     "4 dt.-@12",
+     "4 span.-@12",
+     "3 dd.-@11",
+     "1 a.-@13",
+     "1 small.care-metric-detail@13",
+     "1 b.-@13",
+     "1 dd.late@11",
+     "1 span.care-priority@10",
+     "1 span.care-late@10",
+     "1 button.text-link@12"
+    ]
+   },
+   "fields": {
+    "total": 4,
+    "under16": 4,
+    "minHeight": 36
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Cuidado Pastoral Cuidado Pastoral Cuidado pastoral Quem está ",
+   "first": {
+    "quickAction": null,
+    "stageChip": 338,
+    "newTask": 177,
+    "firstCard": 445,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 1146,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 38.5,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "select:select-one.select \"Congregação\" 220x40",
+     "select:select-one.select \"Responsável\" 220x40",
+     "select:select-one.select \"Etapa\" 220x40",
+     "select:select-one.select \"Primeira visita\nContat\" 178x40",
+     "select:select-one.field \"Escolha o responsável\n\" 113x36",
+     "button:submit.text-link \"Atribuir\" 60x36"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 71,
+    "lt12": 7,
+    "lt14": 52,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "6 span.-@13",
+     "6 small.-@13",
+     "5 span.care-empty-desktop@12",
+     "4 dt.-@12",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "3 dd.-@11",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12"
+    ]
+   },
+   "fields": {
+    "total": 5,
+    "under16": 5,
+    "minHeight": 36
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": 133,
+    "firstCard": 747,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "cuidado",
+   "path": "/area/cuidado",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 1059,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 9,
+    "inlineExcluded": 0,
+    "pct44": 34.6,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "select:select-one.select \"Congregação\" 343x40",
+     "select:select-one.select \"Responsável\" 343x40",
+     "select:select-one.select \"Etapa\" 343x40",
+     "select:select-one.select \"Primeira visita\nContat\" 178x40",
+     "select:select-one.field \"Escolha o responsável\n\" 113x36",
+     "button:submit.text-link \"Atribuir\" 60x36"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 71,
+    "lt12": 7,
+    "lt14": 52,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "6 span.-@13",
+     "6 small.-@13",
+     "5 span.care-empty-desktop@12",
+     "4 dt.-@12",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "3 dd.-@11",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12"
+    ]
+   },
+   "fields": {
+    "total": 5,
+    "under16": 5,
+    "minHeight": 36
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": 136,
+    "firstCard": 649,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1475,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 10,
+    "smallBy": [
+     "4 small.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas Jornadas de acompanhamento Crie do zero ou ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 542,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 1433,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 10,
+    "smallBy": [
+     "4 small.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas Jornadas de acompanhamento Crie do zero ou ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 521,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1433,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 10,
+    "smallBy": [
+     "4 small.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas Jornadas de acompanhamento Crie do zero ou ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 521,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 1433,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 10,
+    "smallBy": [
+     "4 small.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas Jornadas de acompanhamento Crie do zero ou ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 521,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 900,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 50,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.button \"Revisar modelo Novos v\" 148x40",
+     "a.button \"Revisar modelo Novos m\" 148x40",
+     "a.button \"Revisar modelo Discipu\" 148x40",
+     "a.button \"Revisar modelo Batismo\" 148x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 10,
+    "smallBy": [
+     "4 small.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas Jornadas de acompanhamento Crie do zero ou ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 356,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 900,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 19,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 26.3,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.button \"Revisar modelo Novos v\" 148x40",
+     "a.button \"Revisar modelo Novos m\" 148x40",
+     "a.button \"Revisar modelo Discipu\" 148x40",
+     "a.button \"Revisar modelo Batismo\" 148x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 48,
+    "lt12": 1,
+    "lt14": 27,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "4 small.-@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 372,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas",
+   "path": "/area/jornadas",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 19,
+    "ge44": 4,
+    "inlineExcluded": 0,
+    "pct44": 21.1,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.button \"Revisar modelo Novos v\" 148x40",
+     "a.button \"Revisar modelo Novos m\" 148x40",
+     "a.button \"Revisar modelo Discipu\" 148x40",
+     "a.button \"Revisar modelo Batismo\" 148x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 48,
+    "lt12": 1,
+    "lt14": 27,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "4 small.-@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 383,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1165,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 11,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 23,
+    "lt12": 0,
+    "lt14": 9,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13",
+     "1 p.journey-hint@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas ← Voltar às jornadas Nova jornada Rascunho.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 249,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 1144,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 11,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 23,
+    "lt12": 0,
+    "lt14": 9,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13",
+     "1 p.journey-hint@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas ← Voltar às jornadas Nova jornada Rascunho.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 249,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1146,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 11,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 23,
+    "lt12": 0,
+    "lt14": 9,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13",
+     "1 p.journey-hint@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas ← Voltar às jornadas Nova jornada Rascunho.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 249,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 1125,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 11,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 23,
+    "lt12": 0,
+    "lt14": 9,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13",
+     "1 p.journey-hint@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas ← Voltar às jornadas Nova jornada Rascunho.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 249,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 952,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 8,
+    "inlineExcluded": 0,
+    "pct44": 72.7,
+    "tiny24": 2,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.people-v2-back \"← Voltar às jornadas\" 149x20",
+     "input:text.field \"Nome da jornada\" 702x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 23,
+    "lt12": 0,
+    "lt14": 9,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13",
+     "1 p.journey-hint@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Jornadas Jornadas ← Voltar às jornadas Nova jornada Rascunho.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 225,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 900,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 8,
+    "inlineExcluded": 0,
+    "pct44": 40,
+    "tiny24": 2,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.people-v2-back \"← Voltar às jornadas\" 149x20",
+     "input:text.field \"Nome da jornada\" 375x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 41,
+    "lt12": 1,
+    "lt14": 26,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 240,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "jornadas-editor",
+   "path": "/area/jornadas/editor",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 7,
+    "inlineExcluded": 0,
+    "pct44": 35,
+    "tiny24": 2,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.people-v2-back \"← Voltar às jornadas\" 149x20",
+     "input:text.field \"Nome da jornada\" 744x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 41,
+    "lt12": 1,
+    "lt14": 26,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11",
+     "1 a.people-v2-back@13",
+     "1 small.journey-count@13"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": 251,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1905,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 12,
+    "ge44": 12,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 34,
+    "lt12": 2,
+    "lt14": 14,
+    "smallBy": [
+     "5 small.-@13",
+     "4 span.-@12",
+     "2 span.-@11",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação Central de Comunicação Conexões, mens",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 1802,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 12,
+    "ge44": 12,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 34,
+    "lt12": 2,
+    "lt14": 14,
+    "smallBy": [
+     "5 small.-@13",
+     "4 span.-@12",
+     "2 span.-@11",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação Central de Comunicação Conexões, mens",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1739,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 12,
+    "ge44": 12,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 34,
+    "lt12": 2,
+    "lt14": 14,
+    "smallBy": [
+     "5 small.-@13",
+     "4 span.-@12",
+     "2 span.-@11",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação Central de Comunicação Conexões, mens",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 1739,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 12,
+    "ge44": 12,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 34,
+    "lt12": 2,
+    "lt14": 14,
+    "smallBy": [
+     "5 small.-@13",
+     "4 span.-@12",
+     "2 span.-@11",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação Central de Comunicação Conexões, mens",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 1435,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 12,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 50,
+    "tiny24": 6,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 34,
+    "lt12": 2,
+    "lt14": 14,
+    "smallBy": [
+     "5 small.-@13",
+     "4 span.-@12",
+     "2 span.-@11",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação Central de Comunicação Conexões, mens",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 1148,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 21,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 28.6,
+    "tiny24": 6,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 52,
+    "lt12": 3,
+    "lt14": 31,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "5 small.-@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "3 span.-@11",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "comunicacao",
+   "path": "/area/comunicacao",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 1062,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 21,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 23.8,
+    "tiny24": 6,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21",
+     "button:submit.text-link \"Usar modelo\" 99x21"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 52,
+    "lt12": 3,
+    "lt14": 31,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "5 small.-@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "3 span.-@11",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 p.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1061,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 14,
+    "smallBy": [
+     "7 time.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação ← Voltar para Comunicação Modo de de",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 987,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 0,
+    "lt14": 14,
+    "smallBy": [
+     "7 time.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação ← Voltar para Comunicação Modo de de",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 935,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 11,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 31,
+    "lt12": 0,
+    "lt14": 14,
+    "smallBy": [
+     "7 time.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação ← Voltar para Comunicação Modo de de",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 853,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 11,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 31,
+    "lt12": 0,
+    "lt14": 14,
+    "smallBy": [
+     "7 time.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação ← Voltar para Comunicação Modo de de",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 900,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 8,
+    "inlineExcluded": 0,
+    "pct44": 72.7,
+    "tiny24": 2,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.text-link \"← Voltar para Comunica\" 214x16",
+     "select:select-one.select \"Tudo\nConexão criada\nPa\" 212x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 31,
+    "lt12": 0,
+    "lt14": 14,
+    "smallBy": [
+     "7 time.-@13",
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 1,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Comunicação Comunicação ← Voltar para Comunicação Modo de de",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 900,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 8,
+    "inlineExcluded": 0,
+    "pct44": 40,
+    "tiny24": 2,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.text-link \"← Voltar para Comunica\" 214x16",
+     "select:select-one.select \"Tudo\nConexão criada\nPa\" 212x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 49,
+    "lt12": 1,
+    "lt14": 31,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "7 time.-@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 1,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "central",
+   "path": "/area/comunicacao/central",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 7,
+    "inlineExcluded": 0,
+    "pct44": 35,
+    "tiny24": 2,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.text-link \"← Voltar para Comunica\" 214x16",
+     "select:select-one.select \"Tudo\nConexão criada\nPa\" 212x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 49,
+    "lt12": 1,
+    "lt14": 31,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "7 time.-@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11",
+     "1 p.cc-note@13"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 1,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1686,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 6,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 11,
+    "lt12": 0,
+    "lt14": 4,
+    "smallBy": [
+     "4 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Conectividade Conectividade SALMO23 CONEXÃO Secretária virtual",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 1528,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 6,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 12,
+    "lt12": 0,
+    "lt14": 4,
+    "smallBy": [
+     "4 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Conectividade Conectividade SALMO23 CONEXÃO Secretária virtual",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1419,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 6,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 12,
+    "lt12": 0,
+    "lt14": 4,
+    "smallBy": [
+     "4 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Conectividade Conectividade SALMO23 CONEXÃO Secretária virtual",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 1351,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 6,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 13,
+    "lt12": 0,
+    "lt14": 4,
+    "smallBy": [
+     "4 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Conectividade Conectividade SALMO23 CONEXÃO Secretária virtual",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 1157,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 45.5,
+    "tiny24": 0,
+    "failing": [
+     "input:text.field \"DDI + DDD + número\" 198x40",
+     "button:submit.button \"Vincular WhatsApp\" 176x40",
+     "button:submit.button \"Revogar vínculo\" 153x40",
+     "button:submit.button \"Nova conversa\" 142x40",
+     "button:submit.button \"Conversa atual · 10/12\" 248x40",
+     "input:text.field \"Cadastre Maria Silva c\" 690x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 18,
+    "lt12": 0,
+    "lt14": 4,
+    "smallBy": [
+     "4 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Conectividade Conectividade SALMO23 CONEXÃO Secretária virtual",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 1064,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 30,
+    "tiny24": 0,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "input:text.field \"DDI + DDD + número\" 198x40",
+     "button:submit.button \"Vincular WhatsApp\" 176x40",
+     "button:submit.button \"Revogar vínculo\" 153x40",
+     "button:submit.button \"Nova conversa\" 142x40",
+     "button:submit.button \"Conversa atual · 10/12\" 248x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 38,
+    "lt12": 0,
+    "lt14": 19,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 a.-@13",
+     "2 button.area-account-link@13",
+     "1 strong.-@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conectividade",
+   "path": "/area/conectividade",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 1064,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 20,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 25,
+    "tiny24": 0,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "input:text.field \"DDI + DDD + número\" 198x40",
+     "button:submit.button \"Vincular WhatsApp\" 176x40",
+     "button:submit.button \"Revogar vínculo\" 153x40",
+     "button:submit.button \"Nova conversa\" 142x40",
+     "button:submit.button \"Conversa atual · 10/12\" 248x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 38,
+    "lt12": 0,
+    "lt14": 19,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 a.-@13",
+     "2 button.area-account-link@13",
+     "1 strong.-@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 800,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 800,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 800,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 800,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 900,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 900,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "conta",
+   "path": "/area/conta",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 0,
+   "targets": {
+    "total": 0,
+    "ge44": 0,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 2,
+    "lt12": 0,
+    "lt14": 0,
+    "smallBy": []
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "404 This page could not be found.",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 800,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 5,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 10,
+    "lt12": 0,
+    "lt14": 6,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Relatórios Relatórios Relatórios ✦ Disponibilidade controlada ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 800,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 5,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 10,
+    "lt12": 0,
+    "lt14": 6,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Relatórios Relatórios Relatórios ✦ Disponibilidade controlada ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 800,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 5,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 10,
+    "lt12": 0,
+    "lt14": 6,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Relatórios Relatórios Relatórios ✦ Disponibilidade controlada ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 800,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 5,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 10,
+    "lt12": 0,
+    "lt14": 6,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Relatórios Relatórios Relatórios ✦ Disponibilidade controlada ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 900,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 5,
+    "ge44": 4,
+    "inlineExcluded": 0,
+    "pct44": 80,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 10,
+    "lt12": 0,
+    "lt14": 6,
+    "smallBy": [
+     "4 span.-@12",
+     "1 a.-@13",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Relatórios Relatórios Relatórios ✦ Disponibilidade controlada ",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 900,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 14,
+    "ge44": 4,
+    "inlineExcluded": 0,
+    "pct44": 28.6,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 28,
+    "lt12": 1,
+    "lt14": 23,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "relatorios",
+   "path": "/area/relatorios",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 14,
+    "ge44": 3,
+    "inlineExcluded": 0,
+    "pct44": 21.4,
+    "tiny24": 1,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 28,
+    "lt12": 1,
+    "lt14": 23,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": null
+   },
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 2837,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 26,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 73,
+    "lt12": 1,
+    "lt14": 22,
+    "smallBy": [
+     "10 span.-@12",
+     "4 dt.-@12",
+     "3 small.-@13",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 span.people-v2-status@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas ← Voltar às pessoas PERFIL DA COMUNIDADE Pesso",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 428
+   },
+   "stickyTop": 0,
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 2698,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 26,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 73,
+    "lt12": 1,
+    "lt14": 22,
+    "smallBy": [
+     "10 span.-@12",
+     "4 dt.-@12",
+     "3 small.-@13",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 span.people-v2-status@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas ← Voltar às pessoas PERFIL DA COMUNIDADE Pesso",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 376
+   },
+   "stickyTop": 0,
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 2677,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 26,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 73,
+    "lt12": 1,
+    "lt14": 22,
+    "smallBy": [
+     "10 span.-@12",
+     "4 dt.-@12",
+     "3 small.-@13",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 span.people-v2-status@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas ← Voltar às pessoas PERFIL DA COMUNIDADE Pesso",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 376
+   },
+   "stickyTop": 0,
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 2624,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 26,
+    "inlineExcluded": 0,
+    "pct44": 100,
+    "tiny24": 0,
+    "failing": []
+   },
+   "unnamed": [],
+   "text": {
+    "total": 73,
+    "lt12": 1,
+    "lt14": 22,
+    "smallBy": [
+     "10 span.-@12",
+     "4 dt.-@12",
+     "3 small.-@13",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 span.people-v2-status@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas ← Voltar às pessoas PERFIL DA COMUNIDADE Pesso",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 376
+   },
+   "stickyTop": 0,
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 2258,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 26,
+    "ge44": 15,
+    "inlineExcluded": 0,
+    "pct44": 57.7,
+    "tiny24": 5,
+    "failing": [
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.people-v2-back \"← Voltar às pessoas\" 144x20",
+     "button:button.button \"Iniciar acompanhamento\" 246x40",
+     "button:button.button \"Criar próxima ação\" 200x40",
+     "button:button.button \"Registrar visita\" 172x40",
+     "a.people-v2-context-link \"Abrir Cuidado →\" 125x16",
+     "a.people-v2-context-link \"Gerenciar jornadas →\" 167x21",
+     "a.people-v2-context-link \"Abrir Comunicação →\" 165x16",
+     "button:button.button \"Autorizar\" 99x40",
+     "button:button.button \"Autorizar\" 99x40",
+     "button:button.button \"Revogar\" 91x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 73,
+    "lt12": 1,
+    "lt14": 22,
+    "smallBy": [
+     "10 span.-@12",
+     "4 dt.-@12",
+     "3 small.-@13",
+     "1 a.-@13",
+     "1 span.-@13",
+     "1 a.people-v2-back@13",
+     "1 span.people-v2-eyebrow@11",
+     "1 span.people-v2-status@12"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Espaço de trabalho Pessoas Pessoas ← Voltar às pessoas PERFIL DA COMUNIDADE Pesso",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 316
+   },
+   "stickyTop": 0,
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 2258,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 35,
+    "ge44": 15,
+    "inlineExcluded": 0,
+    "pct44": 42.9,
+    "tiny24": 5,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 200x42",
+     "a.area-nav-link \"Pessoas\" 200x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 200x42",
+     "a.area-nav-link \"Jornadas\" 200x42",
+     "a.area-nav-link \"Automações\" 200x42",
+     "a.area-nav-link \"Comunicação\" 200x42",
+     "a.area-nav-link \"Connect\" 200x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.people-v2-back \"← Voltar às pessoas\" 144x20",
+     "button:button.button \"Iniciar acompanhamento\" 246x40",
+     "button:button.button \"Criar próxima ação\" 200x40",
+     "button:button.button \"Registrar visita\" 172x40",
+     "a.people-v2-context-link \"Abrir Cuidado →\" 125x16",
+     "a.people-v2-context-link \"Gerenciar jornadas →\" 167x21",
+     "a.people-v2-context-link \"Abrir Comunicação →\" 165x16",
+     "button:button.button \"Autorizar\" 99x40",
+     "button:button.button \"Autorizar\" 99x40",
+     "button:button.button \"Revogar\" 91x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 91,
+    "lt12": 2,
+    "lt14": 39,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "6 span.-@12",
+     "4 dt.-@12",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "3 small.-@13",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 272
+   },
+   "stickyTop": -928,
+   "errors": []
+  },
+  {
+   "name": "pessoa-perfil",
+   "path": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 1896,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 35,
+    "ge44": 14,
+    "inlineExcluded": 0,
+    "pct44": 40,
+    "tiny24": 5,
+    "failing": [
+     "a.- \"Salmo23, visão geral\" 127x41",
+     "button:button.area-collapse \"Recolher barra lateral\" 38x38",
+     "a.area-nav-link \"Visão geral\" 224x42",
+     "a.area-nav-link \"Pessoas\" 224x42",
+     "a.area-nav-link \"Cuidado Pastoral\" 224x42",
+     "a.area-nav-link \"Jornadas\" 224x42",
+     "a.area-nav-link \"Automações\" 224x42",
+     "a.area-nav-link \"Comunicação\" 224x42",
+     "a.area-nav-link \"Connect\" 224x42",
+     "button:submit.area-account-link \"\" 210x42",
+     "a.- \"Espaço de trabalho\" 125x20",
+     "a.people-v2-back \"← Voltar às pessoas\" 144x20",
+     "button:button.button \"Iniciar acompanhamento\" 246x40",
+     "button:button.button \"Criar próxima ação\" 200x40",
+     "button:button.button \"Registrar visita\" 172x40",
+     "a.people-v2-context-link \"Abrir Cuidado →\" 125x16",
+     "a.people-v2-context-link \"Gerenciar jornadas →\" 167x21",
+     "a.people-v2-context-link \"Abrir Comunicação →\" 165x16",
+     "button:button.button \"Autorizar\" 99x40",
+     "button:button.button \"Autorizar\" 99x40",
+     "button:button.button \"Revogar\" 91x40"
+    ]
+   },
+   "unnamed": [
+    "<a aria-current=\"true\" href=\"/area?org=11111111-1111-4111-8111-111111111111\">Comunidade Al",
+    "<a href=\"/area?org=22222222-2222-4222-8222-222222222222\">Comunidade Beta Sintética</a>",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi",
+    "<button class=\"area-account-link\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" wi"
+   ],
+   "text": {
+    "total": 91,
+    "lt12": 2,
+    "lt14": 39,
+    "smallBy": [
+     "7 span.area-nav-text@13",
+     "6 span.-@12",
+     "4 dt.-@12",
+     "3 a.-@13",
+     "3 span.area-nav-label@12",
+     "3 small.-@13",
+     "2 small.-@12",
+     "2 strong.-@13",
+     "2 button.area-account-link@13",
+     "1 span.area-user-copy@12",
+     "1 div.area-account-email@12",
+     "1 span.-@13"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Ir para o conteúdo Salmo23 C Organização ativa Comunidade Alfa Sintética Início Visão geral Comunida",
+   "first": {
+    "quickAction": null,
+    "stageChip": null,
+    "newTask": null,
+    "firstCard": null,
+    "profileNav": 295
+   },
+   "stickyTop": -701,
+   "errors": []
+  },
+  {
+   "name": "platform",
+   "path": "/platform",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1687,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 90.9,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 356x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 33,
+    "lt12": 3,
+    "lt14": 22,
+    "smallBy": [
+     "6 span.-@12",
+     "5 small.-@13",
+     "4 a.-@12",
+     "3 b.-@13",
+     "2 span.platform-status@11",
+     "1 a.active@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência OPERAÇÃO SAAS Administração global Organiza",
+   "errors": []
+  },
+  {
+   "name": "platform",
+   "path": "/platform",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 11,
+    "ge44": 8,
+    "inlineExcluded": 0,
+    "pct44": 72.7,
+    "tiny24": 1,
+    "failing": [
+     "a.brand \"Salmo23\" 220x44",
+     "input:text.field \"Pesquisa global admini\" 260x40",
+     "a.text-link \"Ver gestão de igrejas \" 185x16"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 35,
+    "lt12": 4,
+    "lt14": 19,
+    "smallBy": [
+     "6 span.-@12",
+     "5 small.-@13",
+     "3 b.-@13",
+     "2 span.platform-status@11",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 1,
+    "under16": 1,
+    "minHeight": 40
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-igrejas",
+   "path": "/platform/igrejas",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 958,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 13,
+    "ge44": 10,
+    "inlineExcluded": 0,
+    "pct44": 76.9,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 356x36",
+     "a.text-link \"Abrir\" 39x44",
+     "a.text-link \"Abrir\" 39x44"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 28,
+    "lt12": 3,
+    "lt14": 14,
+    "smallBy": [
+     "5 th.-@12",
+     "4 a.-@12",
+     "2 span.platform-status@11",
+     "1 a.active@12",
+     "1 span.-@11",
+     "1 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência CADASTRO E ESTRUTURA Igrejas Gerencie organ",
+   "errors": []
+  },
+  {
+   "name": "platform-igrejas",
+   "path": "/platform/igrejas",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 13,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 38.5,
+    "tiny24": 2,
+    "failing": [
+     "a.brand \"Salmo23\" 220x44",
+     "input:text.field \"Buscar igrejas\" 198x40",
+     "select:select-one.select \"Filtrar situação\" 175x40",
+     "a.button \"Nova igreja\" 116x40",
+     "a.text-link \"Abrir\" 39x16",
+     "a.text-link \"Abrir\" 39x16",
+     "button:submit.button \"Anterior\" 91x40",
+     "button:submit.button \"Próxima\" 91x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 30,
+    "lt12": 4,
+    "lt14": 11,
+    "smallBy": [
+     "5 th.-@12",
+     "2 span.platform-status@11",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11",
+     "1 span.-@12"
+    ]
+   },
+   "fields": {
+    "total": 2,
+    "under16": 2,
+    "minHeight": 40
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-planos",
+   "path": "/platform/planos",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1107,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 6,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 83.3,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 356x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 21,
+    "lt12": 4,
+    "lt14": 12,
+    "smallBy": [
+     "4 a.-@12",
+     "3 span.platform-plan-tag@11",
+     "3 small.-@13",
+     "1 a.active@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência ARQUITETURA COMERCIAL Planos Catálogo prepa",
+   "errors": []
+  },
+  {
+   "name": "platform-planos",
+   "path": "/platform/planos",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 6,
+    "ge44": 5,
+    "inlineExcluded": 0,
+    "pct44": 83.3,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 220x44"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 23,
+    "lt12": 5,
+    "lt14": 9,
+    "smallBy": [
+     "3 span.platform-plan-tag@11",
+     "3 small.-@13",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 0,
+    "under16": 0,
+    "minHeight": null
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 320,
+   "status": 200,
+   "vw": 320,
+   "scrollH": 1394,
+   "scrollW": 320,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 9,
+    "inlineExcluded": 0,
+    "pct44": 90,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 286x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 36,
+    "lt12": 5,
+    "lt14": 14,
+    "smallBy": [
+     "4 a.-@12",
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 a.active@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência ACESSO CONTROLADO Vínculos administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 360,
+   "status": 200,
+   "vw": 360,
+   "scrollH": 1337,
+   "scrollW": 360,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 9,
+    "inlineExcluded": 0,
+    "pct44": 90,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 326x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 36,
+    "lt12": 5,
+    "lt14": 14,
+    "smallBy": [
+     "4 a.-@12",
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 a.active@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência ACESSO CONTROLADO Vínculos administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 1255,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 9,
+    "inlineExcluded": 0,
+    "pct44": 90,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 356x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 36,
+    "lt12": 5,
+    "lt14": 14,
+    "smallBy": [
+     "4 a.-@12",
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 a.active@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência ACESSO CONTROLADO Vínculos administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 430,
+   "status": 200,
+   "vw": 430,
+   "scrollH": 1219,
+   "scrollW": 430,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 9,
+    "inlineExcluded": 0,
+    "pct44": 90,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 396x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 36,
+    "lt12": 5,
+    "lt14": 14,
+    "smallBy": [
+     "4 a.-@12",
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 a.active@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência ACESSO CONTROLADO Vínculos administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 768,
+   "status": 200,
+   "vw": 768,
+   "scrollH": 1086,
+   "scrollW": 768,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 60,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 220x36",
+     "select:select-one.select \"Comunidade Alfa Sintét\" 392x40",
+     "select:select-one.select \"Gestor\nLíder\nColaborad\" 392x40",
+     "input:text.field \"UUID da conta autentic\" 392x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 38,
+    "lt12": 6,
+    "lt14": 11,
+    "smallBy": [
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 3,
+    "minHeight": 40
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 1024,
+   "status": 200,
+   "vw": 1024,
+   "scrollH": 915,
+   "scrollW": 1024,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 60,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 220x44",
+     "select:select-one.select \"Comunidade Alfa Sintét\" 317x40",
+     "select:select-one.select \"Gestor\nLíder\nColaborad\" 317x40",
+     "input:text.field \"UUID da conta autentic\" 648x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 38,
+    "lt12": 6,
+    "lt14": 11,
+    "smallBy": [
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 3,
+    "minHeight": 40
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-acessos",
+   "path": "/platform/acessos",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 900,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 10,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 60,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 220x44",
+     "select:select-one.select \"Comunidade Alfa Sintét\" 297x40",
+     "select:select-one.select \"Gestor\nLíder\nColaborad\" 297x40",
+     "input:text.field \"UUID da conta autentic\" 608x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 38,
+    "lt12": 6,
+    "lt14": 11,
+    "smallBy": [
+     "4 th.-@12",
+     "4 span.platform-status@11",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11"
+    ]
+   },
+   "fields": {
+    "total": 3,
+    "under16": 3,
+    "minHeight": 40
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "platform-intelligence",
+   "path": "/platform/intelligence",
+   "w": 390,
+   "status": 200,
+   "vw": 390,
+   "scrollH": 3763,
+   "scrollW": 390,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 13,
+    "ge44": 12,
+    "inlineExcluded": 0,
+    "pct44": 92.3,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 356x36"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 61,
+    "lt12": 1,
+    "lt14": 34,
+    "smallBy": [
+     "13 th.-@12",
+     "8 span.-@12",
+     "6 label.-@13",
+     "4 a.-@12",
+     "1 a.active@12",
+     "1 span.-@11",
+     "1 p.intelligence-period@13"
+    ]
+   },
+   "fields": {
+    "total": 6,
+    "under16": 0,
+    "minHeight": 44
+   },
+   "bodyText": "Salmo23 Visão geral Igrejas Acessos Planos Inteligência INTELIGÊNCIA · ADMINISTRAÇÃO Uso de IA Cons",
+   "errors": []
+  },
+  {
+   "name": "platform-intelligence",
+   "path": "/platform/intelligence",
+   "w": 1440,
+   "status": 200,
+   "vw": 1440,
+   "scrollH": 2320,
+   "scrollW": 1440,
+   "hOverflow": false,
+   "overflowCulprits": [],
+   "h1": 1,
+   "main": 1,
+   "targets": {
+    "total": 13,
+    "ge44": 6,
+    "inlineExcluded": 0,
+    "pct44": 46.2,
+    "tiny24": 0,
+    "failing": [
+     "a.brand \"Salmo23\" 220x44",
+     "input:date.field \"De\" 167x40",
+     "input:date.field \"Até\" 167x40",
+     "select:select-one.select \"Todas\nComunidade Alfa \" 167x40",
+     "input:text.field \"Todos\" 167x40",
+     "input:text.field \"Todos\" 167x40",
+     "select:select-one.select \"Todos\nSucesso\nErro\nTim\" 167x40"
+    ]
+   },
+   "unnamed": [],
+   "text": {
+    "total": 63,
+    "lt12": 2,
+    "lt14": 31,
+    "smallBy": [
+     "13 th.-@12",
+     "8 span.-@12",
+     "6 label.-@13",
+     "1 span.-@10",
+     "1 p.-@12",
+     "1 span.-@11",
+     "1 p.intelligence-period@13"
+    ]
+   },
+   "fields": {
+    "total": 6,
+    "under16": 6,
+    "minHeight": 40
+   },
+   "bodyText": "Salmo23 ADMINISTRAÇÃO GLOBAL Visão geral Igrejas Acessos Planos Inteligência Dados administrativos ",
+   "errors": []
+  },
+  {
+   "name": "pareamento",
+   "w": 360,
+   "failed": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Parear"
+  }
+ ]
+}
