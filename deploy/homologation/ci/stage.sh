@@ -119,8 +119,14 @@ PY
 
 up)
   # O script REAL da fase 2: migrations, contas, seed, roles, rest/edge/api/web, fumaça. Imagens já construídas nas etapas anteriores.
-  timed up bash "$HML_DIR/up.sh" --no-build 2>&1 | tee "$EVID/up.log"
-  [ "${PIPESTATUS[0]}" -eq 0 ] || die "up.sh falhou"
+  if ! { timed up bash "$HML_DIR/up.sh" --no-build 2>&1 | tee "$EVID/up.log"; [ "${PIPESTATUS[0]}" -eq 0 ]; }; then
+    echo "== diagnóstico dos healthchecks (últimas tentativas)" | tee "$EVID/health-diagnostics.txt"
+    for c in $(dc --profile tools ps -aq); do
+      docker inspect --format '{{.Name}} estado={{.State.Status}} saúde={{if .State.Health}}{{.State.Health.Status}}{{else}}n/d{{end}}{{if .State.Health}}{{range .State.Health.Log}}
+    saída={{printf "%.300s" .Output}} código={{.ExitCode}}{{end}}{{end}}' "$c" | tail -n 8 | tee -a "$EVID/health-diagnostics.txt"
+    done
+    die "up.sh falhou"
+  fi
   ;;
 
 verify-db)
@@ -296,6 +302,7 @@ SQL
 collect)
   mkdir -p "$EVID/logs"
   dc --profile tools ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Health}}\t{{.Ports}}' > "$EVID/ps-final.txt" 2>&1 || true
+  for c in $(dc --profile tools ps -aq 2>/dev/null); do docker inspect --format '{{.Name}} estado={{.State.Status}} saúde={{if .State.Health}}{{.State.Health.Status}}{{else}}n/d{{end}} reinícios={{.RestartCount}} oom={{.State.OOMKilled}}' "$c" >> "$EVID/containers-final.txt" 2>&1 || true; done
   bash "$HML_DIR/status.sh" --smoke > "$EVID/status-smoke.txt" 2>&1 || true
   for s in db auth rest edge web api; do dc logs --no-color --timestamps --tail 300 "$s" > "$EVID/logs/$s.log" 2>&1 || true; done
   docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.PIDs}}' $(dc ps -q 2>/dev/null) > "$EVID/docker-stats-final.txt" 2>&1 || true
