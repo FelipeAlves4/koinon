@@ -253,3 +253,9 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
   .care-column-drop > p .care-empty-mobile { display: inline; }
   .care-column-drop > p { padding: 20px 8px; font-size: var(--k-fs-help); }
 }
+
+/* PX 03 · Administração: nada na página pode ser mais largo que a tela; tabelas rolam dentro da própria região. */
+.platform-main, .platform-card, .platform-detail-grid > *, .platform-grid > *, .platform-header > div { min-width: 0; }
+.platform-header h1 { overflow-wrap: anywhere; }
+.platform-form :is(.field, .select) { min-width: 0; max-width: 100%; }
+.platform-card .table-wrap { max-width: 100%; overflow-x: auto; }
