@@ -38,6 +38,8 @@ public_jwk = {"kty": "EC", "crv": "P-256", "x": x, "y": y, "kid": kid, "use": "s
 
 jwt_secret = secrets.token_hex(32)
 legacy_oct = {"kty": "oct", "k": b64url(jwt_secret.encode()), "alg": "HS256"}
+# GoTrue com GOTRUE_JWT_KEYS só valida HS256 (chaves anon/service_role legadas) se o segredo também estiver nessa lista, só para verificar (comprovado no CI: "signing method HS256 is invalid").
+legacy_verify_key = {**legacy_oct, "kid": str(uuid.uuid4()), "use": "sig", "key_ops": ["verify"]}
 ten_years = int(time.time()) + 10 * 365 * 24 * 3600
 
 
@@ -50,7 +52,7 @@ values = {
     "HML_DB_PASSWORD": secrets.token_hex(24),
     "HML_CENTER_DB_PASSWORD": secrets.token_hex(24),
     "HML_JWT_SECRET": jwt_secret,
-    "HML_JWT_KEYS": json.dumps([private_jwk], separators=(",", ":")),
+    "HML_JWT_KEYS": json.dumps([private_jwk, legacy_verify_key], separators=(",", ":")),
     "HML_JWKS": json.dumps({"keys": [legacy_oct, public_jwk]}, separators=(",", ":")),
     "HML_ANON_KEY": legacy_key("anon"),
     "HML_SERVICE_KEY": legacy_key("service_role"),
