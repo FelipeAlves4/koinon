@@ -17,9 +17,9 @@ const profiles = {
 };
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const probe = () => {
-  window.__m = { lcp: 0, cls: 0, fcp: 0, long: [] };
+  window.__m = { lcp: 0, cls: 0, fcp: 0, long: [], shifts: [] };
   new PerformanceObserver(l => { for (const e of l.getEntries()) window.__m.lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
-  new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__m.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+  new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__m.cls += e.value; window.__m.shifts.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 2).map(x => { const n = x.node; return n && n.nodeType === 1 ? `${n.tagName.toLowerCase()}.${String(n.className).split(" ")[0]}` : "text"; }).join(",")]); } }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === "first-contentful-paint") window.__m.fcp = e.startTime; }).observe({ type: "paint", buffered: true });
   new PerformanceObserver(l => { for (const e of l.getEntries()) window.__m.long.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true });
 };
@@ -48,7 +48,7 @@ for (const [pname, prof] of Object.entries(profiles)) for (const route of routes
     const reqs = []; page.on("requestfinished", async r => { const s = await r.sizes().catch(() => null); reqs.push({ url: r.url(), type: r.resourceType(), size: s?.responseBodySize ?? 0 }); });
     try {
       const resp = await page.goto(url, { waitUntil: "load", timeout: 60000 }); await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(500);
-      const m = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; const fcp = window.__m.fcp; return { ttfb: n.responseStart, fcp, lcp: window.__m.lcp, cls: window.__m.cls, load: n.loadEventEnd, tbt: window.__m.long.filter(([s]) => s >= fcp).reduce((t, [, d]) => t + Math.max(0, d - 50), 0), longTasks: window.__m.long.length }; });
+      const m = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; const fcp = window.__m.fcp; return { ttfb: n.responseStart, fcp, lcp: window.__m.lcp, cls: window.__m.cls, load: n.loadEventEnd, tbt: window.__m.long.filter(([s]) => s >= fcp).reduce((t, [, d]) => t + Math.max(0, d - 50), 0), longTasks: window.__m.long.length, shifts: window.__m.shifts }; });
       const sum = t => reqs.filter(r => t.includes(r.type)).reduce((a, r) => a + r.size, 0);
       samples.push({ status: resp?.status(), ...m, jsKB: sum(["script"]) / 1024, cssKB: sum(["stylesheet"]) / 1024, fontKB: sum(["font"]) / 1024, imgKB: sum(["image"]) / 1024, totalKB: reqs.reduce((a, r) => a + r.size, 0) / 1024, requests: reqs.length, dupRequests: reqs.length - new Set(reqs.map(r => r.url)).size });
     } catch (e) { samples.push({ error: String(e).slice(0, 120) }); }
@@ -57,7 +57,7 @@ for (const [pname, prof] of Object.entries(profiles)) for (const route of routes
   const ok = samples.filter(s => !s.error);
   const agg = {};
   if (ok.length) for (const k of Object.keys(ok[0])) if (typeof ok[0][k] === "number") { const v = ok.map(s => s[k]); agg[k] = { median: +median(v).toFixed(k === "cls" ? 3 : 1), min: +Math.min(...v).toFixed(k === "cls" ? 3 : 1), max: +Math.max(...v).toFixed(k === "cls" ? 3 : 1) }; }
-  result.scenarios.push({ profile: pname, route: url, ok: ok.length, errors: samples.length - ok.length, agg });
+  result.scenarios.push({ profile: pname, route: url, ok: ok.length, errors: samples.length - ok.length, agg, shifts: ok.find(x => x.shifts?.length)?.shifts ?? [] });
   console.log(pname, url, ok.length ? `LCP ${agg.lcp.median} FCP ${agg.fcp.median} TTFB ${agg.ttfb.median} CLS ${agg.cls.median} TBT ${agg.tbt.median} JS ${agg.jsKB.median.toFixed(0)}KB CSS ${agg.cssKB.median.toFixed(0)}KB req ${agg.requests.median}` : "ERRO");
 }
 await browser.close(); fs.writeFileSync(out, JSON.stringify(result, null, 1));

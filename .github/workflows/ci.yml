@@ -292,8 +292,11 @@ jobs:
             timeout 900 node scripts/ux/perf-measure.mjs http://localhost:3000 px-audit/px-perf-prod.json --runs 3 --login manager-alpha@koinon.invalid --org 11111111-1111-4111-8111-111111111111 --routes /,/login,/demo/gestor,/area,/area/pessoas,@perfil,/area/cuidado,/area/jornadas,/area/comunicacao,/area/comunicacao/central,/area/conectividade;
             kill "$PX_PID" "$TLS_PID" 2>/dev/null || true
           ) || { echo "::warning::PX 05 production performance run did not finish"; tail -n 20 "$RUNNER_TEMP/px05-start.log" "$RUNNER_TEMP/px05-tls.log" 2>/dev/null || true; pkill -f "next start" || true; }
-          # PX 05: persisted personalised journeys (publishes a synthetic journey in org Alpha); runs after audit and performance, which need the original data
-          KOINON_WHATSAPP_CENTER_UI_ENABLED=true npx playwright test tests/px05-journeys-persisted.spec.ts
+      - name: Run persisted personalised journeys against the disposable database (PX 05)
+        run: |
+          # Own step and a clean build directory: the previous step built and ran a production server. Publishes a synthetic journey in org Alpha, after audit and performance.
+          rm -rf .next
+          npx playwright test tests/px05-journeys-persisted.spec.ts
       - name: Run Firebase UI flows with mocked providers
         run: npx playwright test -c playwright.firebase.config.ts
       - name: Race the identity broker as a least-privilege login
