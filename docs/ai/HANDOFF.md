@@ -4,7 +4,7 @@
 
 - Base `18f7d3f`, relatório independente `review/pre-launch-technical-01` @ `9857ff3`. Escopo A2/A3/A4 apenas. Relatório: `docs/reviews/pre-launch-remediation-01.md`.
 - Migration aditiva distingue criação/repetição de jornada sob trava por chave; cadastro manual verifica contato e insere sob trava por organização compartilhada com Forms; navegação do Perfil atualiza `aria-current` e o teste não ignora falha. Sem UNIQUE de contato e sem mesclar registros.
-- Testes locais direcionados: 15 Vitest passaram e lint dos arquivos TS alterados passou; typecheck local bloqueado por `qrcode-generator` ausente no `node_modules` deste host. Integração SQL/E2E e quatro jobs do CI aguardam push nesta branch. Nenhuma migration remota, merge, PR ou deploy.
+- Testes locais direcionados: 15 Vitest passaram e lint dos arquivos TS alterados passou; typecheck local bloqueado por `qrcode-generator` ausente no `node_modules` deste host. [CI do código `91dcff8`](https://github.com/FelipeAlves4/koinon/actions/runs/48609742012): quatro jobs verdes (`isolated-sql`, `quality`, `infrastructure`, `auth-stack-smoke`), incluindo typecheck, build, E2E autenticado, axe e SQL em banco descartável. As corridas provaram no PostgreSQL uma jornada/tarefa com `created` + `idempotent_retry` e uma pessoa com `saved` + `duplicate`. GO para validação humana da remediação; NO-GO comercial permanece. Nenhuma migration remota, merge, PR ou deploy.
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
