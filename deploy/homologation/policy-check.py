@@ -166,13 +166,13 @@ def check_env(path: str) -> None:
 
 def main(argv: list[str]) -> int:
     source = None
-    raw = None
+    raws: list[str] = []
     env = None
     args = list(argv)
     while args:
         arg = args.pop(0)
         if arg == "--raw":
-            raw = args.pop(0)
+            raws.append(args.pop(0))
         elif arg == "--env":
             env = args.pop(0)
         else:
@@ -180,7 +180,7 @@ def main(argv: list[str]) -> int:
     if source:
         data = sys.stdin.read() if source == "-" else open(source, encoding="utf-8").read()
         check_compose(json.loads(data))
-    if raw:
+    for raw in raws:   # cada --raw é conferido (antes só o último valia: preflight.sh passa dois)
         check_raw(raw)
     if env:
         check_env(env)
