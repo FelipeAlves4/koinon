@@ -81,6 +81,14 @@ if [ "$MODE" != "status" ]; then
 fi
 if [ "$MODE" = "build" ] && [ -n "$(project_running)" ]; then fail "pare a pilha de homologação antes de construir imagens (down.sh): o build não pode disputar memória com ela"; fi
 
+# --- Tailscale: Funnel (exposição pública) nunca pode estar ligado (leitura apenas; só se o CLI existir) --------------
+if command -v tailscale >/dev/null 2>&1; then
+  ts_out="$( { tailscale funnel status; tailscale serve status; } 2>&1 || true)"
+  if printf '%s' "$ts_out" | grep -qi 'funnel on'; then fail "Tailscale Funnel está LIGADO (exposição pública na internet). Desligue com 'tailscale funnel reset' e use apenas 'tailscale serve'."; else pass "Tailscale: nenhum Funnel ativo"; fi
+else
+  log "Tailscale ainda não instalado (esperado antes da fase 2): verificação de Funnel será feita quando existir."
+fi
+
 # --- saúde da produção ------------------------------------------------------------------------------------
 if [ -f "$HML_ENV" ]; then
   if out="$(prod_health)"; then pass "saúde da produção (somente leitura): $(echo "$out" | tr '\n' ' ')"; else fail "a produção NÃO está saudável agora: $(echo "$out" | tr '\n' ' ')"; fi

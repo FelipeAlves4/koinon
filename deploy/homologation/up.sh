@@ -49,7 +49,7 @@ fi
 
 "$HML_DIR/preflight.sh" --mode run
 
-psql_db() { dc exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+psql_db() { dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
 has_state() { [ "$(psql_db -qAt -c "select count(*) from hml_ops.state where key = '$1'")" = "1" ]; }
 mark_state() { psql_db -q -c "insert into hml_ops.state(key) values ('$1') on conflict do nothing"; }
 # Variáveis do psql entram por stdin (\set), nunca na linha de comando (argv é visível a outros usuários da VPS).
@@ -67,6 +67,12 @@ for f in "$HML_REPO"/supabase/migrations/*.sql; do
   psql_db -q --single-transaction -f - < "$f"
   mark_state "$key"
 done
+
+# A remediação pré-lançamento (Codex) é pré-requisito dos fluxos de jornada e de cadastro: falha cedo se faltar.
+for fn in 'public.enroll_care_journey_result(uuid,uuid,uuid,uuid,uuid)' 'public.save_person_checked(uuid,uuid,text,text,uuid,text,text,boolean)'; do
+  [ "$(psql_db -qAt -c "select to_regprocedure('$fn') is not null")" = "t" ] || die "função $fn ausente: a migration 20261216120000_pre_launch_remediation_01 não foi aplicada."
+done
+ok "migration de remediação pré-lançamento presente (jornada idempotente e cadastro com revisão de contato)"
 
 if ! has_state "seed:base"; then
   log "== contas sintéticas e dados básicos (primeira vez)"

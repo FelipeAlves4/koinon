@@ -99,7 +99,7 @@ Comandos globais: nenhum. Não há `prune`, `rm` por padrão de nome nem `-f`. `
 ## 7. Rollback
 
 - Pilha no ar: `deploy/homologation/down.sh` (preserva dados) ou `down.sh --purge --images` (remove contêineres, redes e volumes `koinon-hml_*` e as imagens `koinon-hml/*:<commit>`).
-- Arquivos: `rm -rf /opt/koinon-hml` (segredos e checkout próprios; produção em `/opt/koinon` nunca é tocada).
+- Arquivos: `down.sh --purge-files` remove só os arquivos conhecidos de config/estado (sem `rm -r`, caminho literal `/opt/koinon-hml`, sem link simbólico). O checkout `/opt/koinon-hml/app` é apagado à mão pelo operador, depois de conferir o caminho; produção em `/opt/koinon` nunca é tocada.
 - Repositório local: nenhum commit foi publicado; basta descartar os commits da branch local.
 - Nada de produção precisa ser desfeito: não há alteração nela. Conferir `curl 127.0.0.1:18000/health/ready` e `127.0.0.1:13000/` (200) ao final.
 

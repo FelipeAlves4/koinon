@@ -111,19 +111,23 @@ Base: [mobile-device-test-script.md](../design/mobile-device-test-script.md) (it
 | 7 | Cuidado Pastoral | abas Acompanhamentos, Tarefas, Histórico | prazos vencidos destacados; concluir uma tarefa e ver no Histórico |
 | 8 | Jornadas personalizadas | Jornadas → criar a partir do modelo "Novos visitantes" → publicar → inserir "Visitante Alfa Um" | lista por etapa no celular (botões de etapa) e quadro no computador |
 | 9 | Alteração de etapa | "Concluir etapa" da pessoa; recarregar a página | mudança permanece após recarregar; Quadro/Lista claros |
-| 10 | Tentativa de inserção duplicada | inserir a mesma pessoa de novo na mesma jornada | a revisão independente do Codex concluiu que a operação é idempotente (não cria segunda jornada), mas o **feedback ao usuário está incorreto**. Confira se a tela confirma algo que não aconteceu e registre exatamente o que ela diz |
+| 10 | Reinserção de pessoa já inscrita (base com a remediação `167b372`) | inserir de novo a mesma pessoa na mesma jornada | **não** cria segunda jornada, **não** aparece como erro, e a mensagem diz que a pessoa **já está** na jornada ("Esta pessoa já está…"); só um cartão da pessoa na jornada. Se a mensagem disser "Pessoa inserida" de novo, é defeito |
 | 11 | Comunicação | modelos de mensagem, "Usar modelo" | alvos fáceis de tocar; texto claro sobre consentimento; nada é enviado |
 | 12 | Central de Comunicação | `/area/comunicacao/central`, abas | abas por toque e setas; estados vazios compreensíveis |
 | 13 | Pareamento simulado | conectar WhatsApp (Mock) | QR simulado, expiração, "Novo pareamento", fechar o diálogo; foco volta ao botão; **nenhum número real** |
 | 14 | Connect | `/area/conectividade`, fazer 3 perguntas | resposta e rolagem da conversa; teclado não cobre o campo; tempo de resposta |
 | 15 | Administração | sair; entrar com `admin@koinon.invalid` → `/platform` | tabela de igrejas legível no celular; só o administrador acessa; o gestor recebe 403/redirecionamento |
+| 16 | Feedback de solicitação idempotente | na tela de inserir, toque **duas vezes rápido** em "Inserir" (ou reenvie após o aviso, com rede lenta) | no máximo uma jornada criada; mensagem "Esta solicitação já foi concluída" **ou** a de pessoa já inscrita, nunca erro nem duplicidade silenciosa. Difícil de provocar à mão: anote se não conseguiu |
+| 17 | Cadastro com contato duplicado | Pessoas → nova pessoa com um telefone já existente (ex.: `+551196111001`, ver seção 5), qualquer nome novo | aparece a **revisão de duplicidade** apontando a pessoa existente; nada foi gravado ainda; dá para cancelar e voltar sem perder o que digitou |
+| 18 | Confirmação de contato compartilhado | na mesma revisão, escolha "Cadastrar mesmo assim" | a segunda pessoa é criada (contato compartilhado é permitido, ex.: familiares); as duas aparecem na lista; nenhuma ficha foi mesclada ou apagada. Repita com o e-mail em maiúsculas/espaços e com um telefone de pessoa **arquivada** |
+| 19 | Seção ativa do Perfil | abrir uma pessoa; tocar em cada seção do menu; usar Voltar do navegador | a seção atual fica **visivelmente marcada** (e o leitor de tela anuncia "página atual"/localização); ao voltar, a marca acompanha; ao abrir o Perfil, "Visão geral" já vem marcada |
 
-**Extras no celular (itens 18 a 23 do roteiro de aparelho):**
+**Extras no celular (itens 18 a 23 do roteiro de aparelho; repita os passos 17 a 19 no teclado do computador e no celular):**
 - **Teclado virtual:** cada campo dos passos 1, 3, 4 e 14; o campo focado e o botão de enviar continuam visíveis; a barra inferior não cobre nada.
 - **Orientação:** gire a tela no meio do passo 4 e no passo 8; o texto digitado fica; sem rolagem lateral.
 - **Zoom e texto grande:** *Configurações do Android → Tela → Tamanho da fonte* no máximo, e zoom de pinça; sem rolagem horizontal e sem texto cortado em Visão geral, Pessoas e Perfil.
 - **Toque:** alvos fáceis de acertar com o polegar; nenhum toque duplo acidental; menu "Mais".
-- **TalkBack** (*Configurações → Acessibilidade → TalkBack*; atalho: segurar as duas teclas de volume por 3 s): passos 1, 3 (campos e erro), 7 (abas) e 13 (diálogo). Ouça se o nome de cada botão faz sentido sem ver a tela e se o foco volta ao lugar certo ao fechar o diálogo. **Nenhum leitor de tela foi usado por mim**: isto é teste humano.
+- **TalkBack** (*Configurações → Acessibilidade → TalkBack*; atalho: segurar as duas teclas de volume por 3 s): passos 1, 3 (campos e erro), 7 (abas), 10 (mensagem de pessoa já inscrita), 17 (revisão de duplicidade), 19 (seção atual) e 13 (diálogo). Ouça se o nome de cada botão faz sentido sem ver a tela e se o foco volta ao lugar certo ao fechar o diálogo. **Nenhum leitor de tela foi usado por mim**: isto é teste humano.
 - **Rede lenta:** desligue o Wi-Fi e use dados móveis só para ver a mensagem de erro (o ambiente fica inacessível, o que é esperado); depois volte ao Wi-Fi e confira que a página se recupera.
 
 ## 7. O que foi e o que não foi verificado

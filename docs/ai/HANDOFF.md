@@ -8,6 +8,12 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · AUD-02 · integração com a remediação do Codex e revisão estática (branch local `homologation/aud-02-integration`, não enviada)
+
+- Base `167b372` (`launch/pre-launch-remediation-01`) + merge de `homologation/aud-02-local` (`a1396bb`); sem conflitos, branches de origem intactas. Migration `20261216120000_pre_launch_remediation_01.sql` incluída; `up.sh` só a aplica no banco descartável e confere as duas funções novas.
+- Revisão estática: `docs/operations/homologation-integration-review.md` (contratos conferidos, problemas, estratégia de build, não comprovado, checklist da 1ª execução). Corrigidos: flag de simulação no `web`, proxy count 1, `psql` por TCP, `down.sh --purge-files` sem `rm -r`, checagem de Funnel do Tailscale. Roteiro humano atualizado (passos 10 e 16 a 19).
+- Build: recomendado B (Actions, imagens privadas) como alvo, não autorizado nem implementado (a chave anon entra no bundle em build); 1ª execução usaria A com salvaguardas. Nada foi executado; nada homologado. Fases 2 e 3 bloqueadas.
+
 ## 2026-12-10 · AUD-02 · VPS fase 1 · infraestrutura `koinon-hml` preparada (local, não executada)
 
 - Autorizada só a fase 1. Arquivos em `deploy/homologation/` (Compose isolado, Caddyfile, scripts preflight/init/up/status/down, `policy-check.py` + autoteste) e `docs/operations/vps-homologation-phase1.md`. Nada tocou a VPS; sem Tailscale, firewall, publicação ou migrations remotas.
