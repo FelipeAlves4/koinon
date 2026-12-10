@@ -66,6 +66,7 @@ test.describe("PX 04 · cadastro rápido de visitante", () => {
       await expect(page.locator(".people-v2-name", { hasText: name })).toHaveCount(1);
       // Cadastrar não concede consentimento.
       await page.locator(".people-v2-name", { hasText: name }).click();
+      await expect(page).toHaveURL(/\/area\/pessoas\/[0-9a-f-]{36}/);
       await page.goto(`${new URL(page.url()).pathname}?org=${beta}#consentimentos`);
       const consent = page.locator("#consentimentos");
       await expect(consent).toBeVisible();
