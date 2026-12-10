@@ -1,0 +1,48 @@
+// Self-contained: Playwright serializes this function into the page, so it cannot import anything.
+// Method (PX 02): hidden / off-screen / aria-hidden nodes are excluded; checkbox and radio are measured
+// by their label box (the effective click area); inline links inside running text are counted apart.
+export function uxProbe() {
+  const vw = window.innerWidth;
+  const hidden = (e: Element) => !!e.closest("[hidden],[aria-hidden='true'],[inert]");
+  const vis = (e: Element) => {
+    const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0
+      && r.bottom > 0 && r.right > 0 && !hidden(e);
+  };
+  const label = (e: Element) => (e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || (e as HTMLElement).innerText
+    || e.getAttribute("title") || (e as HTMLInputElement).placeholder || (e as HTMLInputElement).labels?.[0]?.innerText || "").trim();
+  const desc = (e: Element) => `${e.tagName.toLowerCase()}${(e as HTMLInputElement).type ? ":" + (e as HTMLInputElement).type : ""}.${String(e.className).split(" ")[0] || "-"} "${label(e).slice(0, 22)}"`;
+  const effective = (e: Element) => {
+    const input = e as HTMLInputElement; const own = e.getBoundingClientRect();
+    if (e.tagName === "INPUT" && (input.type === "checkbox" || input.type === "radio")) {
+      const l = input.labels?.[0] ?? e.closest("label");
+      if (l) { const r = l.getBoundingClientRect(); return { w: Math.max(own.width, r.width), h: Math.max(own.height, r.height) }; }
+    }
+    return { w: own.width, h: own.height };
+  };
+  const isInline = (e: Element) => {
+    if (e.tagName !== "A") return false;
+    const p = e.parentElement; if (!p) return false;
+    return getComputedStyle(e).display === "inline" && [...p.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 8);
+  };
+  const all = [...document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=tab]")].filter(vis);
+  const inline = all.filter(isInline);
+  const targets = all.filter((e) => !isInline(e));
+  const measured = targets.map((e) => ({ e, ...effective(e) }));
+  const failing = measured.filter((m) => m.w < 44 || m.h < 44);
+  const texts = [...document.querySelectorAll("body *")].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 1));
+  const fs = texts.map((e) => ({ e, px: parseFloat(getComputedStyle(e).fontSize) }));
+  const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea")].filter(vis);
+  return {
+    vw, scrollW: document.documentElement.scrollWidth, hOverflow: document.documentElement.scrollWidth > vw + 1,
+    h1: document.querySelectorAll("h1").length, main: document.querySelectorAll("main").length,
+    targets: { total: targets.length, ge44: targets.length - failing.length, inlineExcluded: inline.length,
+      pct44: targets.length ? Math.round(((targets.length - failing.length) / targets.length) * 1000) / 10 : 100,
+      tiny24: measured.filter((m) => m.w < 24 || m.h < 24).length, failing: failing.slice(0, 10).map((m) => `${desc(m.e)} ${Math.round(m.w)}x${Math.round(m.h)}`) },
+    unnamed: targets.filter((e) => !label(e)).slice(0, 5).map((e) => e.outerHTML.slice(0, 90)),
+    text: { total: fs.length, lt12: fs.filter((x) => x.px < 12).length, lt14: fs.filter((x) => x.px < 14).length },
+    fields: { total: fields.length, under16: fields.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length,
+      minHeight: fields.length ? Math.round(Math.min(...fields.map((e) => e.getBoundingClientRect().height))) : null },
+    bodyText: document.body.innerText.slice(0, 100).replace(/\s+/g, " "),
+  };
+}

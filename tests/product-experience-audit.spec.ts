@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { uxProbe } from "./support/ux-probe";
 
 // AUD-01: authenticated, synthetic-data capture of the real /area routes for the UX audit.
 // It only observes (screenshots + layout metrics). It asserts nothing about design quality and
@@ -17,26 +18,6 @@ const routes: [string, string][] = [
   ["comunicacao", "/area/comunicacao"], ["central", "/area/comunicacao/central"],
   ["conectividade", "/area/conectividade"], ["conta", "/area/conta"], ["relatorios", "/area/relatorios"],
 ];
-
-const probe = () => {
-  const vw = window.innerWidth;
-  const vis = (e: Element) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
-  const label = (e: Element) => (e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || (e as HTMLElement).innerText || e.getAttribute("title") || (e as HTMLInputElement).placeholder || ((e as HTMLInputElement).labels?.[0]?.innerText) || "").trim();
-  const targets = [...document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=tab]")].filter(vis);
-  const small = targets.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; });
-  const tiny = targets.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 24 || r.width < 24; });
-  const texts = [...document.querySelectorAll("body *")].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 1));
-  const px = texts.map((e) => parseFloat(getComputedStyle(e).fontSize));
-  return {
-    scrollW: document.documentElement.scrollWidth, vw, hOverflow: document.documentElement.scrollWidth > vw + 1,
-    h1: document.querySelectorAll("h1").length, main: document.querySelectorAll("main").length,
-    targets: targets.length, small44: small.length, tiny24: tiny.length,
-    unnamed: targets.filter((e) => !label(e)).slice(0, 5).map((e) => e.outerHTML.slice(0, 90)),
-    text: { total: px.length, lt12: px.filter((v) => v < 12).length, s12_13: px.filter((v) => v >= 12 && v < 14).length },
-    fieldsUnder16: [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea")].filter((e) => vis(e) && parseFloat(getComputedStyle(e).fontSize) < 16).length,
-    bodyText: document.body.innerText.slice(0, 120).replace(/\s+/g, " "),
-  };
-};
 
 test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
   test.skip(!password || process.env.KOINON_PX_AUDIT !== "true", "Só roda no CI com a pilha sintética e KOINON_PX_AUDIT=true");
@@ -72,7 +53,10 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
         data: { personId: authorized, text: "Mensagem sintética da auditoria", purpose: "comunicados" },
       });
       log.push(`send=${sent.status()}`);
-      log.push(`delivered=${(await sim("delivered")).status()}`);
+      const listed = (await (await page.request.get(`${base}/${channelId}/messages`)).json()) as { items: { id: string }[] };
+      const messageId = listed.items[0]?.id;
+      const delivered = messageId ? await page.request.post(`${base}/${channelId}/simulate`, { headers, data: { kind: "delivered", messageId } }) : null;
+      log.push(`delivered=${delivered?.status() ?? "no-message"}`);
     }
 
     // A real profile link, if the list shows one.
@@ -102,14 +86,34 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
               await p.screenshot({ path: `${out}/px-central-${tab.normalize("NFD").replace(/[^\w]/g, "").toLowerCase()}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
             }
           }
-          const m = await p.evaluate(probe);
+          const m = await p.evaluate(uxProbe);
           await p.screenshot({ path: `${out}/px-${name}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
           metrics.push({ name, path, w, status: response?.status() ?? 0, ...m, errors: [...new Set(errors)].slice(0, 3) });
         } catch (e) { metrics.push({ name, path, w, failed: String(e).slice(0, 120) }); }
         await c.close();
       }
     }
+    // /platform/* needs the synthetic platform administrator; observation only, no data is changed.
+    for (const [name, path] of [["platform", "/platform"], ["platform-igrejas", "/platform/igrejas"], ["platform-planos", "/platform/planos"], ["platform-acessos", "/platform/acessos"], ["platform-intelligence", "/platform/intelligence"]] as [string, string][]) {
+      for (const w of [390, 1440]) {
+        const c = await browser.newContext({ baseURL: origin, viewport: { width: w, height: 900 }, hasTouch: w < 600 });
+        const p = await c.newPage();
+        try {
+          await p.goto("/login");
+          await p.getByRole("textbox", { name: "E-mail" }).fill("admin@koinon.invalid");
+          await p.getByLabel("Senha").fill(password!);
+          await p.getByRole("button", { name: "Entrar com segurança" }).click();
+          await p.waitForURL(/\/(platform|area)/);
+          const response = await p.goto(path, { waitUntil: "networkidle" });
+          await p.waitForTimeout(500);
+          const m = await p.evaluate(uxProbe);
+          await p.screenshot({ path: `${out}/px-${name}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
+          metrics.push({ name, path, w, status: response?.status() ?? 0, ...m, errors: [] });
+        } catch (e) { metrics.push({ name, path, w, failed: String(e).slice(0, 120) }); }
+        await c.close();
+      }
+    }
     fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
-    expect(metrics.length).toBe(all.length * widths.length);
+    expect(metrics.length).toBeGreaterThanOrEqual(all.length * widths.length);
   });
 });
