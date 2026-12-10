@@ -2,6 +2,15 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · WhatsApp Foundation 01B (branch `launch/whatsapp-foundation-01b`)
+
+- Base `60757fd`. Detalhes, tabela de problemas e plano da Fase 02: `docs/design/whatsapp-foundation-01b.md`.
+- Corrigido: operações de canal agora respeitam o provedor ativo (e simulado x real) em todas as ações; canal `failed` não trava mais a criação de outro; conflito de criação vira erro de domínio (só SQLSTATE); mensagens presas em `processing` viram `delivery_unknown` por `reconcile_stuck` (sem reenvio); organização suspensa não lê canal; `disconnect` idempotente; `{error:true}` com HTTP 200, QR não pronto e recibos de mensagens recebidas tratados na Evolution; create com timeout de 30 s.
+- Evolution 2.3.8 conferida no código-fonte (`integration` minúsculo é o campo lido; formatos de connect, estado, logout, sendText e webhook). Fixtures derivadas em `backend/tests/fixtures/evolution_2_3_8` (não capturadas). Continua **sem homologação real**; ver lista de não confirmados no doc.
+- **CI `48443508076` (quatro jobs verdes):** `test_whatsapp_channels_integration.py` rodou contra PostgreSQL descartável como login de menor privilégio, 16 passaram, 0 skips (o passo falha se houver skip ou DSN ausente); inclui corridas (8 criações -> 1 canal; 8 envios com a mesma chave -> 1 mensagem; 8 eventos iguais -> 1 aplicado). Local: pytest backend 204 passaram e 23 skips de banco, ruff e mypy limpos.
+- Riscos maiores não tratados: chave de idempotência reutilizada com outro conteúdo, instâncias órfãs na Evolution, mock em memória por processo, chave global da Evolution alcança todas as instâncias, `reconcile_stuck` sem agendador.
+- Próxima ação: revisão independente (Codex) e decisão de GO para a Fase 02 (Central de Comunicação), que não foi iniciada. Sem merge, deploy ou migration remota.
+
 ## 2026-12-09 · WhatsApp Foundation 01 (branch `claude/salmo23-whatsapp-foundation-01`)
 
 - Base `1e6497c` (`launch/salmo23-mvp`); `supabase/.temp/` preservada e fora dos commits. Documento completo: `docs/design/whatsapp-foundation-01.md`.
@@ -82,11 +91,11 @@ Registrada em `docs/ai/SKILLS-INDEX.md` (finalidade, limites e ordem com Superpo
 
 ## Agente anterior
 
-Claude Code (Sonnet 5.5), WhatsApp Foundation 01.
+Claude Code (Sonnet 5.5), WhatsApp Foundation 01B.
 
 ## Commit de referência
 
-Base `1e6497c`. Branch `claude/salmo23-whatsapp-foundation-01`, local, sem push nem merge. Commit da fundação: ver `git log` (mensagem `feat(whatsapp): provider-neutral channel foundation`).
+Branch `launch/whatsapp-foundation-01b` (base `60757fd`), publicada só para o CI. Sem merge.
 
 ## Testes (2026-12-09, Cuidado unificado)
 

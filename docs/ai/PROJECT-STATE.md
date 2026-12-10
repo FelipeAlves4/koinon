@@ -45,7 +45,7 @@ As imagens não dependem do umask do checkout: o backend normaliza o código par
 
 ## WhatsApp: fundação de provedores (2026-12-09)
 
-Camada neutra de provedores em `backend/app` (contrato, Mock, Evolution 2.3.8, `ChannelService`), migration local `20261214120000` (26ª, **não aplicada**) e flags `KOINON_WHATSAPP_CONNECTIONS_*` / `KOINON_EVOLUTION_*`, todas `false`. Sem rota, worker ou UI; Cloud API intacta. Ver `docs/design/whatsapp-foundation-01.md`. Sem homologação real.
+Camada neutra de provedores em `backend/app` (contrato, Mock, Evolution 2.3.8, `ChannelService`), migration local `20261214120000` (26ª, **não aplicada**) e flags `KOINON_WHATSAPP_CONNECTIONS_*` / `KOINON_EVOLUTION_*`, todas `false`. Sem rota, worker ou UI; Cloud API intacta. Ver `docs/design/whatsapp-foundation-01.md` e `-01b.md` (endurecimento, contratos Evolution estáticos, plano da Fase 02). Provada no CI contra PostgreSQL descartável; sem homologação real. Fase 02 não iniciada.
 
 ## Pendências de produto
 
