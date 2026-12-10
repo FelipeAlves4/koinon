@@ -14,7 +14,7 @@ if [ "$FILES" -eq 1 ]; then
   [ ! -L "$HML_ROOT" ] && [ ! -L "$HML_CONFIG_DIR" ] && [ ! -L "$HML_STATE_DIR" ] || die "caminho com link simbólico: recusado."
   [ "$(stat -c '%U' "$HML_ROOT")" = "$(id -un)" ] || die "$HML_ROOT não pertence a $(id -un)."
   [ -z "$(project_containers || true)" ] || die "ainda há contêineres do projeto: rode down.sh --purge antes."
-  for f in "$HML_ENV" "$HML_CONFIG_DIR/contas-de-teste.txt" "$HML_STATE_DIR/prod-health.before" "$HML_STATE_DIR/ids.tmp" "$HML_STATE_DIR/build-aborted"; do
+  for f in "$HML_ENV" "$HML_CONFIG_DIR/contas-de-teste.txt" "$HML_STATE_DIR/prod-health.before" "$HML_STATE_DIR/ids.tmp" "$HML_STATE_DIR/build-aborted" "$HML_STATE_DIR/rest-probe.out"; do
     [ -f "$f" ] && [ ! -L "$f" ] && rm -f -- "$f" && log "removido $f"
   done
   rmdir "$HML_CONFIG_DIR" "$HML_STATE_DIR" 2>/dev/null || warn "config/state não ficaram vazios: confira à mão (nada além dos arquivos acima foi removido)."

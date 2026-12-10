@@ -71,6 +71,8 @@ jobs:
         run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh auth-up
 
       - name: Real up.sh (migrations, synthetic accounts, seed, PostgREST, edge, API, web, smoke)
+        id: up
+        continue-on-error: true
         run: cd /opt/koinon-hml/app && bash deploy/homologation/ci/stage.sh up
 
       - name: Database proof (migrations, remediation, seed, least privilege, RLS isolation, SQL suites)
@@ -137,7 +139,7 @@ jobs:
       - name: Gate (any failed proof fails the run)
         if: always()
         env:
-          RESULTS: "db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} down=${{ steps.down.outcome }}"
+          RESULTS: "up=${{ steps.up.outcome }} db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} down=${{ steps.down.outcome }}"
         run: |
           echo "$RESULTS"
           echo "## Homologation validation" >> "$GITHUB_STEP_SUMMARY"

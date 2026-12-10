@@ -102,10 +102,11 @@ dc up -d --wait --wait-timeout 240 rest edge api web
 log "== prontidão do PostgREST (requisição real pela borda interna; a imagem não tem healthcheck utilizável)"
 rest_ready=0
 for _ in $(seq 1 30); do
-  if dc exec -T web node -e "fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/', { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } }).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then rest_ready=1; break; fi
+  if dc exec -T web node -e "fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/', { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, authorization: 'Bearer ' + process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } }).then(r => { console.log('HTTP ' + r.status); process.exit(r.status === 200 ? 0 : 1); }).catch(e => { console.log('erro ' + (e.cause && e.cause.code || e.message)); process.exit(1); })" > "$HML_STATE_DIR/rest-probe.out" 2>&1; then rest_ready=1; break; fi
   sleep 2
 done
-[ "$rest_ready" -eq 1 ] || die "PostgREST não respondeu 200 em /rest/v1/ pela borda interna em 60 s."
+[ "$rest_ready" -eq 1 ] || die "PostgREST não respondeu 200 em /rest/v1/ pela borda interna em 60 s (última resposta: $(tr -d '\n' < "$HML_STATE_DIR/rest-probe.out"))."
+rm -f "$HML_STATE_DIR/rest-probe.out"
 ok "PostgREST responde 200 pela borda interna (HTTPS verificado)"
 
 "$HML_DIR/status.sh" --smoke
