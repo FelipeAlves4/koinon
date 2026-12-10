@@ -34,7 +34,7 @@ export function uxProbe() {
   const fs = texts.map((e) => ({ e, px: parseFloat(getComputedStyle(e).fontSize) }));
   const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea")].filter(vis);
   return {
-    vw, scrollW: document.documentElement.scrollWidth, hOverflow: document.documentElement.scrollWidth > vw + 1,
+    vw, scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, hOverflow: document.documentElement.scrollWidth > vw + 1,
     overflowCulprits: document.documentElement.scrollWidth > vw + 1 ? [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > vw + 1 && getComputedStyle(e).position !== "fixed").slice(0, 8).map((e) => `${desc(e)} right=${Math.round(e.getBoundingClientRect().right)}`) : [],
     h1: document.querySelectorAll("h1").length, main: document.querySelectorAll("main").length,
     targets: { total: targets.length, ge44: targets.length - failing.length, inlineExcluded: inline.length,

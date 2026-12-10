@@ -79,3 +79,9 @@
 /* The version is part of the journey's identity, so its selector must not clip it. */
 .journey-toolbar .form-field:first-child { flex: 2 1 300px; }
 @media (max-width: 760px) { .journey-toolbar .form-field:first-child { flex-basis: 100%; } }
+
+@media (max-width: 800px), (pointer: coarse) {
+  /* PX 03 · alvos de 44 px nas jornadas personalizadas (visão do Cuidado e do Perfil): botões de exibição e nome da pessoa. */
+  .journey-views button { min-height: var(--k-control-h-touch); }
+  .journey-card :is(h3, h4) a { display: block; padding: 11px 0; margin: -11px 0; }
+}

@@ -87,15 +87,25 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
             }
           }
           const m = await p.evaluate(uxProbe);
+          // PX 03: where the first important action sits (page y, in px) — same method before and after.
+          const first = await p.evaluate(() => {
+            const y = (selector: string) => { const e = [...document.querySelectorAll(selector)].find((x) => (x as HTMLElement).offsetParent !== null); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
+            return { quickAction: y(".work-quick-actions a"), stageChip: y(".care-stage-chips button"), newTask: y(".care-heading button"), firstCard: y(".care-card, .journey-card"), profileNav: y(".people-v2-profile .ds-tab") };
+          });
+          const stickyTop = name === "pessoa-perfil" ? await p.evaluate(() => { window.scrollTo(0, 1200); const e = document.querySelector(".people-v2-profile .ds-tabs-wrap"); const top = e ? Math.round(e.getBoundingClientRect().top) : null; window.scrollTo(0, 0); return top; }) : undefined;
           await p.screenshot({ path: `${out}/px-${name}-${w}.jpg`, type: "jpeg", quality: 60, fullPage: true });
-          metrics.push({ name, path, w, status: response?.status() ?? 0, ...m, errors: [...new Set(errors)].slice(0, 3) });
+          if (w <= 430 && ["dashboard", "cuidado", "pessoa-perfil"].includes(name)) {
+            const more = p.getByRole("navigation", { name: "Navegação rápida" }).getByRole("button", { name: "Mais" });
+            if (await more.count()) { await more.click().catch(() => {}); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/px-${name}-mais-${w}.jpg`, type: "jpeg", quality: 60 }); }
+          }
+          metrics.push({ name, path, w, status: response?.status() ?? 0, ...m, first, stickyTop, errors: [...new Set(errors)].slice(0, 3) });
         } catch (e) { metrics.push({ name, path, w, failed: String(e).slice(0, 120) }); }
         await c.close();
       }
     }
     // /platform/* needs the synthetic platform administrator; observation only, no data is changed.
     for (const [name, path] of [["platform", "/platform"], ["platform-igrejas", "/platform/igrejas"], ["platform-planos", "/platform/planos"], ["platform-acessos", "/platform/acessos"], ["platform-intelligence", "/platform/intelligence"]] as [string, string][]) {
-      for (const w of [390, 1440]) {
+      for (const w of widths) {
         const c = await browser.newContext({ baseURL: origin, viewport: { width: w, height: 900 }, hasTouch: w < 600 });
         const p = await c.newPage();
         try {
@@ -112,6 +122,22 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
         } catch (e) { metrics.push({ name, path, w, failed: String(e).slice(0, 120) }); }
         await c.close();
       }
+    }
+    // PX 03: pairing sheet on a small phone (360x640). Observation only; the simulated connection is not completed.
+    if (channelId) {
+      const c = await browser.newContext({ baseURL: origin, viewport: { width: 360, height: 640 }, hasTouch: true });
+      const p = await c.newPage();
+      try {
+        await login(p, "manager-alpha@koinon.invalid");
+        await p.goto(`/area/comunicacao/central?org=${alpha}`, { waitUntil: "networkidle" });
+        await p.getByRole("tab", { name: "Conexões" }).click();
+        await p.getByRole("button", { name: "Parear" }).first().click();
+        await p.waitForTimeout(800);
+        const box = await p.getByRole("button", { name: "Concluir pareamento simulado" }).boundingBox();
+        await p.screenshot({ path: `${out}/px-pareamento-360.jpg`, type: "jpeg", quality: 60 });
+        metrics.push({ name: "pareamento", w: 360, primaryBottom: box ? Math.round(box.y + box.height) : null, viewportH: 640 });
+      } catch (e) { metrics.push({ name: "pareamento", w: 360, failed: String(e).slice(0, 120) }); }
+      await c.close();
     }
     fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
     expect(metrics.length).toBeGreaterThanOrEqual(all.length * widths.length);

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { BarChart3, CalendarDays, ClipboardCheck, HeartHandshake, Home, LayoutDashboard, MessageCircle, Network, Settings, UsersRound, UserRoundPlus, ListTodo, Building2, ShieldCheck, RotateCcw, MoreHorizontal } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ const manager=["visao-geral","pessoas","visitantes","cuidado","ministerios","gru
 const labels:Record<string,string>={"visao-geral":"Visão geral",pessoas:"Pessoas",visitantes:"Visitantes",cuidado:"Cuidado Pastoral",ministerios:"Ministérios",grupos:"Pequenos grupos",congregacoes:"Congregações",agenda:"Agenda",frequencia:"Frequência",comunicacao:"Salmo23 Conexão",relatorios:"Relatórios",configuracoes:"Configurações",organizacoes:"Organizações",usuarios:"Usuários demo",planos:"Planos",tarefas:"Tarefas",portal:"Portal"};
 const sections:Record<Area,string[]>={admin:["visao-geral","organizacoes","congregacoes","usuarios","planos","configuracoes"],gestor:manager,lider:["visao-geral","cuidado","tarefas","agenda","frequencia"],comunidade:["visao-geral","agenda","portal"]};
 export function DemoApp({area,section}:{area:Area;section:string}){
- const pathname=usePathname(),router=useRouter(),{data,ready,orgId,setOrgId,reset}=useDemo();const [resetOpen,setResetOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false),moreButton=useRef<HTMLButtonElement>(null);
+ const router=useRouter(),{data,ready,orgId,setOrgId,reset}=useDemo();const [resetOpen,setResetOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false),moreButton=useRef<HTMLButtonElement>(null);
  const nav=sections[area],active=nav.includes(section)?section:"visao-geral",base=`/demo/${area}`;
  const org=data.organizations.find(o=>o.id===orgId)!;
  const getUrl=(s:string)=>s==="visao-geral"?base:`${base}/${s}`;
