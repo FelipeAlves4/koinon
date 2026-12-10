@@ -219,7 +219,12 @@ jobs:
       - name: Install Flask and Chromium test dependencies
         run: |
           pip install -r backend/requirements.txt
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
+          # Runner package mirrors are occasionally unavailable: retry the browser install (failed twice during PX 05 for infrastructure reasons).
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 && break
+            echo "::warning::playwright install attempt $attempt failed"; tail -n 5 "$RUNNER_TEMP/playwright-install.log"; sleep 15
+            [ "$attempt" = 3 ] && exit 1
+          done
       - name: Run Flask and authenticated Playwright flow
         run: |
           set -a
