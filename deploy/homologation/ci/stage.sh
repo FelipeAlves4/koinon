@@ -214,8 +214,12 @@ verify-auth-tls)
   case "$pyneg" in *CERTIFICATE_VERIFY_FAILED*|*SSLCertVerificationError*) echo "PASS neg-flask" >> "$EVID/checks.log"; ok "controle negativo: sem a CA o Flask RECUSA o certificado" ;; *) FAILED=1; echo "FAIL neg-flask" >> "$EVID/checks.log"; printf '%sFALHA%s Flask sem a CA não recusou como esperado\n' "$c_red" "$c_off" >&2 ;; esac
   { echo "# informativo: postgrest --ready dentro do contêiner"; dc exec -T rest postgrest --ready; echo "saída=$?"; } > "$EVID/postgrest-ready-probe.txt" 2>&1 || true
   echo "== sonda de Auth, PostgREST e Flask (dentro do contêiner web, rede interna)"
-  dc exec -T -e E2E_PASSWORD="$pw" web node --input-type=module - < "$CI_DIR/auth-probe.mjs" 2>&1 | tee "$EVID/auth-probe.txt"
-  [ "${PIPESTATUS[0]}" -eq 0 ] && echo "PASS auth-probe" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL auth-probe" >> "$EVID/checks.log"; }
+  if dc exec -T -e E2E_PASSWORD="$pw" web node --input-type=module - < "$CI_DIR/auth-probe.mjs" > "$EVID/auth-probe.txt" 2>&1; then
+    echo "PASS auth-probe" >> "$EVID/checks.log"
+  else
+    FAILED=1; echo "FAIL auth-probe" >> "$EVID/checks.log"
+  fi
+  cat "$EVID/auth-probe.txt"
   finish
   ;;
 
@@ -290,8 +294,7 @@ insert into public.communication_preferences (organization_id, person_id, channe
 values ('11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
 SQL
   # Diagnóstico informativo: o mesmo caminho do app, com o SDK oficial, e o estado do banco no momento dos testes
-  { dc exec -T -e E2E_PASSWORD="$(envval HML_E2E_PASSWORD)" web node --input-type=module - < "$CI_DIR/sdk-probe.mjs" 2>&1 || true
-    psql_db -c "select provider, issuer, audience, enabled from koinon_private.identity_issuers" 2>&1 || true
+  { psql_db -c "select provider, issuer, audience, enabled from koinon_private.identity_issuers" 2>&1 || true
     psql_db -c "select count(*) as memberships_ativas from public.organization_memberships where active" 2>&1 || true
   } > "$EVID/ui-diag.txt" 2>&1
   # Consumo dos contêineres durante os testes

@@ -58,6 +58,8 @@ services:
       GOTRUE_DISABLE_SIGNUP: ${HML_AUTH_DISABLE_SIGNUP:-false}
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
+      # Sem isto o token sai SEM 'iss': o banco (identity_issuers) e o Flask (SUPABASE_JWT_ISSUER) não reconhecem ninguém ("Acesso pendente").
+      GOTRUE_JWT_ISSUER: ${HML_SUPABASE_URL}/auth/v1
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_JWT_EXP: "3600"
       GOTRUE_JWT_SECRET: ${HML_JWT_SECRET}
