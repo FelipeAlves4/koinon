@@ -90,7 +90,7 @@
 :root:root :is(th, dt, .people-v2-status) { font-size: var(--k-fs-meta); }
 :root:root :is(.badge, .journey-badge, .journey-label, .work-eyebrow, .work-priority, .work-status, .area-nav-label, .signup-privacy, .area-org-copy small, .area-user-copy small) { font-size: var(--k-fs-meta); }
 :root:root :is(.work-metric-top, .work-item-main span, .work-quick-actions, .area-metrics article span, .care-metric span) { font-size: var(--k-fs-help); }
-:root:root :is(.area-mobile-nav a, .area-mobile-nav a span, .demo-mobile-nav a span, .area-intro > div > span, .area-intro span) { font-size: var(--k-fs-meta); }
+:root:root :is(.area-mobile-nav a, .area-mobile-nav button, .area-mobile-nav a span, .area-mobile-nav button span, .demo-mobile-nav a span, .area-intro > div > span, .area-intro span) { font-size: var(--k-fs-meta); }
 :root:root :is(.work-panel-link, .people-v2-muted, .people-v2-context-link, .signup-church) { font-size: var(--k-fs-ui); }
 
 /* 3. Buttons ------------------------------------------------------------------------------ */
@@ -188,3 +188,36 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
 }
 .demo-main, .demo-content, .demo-content .panel { min-width: 0; }
 .dashboard-grid > * { min-width: 0; }
+
+/* PX 03 · barra inferior do celular: 3 destinos + Mais (abre o menu completo). */
+.area-mobile-nav { overflow: visible; justify-content: stretch; gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+.area-mobile-nav :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border: 0; border-radius: var(--k-radius-control); background: transparent; color: #d5e4dc; font: inherit; font-weight: 600; cursor: pointer; }
+.area-mobile-nav :is(a, button).active { color: var(--mint); background: var(--k-on-dark-hover); }
+.area-mobile-nav :is(a, button) span { white-space: nowrap; }
+.area-content { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+@media (min-width: 801px) { .area-content { padding-bottom: clamp(24px, 2.7vw, 44px); } }
+@media (max-width: 800px) {
+  .area-mobile-trigger { display: none; }
+  .area-drawer { inset: auto 0 0 0; width: 100%; height: auto; max-height: min(86dvh, 640px); border-radius: 16px 16px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  .area-drawer .area-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .area-drawer .area-nav-group { display: contents; }
+  .area-drawer .area-nav-label { grid-column: 1 / -1; margin-top: 8px; }
+}
+
+/* PX 03 · demo: 4 destinos + Mais, para nenhuma seção ficar inalcançável no celular. */
+.demo-mobile-nav { gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+.demo-mobile-nav :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border: 0; border-radius: var(--k-radius-control); background: transparent; color: #d4e5db; font: inherit; font-size: var(--k-fs-meta); font-weight: 600; cursor: pointer; }
+.demo-mobile-nav :is(a, button).active { color: var(--gold); background: var(--k-on-dark-hover); }
+.demo-mobile-nav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-more { position: fixed; z-index: 21; left: 8px; right: 8px; bottom: calc(68px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 12px; background: var(--deep); box-shadow: var(--k-elevation-menu); max-height: 50dvh; overflow-y: auto; }
+.demo-more a { display: flex; align-items: center; gap: 10px; min-height: var(--k-control-h-touch); padding: 0 12px; border-radius: var(--k-radius-control); color: #d4e5db; font-size: var(--k-fs-ui); font-weight: 600; }
+.demo-more a.active { color: var(--gold); background: var(--k-on-dark-hover); }
+.demo-more :focus-visible { outline-color: var(--mint); }
+@media (max-width: 760px) {
+  /* PX 03 · cabeçalho do demo compacto: seletores lado a lado, tag e restaurar sem quebrar linha. */
+  .demo-topbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px 12px; }
+  .demo-topbar-left, .demo-topbar-right { display: contents; }
+  .demo-topbar .demo-tag { grid-column: 1 / -1; }
+  .demo-topbar select { width: 100%; }
+  .demo-topbar .demo-topbar-right .button { display: inline-flex; grid-column: 1 / -1; justify-self: start; }
+}

@@ -11,7 +11,7 @@ export async function AreaShell({ context, module, children }: { context: AreaCo
   const { data: administrator } = user
     ? await supabase.from("platform_administrators").select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle()
     : { data: null };
-  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)} canLinkAccount={user?.provider === "supabase" && firebaseSessionEnabled() && configuredFirebaseProviders().length > 0}>{children}</AreaShellClient>;
+  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)} connectEnabled={process.env.KOINON_AI_CONNECT_ENABLED === "true"} canLinkAccount={user?.provider === "supabase" && firebaseSessionEnabled() && configuredFirebaseProviders().length > 0}>{children}</AreaShellClient>;
 }
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
