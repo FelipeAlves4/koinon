@@ -8,12 +8,22 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
-## 2026-12-10 · AUD-02 · Fase 1B · validação da infraestrutura no CI (checkpoint, run em andamento)
+## 2026-12-10 · AUD-02 · Fase 1B · validação da infraestrutura no CI (concluída, verde)
 
-- Branch publicada **somente** como `homologation/aud-02-integration-ci` (histórico reescrito sem IP/host/fingerprint da VPS; o repositório é público). A branch local `homologation/aud-02-integration` NUNCA vai ao GitHub. Cada correção é commitada na local e aplicada na `-ci` com cherry-pick.
-- Comprovado no CI (runner descartável): build backend 41 s e frontend 106 s; Compose, política e autoteste; PostgreSQL, 28 migrations (inclui a remediação), seed integral, 4 contas, GoTrue ES256, confiança do Node e do Flask na CA interna (com controles negativos), pilha inteira `up.sh` saudável.
-- Defeitos reais corrigidos: `policy-check` com nomes renderizados, `roles.sql` (papel inexistente), falso positivo do preflight em comentários, GoTrue sem chave oct HS256 (admin 403), healthcheck do PostgREST inutilizável, CA privada exposta ao app (agora só `root.crt` via `pki-export`), emissor do Auth não registrado em `identity_issuers` (sem isso todo usuário fica sem acesso), modos executáveis dos scripts.
-- Pendente: confirmar a run `48641882898` (sonda de Auth/PostgREST, RLS, UI Playwright com "Acesso pendente" a investigar), depois `docs/operations/homologation-ci-validation.md` e GO/NO-GO da fase 2. Fases 2 e 3 bloqueadas.
+- Relatório: `docs/operations/homologation-ci-validation.md`. Run de referência verde: https://github.com/FelipeAlves4/koinon/actions/runs/48649397782 (71 verificações, 0 reprovações, sonda de Auth integral, Playwright 9/9, teardown limpo).
+- Workflow dedicado `.github/workflows/homologation-validation.yml` + `deploy/homologation/ci/`; usa os scripts reais (`init.sh`, `up.sh`, `status.sh`, `down.sh`). Os 4 jobs do `ci.yml` não foram tocados.
+- Publicação: **somente** `homologation/aud-02-integration-ci` (histórico reescrito sem IP/host/fingerprint da VPS; repositório público). A branch local `homologation/aud-02-integration` NUNCA vai ao GitHub; cada commit é aplicado nas duas com cherry-pick.
+- Defeitos reais corrigidos na infraestrutura:
+  - modos executáveis dos scripts e `policy-check` com nomes renderizados;
+  - `roles.sql` alterava um papel inexistente;
+  - falso positivo do preflight em comentários;
+  - chave `oct` HS256 só de verificação no GoTrue (o admin dava 403);
+  - sonda HTTP no lugar do healthcheck do PostgREST;
+  - `pki-export`/`pki-public` (o app lê só o `root.crt`, sem a chave privada da CA);
+  - emissor registrado em `identity_issuers`;
+  - **`GOTRUE_JWT_ISSUER`**: sem ele os tokens saíam sem `iss` e todo usuário caía em "Acesso pendente".
+- Decisão: **GO condicionado para a fase 2** (exige autorização explícita; começa pelo inventário somente leitura da VPS, seção 12 do relatório). NO-GO para fase 3, PX 06, deploy, merge, imagens publicadas e provedores reais.
+- Próximo passo: aguardar a decisão do responsável. Nada foi feito na VPS.
 
 ## 2026-12-10 · AUD-02 · integração com a remediação do Codex e revisão estática (branch local `homologation/aud-02-integration`, não enviada)
 
