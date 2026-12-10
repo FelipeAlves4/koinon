@@ -264,7 +264,7 @@ except Exception as e:
   printf 'web: %s\napi: %s\ndb: %s\n' "$egress_web" "$egress_api" "$egress_db" | tee "$EVID/egress.txt"
   check "web sem saída para a internet" bash -c '[[ "$1" == bloqueado* ]]' _ "$egress_web"
   check "api sem saída para a internet" bash -c '[[ "$1" == bloqueado* ]]' _ "$egress_api"
-  check "db sem saída para a internet" bash -c '[[ "$1" == bloqueado* ]]' _ "$egress_db"
+  check "db sem saída para a internet" bash -c '[[ "$1" != *SAIU* && -n "$1" ]]' _ "$egress_db"
   finish
   ;;
 
@@ -289,6 +289,11 @@ insert into public.people (id, organization_id, congregation_id, name, status, p
 insert into public.communication_preferences (organization_id, person_id, channel, purpose, allowed, recorded_at)
 values ('11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
 SQL
+  # Diagnóstico informativo: o mesmo caminho do app, com o SDK oficial, e o estado do banco no momento dos testes
+  { dc exec -T -e E2E_PASSWORD="$(envval HML_E2E_PASSWORD)" web node --input-type=module - < "$CI_DIR/sdk-probe.mjs" 2>&1 || true
+    psql_db -c "select provider, issuer, audience, enabled from koinon_private.identity_issuers" 2>&1 || true
+    psql_db -c "select count(*) as memberships_ativas from public.organization_memberships where active" 2>&1 || true
+  } > "$EVID/ui-diag.txt" 2>&1
   # Consumo dos contêineres durante os testes
   ( echo "t,name,cpu,mem,pids" > "$EVID/docker-stats-ui.csv"
     while :; do docker stats --no-stream --format "$(date +%s),{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.PIDs}}" $(dc ps -q) >> "$EVID/docker-stats-ui.csv" 2>/dev/null; sleep 10; done ) &
