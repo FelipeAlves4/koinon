@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import type { Page } from "@playwright/test";
 
-const axeSource = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const axeSource = createRequire(`${process.cwd()}/package.json`).resolve("axe-core/axe.min.js");
 export const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
 export type AxeViolation = { id: string; impact: string | null; help: string; nodes: number; targets: string[] };

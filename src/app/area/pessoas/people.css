@@ -31,7 +31,7 @@
 .people-v2-name { font-weight: 700; overflow-wrap: anywhere; }
 .people-v2-name:hover, .people-v2-profile-link:hover, .people-v2-context-link:hover { text-decoration: underline; }
 .people-v2-profile-link { display: inline-flex; align-items: center; gap: 5px; color: var(--k-action); font-weight: 700; white-space: nowrap; }
-.people-v2-status { display: inline-block; padding: 5px 9px; border-radius: 999px; background: #e5f2eb; color: #176b59; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.people-v2-status { display: inline-block; padding: 5px 9px; border-radius: 999px; background: var(--k-success-bg); color: #176b59; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .people-v2-status-membro { background: #eaf0eb; color: #315b4b; }
 .people-v2-status-arquivado { background: #e9ece9; color: #52645d; }
 .people-v2-pages { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--k-border); color: var(--k-text-muted); font-size: 12px; }

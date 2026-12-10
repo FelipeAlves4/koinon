@@ -262,7 +262,7 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
 
 /* PX 04 · texto operacional de 14 px nos componentes tocados (antes 11–13 px). Metadado (selo, eyebrow) continua em 12 px. */
 :root:root :is(.people-v2-table td, .people-v2-details dt, .people-v2-details dd, .people-v2-rows span, .people-v2-muted, .people-v2-overview span, .people-v2-overview small, .work-item-main span, .work-metric small, .work-metric-top, .care-card dt, .care-card dd, .care-card-name small, .care-metric span, .care-rate-line, .journey-meta, .journey-summary, .cc-note) { font-size: var(--k-fs-ui); }
-.chart-loading{width:100%;height:100%;border-radius:var(--k-radius-sm,6px);background:linear-gradient(90deg,#eef0e8,#f6f7f1,#eef0e8);}@media (prefers-reduced-motion:no-preference){.chart-loading{background-size:200% 100%;animation:chart-pulse 1.4s ease-in-out infinite}}@keyframes chart-pulse{from{background-position:100% 0}to{background-position:-100% 0}}
+.chart-loading{width:100%;height:100%;border-radius:var(--k-radius-sm,6px);background:linear-gradient(90deg,var(--k-surface-hover),var(--k-bg-main),var(--k-surface-hover));}@media (prefers-reduced-motion:no-preference){.chart-loading{background-size:200% 100%;animation:chart-pulse 1.4s ease-in-out infinite}}@keyframes chart-pulse{from{background-position:100% 0}to{background-position:-100% 0}}
 
 /* PX 05 · piso de legibilidade: texto operacional, rótulos e instruções em 14 px. Metadado (eyebrow, selo, rótulo de seção) fica em 12 px, nunca abaixo disso. */
 :root:root :is(

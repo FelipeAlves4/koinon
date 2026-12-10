@@ -27,7 +27,7 @@ const probe = () => {
 const browser = await chromium.launch();
 let state, profileHref = null;
 if (loginEmail) {
-  const c = await browser.newContext({ baseURL: base }); const p = await c.newPage();
+  const c = await browser.newContext({ baseURL: base, ignoreHTTPSErrors: true }); const p = await c.newPage(); p.setDefaultTimeout(20000);
   await p.goto("/login"); await p.getByRole("textbox", { name: "E-mail" }).fill(loginEmail);
   await p.getByLabel("Senha").fill(process.env.E2E_PASSWORD); await p.getByRole("button", { name: "Entrar com segurança" }).click();
   await p.waitForURL(/\/area/); await p.goto(`/area/pessoas?org=${org}`);
@@ -40,7 +40,7 @@ for (const [pname, prof] of Object.entries(profiles)) for (const route of routes
   const url = org && resolved.startsWith("/area") ? `${resolved}${resolved.includes("?") ? "&" : "?"}org=${org}` : resolved;
   const samples = [];
   for (let i = 0; i < runs; i++) {
-    const ctx = await browser.newContext({ baseURL: base, viewport: prof.viewport, isMobile: prof.mobile, hasTouch: prof.mobile, storageState: state });
+    const ctx = await browser.newContext({ baseURL: base, ignoreHTTPSErrors: true, viewport: prof.viewport, isMobile: prof.mobile, hasTouch: prof.mobile, storageState: state });
     const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
     if (prof.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: prof.cpu });
     if (prof.net) { await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: prof.net.latency, downloadThroughput: prof.net.down, uploadThroughput: prof.net.up }); }

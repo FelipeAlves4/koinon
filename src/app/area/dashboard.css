@@ -41,7 +41,7 @@
 .work-priority-alta { background: #f9e8e3; color: #923b30; }
 .work-priority-media { background: #f7efdd; color: #775719; }
 .work-priority-baixa { background: #eaf0eb; color: #315b4b; }
-.work-status { background: #e5f2eb; color: var(--k-action); }
+.work-status { background: var(--k-success-bg); color: var(--k-action); }
 .work-empty { padding: 27px 0 20px; border-top: 1px solid var(--k-border); }
 .work-empty strong { display: block; margin-bottom: 5px; font-size: 15px; }
 .work-empty p { margin: 0; color: var(--k-text-muted); font-size: 13px; line-height: 1.5; }

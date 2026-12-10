@@ -280,14 +280,18 @@ jobs:
           # AUD-01: observation only (screenshots + metrics for the UX audit); it never gates the build.
           KOINON_PX_AUDIT=true KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true npx playwright test tests/product-experience-audit.spec.ts || echo "::warning::AUD-01 capture did not finish"
           # PX 05: lab performance in a PRODUCTION build (next build + next start), same synthetic stack. Informative, never gates the build.
+          # The app refuses http Supabase outside development, so a throwaway self-signed TLS proxy (1 day, loopback only) fronts the local stack.
           (
+            openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" -keyout "$RUNNER_TEMP/px-key.pem" -out "$RUNNER_TEMP/px-cert.pem" > /dev/null 2>&1 &&
+            { node scripts/ux/tls-proxy.mjs 54399 "$API_URL" "$RUNNER_TEMP/px-key.pem" "$RUNNER_TEMP/px-cert.pem" > "$RUNNER_TEMP/px05-tls.log" 2>&1 & TLS_PID=$!; } &&
+            export NEXT_PUBLIC_SUPABASE_URL=https://localhost:54399 SUPABASE_URL=https://localhost:54399 NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/px-cert.pem" &&
             npm run build > "$RUNNER_TEMP/px05-build.log" 2>&1 &&
             { KOINON_WHATSAPP_CENTER_UI_ENABLED=true npx next start -p 3000 > "$RUNNER_TEMP/px05-start.log" 2>&1 & PX_PID=$!; } &&
             curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/login > /dev/null &&
             mkdir -p px-audit &&
-            node scripts/ux/perf-measure.mjs http://localhost:3000 px-audit/px-perf-prod.json --runs 3 --login manager-alpha@koinon.invalid --org 11111111-1111-4111-8111-111111111111 --routes /,/login,/demo/gestor,/area,/area/pessoas,@perfil,/area/cuidado,/area/jornadas,/area/comunicacao,/area/comunicacao/central,/area/conectividade;
-            kill "$PX_PID" 2>/dev/null || true
-          ) || echo "::warning::PX 05 production performance run did not finish"
+            timeout 900 node scripts/ux/perf-measure.mjs http://localhost:3000 px-audit/px-perf-prod.json --runs 3 --login manager-alpha@koinon.invalid --org 11111111-1111-4111-8111-111111111111 --routes /,/login,/demo/gestor,/area,/area/pessoas,@perfil,/area/cuidado,/area/jornadas,/area/comunicacao,/area/comunicacao/central,/area/conectividade;
+            kill "$PX_PID" "$TLS_PID" 2>/dev/null || true
+          ) || { echo "::warning::PX 05 production performance run did not finish"; tail -n 20 "$RUNNER_TEMP/px05-start.log" "$RUNNER_TEMP/px05-tls.log" 2>/dev/null || true; pkill -f "next start" || true; }
           # PX 05: persisted personalised journeys (publishes a synthetic journey in org Alpha); runs after audit and performance, which need the original data
           KOINON_WHATSAPP_CENTER_UI_ENABLED=true npx playwright test tests/px05-journeys-persisted.spec.ts
       - name: Run Firebase UI flows with mocked providers
