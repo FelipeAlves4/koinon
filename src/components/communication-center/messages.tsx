@@ -86,12 +86,14 @@ function Composer({ api, channel, onSent }: { api: CenterApi; channel: Channel; 
       <label>Buscar pessoa
         <input className="field" type="search" value={search} maxLength={80} onChange={event => { setSearch(event.target.value); setRecipients(null); setPersonId(""); }} placeholder="Nome" />
       </label>
+      <p className="cc-note" role="status" aria-live="polite">{recipients === null ? "Buscando pessoas…" : `${recipients.length} ${recipients.length === 1 ? "pessoa elegível" : "pessoas elegíveis"} para ${purposeLabels[purpose].toLowerCase()}.`}</p>
       <label>Destinatário autorizado
         <select className="select" value={personId} disabled={sending || recipients === null} onChange={event => { setPersonId(event.target.value); setReviewing(false); }} aria-describedby="cc-recipient-help">
           <option value="">{recipients === null ? "Carregando…" : "Selecione uma pessoa"}</option>
           {recipients?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
+      {person && <p className="cc-note" role="status">Para: <strong>{person.name}</strong>. Consentimento válido para {purposeLabels[purpose].toLowerCase()}; o telefone não é exibido.</p>}
       <p id="cc-recipient-help" className="cc-note">{recipients && recipients.length === 0 ? "Nenhuma pessoa com consentimento para esta finalidade e telefone válido. Registre o consentimento no cadastro da pessoa." : "Aparecem apenas pessoas com consentimento válido para a finalidade, sem descadastro e com telefone válido."}</p>
       <label>Mensagem
         <textarea className="textarea" value={text} rows={4} maxLength={MAX_TEXT} disabled={sending} onChange={event => { setText(event.target.value); setReviewing(false); }} aria-describedby="cc-count" />

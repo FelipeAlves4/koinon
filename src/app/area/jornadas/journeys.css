@@ -83,7 +83,7 @@
 @media (max-width: 800px), (pointer: coarse) {
   /* PX 03 · alvos de 44 px nas jornadas personalizadas (visão do Cuidado e do Perfil): botões de exibição e nome da pessoa. */
   .journey-views button { min-height: var(--k-control-h-touch); }
-  .journey-card :is(h3, h4) a { display: block; padding: 11px 0; margin: -11px 0; }
+  .journey-card :is(h3, h4, h5) a { display: block; padding: 11px 0; margin: -11px 0; }
 }
 
 /* PX 04 · jornadas personalizadas no celular: etapa por botão, filtros em grade, sem rolagem lateral. Desktop: quadro igual. */

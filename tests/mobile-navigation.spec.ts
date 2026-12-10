@@ -157,3 +157,58 @@ test.describe("demonstração no celular", () => {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 });
+
+// PX 04: jornadas personalizadas do Cuidado e seleção de destinatários, em rotas sem backend (fixtures).
+for (const width of [320, 390]) {
+  test.describe(`PX 04 no celular a ${width} px`, () => {
+    test.use({ viewport: { width, height: 760 }, hasTouch: true });
+
+    test("jornadas personalizadas: etapa por botão, mudança de etapa e sem rolagem lateral", async ({ page }) => {
+      await page.goto("/visual-test/cuidado");
+      await page.getByRole("button", { name: "Quadro" }).click();
+      const chips = page.getByRole("group", { name: "Etapa da jornada" });
+      await expect(chips).toBeVisible();
+      const count = await chips.getByRole("button").count();
+      expect(count).toBeGreaterThanOrEqual(2);
+      await expect(page.locator(".journey-column:visible")).toHaveCount(1);
+      const names = await chips.getByRole("button").allInnerTexts();
+      expect(names.length).toBe(count);
+      // Escolher outra etapa mostra só ela; a lista inteira nunca exige rolagem lateral.
+      await chips.getByRole("button").nth(1).click();
+      await expect(chips.getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".journey-column:visible")).toHaveCount(1);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      expect(await page.locator(".journey-board").evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      for (const button of await chips.getByRole("button").all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+      const probe = await page.evaluate(uxProbe);
+      expect(probe.targets.pct44, probe.targets.failing.join("; ")).toBeGreaterThanOrEqual(95);
+    });
+
+    test("seleção de destinatários: rótulos, elegíveis, escolha anunciada e teclado", async ({ page }) => {
+      await page.goto("/visual-test/central");
+      // Conecta a conexão simulada do fixture para liberar o envio.
+      await page.getByRole("tab", { name: "Conexões" }).click();
+      await page.getByRole("button", { name: "Criar conexão" }).click();
+      await page.getByRole("button", { name: "Parear" }).click();
+      await page.getByRole("button", { name: "Concluir pareamento simulado" }).click();
+      await page.getByRole("button", { name: "Concluir", exact: true }).click();
+      await page.getByRole("tab", { name: "Mensagens" }).click();
+      const recipient = page.getByRole("combobox", { name: "Destinatário autorizado" });
+      await expect(page.getByRole("combobox", { name: "Finalidade" })).toBeVisible();
+      await expect(page.getByRole("searchbox", { name: "Buscar pessoa" })).toBeVisible();
+      await expect(page.getByText(/2 pessoas elegíveis para/)).toBeVisible();
+      await expect(recipient).toBeEnabled();
+      for (const control of [page.getByRole("combobox", { name: "Finalidade" }), recipient, page.getByRole("searchbox", { name: "Buscar pessoa" })]) {
+        const box = await control.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(43.9);
+      }
+      // Teclado: foca o select e escolhe pelas setas.
+      await recipient.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByText(/Para: .*Consentimento válido para/)).toBeVisible();
+      // O telefone não é exibido.
+      expect(await page.locator("body").innerText()).not.toMatch(/\+55\d{8,}/);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+    });
+  });
+}

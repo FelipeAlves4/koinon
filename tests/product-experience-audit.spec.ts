@@ -31,6 +31,70 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
     await expect(page).toHaveURL(/\/area/);
   }
 
+  // PX 04: estados reais da Central (sem conexão, aguardando pareamento, conectado, com mensagens) e o pareamento autenticado.
+  // Observação com medidas; roda antes da captura geral para que o canal ainda possa estar sem pareamento. Nada é enviado de verdade (provedor Mock).
+  test("estados da Central e pareamento autenticado", async ({ browser }) => {
+    fs.mkdirSync(out, { recursive: true });
+    const ctx = await browser.newContext({ baseURL: origin, viewport: { width: 360, height: 640 }, hasTouch: true });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(20_000);
+    const states: Record<string, unknown> = {};
+    const shot = (name: string, full = true) => page.screenshot({ path: `${out}/px-state-${name}.jpg`, type: "jpeg", quality: 60, fullPage: full });
+    try {
+      await login(page, "manager-alpha@koinon.invalid");
+      await page.goto(`/area/comunicacao/central?org=${alpha}`, { waitUntil: "networkidle" });
+      await page.getByRole("tab", { name: "Conexões" }).click();
+      await page.waitForTimeout(500);
+      const create = page.getByRole("button", { name: "Criar conexão" });
+      states.initial = (await create.count()) ? "sem-conexao" : "canal-ja-existe";
+      await shot("1-inicial-conexoes");
+      if (await create.count()) { await create.click(); await page.waitForTimeout(800); }
+      const pair = page.getByRole("button", { name: "Parear" });
+      if (await pair.count()) {
+        await shot("2-aguardando-pareamento");
+        await pair.first().click();
+        const dialog = page.getByRole("dialog", { name: "Parear conexão" });
+        await dialog.getByText("QR SIMULADO").waitFor();
+        await page.waitForTimeout(400);
+        const primary = dialog.getByRole("button", { name: "Concluir pareamento simulado" });
+        const box = await primary.boundingBox();
+        states.pairingPrimary = box ? { bottom: Math.round(box.y + box.height), height: Math.round(box.height), viewportH: 640 } : null;
+        await shot("3-pareamento-dialogo", false);
+        // Fechar com Escape devolve o foco ao botão que abriu.
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        states.focusReturnedToPair = await pair.first().evaluate((el) => el === document.activeElement);
+        // Pedir de novo e concluir a simulação.
+        await pair.first().click();
+        await dialog.getByRole("button", { name: "Concluir pareamento simulado" }).click();
+        await dialog.getByText(/Conectado\./).waitFor();
+        await shot("4-pareamento-concluido", false);
+        await dialog.getByRole("button", { name: "Concluir" }).click();
+        await expect(dialog).toBeHidden();
+        states.connectedShown = true;
+      } else states.pairing = "sem-botao-parear (canal já conectado)";
+      await page.goto(`/area/comunicacao/central?org=${alpha}`, { waitUntil: "networkidle" });
+      await page.getByRole("tab", { name: "Conexões" }).click();
+      await page.waitForTimeout(400);
+      await shot("5-conectado-conexoes");
+      // Com mensagens e atividade (envio simulado, sem comunicação real).
+      const list = (await (await page.request.get(base)).json()) as { items: { id: string }[] };
+      const channel = list.items[0]?.id;
+      if (channel) {
+        const sent = await page.request.post(`${base}/${channel}/messages`, { headers: { origin, "content-type": "application/json", "idempotency-key": "px04-state-key-0001" }, data: { personId: authorized, text: "Mensagem sintética PX 04", purpose: "comunicados" } });
+        states.send = sent.status();
+      }
+      for (const tab of ["Visão geral", "Mensagens", "Atividade"]) {
+        await page.getByRole("tab", { name: tab }).click(); await page.waitForTimeout(500);
+        await shot(`6-com-mensagens-${tab.normalize("NFD").replace(/[^\w]/g, "").toLowerCase()}`);
+      }
+      const probe = await page.evaluate(uxProbe);
+      states.probe = { pct44: probe.targets.pct44, hOverflow: probe.hOverflow, failing: probe.targets.failing.slice(0, 5) };
+    } catch (e) { states.error = String(e).slice(0, 300); }
+    fs.writeFileSync(`${out}/px-states.json`, JSON.stringify(states, null, 1));
+    await ctx.close();
+  });
+
   test("capturar telas reais em 7 larguras com dados sintéticos", async ({ browser }) => {
     fs.mkdirSync(out, { recursive: true });
     const ctx = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 } });
@@ -131,23 +195,6 @@ test.describe("AUD-01 captura autenticada para a auditoria de UX", () => {
     }
     log.push(`platform-done t=${Math.round((Date.now() - started) / 1000)}s`);
     fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
-    // PX 03: pairing sheet on a small phone (360x640). Observation only; the simulated connection is not completed.
-    if (channelId) {
-      const c = await browser.newContext({ baseURL: origin, viewport: { width: 360, height: 640 }, hasTouch: true });
-      c.setDefaultTimeout(20_000);
-        const p = await c.newPage();
-      try {
-        await login(p, "manager-alpha@koinon.invalid");
-        await p.goto(`/area/comunicacao/central?org=${alpha}`, { waitUntil: "networkidle" });
-        await p.getByRole("tab", { name: "Conexões" }).click();
-        await p.getByRole("button", { name: "Parear" }).first().click();
-        await p.waitForTimeout(800);
-        const box = await p.getByRole("button", { name: "Concluir pareamento simulado" }).boundingBox();
-        await p.screenshot({ path: `${out}/px-pareamento-360.jpg`, type: "jpeg", quality: 60 });
-        metrics.push({ name: "pareamento", w: 360, primaryBottom: box ? Math.round(box.y + box.height) : null, viewportH: 640 });
-      } catch (e) { metrics.push({ name: "pareamento", w: 360, failed: String(e).slice(0, 120) }); }
-      await c.close().catch(() => {});
-    }
     log.push(`pairing-done t=${Math.round((Date.now() - started) / 1000)}s`);
     fs.writeFileSync(`${out}/px-metrics.json`, JSON.stringify({ setup: log, metrics }, null, 1));
     expect(metrics.length).toBeGreaterThanOrEqual(all.length * widths.length);

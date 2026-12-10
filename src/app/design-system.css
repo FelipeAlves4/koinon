@@ -259,3 +259,6 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
 .platform-header h1 { overflow-wrap: anywhere; }
 .platform-form :is(.field, .select) { min-width: 0; max-width: 100%; }
 .platform-card .table-wrap { max-width: 100%; overflow-x: auto; }
+
+/* PX 04 · texto operacional de 14 px nos componentes tocados (antes 11–13 px). Metadado (selo, eyebrow) continua em 12 px. */
+:root:root :is(.people-v2-table td, .people-v2-details dt, .people-v2-details dd, .people-v2-rows span, .people-v2-muted, .people-v2-overview span, .people-v2-overview small, .work-item-main span, .work-metric small, .work-metric-top, .care-card dt, .care-card dd, .care-card-name small, .care-metric span, .care-rate-line, .journey-meta, .journey-summary, .cc-note) { font-size: var(--k-fs-ui); }
