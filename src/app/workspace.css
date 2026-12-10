@@ -32,7 +32,7 @@
 .button-primary:hover { background: var(--k-action-hover); }
 .button:focus-visible, .field:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
 .field, .select, .textarea { border-color: var(--k-border); border-radius: var(--k-radius-control); }
-.badge { background: #e5f2eb; color: var(--k-action); }
+.badge { background: var(--k-success-bg); color: var(--k-action); }
 .data-table th { color: var(--k-text-muted); }
 .data-table td { border-color: var(--k-border); }
 .dialog-content { background: var(--k-surface); border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
@@ -45,12 +45,12 @@
 .area-sidebar .brand { padding: 0; font-size: 26px; }
 .area-sidebar .brand svg { width: 31px; height: 31px; }
 .area-collapse, .area-mobile-trigger, .area-drawer-top button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border: 0; border-radius: var(--k-radius-control); background: transparent; color: inherit; }
-.area-collapse:hover, .area-drawer-top button:hover { background: #ffffff18; }
+.area-collapse:hover, .area-drawer-top button:hover { background: var(--k-on-dark-hover); }
 .area-sidebar-org { margin: 24px 0 27px; }
 .area-org-switcher { position: relative; min-width: 0; }
-.area-org-switcher summary { display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 7px 8px; border: 1px solid #ffffff29; border-radius: var(--k-radius-control); list-style: none; }
+.area-org-switcher summary { display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 7px 8px; border: 1px solid var(--k-on-dark-border); border-radius: var(--k-radius-control); list-style: none; }
 .area-org-switcher summary::-webkit-details-marker, .area-user-menu summary::-webkit-details-marker { display: none; }
-.area-org-switcher summary:hover { background: #ffffff12; }
+.area-org-switcher summary:hover { background: var(--k-on-dark-hover); }
 .area-org-mark, .area-user-avatar { flex: none; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 7px; background: #c9a76a; color: var(--deep); font-weight: 800; }
 .area-org-copy, .area-user-copy { min-width: 0; flex: 1; }
 .area-org-copy small, .area-user-copy small { display: block; color: #c6d8cf; font-size: 11px; font-weight: 400; line-height: 1.25; }
@@ -63,12 +63,12 @@
 .area-nav-label { padding: 0 12px 7px; color: #a9c0b4; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
 .area-sidebar .area-nav-link, .area-drawer .area-nav-link { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 9px 12px; border-radius: 7px; color: #e2ece6; font-size: 13px; font-weight: 600; }
 .area-nav-link svg { flex: none; }
-.area-nav-link:hover { background: #ffffff16; color: #fff; }
+.area-nav-link:hover { background: var(--k-on-dark-hover); color: #fff; }
 .area-nav-link.active { background: #28534a; box-shadow: inset 3px 0 var(--mint); color: #fff; }
-.area-side-bottom { border-color: #ffffff29; padding: 11px 0 0; }
+.area-side-bottom { border-color: var(--k-on-dark-border); padding: 11px 0 0; }
 .area-user-menu { position: relative; }
 .area-user-menu summary { display: flex; align-items: center; gap: 9px; min-height: 47px; padding: 5px 7px; border-radius: 8px; list-style: none; }
-.area-user-menu summary:hover { background: #ffffff12; }
+.area-user-menu summary:hover { background: var(--k-on-dark-hover); }
 .area-user-avatar { background: #d9e8dd; }
 .area-user-copy { font-size: 12px; font-weight: 700; }
 .area-user-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
@@ -113,17 +113,17 @@
 .area-drawer-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; font: 23px Georgia, serif; }
 .area-drawer .area-org-switcher { margin-bottom: 24px; }
 .area-drawer .area-nav { gap: 20px; }
-.area-drawer-account { border-top: 1px solid #ffffff29; margin-top: 26px; padding-top: 13px; }
+.area-drawer-account { border-top: 1px solid var(--k-on-dark-border); margin-top: 26px; padding-top: 13px; }
 .area-drawer-account .area-account-email { color: #d0dfd5; }
 .area-drawer-account .area-account-link { color: #fff; }
-.area-drawer-account .area-account-link:hover { background: #ffffff16; }
+.area-drawer-account .area-account-link:hover { background: var(--k-on-dark-hover); }
 .area-drawer .area-org-menu { z-index: 45; }
 
 /* Login uses the same semantic action and surface roles as the workspace. */
 .login-page { background: var(--deep); }
 .login-backdrop { background: radial-gradient(circle at 78% 18%, #1d594c80, transparent 38%); }
 .login-shell { width: min(100%, 460px); }
-.login-card { background: var(--k-surface); border: 1px solid #dce3dc; border-radius: 14px; box-shadow: 0 18px 45px #06161240; }
+.login-card { background: var(--k-surface); border: 1px solid var(--k-border); border-radius: 14px; box-shadow: 0 18px 45px #06161240; }
 .login-kicker { color: var(--k-action); }
 .login-card h1 { font-size: clamp(31px, 6vw, 41px); line-height: 1.12; }
 .login-card .field { min-height: 46px; }
@@ -132,7 +132,7 @@
 .area-error h1 { font-size: clamp(28px, 4vw, 38px); }
 .area-error p { color: var(--k-text-muted); }
 .area-loading-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 30px; margin-top: 18px; }
-.k-skeleton { display: block; height: 32px; border-radius: 8px; background: #e4eae3; }
+.k-skeleton { display: block; height: 32px; border-radius: 8px; background: var(--k-skeleton); }
 .k-skeleton-sidebar { height: min(75vh, 680px); }
 .k-skeleton-heading { width: min(380px, 70%); height: 45px; margin-bottom: 28px; }
 .area-loading-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -187,7 +187,7 @@
 /* Salmo23 Conexão / Comunicação: same modern type and tighter cards as the rest of the workspace. */
 .area-shell .wa-center :is(h1, h2, h3, h4), .area-shell .connect-page :is(h1, h2, h3, h4) { font-family: var(--font-ui, inherit); font-weight: 650; letter-spacing: -.015em; }
 .area-shell .wa-center :is(h2, h3), .area-shell .connect-page header h2 { font-size: 18px; line-height: 1.3; }
-.area-shell .wa-center .wa-card { padding: 18px 20px; border-radius: 14px; background: #fff; border: 1px solid #dfe7e1; box-shadow: 0 5px 18px #102d2908; }
+.area-shell .wa-center .wa-card { padding: 18px 20px; border-radius: 14px; background: var(--k-surface); border: 1px solid var(--k-border); box-shadow: 0 5px 18px #102d2908; }
 /* Provider buttons (login and linked accounts): wrap instead of overflowing on narrow screens. */
 .form-field > .dialog-actions { flex-wrap: wrap; }
 .form-field > .dialog-actions > .auth-google { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }

@@ -40,7 +40,11 @@ export function uxProbe() {
       pct44: targets.length ? Math.round(((targets.length - failing.length) / targets.length) * 1000) / 10 : 100,
       tiny24: measured.filter((m) => m.w < 24 || m.h < 24).length, failing: failing.slice(0, 30).map((m) => `${desc(m.e)} ${Math.round(m.w)}x${Math.round(m.h)}`) },
     unnamed: targets.filter((e) => !label(e)).slice(0, 5).map((e) => e.outerHTML.slice(0, 90)),
-    text: { total: fs.length, lt12: fs.filter((x) => x.px < 12).length, lt14: fs.filter((x) => x.px < 14).length },
+    text: { total: fs.length, lt12: fs.filter((x) => x.px < 12).length, lt14: fs.filter((x) => x.px < 14).length,
+      // Which classes carry the sub-14 px text (top 12), to decide what is metadata and what is operational.
+      smallBy: Object.entries(fs.filter((x) => x.px < 14).reduce<Record<string, number>>((acc, x) => {
+        const k = `${x.e.tagName.toLowerCase()}.${String(x.e.className).split(" ")[0] || "-"}@${x.px}`; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}))
+        .sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${n} ${k}`) },
     fields: { total: fields.length, under16: fields.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length,
       minHeight: fields.length ? Math.round(Math.min(...fields.map((e) => e.getBoundingClientRect().height))) : null },
     bodyText: document.body.innerText.slice(0, 100).replace(/\s+/g, " "),

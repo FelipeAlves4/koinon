@@ -32,6 +32,11 @@
   --k-action-active: #0d4638;
   --k-disabled-bg: #e6ebe6;
   --k-disabled-text: #5f6f69;
+  --k-action-secondary-active: #d4e8dc;
+  --k-skeleton: #e4eae3;
+  /* Translucent white on the dark sidebar and drawer */
+  --k-on-dark-border: #ffffff29;
+  --k-on-dark-hover: #ffffff16;
 
   /* States: the text color pairs with its own background (>= 4.5:1 for each pair) */
   --k-success-bg: #e5f2eb;
@@ -79,6 +84,14 @@
 .field-error { color: var(--k-danger); min-height: 0; font-weight: 600; }
 .field-error:not(:empty)::before { content: "Erro: "; font-weight: 700; } /* not color alone */
 
+/* Text floor: nothing below 12 px. Auxiliary text 13 px, operational 14 px, metadata (badges, eyebrows) 12 px.
+   `:root:root` raises specificity on purpose: page-level CSS is loaded after this file and would otherwise win. */
+:root:root :is(small, .journey-meta, .care-metric-detail, .area-row small) { font-size: var(--k-fs-help); }
+:root:root :is(.badge, .journey-badge, .journey-label, .work-eyebrow, .work-priority, .work-status, .area-nav-label, .signup-privacy, .area-org-copy small, .area-user-copy small) { font-size: var(--k-fs-meta); }
+:root:root :is(.work-metric-top, .work-item-main span, .work-quick-actions, .area-metrics article span, .care-metric span) { font-size: var(--k-fs-help); }
+:root:root :is(.area-mobile-nav a, .area-mobile-nav a span, .demo-mobile-nav a span, .area-intro > div > span, .area-intro span) { font-size: var(--k-fs-meta); }
+:root:root :is(.work-panel-link, .people-v2-muted, .people-v2-context-link, .signup-church) { font-size: var(--k-fs-ui); }
+
 /* 3. Buttons ------------------------------------------------------------------------------ */
 .button-md { min-height: var(--k-control-h-touch); }
 .button-sm { min-height: var(--k-control-h); font-size: var(--k-fs-ui); }
@@ -87,7 +100,7 @@
 .button-secondary { color: var(--k-action-secondary); border-color: var(--k-action-secondary); }
 .button-secondary:hover { background: var(--k-action-secondary-hover); }
 .button-primary:active { background: var(--k-action-active); transform: none; }
-.button-secondary:active { background: #d4e8dc; transform: none; }
+.button-secondary:active { background: var(--k-action-secondary-active); transform: none; }
 .button:disabled, .button[aria-disabled="true"] { background: var(--k-disabled-bg); color: var(--k-disabled-text); border-color: transparent; opacity: 1; }
 .button-secondary:disabled { background: transparent; border-color: var(--k-border); }
 .button[data-loading="true"] { position: relative; color: transparent; pointer-events: none; } /* text keeps its width */
@@ -151,7 +164,9 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
   .dialog-content { max-height: 92dvh; }
   .area-mobile-trigger, .area-drawer-top button { width: var(--k-control-h-touch); height: var(--k-control-h-touch); }
   /* Text links outside running text get a full-height tap area */
-  .text-link:not(p .text-link), .work-panel-link, .people-v2-back, .people-v2-name { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
+  .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child, .work-panel-link, .people-v2-back, .people-v2-name,
+  .people-v2-profile-link, .people-v2-context-link, .work-item a, .work-quick-actions a { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
+  .journey-card-actions .button, .journey-check, .journey-views button, .area-sidebar .area-nav-link, .area-drawer .area-nav-link { min-height: var(--k-control-h-touch); }
   /* Breadcrumb: tap area grows with padding, cancelled by margin so the header does not grow */
   .area-breadcrumbs a { display: inline-flex; align-items: center; padding-block: 14px; margin-block: -14px; }
 }

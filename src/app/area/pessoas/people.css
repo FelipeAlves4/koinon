@@ -17,11 +17,11 @@
 .people-v2-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 21px 0 16px; padding: 16px; background: var(--k-bg-subtle); border: 1px solid var(--k-border); border-radius: 9px; }
 .people-v2-filters label { display: grid; gap: 6px; min-width: 140px; color: var(--k-text-muted); font-size: 12px; font-weight: 700; }
 .people-v2-filters .people-v2-search { flex: 1 1 230px; }
-.people-v2-filters .select { min-height: 42px; padding-inline: 9px; }
+.people-v2-filters .select { padding-inline: 9px; }
 .people-v2-search-field { position: relative; }
 .people-v2-search-field svg { position: absolute; top: 12px; left: 12px; color: var(--k-text-muted); pointer-events: none; }
-.people-v2-search-field .field { width: 100%; min-height: 42px; padding-left: 38px; }
-.people-v2-clear { min-height: 42px; display: inline-flex; align-items: center; padding: 0 4px; color: var(--k-action); font-size: 13px; font-weight: 700; text-decoration: underline; }
+.people-v2-search-field .field { width: 100%; padding-left: 38px; }
+.people-v2-clear { min-height: var(--k-control-h-touch); display: inline-flex; align-items: center; padding: 0 4px; color: var(--k-action); font-size: 13px; font-weight: 700; text-decoration: underline; }
 .people-v2-table-wrap { min-width: 0; overflow-x: auto; }
 .people-v2-table { width: 100%; border-collapse: collapse; text-align: left; }
 .people-v2-table th { padding: 11px 12px; border-bottom: 1px solid var(--k-border); color: var(--k-text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
@@ -42,7 +42,7 @@
 .people-v2-empty p { margin: 7px 0; color: var(--k-text-muted); }
 .people-v2-form { display: grid; gap: 15px; }
 .people-v2-form .form-field { min-width: 0; }
-.people-v2-form .field, .people-v2-form .select, .people-v2-form .textarea { width: 100%; min-height: 42px; }
+.people-v2-form .field, .people-v2-form .select, .people-v2-form .textarea { width: 100%; }
 .people-v2-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .people-v2-form-note { margin: 0; padding: 11px 13px; border-radius: 8px; background: var(--k-bg-subtle); color: var(--k-text-muted); font-size: 13px; line-height: 1.5; }
 .people-v2-form-error, .people-v2-duplicate { margin: 0; padding: 11px 13px; border-radius: 8px; background: #fff3ee; border: 1px solid #e4c2b8; color: #7c3229; font-size: 13px; line-height: 1.5; }

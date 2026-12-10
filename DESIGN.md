@@ -88,3 +88,7 @@ Pontos de evolução encontrados: CSS global muito concentrado em regras compact
 ## Referências de orientação
 
 Os princípios consultados reforçam atenção hierárquica e clareza (Linear), navegação entre sidebar e área de dados (Attio), configuração simples (Vercel), fundamentos e reuso de componentes (Carbon e Atlassian) e critérios verificáveis de acessibilidade (WCAG 2.2). São referências de qualidade, não modelos para copiar. A evidência consultada está listada no relatório de revisão.
+
+## PX 02 (2026-12-10): fundamentos compartilhados implementados
+
+Camada semântica estendida em `src/app/design-system.css` (tokens `--k-*`, escala tipográfica, alturas de controle, foco), componentes `Button` (loading), `Field`, `StateMessage`, `Tabs`/`SectionNav` e `Dialog` com devolução de foco. Detalhes e medições: `docs/design/product-experience-02.md`; guias de [tokens](docs/design/design-tokens.md), [componentes](docs/design/components.md) e [tipografia](docs/design/typography.md). A decisão de fontes e a conformidade WCAG continuam sem alegação de conformidade integral.
