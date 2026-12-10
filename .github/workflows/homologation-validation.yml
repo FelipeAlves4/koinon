@@ -28,13 +28,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      HML_EVIDENCE_DIR: ${{ runner.temp }}/hml-evidence
-      HML_CI_TMP: ${{ runner.temp }}/hml-ci
       HML_ROOT: /opt/koinon-hml
     defaults:
       run:
         shell: bash
     steps:
+      - name: Paths (the runner context is not available in job-level env)
+        run: |
+          echo "HML_EVIDENCE_DIR=$RUNNER_TEMP/hml-evidence" >> "$GITHUB_ENV"
+          echo "HML_CI_TMP=$RUNNER_TEMP/hml-ci" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
