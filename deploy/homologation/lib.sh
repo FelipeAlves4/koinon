@@ -72,11 +72,20 @@ swap_used_pct()    { awk '/^SwapTotal:/ {t=$2} /^SwapFree:/ {f=$2} END {if (t>0)
 load1()            { awk '{print $1}' /proc/loadavg; }
 disk_free_gb()     { df -BG --output=avail /var/lib 2>/dev/null | tail -n 1 | tr -dc '0-9'; }
 
-# Saúde da produção: só GET em loopback, conforme HML_PROD_HEALTH_URLS. Imprime "URL código" por linha; retorna 1 se algum não for 200.
+# Saúde da produção, somente leitura: (a) GET em loopback (HML_PROD_HEALTH_URLS) e (b) estado do healthcheck dos contêineres
+# da produção (HML_PROD_CONTAINERS, via docker inspect). Na VPS a API e o frontend da produção não publicam porta (só o Caddy,
+# em 80/443), por isso (b) é a verificação principal. Imprime uma linha por item; retorna 1 se algum não estiver saudável.
 prod_health() {
-  local urls code rc=0 url
+  local urls code rc=0 url names name st
   urls="$(envval HML_PROD_HEALTH_URLS)"
-  [ -n "$urls" ] || { warn "HML_PROD_HEALTH_URLS vazio: a saúde da produção NÃO está sendo conferida."; return 0; }
+  names="$(envval HML_PROD_CONTAINERS)"
+  [ -n "$urls$names" ] || { warn "HML_PROD_HEALTH_URLS e HML_PROD_CONTAINERS vazios: a saúde da produção NÃO está sendo conferida."; return 0; }
+  for name in $names; do
+    case "$name" in koinon-hml*) die "HML_PROD_CONTAINERS não pode citar contêineres da homologação";; esac
+    st="$("${DOCKER[@]}" inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}sem-healthcheck{{end}}' "$name" 2>/dev/null || echo ausente)"
+    printf 'contêiner %s %s\n' "$name" "$st"
+    case "$st" in running/healthy|running/sem-healthcheck) ;; *) rc=1;; esac
+  done
   for url in $urls; do
     case "$url" in http://127.0.0.1:*) ;; *) die "HML_PROD_HEALTH_URLS só aceita http://127.0.0.1:...";; esac
     code="$(curl -s -o /dev/null -m 8 -w '%{http_code}' "$url" || true)"

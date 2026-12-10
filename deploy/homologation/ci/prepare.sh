@@ -44,6 +44,7 @@ cp "$src" "$dest"
 setvar() { sed -i -E "s|^$1=.*$|$1=$2|" "$dest"; grep -q "^$1=$2\$" "$dest" || { echo "falha ao definir $1" >&2; exit 1; }; }
 setvar HML_EDGE_PORT "$EDGE_PORT"
 setvar HML_APP_ORIGIN "https://$ORIGIN_HOST:$ORIGIN_PORT"
+setvar HML_PROD_CONTAINERS ""
 setvar HML_PROD_HEALTH_URLS ""            # não existe produção neste runner: nada a conferir
 # Limites do HOST: o runner (4 vCPU / 16 GB) não é a VPS. Só os limites de host mudam; nenhum limite de contêiner nem política muda.
 setvar HML_MAX_LOAD1 "16.0"
