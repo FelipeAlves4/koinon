@@ -5,16 +5,29 @@ select set_config('auth01.manager_a', :'manager_a', false);
 do $$
 declare
   canonical_fks integer;
+  member_fks integer;
 begin
   select count(*) into canonical_fks
   from pg_constraint c
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace
     and c.confrelid = 'koinon_private.identities'::regclass
-    and c.convalidated;
+    and c.convalidated
+    and c.conrelid not in ('public.member_invites'::regclass,
+      'public.member_access_requests'::regclass,'public.member_access'::regclass,
+      'public.member_access_audit'::regclass);
   -- 21 migrated by AUTH-01B.1, 4 from the journey builder, 4 from signup links
   -- and 2 from WhatsApp campaigns.
   if canonical_fks <> 31 then
     raise exception 'expected 31 validated canonical FKs, got %', canonical_fks;
+  end if;
+  select count(*) into member_fks from pg_constraint c
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+    and c.confrelid = 'koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid in ('public.member_invites'::regclass,
+      'public.member_access_requests'::regclass,'public.member_access'::regclass,
+      'public.member_access_audit'::regclass);
+  if member_fks <> 8 then
+    raise exception 'expected 8 validated ME01 identity FKs, got %', member_fks;
   end if;
   if exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace
