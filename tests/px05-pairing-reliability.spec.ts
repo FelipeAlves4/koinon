@@ -14,7 +14,8 @@ async function start(page: Page, cfg: Cfg = {}) {
   }, cfg);
   await page.clock.install({ time: new Date("2026-12-10T12:00:00Z") });
   await page.goto("/visual-test/central");
-  await page.getByRole("tab", { name: "Conexões" }).click();
+  // Antes da hidratação (servidor de desenvolvimento sob carga) o clique é ignorado: repete até surtir efeito.
+  await expect(async () => { await page.getByRole("tab", { name: "Conexões" }).click(); await expect(page.getByRole("button", { name: "Criar conexão" })).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 20000 });
   await page.getByRole("button", { name: "Criar conexão" }).click();
   await expect(page.getByRole("button", { name: "Parear" })).toBeVisible();
   return errors;

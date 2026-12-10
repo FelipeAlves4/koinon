@@ -292,6 +292,9 @@ jobs:
             timeout 900 node scripts/ux/perf-measure.mjs http://localhost:3000 px-audit/px-perf-prod.json --runs 3 --login manager-alpha@koinon.invalid --org 11111111-1111-4111-8111-111111111111 --routes /,/login,/demo/gestor,/area,/area/pessoas,@perfil,/area/cuidado,/area/jornadas,/area/comunicacao,/area/comunicacao/central,/area/conectividade;
             kill "$PX_PID" "$TLS_PID" 2>/dev/null || true
           ) || { echo "::warning::PX 05 production performance run did not finish"; tail -n 20 "$RUNNER_TEMP/px05-start.log" "$RUNNER_TEMP/px05-tls.log" 2>/dev/null || true; pkill -f "next start" || true; }
+          # The production server must not outlive this block: Playwright would reuse it on port 3000 (the root cause of the PX 05 persisted-journeys login failure).
+          pkill -f "next-server" || true; pkill -f "next start" || true; pkill -f "tls-proxy.mjs" || true; sleep 2
+          if curl --silent --max-time 2 http://localhost:3000/ > /dev/null; then echo "::warning::port 3000 still busy after the production measurement"; fi
       - name: Run persisted personalised journeys against the disposable database (PX 05)
         run: |
           # Own step and a clean build directory: the previous step built and ran a production server. Publishes a synthetic journey in org Alpha, after audit and performance.

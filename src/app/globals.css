@@ -107,3 +107,7 @@
 .care-legacy .care-kanban{position:relative}
 
 .access-steps{max-width:46ch;margin:12px auto;padding-left:20px;display:grid;gap:6px;color:#4b625b;text-align:left}
+
+/* PX 05 · Connect: área da conversa com altura reservada (CLS medido 0,12 a 0,26 quando o histórico chegava) */
+.connect-response{height:min(56vh,460px);min-height:200px;overflow-y:auto}
+.connect-sidebar{min-height:152px}

@@ -14,8 +14,8 @@ for (const width of [320, 390]) {
       await expect(tablist).toBeVisible();
       for (const name of ["Visão geral", "Conexões", "Mensagens", "Atividade"]) {
         const tab = page.getByRole("tab", { name });
-        await tab.click();
-        await expect(tab).toHaveAttribute("aria-selected", "true");
+        // Under load the dev server can deliver the page before React hydrates: repeat the click until it takes effect.
+        await expect(async () => { await tab.click(); await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1500 }); }).toPass({ timeout: 15000 });
         // The selected tab is scrolled fully inside the tab list.
         await expect.poll(async () => {
           const [t, l] = await Promise.all([tab.boundingBox(), tablist.boundingBox()]);

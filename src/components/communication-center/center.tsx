@@ -45,10 +45,10 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
 
   if (problem && !channels) return <Unavailable problem={problem} onRetry={() => { setProblem(null); void reload(); }} />;
   return <div className="cc">
-    {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
     <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
       {channels === null ? <LoadingState /> : <>
+        {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
         {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}
         {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
         {tab === "messages" && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
