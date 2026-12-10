@@ -14,7 +14,7 @@ Branch `launch/product-experience-01`, de `launch/whatsapp-communication-center-
 | Desempenho | Não medido (ver §8) | Nenhum número de LCP/INP/CLS é afirmado |
 
 ### Cobertura não alcançada
-- **As páginas autenticadas reais (`/area/*`, `/platform/*`) não puderam ser executadas localmente** (exigem Flask + Supabase + sessão). Foram inspecionadas pelos fixtures de desenvolvimento já existentes (`/visual-test/area|cuidado|dashboard|jornadas|links|whatsapp`) e por um fixture novo da Central (`/visual-test/central`, API falsa em memória). Isso valida CSS e composição, **não** dados reais, permissões nem carregamento autenticado. Fechar essa lacuna é o item AUD-01 do backlog (captura autenticada no CI).
+- **(Atualizado pelo AUD-01, ver §12.)** Localmente, as páginas autenticadas reais (`/area/*`, `/platform/*`) não puderam ser executadas (exigem Flask + Supabase + sessão). Foram inspecionadas pelos fixtures de desenvolvimento já existentes (`/visual-test/area|cuidado|dashboard|jornadas|links|whatsapp`) e por um fixture novo da Central (`/visual-test/central`, API falsa em memória). Isso valida CSS e composição, **não** dados reais, permissões nem carregamento autenticado. Essa lacuna foi fechada para `/area/*` pelo AUD-01 (captura autenticada no CI); `/platform/*` continua sem captura.
 - Perfil individual `/area/pessoas/[id]`, editor de jornadas, conta, plataforma e formulário público `/f/[slug]` **não foram capturados**.
 - Central: só Visão geral vazia, Conexões, criação e diálogo de pareamento foram capturados. **Mensagens e Atividade com dados não foram capturadas**; envio, simulação e polling ponta a ponta continuam provados apenas pelo E2E do CI (`48451116263`).
 
@@ -140,3 +140,21 @@ Só foi possível medir o que existe no demo e nos fixtures. As demais ficam reg
 - Texto de leitura ≥ 14 px; nada < 12 px.
 - Em modo produção: LCP ≤ 2,5 s e CLS ≤ 0,1 em laboratório (INP só com interação real), reportados com o ambiente.
 - Capturas antes/depois guardadas por mudança visual.
+
+## 12. AUD-01 · Captura autenticada das telas reais (CI)
+
+Novo teste de **observação** `tests/product-experience-audit.spec.ts`, ligado ao passo Playwright do job `auth-stack-smoke` (não bloqueia o build; só roda com `KOINON_PX_AUDIT=true`). Entra como gestor sintético da organização Alfa, cria pela API uma conexão simulada e uma mensagem (para a Central ter dados), e captura 11 rotas reais em 7 larguras. Artefato `px-audit-authenticated` (run `48457760706`, retenção de 14 dias); cópia curada em `docs/evidence/product-experience-01/authenticated/` (27 arquivos, incluindo `px-metrics.json`).
+
+**Resultado medido:** 77 páginas, todas HTTP 200, 0 erros de console, **0 overflow horizontal** de 320 a 1440 px. As 4 abas da Central foram capturadas com dados. `delivered` simulado devolveu 422 no preparo (a mensagem ficou "Aceita"); o estado entregue não foi capturado. `/area/conta` responde 404 por desenho (exige Firebase Auth, desligado), não é defeito. O servidor do CI é `next dev`: **continua sem medição de desempenho**.
+
+**Visto por mim (8 imagens reais):** Visão geral 390, Perfil 390, Cuidado 390, Central Mensagens 390, Central Atividade 320, Central Visão geral 1440.
+
+**O que a tela real mostra (corrige o diagnóstico baseado no demo):**
+- O shell real é bem melhor que o demo: cabeçalho com menu, trilha, título e organização; barra lateral clara a 1440 px; menu inferior de 3 itens no celular.
+- **Central com dados a 1440 px está boa** (status, botão principal, indicadores, atividade, primeiros passos): a preocupação PX-014 (coluna vazia) valia só para o estado inicial.
+- **Abas cortadas é um padrão repetido**: Central (a 320 px a aba ativa entra, as outras ficam parcialmente fora), Perfil ("Visão geral / Dados cadastrais / Visitas / A…") e Cuidado ("Histórico" cortado).
+- **Cuidado no celular:** quatro cartões de indicadores empilhados empurram as abas para ~800 px e o quadro tem colunas com rolagem lateral, cartões cortados ("Contato pe…").
+- **Perfil no celular:** página única de ~2,9 mil px com todas as seções empilhadas; o telefone aparece completo na tela de gestor.
+- **Alvos < 44 px (390 px):** Visão geral 23 de 31, Pessoas 18 de 21, Perfil 24 de 27, Cuidado 10 de 18, Central 5 de 12.
+- **Textos < 12 px** (320 px): Cuidado 22 elementos, Pessoas 15, Comunicação 12.
+- Central/Mensagens: no instante da captura o seletor de destinatário mostrava "Carregando…" (captura a 600 ms; não confirma lentidão).

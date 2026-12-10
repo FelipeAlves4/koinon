@@ -9,7 +9,8 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 - **Achados principais:** overflow em `/demo/admin` (320-390); aba "Atividade" da Central cortada em ≤ 430; botões 34 px e campos 39 px (alvos < 44 px); campos 14 px (zoom no iOS, não testado); foco não volta ao disparador do diálogo; região rolável sem foco (axe); tokens: 163 hex distintos. Nenhum P0 nas telas inspecionadas.
 - **Não feito:** telas autenticadas reais (`/area/*`, `/platform/*`, perfil, editor de jornadas) não rodam sem Supabase local (AUD-01 no CI); desempenho **não medido** (só dev server); sem aparelho real, teclado virtual, leitor de tela ou zoom 200%; Mensagens/Atividade da Central com dados não capturadas; sem alegação de conformidade WCAG.
 - Código tocado: só o fixture dev `src/app/visual-test/central/` (404 em produção, API falsa em memória). Workflows não têm deploy; push só em `launch/product-experience-01`.
-- Próxima ação: decidir o GO para AUD-01 e PX 02. Sem merge nem deploy.
+- **AUD-01 feito:** `tests/product-experience-audit.spec.ts` (só observação, `KOINON_PX_AUDIT=true`) no job `auth-stack-smoke`; run `48457760706`, 4 jobs verdes, artefato `px-audit-authenticated` (14 dias) e cópia em `docs/evidence/product-experience-01/authenticated/`. 77 páginas reais (11 rotas × 7 larguras), todas 200, 0 overflow, 0 erro de console; vi 8 imagens. Novos itens PX-021..025 (abas cortadas repetidas, Cuidado e Perfil no celular). Não coberto: `/platform/*`, desempenho (dev server), aparelho real.
+- Próxima ação: decidir o GO para PX 02. Sem merge nem deploy.
 
 ## 2026-12-09 · WhatsApp Communication Center 02 (branch `launch/whatsapp-communication-center-02`)
 

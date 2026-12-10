@@ -3,7 +3,7 @@
 Baseado em [product-experience-01-audit.md](product-experience-01-audit.md) e [product-experience-backlog.md](product-experience-backlog.md). Cada fase é incremental, sem redesign global, e começa e termina com capturas antes/depois inspecionadas.
 
 ## Pré-requisito comum
-**AUD-01** (captura autenticada no CI). Sem ela, PX 02 em diante ajustam tokens e componentes sem ver as telas reais.
+**AUD-01 — feito para `/area/*`** (artefato `px-audit-authenticated`, run `48457760706`). Resta `/platform/*` e capturar o estado "entregue" da Central. O teste de captura pode ser reutilizado como linha de base antes/depois de cada fase.
 
 ## PX 02 · Design System e componentes compartilhados
 - Aliases semânticos de cor, escala tipográfica (leitura ≥ 14 px, campos 16 px no toque), escala de alvos (44 px).
