@@ -5,7 +5,7 @@ const alpha="11111111-1111-4111-8111-111111111111";
 const api=process.env.API_URL,anon=process.env.ANON_KEY,password=process.env.E2E_PASSWORD;
 test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({browser,request},info)=>{
  if(!api||!anon||!password)throw new Error("Execute com a pilha Supabase descartável do CI");
- const manager=await browser.newPage(),member=await browser.newPage();
+ const member=await browser.newPage(),manager=await browser.newPage();
  const email=`member-me01-${Date.now()}@koinon.invalid`;
  await manager.goto("/login");
  await manager.getByRole("textbox",{name:"E-mail"}).fill("manager-alpha@koinon.invalid");
@@ -34,8 +34,10 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await expect.poll(async()=>{
   const url=new URL(member.url());
   if(url.pathname===`/convite/${slug}`)return "convite";
+  const form=await member.locator("form").first().evaluate(el=>({valid:(el as HTMLFormElement).checkValidity(),
+   fields:[...el.querySelectorAll("input")].map(input=>({name:input.name,length:input.value.length,valid:input.checkValidity()}))})).catch(()=>null);
   return JSON.stringify({path:url.pathname,error:url.searchParams.get("error"),
-   headings:await member.locator("h1").allTextContents(),alerts:await member.getByRole("alert").allTextContents()});
+   headings:await member.locator("h1").allTextContents(),form});
  },{timeout:30000}).toBe("convite");
  await expect(member.getByRole("button",{name:"Solicitar acesso"}),
   `Convite após login: ${JSON.stringify({headings:await member.locator("h1").allTextContents(),buttons:await member.locator("button").allTextContents()})}`
