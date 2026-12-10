@@ -34,10 +34,10 @@ export function JourneyInstances({ organizationId, instances, options, people: c
   const workspace = !personId;
 
   // A refused change usually means someone else got there first: reload what is true now.
-  const run = (task: () => Promise<ActionResult>, done: string) => start(async () => {
+  const run = <T extends object,>(task: () => Promise<ActionResult<T>>, done: string | ((result: T) => string)) => start(async () => {
     setError(""); setStatus("");
     const result = await task();
-    if (result.ok) setStatus(done); else { setError(result.message); router.refresh(); }
+    if (result.ok) setStatus(typeof done === "string" ? done : done(result)); else { setError(result.message); router.refresh(); }
     setClosing(null);
     // The card may have moved to another column, so focus goes to the message about it.
     feedback.current?.focus();
@@ -82,7 +82,7 @@ export function JourneyInstances({ organizationId, instances, options, people: c
 
   return <section className="journey-instances" aria-label="Jornadas personalizadas">
     <div className="journey-head"><div><h3>Jornadas personalizadas</h3><p>Etapas publicadas pela sua organização. Conclua cada uma quando acontecer.</p></div><Link className="people-v2-context-link" href={`/area/jornadas?org=${org}`}>Gerenciar jornadas →</Link></div>
-    {options.length ? <form className="journey-enroll" onSubmit={event => { event.preventDefault(); const form = event.currentTarget, data = new FormData(form); run(() => enrollPerson(organizationId, personId ?? String(data.get("personId")), String(data.get("versionId"))), "Pessoa inserida na jornada."); }}>
+    {options.length ? <form className="journey-enroll" onSubmit={event => { event.preventDefault(); const form = event.currentTarget, data = new FormData(form); run(() => enrollPerson(organizationId, personId ?? String(data.get("personId")), String(data.get("versionId")), crypto.randomUUID()), result => result.outcome === "created" ? "Pessoa inserida na jornada." : result.outcome === "idempotent_retry" ? "Esta solicitação já foi concluída. Nenhuma nova jornada foi criada." : "Esta pessoa já está nesta jornada. Nenhuma nova jornada foi criada."); }}>
       {!personId && <label className="form-field">Pessoa<select className="select" name="personId" required defaultValue=""><option value="" disabled>Selecione</option>{candidates?.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}
       <label className="form-field">Jornada<select className="select" name="versionId" required defaultValue=""><option value="" disabled>Selecione</option>{options.map(option => <option key={option.versionId} value={option.versionId}>{option.label}</option>)}</select></label>
       <button className="button button-primary button-md" type="submit" disabled={pending || disabled}>Inserir na jornada</button>

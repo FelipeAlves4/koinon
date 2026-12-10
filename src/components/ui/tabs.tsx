@@ -68,11 +68,22 @@ export function Tabs({ items, value, onChange, label, idPrefix, accent }: {
 
 /** In-page anchors (section shortcuts). A <nav> of links, not tabs: Tab moves through them, Enter follows. */
 export function SectionNav({ items, label, current }: { items: (Item & { href: string })[]; label: string; current?: string }) {
-  const { wrap, list, hint, measure } = useScrollHints(current);
+  const [hashCurrent, setHashCurrent] = useState<string>();
+  useEffect(() => {
+    const update = () => {
+      const id = window.location.hash.slice(1);
+      setHashCurrent(items.some(item => item.id === id) ? id : items[0]?.id);
+    };
+    update();
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, [items]);
+  const selected = current ?? hashCurrent;
+  const { wrap, list, hint, measure } = useScrollHints(selected);
   return <div ref={wrap} className="ds-tabs-wrap" data-more-start={hint.start} data-more-end={hint.end}>
     <nav ref={list} className="ds-tabs" aria-label={label} onScroll={measure}>
-      {items.map(item => <a key={item.id} className="ds-tab" href={item.href} data-ds-selected={current === item.id}
-        aria-current={current === item.id ? "location" : undefined}>{item.label}</a>)}
+      {items.map(item => <a key={item.id} className="ds-tab" href={item.href} data-ds-selected={selected === item.id}
+        aria-current={selected === item.id ? "location" : undefined}>{item.label}</a>)}
     </nav>
   </div>;
 }

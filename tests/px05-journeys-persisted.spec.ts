@@ -42,14 +42,12 @@ test.describe("PX 05 · jornadas personalizadas persistidas", () => {
     await section.getByRole("button", { name: "Inserir na jornada" }).click();
     await expect(section.getByText("Pessoa inserida na jornada.")).toBeVisible();
 
-    // Inserir a mesma pessoa de novo não duplica (a recusa do banco é tratada pela interface).
+    // Uma segunda solicitação para a mesma pessoa/definição não cria outra jornada.
     await section.getByRole("combobox", { name: "Pessoa" }).selectOption({ label: "Visitante Alfa Um" });
     await section.getByRole("combobox", { name: "Jornada", exact: true }).selectOption({ label: `${name} (v1)` });
     await section.getByRole("button", { name: "Inserir na jornada" }).click();
-    // O banco recusa a segunda jornada aberta; a tela não pode quebrar nem duplicar. Registramos o que foi exibido.
-    await page.waitForTimeout(1500);
-    const shown = (await section.getByRole("alert").count()) > 0 ? "alerta" : "sem alerta";
-    test.info().annotations.push({ type: "segunda-insercao", description: shown });
+    await expect(section.getByRole("status")).toContainText("Esta pessoa já está nesta jornada. Nenhuma nova jornada foi criada.");
+    await expect(section.getByRole("alert")).toHaveCount(0);
     await expect(section.getByRole("button", { name: "Concluir etapa de Visitante Alfa Um" })).toHaveCount(1);
 
     // Lista por etapa no celular.

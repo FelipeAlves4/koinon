@@ -34,10 +34,11 @@ test.describe("PX 05 · teclado autenticado", () => {
     const tarefas = nav.getByRole("link", { name: "Tarefas" });
     await tarefas.focus(); await page.keyboard.press("Enter");
     await expect(page.locator("#tarefas")).toBeVisible();
-    await expect(tarefas).toHaveAttribute("aria-current", /.+/).catch(() => {}); // melhor esforço: o estado ativo também é visual
+    await expect(tarefas).toHaveAttribute("aria-current", "location");
     await page.goBack();
     await expect(page.locator("#tarefas")).toBeHidden();
     await expect(page.locator("#visao")).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Visão geral" })).toHaveAttribute("aria-current", "location");
     // Texto digitado numa seção sobrevive à troca de seção.
     await page.goto(`${profile}?org=${alpha}#acompanhamento`);
     const field = page.locator("#acompanhamento").locator("textarea, input[type=text]").first();

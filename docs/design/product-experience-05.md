@@ -62,7 +62,7 @@ Texto abaixo de 14 px nas rotas autenticadas a 390 px: **164 → 29**; a 1440 px
 
 ## Jornadas personalizadas persistidas
 
-`tests/px05-journeys-persisted.spec.ts`, contra o PostgreSQL descartável, ações reais: publicar uma jornada sintética (editor), inserir pessoa, lista por etapa no celular com botões de etapa, concluir etapa, recarregar e confirmar persistência; desktop mantém o quadro por colunas; outra organização não vê jornada nem pessoa. Inserir a mesma pessoa de novo é recusado pelo banco ("person already has an open journey"); o teste registra se a tela mostra alerta e exige que não haja duplicata. **Resultado: 3 de 3 testes passaram no CI (run `48595699183`).** Proteção contra duplicidade: o banco recusa a segunda jornada aberta; o teste prova que não há duplicata na tela (um único cartão da pessoa) e registra se um alerta foi exibido; o texto exato do alerta não foi verificado.
+`tests/px05-journeys-persisted.spec.ts`, contra o PostgreSQL descartável, ações reais: publicar uma jornada sintética (editor), inserir pessoa, lista por etapa no celular com botões de etapa, concluir etapa, recarregar e confirmar persistência; desktop mantém o quadro por colunas; outra organização não vê jornada nem pessoa. **Resultado original: 3 de 3 testes passaram no CI (run `48595699183`).** Correção da descrição original: a segunda solicitação na mesma definição devolvia a instância existente, e apenas uma definição diferente com jornada aberta gerava conflito. A remediação 01 distingue criação, repetição idempotente e pessoa já inscrita; o índice parcial continua impedindo duas jornadas abertas.
 
 ## Dívida de CSS
 
@@ -93,7 +93,7 @@ Texto abaixo de 14 px nas rotas autenticadas a 390 px: **164 → 29**; a 1440 px
 
 **Provados (CI `48595699183` e rodadas anteriores, dados sintéticos):** desempenho medido em build de produção autenticado com comparação antes/depois; CLS ≤ 0,054 e LCP ≤ 2,2 s em todas as rotas medidas (laboratório); axe autenticado sem violações em 69 varreduras (portão ligado); alvos de toque 100% (146/146 a 390 px, 145/145 a 320 px) e sem overflow nas rotas autenticadas; campos ≥ 16 px; texto < 14 px 164 → 29; teclado, foco e devolução de foco em diálogos e Menu Mais; Perfil `:target` sem foco em seção oculta e com Voltar; reduced motion em execução; reflow equivalente a 200%/400%; pareamento (expiração, recuperação, cancelamento, concorrência, resposta atrasada); módulo desligado; jornadas personalizadas persistidas, com isolamento entre organizações; quatro jobs verdes.
 
-**Não provados:** Core Web Vitals de campo e INP; testes em aparelho físico (Android, iPhone); leitores de tela (NVDA, TalkBack, VoiceOver); zoom real do navegador e teclado virtual; conformidade WCAG 2.2 AA integral (a automação cobre só parte); texto exato do alerta de segunda inserção; demonstração pública pesada; dívida de cores literais em `globals.css`; as medições do portão não têm limite numérico de desempenho (são informativas).
+**Não provados nesta fase PX 05:** Core Web Vitals de campo e INP; testes em aparelho físico (Android, iPhone); leitores de tela (NVDA, TalkBack, VoiceOver); zoom real do navegador e teclado virtual; conformidade WCAG 2.2 AA integral (a automação cobre só parte); feedback da segunda inserção (tratado na remediação 01); demonstração pública pesada; dívida de cores literais em `globals.css`; as medições do portão não têm limite numérico de desempenho (são informativas).
 
 ## Recomendação
 

@@ -8,6 +8,8 @@ set -euo pipefail
 
 org=c6000000-0000-4000-8000-0000000000aa
 person=c6000000-0000-4000-8000-000000000001
+person2=c6000000-0000-4000-8000-000000000002
+request_id=c6000000-0000-4000-8000-000000000003
 claims="{\"sub\":\"$MANAGER_A_ID\",\"role\":\"authenticated\",\"iss\":\"http://127.0.0.1:54321/auth/v1\",\"aud\":\"authenticated\"}"
 sql() { psql -X -q -A -t -v ON_ERROR_STOP=1 "$DB_URL" "$@"; }
 
@@ -36,6 +38,8 @@ insert into public.organization_memberships(organization_id, user_id, role) valu
 insert into public.congregations(id, organization_id, name) values ('$person', '$org', 'Sintética');
 insert into public.people(id, organization_id, congregation_id, name, status)
 values ('$person', '$org', '$person', 'Pessoa sintética', 'visitante');
+insert into public.people(id, organization_id, congregation_id, name, status)
+values ('$person2', '$org', '$person', 'Pessoa sintética dois', 'visitante');
 SQL
 as_manager "select public.save_care_journey_definition('$org', null, 'Corrida', '',
   '[{\"id\":\"$person\",\"title\":\"Contato\",\"createTask\":true}]'::jsonb)" > /dev/null
@@ -51,4 +55,19 @@ expect "one journey after parallel entry" \
   "$(sql -c "select count(*) from public.journeys where organization_id = '$org'")" 1
 expect "one task after parallel entry" \
   "$(sql -c "select count(*) from public.care_tasks where organization_id = '$org'")" 1
+first_result="$(mktemp)"
+second_result="$(mktemp)"
+trap 'rm -f "$first_result" "$second_result"' EXIT
+as_manager "select public.enroll_care_journey_result('$org', '$person2', '$version', '$request_id')" > "$first_result" & first=$!
+as_manager "select public.enroll_care_journey_result('$org', '$person2', '$version', '$request_id')" > "$second_result" & second=$!
+wait "$first"
+wait "$second"
+expect "one created outcome for parallel request" \
+  "$(grep -h -c '"outcome": "created"' "$first_result" "$second_result" | awk '{s+=$1} END{print s+0}')" 1
+expect "one retry outcome for parallel request" \
+  "$(grep -h -c '"outcome": "idempotent_retry"' "$first_result" "$second_result" | awk '{s+=$1} END{print s+0}')" 1
+expect "one journey for parallel request" \
+  "$(sql -c "select count(*) from public.journeys where organization_id = '$org' and person_id = '$person2'")" 1
+expect "one task for parallel request" \
+  "$(sql -c "select count(*) from public.care_tasks where organization_id = '$org' and person_id = '$person2'")" 1
 echo "Journey concurrency passed."

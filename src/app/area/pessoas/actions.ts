@@ -33,19 +33,12 @@ export async function savePerson(form: FormData): Promise<{ kind: "saved"; id: s
   const person = parsed.data;
   await assertManager(person.organizationId);
   const supabase = await createClient();
-  if (!person.id && raw(form, "confirmDuplicate") !== "true" && (person.email || person.phone)) {
-    const checks = await Promise.all([
-      person.email ? supabase.from("people").select("id,name").eq("organization_id", person.organizationId).eq("email", person.email.toLowerCase()).limit(1) : null,
-      person.phone ? supabase.from("people").select("id,name").eq("organization_id", person.organizationId).eq("phone", person.phone).limit(1) : null,
-    ]);
-    if (checks.some(result => result?.error)) throw new Error("Não foi possível verificar cadastros semelhantes. Tente novamente.");
-    const candidate = checks.flatMap(result => result?.data ?? [])[0];
-    if (candidate) return { kind: "duplicate", id: candidate.id, name: candidate.name };
-  }
-  const { data, error } = await supabase.rpc("save_person", { p_person_id: person.id ?? null, p_organization_id: person.organizationId, p_name: person.name, p_status: person.status, p_congregation_id: person.congregationId, p_phone: person.phone || null, p_email: person.email || null, p_family_group_id: null });
-  if (error || typeof data !== "string") throw new Error("Não foi possível salvar. Confira seu vínculo, a congregação e os dados informados.");
-  revalidatePath("/area/pessoas"); revalidatePath(`/area/pessoas/${data}`);
-  return { kind: "saved", id: data };
+  const { data, error } = await supabase.rpc("save_person_checked", { p_person_id: person.id ?? null, p_organization_id: person.organizationId, p_name: person.name, p_status: person.status, p_congregation_id: person.congregationId, p_phone: person.phone || null, p_email: person.email || null, p_confirm_duplicate: raw(form, "confirmDuplicate") === "true" });
+  if (error || !data || typeof data !== "object" || typeof data.id !== "string") throw new Error("Não foi possível salvar. Confira seu vínculo, a congregação e os dados informados.");
+  if (data.kind === "duplicate" && typeof data.name === "string") return { kind: "duplicate", id: data.id, name: data.name };
+  if (data.kind !== "saved") throw new Error("Não foi possível confirmar o cadastro. Tente novamente.");
+  revalidatePath("/area/pessoas"); revalidatePath(`/area/pessoas/${data.id}`);
+  return { kind: "saved", id: data.id };
 }
 
 export async function archivePerson(form: FormData) {
