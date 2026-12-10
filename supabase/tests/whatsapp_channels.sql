@@ -64,31 +64,33 @@ select pg_temp.ensure((select count(*) from public.whatsapp_channels) = 0, 'coll
 reset role;
 
 -- Tenant is taken from the stored channel; foreign organization ids resolve to nothing.
+create temp table ch as select external_instance_id as e, id from public.whatsapp_channels;
+create temp table fc (name text primary key, value text);
+grant select on ch to koinon_whatsapp_gateway;
+grant all on fc to koinon_whatsapp_gateway;
 set local role koinon_whatsapp_gateway;
 select pg_temp.ensure(koinon_whatsapp.channel_get(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '22222222-2222-4222-8222-222222222222') is null, 'cross-tenant get is empty');
 select pg_temp.ensure(not koinon_whatsapp.channel_set_state(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '22222222-2222-4222-8222-222222222222', 'connected', null), 'cross-tenant state denied');
 select koinon_whatsapp.channel_set_state(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '11111111-1111-4111-8111-111111111111', 'connected', null);
 
 -- Idempotent begin, then result.
-create temp table fc (name text primary key, value text);
-grant all on fc to koinon_whatsapp_gateway;
 insert into fc values ('one', koinon_whatsapp.channel_message_begin(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '11111111-1111-4111-8111-111111111111', 'idem-key-0001', null)::text);
 select pg_temp.ensure((select (value::jsonb ->> 'created')::boolean from fc where name = 'one'),
   'first begin creates');
 select pg_temp.ensure(not (koinon_whatsapp.channel_message_begin(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '11111111-1111-4111-8111-111111111111', 'idem-key-0001', null) ->> 'created')::boolean,
   'same key creates nothing');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_message_begin(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '22222222-2222-4222-8222-222222222222', 'idem-key-0002', null)$q$, 'channel not found');
 select koinon_whatsapp.channel_message_result(
   ((select value::jsonb ->> 'id' from fc where name = 'one'))::uuid,
@@ -103,13 +105,15 @@ select pg_temp.ensure(koinon_whatsapp.channel_ingest_event('mock', 's23-mock-one
   'message_status', now(), null, 'mock.msg.1', 'delivered', null) = 'stale', 'out of order');
 select pg_temp.ensure(koinon_whatsapp.channel_ingest_event('mock', 's23-mock-one', 'k-fail',
   'message_status', now(), null, 'mock.msg.1', 'failed', 'x') = 'stale', 'late error ignored');
-select pg_temp.ensure((select state from koinon_whatsapp.channel_messages
-  where external_message_id = 'mock.msg.1') = 'read', 'state stays read');
 select pg_temp.ensure(koinon_whatsapp.channel_ingest_event('mock', 's23-nope', 'k-x',
   'connection_update', now(), 'connected', null, null, null) = 'unknown_instance', 'unknown');
 select pg_temp.ensure(koinon_whatsapp.channel_ingest_event('evolution', 's23-mock-one', 'k-y',
   'connection_update', now(), 'failed', null, null, null) = 'unknown_instance',
   'provider mismatch cannot reach another tenant');
+reset role;
+select pg_temp.ensure((select state from koinon_whatsapp.channel_messages
+  where external_message_id = 'mock.msg.1') = 'read', 'state stays read');
+set local role koinon_whatsapp_gateway;
 select pg_temp.ensure(koinon_whatsapp.channel_ingest_event('mock', 's23-mock-one', 'k-old',
   'connection_update', now() - interval '1 day', 'failed', null, null, null) = 'stale',
   'stale connection update');
@@ -120,7 +124,7 @@ update public.organizations set status = 'suspended'
   where id = '11111111-1111-4111-8111-111111111111';
 set local role koinon_whatsapp_gateway;
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_message_begin(
-  (select id from public.whatsapp_channels where external_instance_id = 's23-mock-one'),
+  (select id from ch where e = 's23-mock-one'),
   '11111111-1111-4111-8111-111111111111', 'idem-key-0003', null)$q$, 'not active');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'evolution', 's23-susp-one')$q$, 'not active');
