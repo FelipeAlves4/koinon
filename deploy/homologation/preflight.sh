@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Verificações preventivas da homologação. NÃO altera nada: só lê e decide. Qualquer falha obrigatória => saída 1 (e up.sh aborta).
+# Uso: preflight.sh [--mode init|build|run|status]
+#   init   : identidade, checkout, recursos mínimos de build, portas (antes de existirem segredos)
+#   build  : init + pilha de homologação PARADA e folga de memória para o build do Next
+#   run    : segredos presentes, política do Compose renderizado, portas, recursos para rodar
+#   status : como run, mas sem exigir recursos mínimos (só relata)
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+MODE="run"; [ "${1:-}" = "--mode" ] && MODE="${2:?modo}"
+case "$MODE" in init|build|run|status) ;; *) die "modo inválido: $MODE" ;; esac
+
+fails=0
+pass() { ok "$*"; }
+fail() { printf '%sFALHA%s %s\n' "$c_red" "$c_off" "$*" >&2; fails=$((fails + 1)); }
+
+guard_identity
+set_version
+pass "identidade: projeto $HML_PROJECT, checkout $HML_REPO @ $HML_VERSION (árvore limpa), daemon local"
+
+# --- arquivo de configuração ------------------------------------------------------------------------------
+if [ ! -f "$HML_ENV" ]; then
+  fail "falta $HML_ENV (copie deploy/homologation/env/hml.env.example com modo 600 e preencha HML_EDGE_PORT e HML_APP_ORIGIN)"
+else
+  perm="$(stat -c '%a' "$HML_ENV")"; owner="$(stat -c '%U' "$HML_ENV")"
+  [ "$perm" = "600" ] && [ "$owner" = "$(id -un)" ] && pass "hml.env: modo 600, dono $owner" || fail "hml.env deve ter modo 600 e dono $(id -un) (tem $perm / $owner)"
+  if grep -vE '^(#.*|HML_[A-Z0-9_]+=.*|)$' "$HML_ENV" >/dev/null; then fail "hml.env só pode conter linhas HML_*= e comentários"; else pass "hml.env: só variáveis HML_*"; fi
+  if grep -qiE 'supabase\.co|supabase\.com|firebase|googleapis|graph\.facebook|/opt/koinon/|redis://|amqp://' "$HML_ENV"; then fail "hml.env referencia produção ou serviços externos (Supabase hospedado, Firebase, Google, Meta, Redis, RabbitMQ)"; else pass "hml.env: nenhuma credencial/endereço de produção reconhecido"; fi
+  [ "$(envval HML_BIND_ADDR)" = "127.0.0.1" ] && pass "HML_BIND_ADDR=127.0.0.1" || fail "HML_BIND_ADDR deve ser 127.0.0.1"
+  [ "$(envval HML_SUPABASE_URL)" = "https://hml-supabase.internal" ] && pass "Supabase de homologação interno" || fail "HML_SUPABASE_URL deve ser https://hml-supabase.internal"
+  [ "$MODE" = "init" ] || [ "$(envval HML_ENV_ID)" = "koinon-hml" ] && pass "HML_ENV_ID coerente" || fail "HML_ENV_ID deve ser koinon-hml (rode up.sh/init para gerar os segredos)"
+
+  port="$(envval HML_EDGE_PORT)"
+  if ! [[ "$port" =~ ^[0-9]+$ ]] || [ "$port" -lt 1024 ] || [ "$port" -gt 65535 ]; then
+    fail "HML_EDGE_PORT ausente/ inválida (1024-65535): defina só depois do inventário completo do Docker"
+  else
+    for d in $HML_DENY_PORTS; do [ "$port" != "$d" ] || fail "HML_EDGE_PORT=$port está na lista de portas proibidas"; done
+    if used_ports | grep -qx "$port"; then
+      # permitido apenas se a porta for da própria borda da homologação já em execução
+      if project_running | grep -q . && "${DOCKER[@]}" ps --filter "label=com.docker.compose.project=$HML_PROJECT" --format '{{.Ports}}' | grep -q "127.0.0.1:$port->"; then pass "porta $port já é da borda da homologação"
+      else fail "colisão: a porta $port já está em uso no host ou publicada por outro contêiner"; fi
+    else pass "porta $port livre no host e no Docker"; fi
+  fi
+  origin="$(envval HML_APP_ORIGIN)"
+  if [[ "$origin" =~ ^https://[a-z0-9.-]+(:[0-9]+)?$ ]] && ! [[ "$origin" =~ (localhost|127\.0\.0\.1) ]]; then pass "HML_APP_ORIGIN é uma origem HTTPS privada"; else fail "HML_APP_ORIGIN deve ser https://<host privado> (fase 2); recebido: '${origin:-vazio}'"; fi
+  if [ "$MODE" != "init" ]; then
+    for k in HML_DB_PASSWORD HML_CENTER_DB_PASSWORD HML_JWT_SECRET HML_JWT_KEYS HML_JWKS HML_ANON_KEY HML_SERVICE_KEY HML_MEMORY_SECRET HML_TELEMETRY_SECRET HML_IDEMPOTENCY_SECRET HML_E2E_PASSWORD; do
+      [ -n "$(envval "$k")" ] || { fail "segredo $k ainda não gerado"; break; }
+    done
+  fi
+fi
+
+# --- colisão de nomes/redes/volumes e compartilhamento indevido ---------------------------------------------
+for kind in network volume; do
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    owner_label="$("${DOCKER[@]}" "$kind" inspect --format '{{ index .Labels "com.docker.compose.project" }}' "$name" 2>/dev/null || true)"
+    [ "$owner_label" = "$HML_PROJECT" ] && pass "$kind $name pertence ao projeto" || fail "$kind $name existe mas NÃO pertence ao projeto $HML_PROJECT"
+  done < <("${DOCKER[@]}" "$kind" ls --format '{{.Name}}' | grep -E '^koinon-hml[_-]' || true)
+done
+while IFS= read -r net; do
+  [ -n "$net" ] || continue
+  foreign="$("${DOCKER[@]}" network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "$net" | tr ' ' '\n' | grep -v '^koinon-hml-' | grep -v '^$' || true)"
+  [ -z "$foreign" ] || fail "contêineres de fora anexados à rede $net: $foreign"
+done < <("${DOCKER[@]}" network ls --format '{{.Name}}' | grep -E '^koinon-hml_' || true)
+conflict="$("${DOCKER[@]}" ps -a --format '{{.Names}} {{.Label "com.docker.compose.project"}}' | awk '$1 ~ /^koinon-hml-/ && $2 != "koinon-hml" {print $1}')"
+[ -z "$conflict" ] && pass "nenhum contêiner com nome do projeto fora dele" || fail "contêineres com prefixo koinon-hml- fora do projeto: $conflict"
+
+# --- recursos ---------------------------------------------------------------------------------------------
+avail="$(mem_available_mb)"; swap="$(swap_used_pct)"; load="$(load1)"; disk="$(disk_free_gb)"
+need_mem="$(envval HML_MIN_AVAILABLE_MB_RUN)"; need_mem="${need_mem:-2500}"
+if [ "$MODE" = "build" ] || [ "$MODE" = "init" ]; then need_mem="$(envval HML_MIN_AVAILABLE_MB_BUILD)"; need_mem="${need_mem:-3500}"; fi
+min_disk="$(envval HML_MIN_DISK_GB)"; min_disk="${min_disk:-20}"
+max_swap="$(envval HML_MAX_SWAP_USED_PCT)"; max_swap="${max_swap:-25}"
+max_load="$(envval HML_MAX_LOAD1)"; max_load="${max_load:-1.0}"
+log "host: memória disponível ${avail} MB (mínimo ${need_mem}), swap em uso ${swap}% (máx ${max_swap}), carga 1 min ${load} (máx ${max_load}), disco livre ${disk} GB (mín ${min_disk})"
+if [ "$MODE" != "status" ]; then
+  [ "$avail" -ge "$need_mem" ] && pass "memória disponível suficiente" || fail "memória disponível ${avail} MB < ${need_mem} MB"
+  [ "$swap" -le "$max_swap" ] && pass "swap sob controle" || fail "swap em uso ${swap}% > ${max_swap}%"
+  awk -v l="$load" -v m="$max_load" 'BEGIN{exit !(l+0 <= m+0)}' && pass "carga do host aceitável" || fail "carga 1 min ${load} > ${max_load}: a produção está ocupada"
+  [ "${disk:-0}" -ge "$min_disk" ] && pass "disco suficiente" || fail "disco livre ${disk:-?} GB < ${min_disk} GB"
+fi
+if [ "$MODE" = "build" ] && [ -n "$(project_running)" ]; then fail "pare a pilha de homologação antes de construir imagens (down.sh): o build não pode disputar memória com ela"; fi
+
+# --- saúde da produção ------------------------------------------------------------------------------------
+if [ -f "$HML_ENV" ]; then
+  if out="$(prod_health)"; then pass "saúde da produção (somente leitura): $(echo "$out" | tr '\n' ' ')"; else fail "a produção NÃO está saudável agora: $(echo "$out" | tr '\n' ' ')"; fi
+fi
+
+# --- política do Compose renderizado (flags, rede, portas, limites, credenciais) -----------------------------
+if [ -f "$HML_ENV" ] && [ "$MODE" != "init" ]; then
+  if rendered="$(dc config --format json 2>/dev/null)"; then
+    if echo "$rendered" | python3 "$HML_DIR/policy-check.py" - --raw "$HML_DIR/compose.yaml" --raw "$HML_DIR/Caddyfile" >/tmp/hml-policy.$$ 2>&1; then pass "política do Compose renderizado cumprida"; else fail "política violada:"; sed 's/^/        /' /tmp/hml-policy.$$ >&2; fi
+    rm -f /tmp/hml-policy.$$
+  else fail "docker compose config falhou (variáveis HML_* ausentes?)"; fi
+fi
+
+if [ "$fails" -gt 0 ]; then printf '\n%s%d verificação(ões) obrigatória(s) falharam. Nada foi alterado.%s\n' "$c_red" "$fails" "$c_off" >&2; exit 1; fi
+printf '\n%sPreflight (%s) aprovado.%s\n' "$c_grn" "$MODE" "$c_off"
