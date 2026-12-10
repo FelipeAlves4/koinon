@@ -43,6 +43,12 @@ export function uxProbe() {
     unnamed: targets.filter((e) => !label(e)).slice(0, 5).map((e) => e.outerHTML.slice(0, 90)),
     text: { total: fs.length, lt12: fs.filter((x) => x.px < 12).length, lt14: fs.filter((x) => x.px < 14).length,
       // Which classes carry the sub-14 px text (top 12), to decide what is metadata and what is operational.
+      // PX 05: classification of every sub-14 px text (essential/operational vs metadata) with a short sample, grouped by category.
+      smallCategories: fs.filter((x) => x.px < 14).reduce<Record<string, number>>((acc, x) => {
+        const el = x.e, cls = `${el.className} ${el.parentElement?.className ?? ""}`.toLowerCase(), tag = el.tagName.toLowerCase(), txt = (el.textContent ?? "").trim();
+        const cat = /sr-only|visually-hidden/.test(cls) ? "oculto-visual" : /badge|status|priority|chip|pill|eyebrow|count|late|tag\b|brand|avatar|kbd/.test(cls) || /^\d+$/.test(txt) ? "selo/metadado" : tag === "time" || /^(h|há|em|desde|prazo|atrasad|cadastrad)/i.test(txt) && txt.length < 40 ? "data/metadado" : tag === "th" ? "cabeçalho de tabela" : tag === "label" ? "rótulo" : tag === "a" || tag === "button" ? "link/ação" : tag === "small" || tag === "p" ? "instrução/apoio" : "texto operacional";
+        acc[cat] = (acc[cat] ?? 0) + 1; return acc; }, {}),
+      smallSamples: fs.filter((x) => x.px < 14).slice(0, 400).map((x) => `${x.px}|${x.e.tagName.toLowerCase()}.${String(x.e.className).split(" ")[0] || "-"}<${String(x.e.parentElement?.className ?? "").split(" ")[0] || "-"}|${(x.e.textContent ?? "").trim().slice(0, 28)}`),
       smallBy: Object.entries(fs.filter((x) => x.px < 14).reduce<Record<string, number>>((acc, x) => {
         const k = `${x.e.tagName.toLowerCase()}.${String(x.e.className).split(" ")[0] || "-"}@${x.px}`; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}))
         .sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${n} ${k}`) },

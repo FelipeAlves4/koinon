@@ -7,6 +7,17 @@ import type { Channel, ChannelMessage } from "@/domain/whatsapp-center";
 const now = () => new Date().toISOString();
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
 
+// Controle de testes (PX 05): contadores e falhas determinísticas para o pareamento. Só existe nesta rota de desenvolvimento.
+type Ctl = { calls: { pairing: number; get: number; inflight: number; maxInflight: number }; failPairing: number; failGet: number; ttlMs: number; getDelayMs: number; pairingDelayMs: number; connectOnGet: number };
+declare global { interface Window { __cc?: Ctl } }
+const control = (): Ctl => (window.__cc ??= { calls: { pairing: 0, get: 0, inflight: 0, maxInflight: 0 }, failPairing: 0, failGet: 0, ttlMs: 120_000, getDelayMs: 0, pairingDelayMs: 0, connectOnGet: 0 });
+const pause = (ms: number, signal?: AbortSignal) => new Promise<boolean>(resolve => {
+  if (!ms) return resolve(true);
+  const timer = setTimeout(() => resolve(!signal?.aborted), ms);
+  signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(false); }, { once: true });
+});
+const failure = (status: number, error: string) => ({ ok: false as const, status, error });
+
 function fakeApi(): CenterApi {
   let channel: Channel | null = null;
   const messages: ChannelMessage[] = [];
@@ -16,8 +27,25 @@ function fakeApi(): CenterApi {
   return {
     list: () => ok({ items: channel ? [channel] : [] }),
     create: () => { channel = { id: "11111111-1111-4111-8111-111111111111", provider: "mock", state: "awaiting_pairing", simulated: true, lastChangeAt: now(), lastFailure: null, capabilities: { qrPairing: true, deliveryReceipts: true, officialApi: false } }; log("channel_created", "Conexão criada"); return ok(channel); },
-    get: () => ok(channel!), refresh: () => ok(channel!),
-    pairing: () => { log("pairing_requested", "Pareamento solicitado"); return ok({ code: "SALMO23-SIMULATED-QR-DEMO-FIXTURE", simulated: true, expiresAt: new Date(Date.now() + 120_000).toISOString() }); },
+    get: async (_id?: string, signal?: AbortSignal) => {
+      const c = control(); c.calls.get++; c.calls.inflight++; c.calls.maxInflight = Math.max(c.calls.maxInflight, c.calls.inflight);
+      const alive = await pause(c.getDelayMs, signal); c.calls.inflight--;
+      if (!alive) return failure(0, "aborted");
+      if (c.failGet > 0) { c.failGet--; return failure(503, "provider_unavailable"); }
+      if (c.connectOnGet > 0 && --c.connectOnGet === 0) set("connected");
+      return { ok: true as const, data: channel! };
+    },
+    refresh: () => ok(channel!),
+    pairing: async (_id?: string, signal?: AbortSignal) => {
+      const c = control();
+      await Promise.resolve();
+      if (signal?.aborted) return failure(0, "aborted"); // StrictMode (dev) monta, desmonta e monta de novo: só conta o pedido que seguiu
+      c.calls.pairing++;
+      if (!(await pause(c.pairingDelayMs, signal))) return failure(0, "aborted");
+      if (c.failPairing > 0) { c.failPairing--; return failure(503, "provider_unavailable"); }
+      log("pairing_requested", "Pareamento solicitado");
+      return { ok: true as const, data: { code: "SALMO23-SIMULATED-QR-DEMO-FIXTURE", simulated: true, expiresAt: new Date(Date.now() + c.ttlMs).toISOString() } };
+    },
     disconnect: () => { log("disconnected", "Conexão desconectada"); return ok(set("disconnected")); },
     messages: () => ok({ items: messages, nextCursor: null, limit: 20 }),
     events: () => ok({ items: events, nextCursor: null, limit: 20 }),

@@ -50,7 +50,7 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
       {channels === null ? <LoadingState /> : <>
         {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}
-        {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={() => reload()} />}
+        {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
         {tab === "messages" && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
         {tab === "activity" && <Activity api={api} channel={channel} onGo={setTab} />}
       </>}

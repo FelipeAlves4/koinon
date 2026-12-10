@@ -271,6 +271,12 @@ jobs:
           npx playwright test tests/design-system.spec.ts
           npx playwright test tests/mobile-navigation.spec.ts
           npx playwright test tests/px04-auth-flows.spec.ts
+          # PX 05: pairing reliability, accessibility and keyboard (blocking); disabled module runs on a separate dev server with default flags
+          npx playwright test tests/px05-pairing-reliability.spec.ts tests/px05-accessibility.spec.ts
+          KOINON_WHATSAPP_CENTER_UI_ENABLED=true npx playwright test tests/px05-keyboard-auth.spec.ts
+          npx playwright test tests/px05-central-disabled.spec.ts
+          # PX 05: axe on authenticated routes writes px-audit/px-axe-auth.json; blocks on critical/serious only when KOINON_AXE_GATE=true
+          KOINON_AXE_GATE="${KOINON_AXE_GATE:-false}" KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true npx playwright test tests/px05-a11y-auth.spec.ts
           # AUD-01: observation only (screenshots + metrics for the UX audit); it never gates the build.
           KOINON_PX_AUDIT=true KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true npx playwright test tests/product-experience-audit.spec.ts || echo "::warning::AUD-01 capture did not finish"
           # PX 05: lab performance in a PRODUCTION build (next build + next start), same synthetic stack. Informative, never gates the build.
@@ -282,6 +288,8 @@ jobs:
             node scripts/ux/perf-measure.mjs http://localhost:3000 px-audit/px-perf-prod.json --runs 3 --login manager-alpha@koinon.invalid --org 11111111-1111-4111-8111-111111111111 --routes /,/login,/demo/gestor,/area,/area/pessoas,@perfil,/area/cuidado,/area/jornadas,/area/comunicacao,/area/comunicacao/central,/area/conectividade;
             kill "$PX_PID" 2>/dev/null || true
           ) || echo "::warning::PX 05 production performance run did not finish"
+          # PX 05: persisted personalised journeys (publishes a synthetic journey in org Alpha); runs after audit and performance, which need the original data
+          KOINON_WHATSAPP_CENTER_UI_ENABLED=true npx playwright test tests/px05-journeys-persisted.spec.ts
       - name: Run Firebase UI flows with mocked providers
         run: npx playwright test -c playwright.firebase.config.ts
       - name: Race the identity broker as a least-privilege login

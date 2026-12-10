@@ -67,7 +67,7 @@
   --k-fs-body: 1rem;                 /* reading text */
   --k-fs-ui: 0.875rem;               /* operational text: buttons, rows, tables (14 px) */
   --k-fs-label: 0.875rem;
-  --k-fs-help: 0.8125rem;            /* helper and error text (13 px) */
+  --k-fs-help: 0.875rem;             /* helper, instruction and error text (14 px since PX 05) */
   --k-fs-meta: 0.75rem;              /* badges, timestamps (12 px): metadata only */
   --k-fs-metric: 2rem;
   --k-fs-field-touch: 1rem;          /* >= 16 px avoids the automatic zoom on iOS (not yet tested on a device) */
@@ -262,3 +262,15 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
 
 /* PX 04 · texto operacional de 14 px nos componentes tocados (antes 11–13 px). Metadado (selo, eyebrow) continua em 12 px. */
 :root:root :is(.people-v2-table td, .people-v2-details dt, .people-v2-details dd, .people-v2-rows span, .people-v2-muted, .people-v2-overview span, .people-v2-overview small, .work-item-main span, .work-metric small, .work-metric-top, .care-card dt, .care-card dd, .care-card-name small, .care-metric span, .care-rate-line, .journey-meta, .journey-summary, .cc-note) { font-size: var(--k-fs-ui); }
+.chart-loading{width:100%;height:100%;border-radius:var(--k-radius-sm,6px);background:linear-gradient(90deg,#eef0e8,#f6f7f1,#eef0e8);}@media (prefers-reduced-motion:no-preference){.chart-loading{background-size:200% 100%;animation:chart-pulse 1.4s ease-in-out infinite}}@keyframes chart-pulse{from{background-position:100% 0}to{background-position:-100% 0}}
+
+/* PX 05 · piso de legibilidade: texto operacional, rótulos e instruções em 14 px. Metadado (eyebrow, selo, rótulo de seção) fica em 12 px, nunca abaixo disso. */
+:root:root :is(
+  .work-metric-top, .work-metric small, .work-quick-actions > span, .work-quick-actions a, .work-panel-head p, .work-panel-link, .work-item-main span, .work-empty p, .work-unavailable, .work-partial,
+  .area-org-copy small, .area-user-copy small, .area-org-copy strong, .area-org-menu a, .area-account-link, .area-sidebar .area-nav-link, .area-drawer .area-nav-link, .area-user-copy, .area-account-email, .area-breadcrumbs, .area-header-context span, .area-header-context strong, .area-mobile-nav a,
+  .journey-step-head > span, .journey-hint, .journey-count, .journey-column > p, .journey-label,
+  .people-v2-metrics span, .people-v2-metrics small, .people-v2-list-head p, .people-v2-filters label, .people-v2-clear, .people-v2-table th, .people-v2-table td, .people-v2-table td::before, .people-v2-pages, .people-v2-form-note, .people-v2-form-error, .people-v2-duplicate, .people-v2-back, .people-v2-overview span, .people-v2-overview small, .people-v2-details dt, .people-v2-rows strong, .people-v2-rows span, .people-v2-muted, .people-v2-context-link, .people-v2-consent span, .people-v2-consent p,
+  .wa-note, .wa-facts dt, .wa-card figcaption, .wa-form label, .wa-form legend, .stat small, .breadcrumb, .demo-banner
+) { font-size: var(--k-fs-ui); }
+:root:root :is(.work-eyebrow, .people-v2-eyebrow, .work-priority, .work-status, .people-v2-status, .area-nav-label, .journey-badge) { font-size: var(--k-fs-meta); }
+:root:root :is(.area-mobile-nav a span, .area-panel-heading p, .signup-privacy, .stat-label) { font-size: var(--k-fs-ui); }

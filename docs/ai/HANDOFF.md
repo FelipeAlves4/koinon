@@ -2,6 +2,13 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · Product Experience 05 · Performance, acessibilidade e confiabilidade (branch `launch/product-experience-05`) · CHECKPOINT
+
+- Base `31cf3f0` (PX 04). Só interface e testes; sem backend, auth, RLS, migrations, consentimento, flags.
+- Feito: `scripts/ux/perf-measure.mjs` (lab, build de produção, 3 execuções, CPU 4x + Slow 4G) e passo de CI; gráficos da demo em import dinâmico; texto operacional 14 px (`design-system.css`); controle determinístico do pareamento em `visual-test/central/fixture.tsx`; specs `px05-pairing-reliability` (10 testes, passam local), `px05-accessibility` (reflow/reduced motion/teclado, passam local), `px05-keyboard-auth`, `px05-a11y-auth` (axe, portão `KOINON_AXE_GATE`), `px05-central-disabled`, `px05-journeys-persisted` (esses quatro só rodam no CI, com Supabase).
+- Aviso: `/visual-test/*` dá 404 em build de produção (só dev): não medir fixtures em prod. Baseline de produção autenticado vem do CI (artefato `px-audit-authenticated`, `px-perf-prod.json`).
+- Pendente: ler resultados do CI, corrigir falhas, ligar o portão do axe, relatório `docs/design/product-experience-05.md`, backlog/roadmap/PROJECT-STATE, roteiro de aparelho.
+
 ## 2026-12-10 · Product Experience 04 · Experiência operacional (branch `launch/product-experience-04`)
 
 - Base `02d760f` (PX 03). Documento: `docs/design/product-experience-04.md`; evidências `docs/evidence/product-experience-04/`. Só interface; sem backend, auth, RLS, consentimento, ChannelService, flags, PR ou merge.
