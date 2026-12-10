@@ -26,6 +26,7 @@ from app.infrastructure.whatsapp_providers.mock import MockWhatsAppProvider
 
 ORG_A, ORG_B = "aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
+SECRET = "s" * 40
 
 
 def ctx(org: str, role: str = "gestor") -> TenantContext:
@@ -35,8 +36,13 @@ def ctx(org: str, role: str = "gestor") -> TenantContext:
 class Recipients:
     """Consent source: only 'p-ok' of org A may be contacted."""
 
-    def authorized_number(self, organization_id: str, person_id: str) -> str | None:
+    def authorized_number(self, organization_id: str, person_id: str,
+                          purpose: str) -> str | None:
         return "5511999990000" if (organization_id, person_id) == (ORG_A, "p-ok") else None
+
+    def options(self, organization_id: str, purpose: str, search: str | None,
+                limit: int) -> list[dict[str, str]]:
+        return []
 
 
 @pytest.fixture
@@ -44,7 +50,8 @@ def world():
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
     store = MemoryChannelStore(suspended=frozenset({"cccccccc-0000-4000-8000-000000000003"}))
     ids = iter(f"s23-test{n:04d}" for n in range(100))
-    service = ChannelService(lambda: mock, store, Recipients(), lambda: next(ids))
+    service = ChannelService(lambda: mock, store, Recipients(), lambda: next(ids),
+                             fingerprint_secrets=(SECRET,))
     return mock, store, service
 
 
@@ -116,7 +123,7 @@ def test_send_requires_connected_channel_policy_and_consent(world) -> None:
     channel = channel.id
     with pytest.raises(SendRefused, match="recipient_not_authorized"):
         service.send_text(ctx(ORG_A), channel, "p-other-org-person", "oi", "key-12345678")
-    no_policy = ChannelService(lambda: mock, store, None)
+    no_policy = ChannelService(lambda: mock, store, None, fingerprint_secrets=(SECRET,))
     with pytest.raises(SendRefused, match="recipient_policy_unavailable"):
         no_policy.send_text(ctx(ORG_A), channel, "p-ok", "oi", "key-12345678")
     assert mock.sent == []
@@ -243,7 +250,7 @@ def real_service(store: MemoryChannelStore) -> tuple[ChannelService, SpyTranspor
     spy = SpyTransport()
     provider = EvolutionProvider("http://127.0.0.1:18080", "k" * 24, "http://127.0.0.1:18080",
                                  transport=spy)
-    return ChannelService(lambda: provider, store, Recipients()), spy
+    return ChannelService(lambda: provider, store, Recipients(), fingerprint_secrets=(SECRET,)), spy
 
 
 def test_every_operation_refuses_a_channel_of_another_provider(world) -> None:

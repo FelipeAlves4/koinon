@@ -51,15 +51,35 @@ class MemoryChannelStore:
         c["state"] = state
 
     def message_begin(self, channel_id: str, organization_id: str, idempotency_key: str,
-                      person_id: str | None) -> MessageRecord:
+                      person_id: str | None, purpose: str = "comunicados", body_length: int = 1,
+                      fingerprint: str = "f" * 64, alternates: list[str] | None = None,
+                      ) -> MessageRecord:
         assert self.channels[channel_id]["org"] == organization_id
         for mid, m in self.messages.items():
             if m["channel"] == channel_id and m["key"] == idempotency_key:
-                return MessageRecord(mid, m["state"], False)
+                same = m.get("fingerprint") in (None, fingerprint, *(alternates or []))
+                return MessageRecord(mid, m["state"], False, conflict=not same)
         mid = f"m-{next(self._ids)}"
         self.messages[mid] = {"channel": channel_id, "key": idempotency_key, "external": None,
-                              "state": MessageState.PROCESSING, "org": organization_id}
+                              "state": MessageState.PROCESSING, "org": organization_id,
+                              "fingerprint": fingerprint, "person": person_id, "purpose": purpose}
         return MessageRecord(mid, MessageState.PROCESSING, True)
+
+    def list_channels(self, organization_id: str) -> list[Channel]:
+        return [c for c in (self.get(i, organization_id) for i in self.channels) if c]
+
+    def message_ref(self, message_id: str, channel_id: str, organization_id: str):
+        m = self.messages.get(message_id)
+        if m is None or m["channel"] != channel_id or m["org"] != organization_id:
+            return None
+        return {"externalMessageId": m["external"], "state": m["state"].value}
+
+    def messages_page(self, channel_id: str, organization_id: str):
+        return [m for m in self.messages.values()
+                if m["channel"] == channel_id and m["org"] == organization_id]
+
+    def record_pairing_requested(self, channel_id: str, organization_id: str) -> None:
+        self.pairing_requests = getattr(self, "pairing_requests", 0) + 1
 
     def message_result(self, message_id: str, organization_id: str, state: MessageState,
                        external_message_id: str | None, failure_code: str | None) -> None:

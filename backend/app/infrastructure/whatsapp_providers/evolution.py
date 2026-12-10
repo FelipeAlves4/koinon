@@ -313,6 +313,7 @@ class EvolutionProvider:
             # Only the sender reference is kept; the body is never read.
             return NormalizedEvent(
                 type=EventType.MESSAGE_INBOUND, external_event_id=message_id,
+                external_message_id=message_id,
                 sender_ref=sender.split("@")[0][:20], **base)  # type: ignore[arg-type]
         if name == "QRCODE_UPDATED":
             return NormalizedEvent(

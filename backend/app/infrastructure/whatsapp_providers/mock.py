@@ -148,7 +148,7 @@ class MockWhatsAppProvider:
             if not isinstance(sender, str):
                 raise ProviderProtocolError()
             return NormalizedEvent(type=EventType.MESSAGE_INBOUND, sender_ref=sender,
-                                   **base)  # type: ignore[arg-type]
+                                   external_message_id=event_id, **base)  # type: ignore[arg-type]
         return NormalizedEvent(type=EventType.IGNORED, **base)  # type: ignore[arg-type]
 
 

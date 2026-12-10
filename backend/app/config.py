@@ -78,6 +78,10 @@ class Settings:
     evolution_origin: str | None = None
     evolution_timeout_seconds: float = 10.0
     evolution_webhook_secret: str | None = None
+    # Communication Center (Foundation 02). Simulation is only ever honored in dev/test.
+    wa_simulation_enabled: bool = False
+    wa_idempotency_secret: str | None = None
+    wa_idempotency_secret_previous: str | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -124,6 +128,14 @@ class Settings:
         evolution_secret = _optional("KOINON_EVOLUTION_WEBHOOK_SECRET")
         if evolution_secret and len(evolution_secret) < 32:
             raise RuntimeError("KOINON_EVOLUTION_WEBHOOK_SECRET must have at least 32 characters")
+        idempotency_secret = _optional("KOINON_WHATSAPP_IDEMPOTENCY_SECRET")
+        idempotency_previous = _optional("KOINON_WHATSAPP_IDEMPOTENCY_SECRET_PREVIOUS")
+        for secret in (idempotency_secret, idempotency_previous):
+            if secret and len(secret) < 32:
+                raise RuntimeError("WhatsApp idempotency secrets must have at least 32 characters")
+        # Never honored outside development and test, whatever the variable says.
+        simulation = (os.getenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "false").lower() == "true"
+                      and environment in {"development", "test"})
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -189,6 +201,9 @@ class Settings:
             evolution_origin=_optional("KOINON_EVOLUTION_ORIGIN"),
             evolution_timeout_seconds=evolution_timeout,
             evolution_webhook_secret=evolution_secret,
+            wa_simulation_enabled=simulation,
+            wa_idempotency_secret=idempotency_secret,
+            wa_idempotency_secret_previous=idempotency_previous,
         )
 
 

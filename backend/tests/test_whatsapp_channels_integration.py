@@ -301,8 +301,13 @@ class Policy:
     def __init__(self, org: str, person: str) -> None:
         self._allowed = (org, person)
 
-    def authorized_number(self, organization_id: str, person_id: str) -> str | None:
+    def authorized_number(self, organization_id: str, person_id: str,
+                          purpose: str) -> str | None:
         return "5511999990000" if (organization_id, person_id) == self._allowed else None
+
+    def options(self, organization_id: str, purpose: str, search: str | None,
+                limit: int) -> list[dict[str, str]]:
+        return []
 
 
 def ctx(org: str) -> TenantContext:
@@ -313,7 +318,8 @@ def test_service_flow_against_postgres(admin, store) -> None:
     org, person = make_org(admin)
     other_org, _ = make_org(admin)
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
-    service = ChannelService(lambda: mock, store, Policy(org, person))
+    service = ChannelService(lambda: mock, store, Policy(org, person),
+                             fingerprint_secrets=("k" * 40,))
     channel = service.create_channel(ctx(org))
     assert channel.state is ConnectionState.AWAITING_PAIRING and channel.simulated
     with pytest.raises(ChannelAccessDenied):

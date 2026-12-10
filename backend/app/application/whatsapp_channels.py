@@ -6,12 +6,16 @@ provider selection is fail-closed and nothing here schedules or broadcasts anyth
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import logging
+import re
 import secrets
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from datetime import UTC, datetime, timedelta
+from typing import Any, Protocol
 
 from app.domain.auth import TenantContext
 from app.domain.whatsapp_provider import (
@@ -30,6 +34,10 @@ from app.domain.whatsapp_provider import (
 logger = logging.getLogger("koinon.audit")
 
 MANAGE_ROLES = frozenset({"gestor"})
+PURPOSES = frozenset({"acolhimento", "eventos", "comunicados"})
+FINGERPRINT_VERSION = 1
+SIMULATION_KINDS = frozenset({"complete_pairing", "delivered", "read", "failed", "inbound"})
+_EVENT_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 
 
 class ChannelAccessDenied(PermissionError):
@@ -46,6 +54,14 @@ class ChannelProviderMismatch(Exception):
     a real channel is never driven through the mock."""
 
 
+class IdempotencyConflict(Exception):
+    """The idempotency key was already used for a different request."""
+
+
+class SimulationDisabled(Exception):
+    """Simulation controls exist only in development and test, behind an explicit flag."""
+
+
 @dataclass(frozen=True, slots=True)
 class Channel:
     id: str
@@ -54,6 +70,8 @@ class Channel:
     external_instance_id: str
     state: ConnectionState
     simulated: bool
+    last_change_at: str | None = None
+    last_failure_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +79,7 @@ class MessageRecord:
     id: str
     state: MessageState
     created: bool
+    conflict: bool = False
 
 
 class ChannelStore(Protocol):
@@ -68,14 +87,30 @@ class ChannelStore(Protocol):
 
     def get(self, channel_id: str, organization_id: str) -> Channel | None: ...
 
+    def list_channels(self, organization_id: str) -> list[Channel]: ...
+
     def set_state(self, channel_id: str, organization_id: str, state: ConnectionState,
                   failure_code: str | None) -> None: ...
 
     def message_begin(self, channel_id: str, organization_id: str, idempotency_key: str,
-                      person_id: str | None) -> MessageRecord: ...
+                      person_id: str | None, purpose: str, body_length: int,
+                      fingerprint: str, alternates: list[str]) -> MessageRecord: ...
 
     def message_result(self, message_id: str, organization_id: str, state: MessageState,
                        external_message_id: str | None, failure_code: str | None) -> None: ...
+
+    def message_ref(self, message_id: str, channel_id: str,
+                    organization_id: str) -> dict[str, Any] | None: ...
+
+    def messages(self, channel_id: str, organization_id: str, limit: int,
+                 before: tuple[str, str] | None) -> dict[str, Any] | None: ...
+
+    def activity(self, channel_id: str, organization_id: str, limit: int,
+                 before: tuple[str, str] | None, kind: str | None) -> dict[str, Any] | None: ...
+
+    def summary(self, channel_id: str, organization_id: str) -> dict[str, Any] | None: ...
+
+    def record_pairing_requested(self, channel_id: str, organization_id: str) -> None: ...
 
     def ingest(self, event: NormalizedEvent) -> str: ...
 
@@ -84,9 +119,14 @@ class ChannelStore(Protocol):
 
 class RecipientPolicy(Protocol):
     """Consent, purpose and opt-out. Returns the destination number only when the person
-    may be contacted by this organization; ``None`` refuses. Never trusts the client."""
+    may be contacted by this organization for this purpose; ``None`` refuses. Never trusts
+    the client."""
 
-    def authorized_number(self, organization_id: str, person_id: str) -> str | None: ...
+    def authorized_number(self, organization_id: str, person_id: str,
+                          purpose: str) -> str | None: ...
+
+    def options(self, organization_id: str, purpose: str, search: str | None,
+                limit: int) -> list[dict[str, str]]: ...
 
 
 class SendRefused(Exception):
@@ -95,14 +135,31 @@ class SendRefused(Exception):
         self.code = code
 
 
+def request_fingerprint(secret: str, organization_id: str, channel_id: str, person_id: str,
+                        purpose: str, text: str, operation: str = "send_text") -> str:
+    """Keyed, versioned digest of what a send means. Length-prefixed fields keep the encoding
+    unambiguous; the text is never stored, only this digest."""
+    parts = (f"v{FINGERPRINT_VERSION}", operation, organization_id, channel_id, person_id,
+             purpose, text)
+    encoded = b"".join(len(part.encode()).to_bytes(4, "big") + part.encode() for part in parts)
+    return hmac.new(secret.encode(), encoded, hashlib.sha256).hexdigest()
+
+
 class ChannelService:
     def __init__(self, provider_factory: Callable[[], WhatsAppProvider], store: ChannelStore,
                  recipients: RecipientPolicy | None = None,
-                 new_instance_id: Callable[[], str] | None = None) -> None:
+                 new_instance_id: Callable[[], str] | None = None,
+                 fingerprint_secrets: tuple[str, ...] = (),
+                 simulation_enabled: bool = False,
+                 clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
         self._provider_factory = provider_factory
         self._store = store
         self._recipients = recipients
         self._new_instance_id = new_instance_id or (lambda: f"s23-{secrets.token_hex(12)}")
+        # Current secret first; previous ones only to recognise requests made before a rotation.
+        self._secrets = fingerprint_secrets
+        self._simulation_enabled = simulation_enabled
+        self._clock = clock
 
     # -- helpers ---------------------------------------------------------------------------
     def _provider(self) -> WhatsAppProvider:
@@ -128,6 +185,45 @@ class ChannelService:
                 or channel.simulated != provider.capabilities.simulated):
             raise ChannelProviderMismatch()
         return channel, provider
+
+    # -- reads (no provider call) -------------------------------------------------------------
+    def list_channels(self, context: TenantContext) -> list[Channel]:
+        self._require_manager(context)
+        return self._store.list_channels(context.organization_id)
+
+    def get_channel(self, context: TenantContext, channel_id: str) -> Channel:
+        self._require_manager(context)
+        return self._channel(context, channel_id)
+
+    def messages(self, context: TenantContext, channel_id: str, limit: int,
+                 before: tuple[str, str] | None) -> dict[str, Any]:
+        self._require_manager(context)
+        page = self._store.messages(channel_id, context.organization_id, limit, before)
+        if page is None:
+            raise ChannelAccessDenied()
+        return page
+
+    def activity(self, context: TenantContext, channel_id: str, limit: int,
+                 before: tuple[str, str] | None, kind: str | None = None) -> dict[str, Any]:
+        self._require_manager(context)
+        page = self._store.activity(channel_id, context.organization_id, limit, before, kind)
+        if page is None:
+            raise ChannelAccessDenied()
+        return page
+
+    def summary(self, context: TenantContext, channel_id: str) -> dict[str, Any]:
+        self._require_manager(context)
+        result = self._store.summary(channel_id, context.organization_id)
+        if result is None:
+            raise ChannelAccessDenied()
+        return result
+
+    def recipient_options(self, context: TenantContext, purpose: str, search: str | None,
+                          limit: int = 50) -> list[dict[str, str]]:
+        self._require_manager(context)
+        if purpose not in PURPOSES or self._recipients is None:
+            raise SendRefused("recipient_policy_unavailable")
+        return self._recipients.options(context.organization_id, purpose, search, limit)
 
     # -- connections -----------------------------------------------------------------------
     def create_channel(self, context: TenantContext) -> Channel:
@@ -163,7 +259,9 @@ class ChannelService:
         """Transient: returned to the caller only, never stored or logged."""
         self._require_manager(context)
         channel, provider = self._bound(context, channel_id)
-        return provider.get_pairing_qr(channel.external_instance_id)
+        qr = provider.get_pairing_qr(channel.external_instance_id)
+        self._store.record_pairing_requested(channel_id, context.organization_id)
+        return qr
 
     def disconnect(self, context: TenantContext, channel_id: str) -> Channel:
         self._require_manager(context)
@@ -173,14 +271,22 @@ class ChannelService:
         return self._channel(context, channel_id)
 
     # -- sending ---------------------------------------------------------------------------
+    def _fingerprints(self, *args: str) -> tuple[str, list[str]]:
+        if not self._secrets:
+            raise SendRefused("idempotency_unavailable")  # fail closed without a secret
+        values = [request_fingerprint(secret, *args) for secret in self._secrets]
+        return values[0], values[1:]
+
     def send_text(self, context: TenantContext, channel_id: str, person_id: str, text: str,
-                  idempotency_key: str) -> MessageRecord:
+                  idempotency_key: str, purpose: str = "comunicados") -> MessageRecord:
         """One authorized, single message. No bulk, no campaigns, no autonomous callers."""
         self._require_manager(context)
         if not (1 <= len(text) <= 4096):
             raise SendRefused("invalid_text")
         if not 8 <= len(idempotency_key) <= 120:
             raise SendRefused("invalid_idempotency_key")
+        if purpose not in PURPOSES:
+            raise SendRefused("invalid_purpose")
         try:
             channel, provider = self._bound(context, channel_id)
         except ChannelProviderMismatch:
@@ -189,11 +295,16 @@ class ChannelService:
             raise SendRefused("channel_not_connected")
         if self._recipients is None:
             raise SendRefused("recipient_policy_unavailable")  # fail closed
-        number = self._recipients.authorized_number(context.organization_id, person_id)
+        number = self._recipients.authorized_number(context.organization_id, person_id, purpose)
         if number is None:
             raise SendRefused("recipient_not_authorized")
+        fingerprint, alternates = self._fingerprints(
+            context.organization_id, channel_id, person_id, purpose, text)
         record = self._store.message_begin(
-            channel_id, context.organization_id, idempotency_key, person_id)
+            channel_id, context.organization_id, idempotency_key, person_id, purpose, len(text),
+            fingerprint, alternates)
+        if record.conflict:
+            raise IdempotencyConflict()
         if not record.created:
             return record  # same request again: never send twice
         try:
@@ -219,8 +330,8 @@ class ChannelService:
         return MessageRecord(record.id, state, True)
 
     def reconcile_stuck(self, window_seconds: int = 900) -> int:
-        """Maintenance entry point (not scheduled in this phase): messages still in
-        'processing' after the window become delivery_unknown. Never resends."""
+        """Maintenance entry point: messages still in 'processing' after the window become
+        delivery_unknown. Batch-limited and safe against concurrent receipts; never resends."""
         return self._store.reconcile(window_seconds)
 
     # -- events ------------------------------------------------------------------------------
@@ -239,6 +350,47 @@ class ChannelService:
         if event.type is EventType.IGNORED:
             return "ignored"
         return self._store.ingest(event)
+
+    # -- simulation (development and test only) ---------------------------------------------
+    def simulate(self, context: TenantContext, channel_id: str, kind: str,
+                 message_id: str | None = None, event_id: str | None = None,
+                 failure_code: str = "simulated_failure") -> str:
+        """Drive a *simulated* channel through the same normalize/dedup/persist path as a
+        provider webhook. Refused unless the flag is on in dev/test and the channel is a
+        mock one; real channels can never be touched."""
+        if not self._simulation_enabled:
+            raise SimulationDisabled()
+        self._require_manager(context)
+        if kind not in SIMULATION_KINDS:
+            raise SendRefused("invalid_simulation")
+        channel, provider = self._bound(context, channel_id)
+        if not channel.simulated or not provider.capabilities.simulated:
+            raise ChannelProviderMismatch()
+        if event_id is not None and not _EVENT_ID.fullmatch(event_id):
+            raise SendRefused("invalid_simulation")
+        eid = event_id or f"sim-{kind}-{uuid.uuid4().hex[:16]}"
+        # A few seconds ahead absorbs clock skew; the database clamps it to its own now().
+        at = (self._clock() + timedelta(seconds=5)).isoformat()
+        ext = channel.external_instance_id
+        mock: Any = provider
+        if kind == "complete_pairing":
+            if channel.state is not ConnectionState.AWAITING_PAIRING:
+                raise SendRefused("not_awaiting_pairing")
+            mock.set_state(ext, ConnectionState.CONNECTED)
+            payload = mock.event("connection", ext, eid, state="connected")
+        elif kind == "inbound":
+            payload = mock.event("inbound", ext, eid, sender="5500000000000")
+        else:
+            if not message_id:
+                raise SendRefused("invalid_simulation")
+            ref = self._store.message_ref(message_id, channel_id, context.organization_id)
+            if ref is None or not ref.get("externalMessageId"):
+                raise SendRefused("message_not_found")
+            state = {"delivered": "delivered", "read": "read", "failed": "failed"}[kind]
+            payload = mock.event("receipt", ext, eid, message_id=ref["externalMessageId"],
+                                 state=state, failure_code=failure_code)
+        payload["at"] = at
+        return self.ingest_event(payload)
 
 
 def valid_webhook_secret(provided: str | None, expected: str | None) -> bool:

@@ -9,15 +9,21 @@ from app.domain.whatsapp_provider import (
 )
 from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider, HttpTransport
 from app.infrastructure.whatsapp_providers.mock import MOCK_ENVIRONMENTS, MockWhatsAppProvider
+from app.infrastructure.whatsapp_providers.mock_persistent import (
+    MockStateStore,
+    PersistentMockProvider,
+)
 
 
 def build_provider(settings: Settings, transport: HttpTransport | None = None,
-                   ) -> WhatsAppProvider:
+                   mock_state: MockStateStore | None = None) -> WhatsAppProvider:
     if not settings.wa_connections_enabled or settings.wa_connections_provider == "disabled":
         raise ProviderDisabled()
     if settings.wa_connections_provider == "mock":
         if not settings.wa_mock_enabled or settings.environment not in MOCK_ENVIRONMENTS:
             raise ProviderDisabled("mock_not_enabled")
+        if mock_state is not None:
+            return PersistentMockProvider(settings.environment, mock_state)
         return MockWhatsAppProvider(settings.environment)
     # evolution
     if not settings.evolution_enabled:
