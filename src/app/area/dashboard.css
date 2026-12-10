@@ -19,7 +19,7 @@
 .work-metric-alert strong, .work-metric-alert .work-metric-top > span:last-child { color: #9b3e32; }
 .work-quick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .work-quick-actions > span { margin-right: 6px; color: var(--k-text-muted); font-size: 12px; font-weight: 700; }
-.work-quick-actions a { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 7px 11px; border: 1px solid var(--k-border); border-radius: 7px; background: var(--k-surface); color: var(--deep); font-size: 13px; font-weight: 700; }
+.work-quick-actions a { display: inline-flex; align-items: center; gap: 7px; min-height: var(--k-control-h-touch); padding: 7px 11px; border: 1px solid var(--k-border); border-radius: 7px; background: var(--k-surface); color: var(--deep); font-size: 13px; font-weight: 700; }
 .work-quick-actions a:hover { border-color: #a6c8b6; background: var(--k-surface-hover); }
 .work-quick-actions svg { color: var(--k-action); }
 .work-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr); gap: 16px; }

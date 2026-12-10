@@ -87,6 +87,7 @@
 /* Text floor: nothing below 12 px. Auxiliary text 13 px, operational 14 px, metadata (badges, eyebrows) 12 px.
    `:root:root` raises specificity on purpose: page-level CSS is loaded after this file and would otherwise win. */
 :root:root :is(small, .journey-meta, .care-metric-detail, .area-row small) { font-size: var(--k-fs-help); }
+:root:root :is(th, dt, .people-v2-status) { font-size: var(--k-fs-meta); }
 :root:root :is(.badge, .journey-badge, .journey-label, .work-eyebrow, .work-priority, .work-status, .area-nav-label, .signup-privacy, .area-org-copy small, .area-user-copy small) { font-size: var(--k-fs-meta); }
 :root:root :is(.work-metric-top, .work-item-main span, .work-quick-actions, .area-metrics article span, .care-metric span) { font-size: var(--k-fs-help); }
 :root:root :is(.area-mobile-nav a, .area-mobile-nav a span, .demo-mobile-nav a span, .area-intro > div > span, .area-intro span) { font-size: var(--k-fs-meta); }
@@ -165,7 +166,7 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
   .area-mobile-trigger, .area-drawer-top button { width: var(--k-control-h-touch); height: var(--k-control-h-touch); }
   /* Text links outside running text get a full-height tap area */
   .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child, .work-panel-link, .people-v2-back, .people-v2-name,
-  .people-v2-profile-link, .people-v2-context-link, .work-item a, .work-quick-actions a { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
+  .people-v2-profile-link, .people-v2-context-link, .work-item a { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
   .journey-card-actions .button, .journey-check, .journey-views button, .area-sidebar .area-nav-link, .area-drawer .area-nav-link { min-height: var(--k-control-h-touch); }
   /* Breadcrumb: tap area grows with padding, cancelled by margin so the header does not grow */
   .area-breadcrumbs a { display: inline-flex; align-items: center; padding-block: 14px; margin-block: -14px; }
