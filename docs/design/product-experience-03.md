@@ -32,7 +32,7 @@ Rotas `/area/*` autenticadas (11 rotas), método da PX 02 inalterado.
 | Alvos ≥ 44 px a 390 px | 100% (147/147) | **100% (153/153)** |
 | Campos < 16 px (celular) | 0 | 0 |
 | Textos < 12 px (390) | 10 | 10 |
-| Textos < 14 px (390) | 195/379 | **206/…** (subiu: a barra, os botões de etapa e a grade dos cartões somam rótulos de 12–13 px) |
+| Textos < 14 px (390) | 195/379 | **206 (de ~380)** (subiu: a barra, os botões de etapa e a grade dos cartões somam rótulos de 12–13 px) |
 | Rolagem lateral em `/area` (320/390/1440) | nenhuma | nenhuma |
 | `platform-acessos` a 390 px | **rolagem lateral** | **sem rolagem** (320, 360, 390, 430, 768, 1024, 1440: nenhuma) |
 | Alvos ≥ 44 px, `/platform/*` a 320–430 px | 86,8% (390) | 90% em `platform-acessos` (9/10); demais rotas só medidas a 390 e 1440 (86,8% a 390, igual ao antes) |
