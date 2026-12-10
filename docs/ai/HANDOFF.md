@@ -2,6 +2,13 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · AUD-02 · ambiente de homologação local (branch local `homologation/aud-02-local`, de `18f7d3f`, não enviada)
+
+- Pedido: preparar ambiente seguro para Felipe testar no PC e no Android (Galaxy A17). Guia completo: `docs/operations/local-homologation.md`; scripts em `scripts/homologation/` (`check.ps1` só lê, `start.ps1`, `stop.ps1 [-Reset]`, `firewall.ps1 -Open|-Close`, `seed-church.sql`, `roles.sql`). Não altera `src/`, backend, migrations nem flags; PX 06 não iniciada.
+- **Impedimento:** Docker não está instalado (o Supabase local do CI roda em contêineres); Felipe precisa instalá-lo (guia, seção 2). Por isso `supabase start`, as contas, o `seed-church.sql`, o Flask e o login **não foram executados**. Verificado: `check.ps1` (executado), sintaxe dos 5 `.ps1` (0 erros), `npm run build` e `next start` em 127.0.0.1 sem Supabase (páginas públicas 200, `/area` 307, fixtures 404).
+- Decisões: build de produção + proxy TLS descartável (a regra de Supabase em http só no dev foi mantida); só a porta 3000 é exposta (regra de firewall Privada/LocalSubnet; app ligado ao IP da LAN); `KOINON_APP_ORIGIN` vazio de propósito (CSRF compara Origin com Host); estado e senhas em `%USERPROFILE%\.koinon-homologacao` (fora do repositório e do OneDrive); Redis/RabbitMQ/Celery dispensados.
+- Pendente: Felipe instalar Docker e rodar o roteiro; reportar falhas do seed (se houver); a validação humana **não** foi feita. Aguardar o feedback dele antes de definir a PX 06.
+
 ## 2026-12-10 · Product Experience 05 · Desempenho, acessibilidade e confiabilidade (branch `launch/product-experience-05`)
 
 - Base `31cf3f0` (PX 04). Documento: `docs/design/product-experience-05.md`; evidências `docs/evidence/product-experience-05/`. Só interface, testes e CI; sem backend, auth, RLS, migrations, consentimento, flags, PR ou merge.
