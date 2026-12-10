@@ -31,7 +31,7 @@ if [ "$ACCESS" = "sudo" ]; then
   # Checkout REAL feito pelo operador com umask 077, como na VPS (git clone do mesmo commit; sem rsync, sem modos herdados).
   sha="$(git -C "$WS" rev-parse HEAD)"
   sudo rm -rf /var/tmp/hml-src.git; sudo cp -a "$WS/.git" /var/tmp/hml-src.git; sudo chown -R "$OP:$OP" /var/tmp/hml-src.git
-  sudo -u "$OP" -H bash -c 'umask 077 && git clone -q --no-hardlinks file:///var/tmp/hml-src.git "$1" && git -C "$1" -c advice.detachedHead=false checkout -q --detach "$2"' _ "$ROOT/app" "$sha"
+  sudo -u "$OP" -H bash -c 'cd / && umask 077 && git clone -q --no-hardlinks file:///var/tmp/hml-src.git "$1" && git -C "$1" -c advice.detachedHead=false checkout -q --detach "$2"' _ "$ROOT/app" "$sha"
   sudo rm -rf /var/tmp/hml-src.git
   chmod 777 "$TMP" "$TMP/edge" "$EVID"
   # Provas do caminho sudo (falham o job se o ambiente não reproduzir a VPS):
@@ -45,7 +45,7 @@ if [ "$ACCESS" = "sudo" ]; then
     [ "$leaked" = "0" ] || { echo "ERRO: o sudo NÃO filtra o ambiente (env_reset inativo)"; exit 1; }
     echo "sudo descarta HML_VERSION/HML_PROBE do ambiente (env_reset ativo): ok"
     sudo -l -U "$OP" | grep -iE 'env_reset|NOPASSWD' | sed 's/^ *//'
-    echo "checkout: git clone com umask 077 por $OP @ $(sudo -u "$OP" git -C "$ROOT/app" rev-parse --short=12 HEAD)"
+    echo "checkout: git clone com umask 077 por $OP @ $(cd / && sudo -u "$OP" git -C "$ROOT/app" rev-parse --short=12 HEAD)"
   } | tee "$EVID/sudo-path.txt"
 else
   sudo install -d -o "$OP" -g "$(id -gn)" -m 700 "$ROOT" "$ROOT/config" "$ROOT/state"
