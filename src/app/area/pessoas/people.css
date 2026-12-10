@@ -36,7 +36,7 @@
 .people-v2-status-arquivado { background: #e9ece9; color: #52645d; }
 .people-v2-pages { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--k-border); color: var(--k-text-muted); font-size: 12px; }
 .people-v2-pages > div { display: flex; gap: 7px; }
-.people-v2-page-disabled { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; color: #65756f; border: 1px solid var(--k-border); border-radius: 7px; }
+.people-v2-page-disabled { display: inline-flex; align-items: center; min-height: var(--k-control-h); padding: 0 12px; color: #65756f; border: 1px solid var(--k-border); border-radius: 7px; }
 .people-v2-empty { padding: 36px 16px; border-top: 1px solid var(--k-border); text-align: center; }
 .people-v2-empty strong { display: block; font-size: 16px; }
 .people-v2-empty p { margin: 7px 0; color: var(--k-text-muted); }
