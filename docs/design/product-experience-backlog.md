@@ -47,3 +47,26 @@ Hierarquia serifada + ação primária única nas telas operacionais; tabelas qu
 - **AUD-01** Captura autenticada no CI das rotas `/area/*` (sintético) como artefato recuperável, nas 7 larguras, com inspeção visual. Pré-requisito do PX 02/03.
 - **PERF-01** Medição em modo produção, separando laboratório de campo.
 - **AUD-02** Teste em aparelho real (iOS e Android): zoom em campos, teclado virtual, área segura, uma mão.
+
+## Status após PX 02 (2026-12-10, run `48468378836`)
+
+| ID | Status | Evidência |
+|---|---|---|
+| PX-001 | **Resolvido** (`/demo/admin` sem rolagem lateral a 320–430 px) | `tests/design-system.spec.ts` |
+| PX-002, PX-021 | **Resolvidos** com `Tabs`/`SectionNav` na Central, Cuidado e Perfil; a 320 px todas alcançáveis, com aviso de borda | `design-system.spec.ts`; capturas inspecionadas |
+| PX-003 | **Resolvido nas rotas `/area` medidas**: alvos ≥ 44 px 33,3% → 100% a 390 px (147/147) | `metrics-before/after.json` |
+| PX-004 | **Implementado** (campos 16 px no toque, 0/13 abaixo de 16). **Não validado em iOS real** | AUD-02 pendente |
+| PX-005, PX-006 | Pendentes (axe igual: 2 achados) | PX 05 |
+| PX-007, PX-015 | Pendentes | PX 03 |
+| PX-008 | Parcial: campos 16 px/44 px; falta abrir o formulário direto e `inputmode`/`autocomplete` | PX 04 |
+| PX-009 | Parcial: botões do diálogo com 44 px; falta folha inferior | PX 03 |
+| PX-010 | **Resolvido** (`Dialog` devolve o foco ao disparador) | teste de foco do pareamento |
+| PX-011 | **Resolvido** (botões do pareamento ≥ 44 px) | teste do diálogo |
+| PX-012 | **Resolvido** (linha do rótulo ≥ 44 px, medida pela caixa do rótulo) | teste de checkbox/radio |
+| PX-013 | **Parcial**: piso de 12 px (94 → 10 textos); operacional ≥ 14 px **não atingido** (195/379 abaixo de 14) | PX 05 |
+| PX-014 | Revisado (ok com dados) | AUD-01 |
+| PX-016 | **Parcial**: tokens documentados e adotados em `central.css` (8 → 0 hex), `workspace.css` (32 → 19) e componentes; `globals.css` não migrado (213) | `scripts/ux/hardcoded-colors.mjs` |
+| PX-017 | Parcial: formatado só o que foi tocado | PX 05 |
+| PX-018 | **Resolvido** para `/area` e `/platform` (observação) e estado "entregue" da Central | run `48468378836` |
+| PX-019, PX-020, PX-022..025 | Pendentes | PX 05 / PX 03 / PX 04 |
+| Novo PX-026 | `platform-acessos` com rolagem lateral a 390 px (existia antes) | PX 03 |

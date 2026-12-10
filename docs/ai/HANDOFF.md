@@ -2,6 +2,14 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · Product Experience 02 · Design System (branch `launch/product-experience-02`)
+
+- Base `c8586b2` (PX 01 + AUD-01). Documento: `docs/design/product-experience-02.md`; evidências `docs/evidence/product-experience-02/`. Só camada visual (sem backend, RLS, migrations, auth, flags, consentimento, provedores). Sem PR, merge ou deploy.
+- Entregue: `src/app/design-system.css` (tokens semânticos `--k-*`, escala tipográfica, alturas 40/44, foco `#916a27`, borda de controle ≥ 3:1); `ui/tabs.tsx` (`Tabs`, `SectionNav`, adotados na Central, Cuidado e Perfil), `ui/field.tsx`, `ui/feedback.tsx` (`StateMessage`), `Button loading`, `Dialog` que devolve o foco; correções de largura e de alturas que sobrepunham o padrão.
+- **CI `48468378836`: quatro jobs verdes.** Mesmo teste e dados, antes (`48461642539`) → depois: alvos ≥ 44 px em `/area` a 390 px **33,3% → 100%** (147/147); campos < 16 px 13/13 → 0/13; textos < 12 px 94 → 10; sem rolagem lateral em `/area`. `design-system.spec.ts` (13) e `ui.test.tsx` (15) novos; `npm run build` local ok.
+- **Não atingido / não provado:** texto operacional ≥ 14 px (195/379 ainda abaixo); `globals.css` com 213 hex não migrado; zoom do iOS não testado em aparelho; axe igual ao antes (2 achados do demo); Kanban do Cuidado ainda corta texto; `platform-acessos` com rolagem lateral a 390 px. Vi 9 imagens (pares antes/depois da Central, Perfil, Cuidado, Pessoas, Visão geral).
+- Próxima ação: GO para PX 03 (navegação e mobile first) quando o usuário autorizar. Não iniciada.
+
 ## 2026-12-09 · Product Experience 01 · Auditoria UX/UI (branch `launch/product-experience-01`)
 
 - Base `79fe28b`. Fase só de diagnóstico: sem redesign, sem mudança funcional. Documentos: `docs/design/product-experience-01-audit.md`, `product-experience-backlog.md` (20 problemas PX-001..020 com severidade, causa e critério), `product-experience-roadmap.md` (AUD-01, PX 02 a 06). Evidências: `docs/evidence/product-experience-01/` (48 imagens, `metrics-lab.json`, `axe.json`).

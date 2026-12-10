@@ -36,3 +36,8 @@ Baseado em [product-experience-01-audit.md](product-experience-01-audit.md) e [p
 
 ## Ordem e dependências
 AUD-01 → PX 02 → PX 03 → PX 04 → PX 05 → PX 06. PX 02 e PX 03 podem ser fatiados por módulo (Pessoas e Comunicação primeiro, pelo uso em culto). Nenhuma fase altera dados, RLS, backend ou flags.
+
+## Andamento (2026-12-10)
+
+- **AUD-01:** feito, incluindo `/platform/*` e o estado "entregue" da Central.
+- **PX 02:** implementada e medida; ver [product-experience-02.md](product-experience-02.md). Recomendação: GO para PX 03. Faltam, e passam para as fases seguintes: texto operacional ≥ 14 px (PX 05), migração do `globals.css` (PX 05/06), reorganização de Cuidado, Perfil e Visão geral no celular (PX 03), e teste em aparelho real (AUD-02).
