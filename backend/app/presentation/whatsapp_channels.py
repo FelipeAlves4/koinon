@@ -1,0 +1,353 @@
+"""Communication Center API: provider-neutral WhatsApp channels for one organization.
+
+Every route is manager-only through ``require_tenant``; the organization comes from the
+authorized path, never from the body. Responses carry only normalized, minimal fields:
+no provider payloads, credentials, instance ids, phone numbers or message text.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from datetime import datetime
+from typing import Any
+
+from flask import Blueprint, Response, current_app, jsonify, request
+from flask.typing import ResponseReturnValue
+
+from app.application.identity import IdentityDependencyUnavailable
+from app.application.whatsapp_channels import (
+    PURPOSES,
+    Channel,
+    ChannelAccessDenied,
+    ChannelConflict,
+    ChannelProviderMismatch,
+    ChannelService,
+    IdempotencyConflict,
+    SendRefused,
+    SimulationDisabled,
+)
+from app.domain.whatsapp_provider import (
+    Capabilities,
+    ProviderConfigurationError,
+    ProviderDisabled,
+    ProviderError,
+    ProviderProtocolError,
+    ProviderRateLimited,
+    ProviderTimeout,
+)
+from app.infrastructure.whatsapp import WhatsAppUnavailable
+from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider
+from app.infrastructure.whatsapp_providers.mock import MockWhatsAppProvider
+from app.presentation.authentication import require_tenant, tenant_context
+
+channels_blueprint = Blueprint("whatsapp_channels", __name__)
+logger = logging.getLogger("koinon.audit")
+
+_BASE = "/communication/organizations/<uuid:organization_id>/channels"
+_MANAGER = frozenset({"gestor"})
+_MAX_LIMIT = 50
+_KEY = re.compile(r"[A-Za-z0-9._:-]{8,120}")
+_CURSOR = re.compile(r"(\d{4}-\d{2}-\d{2}T[0-9:.+-]+Z?)\|([0-9a-f-]{36})")
+_ACTIVITY_KINDS = frozenset({
+    "channel_created", "pairing_requested", "state_changed", "disconnected",
+    "message_submitted", "message_accepted", "message_sent", "message_delivered",
+    "message_read", "message_failed", "message_uncertain", "message_received", "reconciled"})
+_SEND_ERRORS: dict[str, tuple[str, int]] = {
+    "invalid_text": ("invalid_request", 422),
+    "invalid_purpose": ("invalid_request", 422),
+    "invalid_idempotency_key": ("invalid_request", 400),
+    "invalid_simulation": ("invalid_request", 422),
+    "recipient_not_authorized": ("recipient_not_authorized", 422),
+    "channel_not_connected": ("channel_not_connected", 409),
+    "not_awaiting_pairing": ("not_awaiting_pairing", 409),
+    "message_not_found": ("not_found", 404),
+    "provider_mismatch": ("provider_mismatch", 409),
+    "recipient_policy_unavailable": ("dependency_unavailable", 503),
+    "idempotency_unavailable": ("dependency_unavailable", 503),
+}
+_CAPABILITIES: dict[str, Capabilities] = {
+    "mock": MockWhatsAppProvider.capabilities,
+    "evolution": EvolutionProvider.capabilities,
+}
+
+
+def _error(code: str, status: int) -> tuple[Response, int]:
+    response = jsonify(error=code)
+    response.headers["Cache-Control"] = "no-store"
+    return response, status
+
+
+def _json(body: dict[str, Any], status: int = 200) -> tuple[Response, int]:
+    response = jsonify(body)
+    response.headers["Cache-Control"] = "no-store"
+    return response, status
+
+
+def _service() -> ChannelService | None:
+    service = current_app.extensions.get("koinon_channel_service")
+    return service if isinstance(service, ChannelService) else None
+
+
+def channel_view(channel: Channel) -> dict[str, Any]:
+    caps = _CAPABILITIES.get(channel.provider)
+    return {
+        "id": channel.id, "provider": channel.provider, "state": channel.state.value,
+        "simulated": channel.simulated, "lastChangeAt": channel.last_change_at,
+        "lastFailure": channel.last_failure_code,
+        "capabilities": None if caps is None else {
+            "qrPairing": caps.qr_pairing, "deliveryReceipts": caps.delivery_receipts,
+            "officialApi": caps.official_api},
+    }
+
+
+def _limit() -> int | None:
+    raw = request.args.get("limit", "20")
+    if not raw.isdigit() or not 1 <= int(raw) <= _MAX_LIMIT:
+        return None
+    return int(raw)
+
+
+def _cursor() -> tuple[str, str] | None:
+    """None when absent; ValueError when present but malformed."""
+    raw = request.args.get("cursor")
+    if raw is None:
+        return None
+    found = _CURSOR.fullmatch(raw)
+    if found is None:
+        raise ValueError("cursor")
+    return found.group(1), found.group(2)
+
+
+def _paging() -> tuple[int, tuple[str, str] | None] | None:
+    limit = _limit()
+    try:
+        cursor = _cursor()
+    except ValueError:
+        return None
+    return None if limit is None else (limit, cursor)
+
+
+def _page(service_page: dict[str, Any], limit: int,
+          shape: Any) -> dict[str, Any]:
+    rows = service_page["items"]
+    more = len(rows) > limit
+    kept = rows[:limit]
+    next_cursor = f"{kept[-1]['createdAt']}|{kept[-1]['id']}" if more and kept else None
+    return {"items": [shape(row) for row in kept], "nextCursor": next_cursor, "limit": limit}
+
+
+_FAILURES = {
+    "recipient_not_authorized": "Destinatário sem autorização de contato.",
+    "stuck_processing": "O envio ficou sem confirmação.",
+}
+
+
+def _failure(code: Any) -> str | None:
+    if not isinstance(code, str) or not code:
+        return None
+    return _FAILURES.get(code, "O provedor não concluiu a operação.")
+
+
+def _message_view(row: dict[str, Any], simulated: bool) -> dict[str, Any]:
+    return {"id": row["id"], "direction": row["direction"], "state": row["state"],
+            "simulated": simulated, "purpose": row.get("purpose"),
+            "recipient": row.get("personName"), "contentStored": False,
+            "length": row.get("bodyLength"), "failure": _failure(row.get("failureCode")),
+            "createdAt": row["createdAt"], "updatedAt": row["updatedAt"]}
+
+
+_ACTIVITY_TEXT = {
+    "channel_created": "Conexão criada",
+    "pairing_requested": "Pareamento solicitado",
+    "state_changed": "Estado da conexão alterado",
+    "disconnected": "Conexão desconectada",
+    "message_submitted": "Envio solicitado",
+    "message_accepted": "Mensagem aceita pelo provedor",
+    "message_sent": "Mensagem enviada",
+    "message_delivered": "Mensagem entregue",
+    "message_read": "Mensagem lida",
+    "message_failed": "Falha no envio",
+    "message_uncertain": "Entrega incerta",
+    "message_received": "Mensagem recebida",
+    "reconciled": "Envio sem confirmação marcado como incerto",
+}
+
+
+def _activity_view(row: dict[str, Any]) -> dict[str, Any]:
+    return {"id": row["id"], "type": row["kind"],
+            "description": _ACTIVITY_TEXT.get(row["kind"], "Atividade"),
+            "state": row.get("detail") if row["kind"] == "state_changed" else None,
+            "messageId": row.get("messageId"), "createdAt": row["createdAt"]}
+
+
+def _guarded(call: Any) -> ResponseReturnValue:
+    service = _service()
+    if service is None:
+        return _error("not_found", 404)
+    try:
+        return call(service)  # type: ignore[no-any-return]
+    except ChannelAccessDenied:
+        return _error("not_found", 404)
+    except (ChannelConflict, IdempotencyConflict) as error:
+        return _error("idempotency_conflict" if isinstance(error, IdempotencyConflict)
+                      else "channel_exists", 409)
+    except ChannelProviderMismatch:
+        return _error("provider_mismatch", 409)
+    except SimulationDisabled:
+        return _error("not_found", 404)
+    except SendRefused as error:
+        code, status = _SEND_ERRORS.get(error.code, ("invalid_request", 422))
+        return _error(code, status)
+    except ProviderRateLimited:
+        return _error("rate_limited", 429)
+    except ProviderProtocolError as error:
+        if error.code == "not_awaiting_pairing":
+            return _error("not_awaiting_pairing", 409)
+        return _error("dependency_unavailable", 503)
+    except (ProviderDisabled, ProviderConfigurationError):
+        return _error("module_unavailable", 503)
+    except ProviderTimeout:
+        return _error("dependency_unavailable", 503)
+    except (ProviderError, WhatsAppUnavailable, IdentityDependencyUnavailable):
+        return _error("dependency_unavailable", 503)
+
+
+@channels_blueprint.get(_BASE)  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def list_channels(organization_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json({"items": [
+        channel_view(c) for c in s.list_channels(tenant_context())]}))
+
+
+@channels_blueprint.post(_BASE)  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def create_channel(organization_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json(channel_view(s.create_channel(tenant_context())), 201))
+
+
+@channels_blueprint.get(_BASE + "/<uuid:channel_id>")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def get_channel(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json(channel_view(
+        s.get_channel(tenant_context(), str(channel_id)))))
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/refresh")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def refresh(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json(channel_view(
+        s.refresh_status(tenant_context(), str(channel_id)))))
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/pairing")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def pairing(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    def run(service: ChannelService) -> ResponseReturnValue:
+        qr = service.pairing_qr(tenant_context(), str(channel_id))
+        expires: datetime | None = qr.expires_at
+        # Transient by design: returned once, never stored, logged or cached.
+        return _json({"code": qr.payload, "simulated": qr.simulated,
+                      "expiresAt": expires.isoformat() if expires else None})
+    return _guarded(run)
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/disconnect")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def disconnect(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json(channel_view(
+        s.disconnect(tenant_context(), str(channel_id)))))
+
+
+@channels_blueprint.get(_BASE + "/<uuid:channel_id>/messages")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def messages(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    paging = _paging()
+    if paging is None:
+        return _error("invalid_request", 400)
+    limit, cursor = paging
+
+    def run(service: ChannelService) -> ResponseReturnValue:
+        context = tenant_context()
+        simulated = service.get_channel(context, str(channel_id)).simulated
+        page = service.messages(context, str(channel_id), limit, cursor)
+        return _json(_page(page, limit, lambda r: _message_view(r, simulated)))
+    return _guarded(run)
+
+
+@channels_blueprint.get(_BASE + "/<uuid:channel_id>/events")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def events(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    paging = _paging()
+    kind = request.args.get("type")
+    if paging is None or (kind is not None and kind not in _ACTIVITY_KINDS):
+        return _error("invalid_request", 400)
+    limit, cursor = paging
+    return _guarded(lambda s: _json(_page(
+        s.activity(tenant_context(), str(channel_id), limit, cursor, kind),
+        limit, _activity_view)))
+
+
+@channels_blueprint.get(_BASE + "/<uuid:channel_id>/summary")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def summary(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json(s.summary(tenant_context(), str(channel_id))))
+
+
+@channels_blueprint.get(_BASE + "/recipients")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def recipients(organization_id: uuid.UUID) -> ResponseReturnValue:
+    purpose = request.args.get("purpose", "comunicados")
+    search = request.args.get("q")
+    if purpose not in PURPOSES or (search is not None and len(search) > 80):
+        return _error("invalid_request", 400)
+    return _guarded(lambda s: _json({"items": s.recipient_options(
+        tenant_context(), purpose, search or None, 50)}))
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/messages")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def send(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    key = request.headers.get("Idempotency-Key", "")
+    body = request.get_json(silent=True)
+    if not _KEY.fullmatch(key):
+        return _error("invalid_request", 400)
+    if (not isinstance(body, dict) or not set(body) <= {"personId", "text", "purpose"}
+            or not isinstance(body.get("personId"), str)
+            or not isinstance(body.get("text"), str)
+            or not isinstance(body.get("purpose", "comunicados"), str)):
+        return _error("invalid_request", 400)
+    try:
+        uuid.UUID(body["personId"])
+    except ValueError:
+        return _error("invalid_request", 400)
+    limiter = current_app.extensions.get("koinon_rate_limiter")
+
+    def run(service: ChannelService) -> ResponseReturnValue:
+        if limiter is not None and not limiter.allow(
+                "wa-channel-send", str(organization_id), 30, 60):
+            return _error("rate_limited", 429)
+        record = service.send_text(
+            tenant_context(), str(channel_id), body["personId"], body["text"], key,
+            body.get("purpose", "comunicados"))
+        return _json({"id": record.id, "state": record.state.value, "created": record.created},
+                     202 if record.created else 200)
+    return _guarded(run)
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/simulate")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def simulate(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    settings = current_app.extensions["koinon_settings"]
+    if not settings.wa_simulation_enabled:       # development/test only, also in the backend
+        return _error("not_found", 404)
+    body = request.get_json(silent=True)
+    if (not isinstance(body, dict) or not set(body) <= {"kind", "messageId", "eventId"}
+            or not isinstance(body.get("kind"), str)):
+        return _error("invalid_request", 400)
+    message_id, event_id = body.get("messageId"), body.get("eventId")
+    for value in (message_id, event_id):
+        if value is not None and not isinstance(value, str):
+            return _error("invalid_request", 400)
+    return _guarded(lambda s: _json({"outcome": s.simulate(
+        tenant_context(), str(channel_id), body["kind"], message_id, event_id)}))

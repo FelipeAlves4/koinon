@@ -152,10 +152,10 @@ def test_timeout_is_delivery_unknown_and_not_retried(world) -> None:
     service.send_text(ctx(ORG_A), channel.id, "p-ok", "oi", "key-12345678")  # same key
     assert mock.sent == []                                  # no blind retry
     # A later real receipt resolves the uncertainty.
-    store.messages[record.id]["external"] = "mock.late"
+    store.msgs[record.id]["external"] = "mock.late"
     result = service.ingest_event(mock.event(
         "receipt", channel.external_instance_id, "r1", message_id="mock.late", state="delivered"))
-    assert result == "processed" and store.messages[record.id]["state"] is MessageState.DELIVERED
+    assert result == "processed" and store.msgs[record.id]["state"] is MessageState.DELIVERED
 
 
 def test_provider_unavailable_marks_failed_without_exposing_detail(world) -> None:
@@ -186,7 +186,7 @@ def test_events_are_deduplicated_ordered_and_tenant_bound(world) -> None:
     channel = connected(world)
     ext = channel.external_instance_id
     sent = service.send_text(ctx(ORG_A), channel.id, "p-ok", "oi", "key-12345678")
-    mid = store.messages[sent.id]["external"]
+    mid = store.msgs[sent.id]["external"]
 
     def receipt(event_id: str, state: str) -> dict:
         return mock.event("receipt", ext, event_id, message_id=mid, state=state)
@@ -194,9 +194,9 @@ def test_events_are_deduplicated_ordered_and_tenant_bound(world) -> None:
     assert service.ingest_event(receipt("e-read", "read")) == "processed"
     assert service.ingest_event(receipt("e-read", "read")) == "duplicate"
     assert service.ingest_event(receipt("e-deliv", "delivered")) == "stale"   # out of order
-    assert store.messages[sent.id]["state"] is MessageState.READ
+    assert store.msgs[sent.id]["state"] is MessageState.READ
     assert service.ingest_event(receipt("e-fail", "failed")) == "stale"       # late error
-    assert store.messages[sent.id]["state"] is MessageState.READ
+    assert store.msgs[sent.id]["state"] is MessageState.READ
     # A payload naming another tenant's instance, or a made-up one, resolves to nothing.
     assert service.ingest_event(mock.event("connection", "s23-unknown", "x1",
                                            state="connected")) == "unknown_instance"
@@ -225,7 +225,7 @@ def test_inbound_keeps_only_a_sender_reference(world) -> None:
     channel = connected(world)
     assert service.ingest_event(mock.event(
         "inbound", channel.external_instance_id, "in1", sender="5511")) == "processed"
-    assert "text" not in repr(store.messages)
+    assert "text" not in repr(store.msgs)
 
 
 def test_webhook_secret_comparison() -> None:
@@ -312,7 +312,7 @@ def test_result_not_persisted_is_reported_as_processing_and_never_resent(world, 
     service.send_text(ctx(ORG_A), channel.id, "p-ok", "oi", "key-12345678")
     assert len(mock.sent) == 1                               # same key: never resent
     assert service.reconcile_stuck() == 1
-    assert store.messages[record.id]["state"] is MessageState.DELIVERY_UNKNOWN
+    assert store.msgs[record.id]["state"] is MessageState.DELIVERY_UNKNOWN
 
 
 def test_suspended_tenant_gets_no_channel_operations(world) -> None:

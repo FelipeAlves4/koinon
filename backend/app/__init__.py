@@ -46,6 +46,7 @@ from app.presentation.identity_cli import identity_cli
 from app.presentation.signup import signup_blueprint
 from app.presentation.status import status_blueprint
 from app.presentation.whatsapp import whatsapp_blueprint, whatsapp_cli
+from app.presentation.whatsapp_channels import channels_blueprint
 from app.shared.observability import configure_logging, register_request_context
 
 
@@ -182,7 +183,9 @@ def create_app(settings: Settings | None = None) -> Flask:
         app.extensions["koinon_whatsapp_store"] = PostgresWhatsAppStore(
             configured_settings.whatsapp_database_url)
         app.extensions["koinon_whatsapp_app_secret"] = configured_settings.whatsapp_app_secret
+    _wire_channels(app, configured_settings)
     app.register_blueprint(whatsapp_blueprint, url_prefix="/api/v1")
+    app.register_blueprint(channels_blueprint, url_prefix="/api/v1")
     app.cli.add_command(whatsapp_cli)
     app.register_blueprint(signup_blueprint, url_prefix="/api/v1")
     app.register_blueprint(health_blueprint)
@@ -191,3 +194,29 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.register_blueprint(identity_blueprint, url_prefix="/api/v1")
     app.cli.add_command(identity_cli)
     return app
+
+
+def _wire_channels(app: Flask, settings: Settings) -> None:
+    """Communication Center. Absent (routes answer 404) unless explicitly enabled and fully
+    configured; a misconfigured provider answers 503 per request and never affects other
+    modules. Real Evolution traffic additionally needs its own flags in build_provider."""
+    if not (settings.wa_connections_enabled and settings.whatsapp_database_url):
+        return
+    from app.application.whatsapp_channels import ChannelService
+    from app.infrastructure.whatsapp_channels import (
+        PostgresChannelStore,
+        PostgresMockState,
+        PostgresRecipientPolicy,
+    )
+    from app.infrastructure.whatsapp_providers import build_provider
+
+    mock_state = PostgresMockState(settings.whatsapp_database_url)
+    secrets = tuple(s for s in (settings.wa_idempotency_secret,
+                                settings.wa_idempotency_secret_previous) if s)
+    app.extensions["koinon_channel_service"] = ChannelService(
+        lambda: build_provider(settings, mock_state=mock_state),
+        PostgresChannelStore(settings.whatsapp_database_url),
+        PostgresRecipientPolicy(settings.whatsapp_database_url),
+        fingerprint_secrets=secrets,
+        simulation_enabled=settings.wa_simulation_enabled,
+    )
