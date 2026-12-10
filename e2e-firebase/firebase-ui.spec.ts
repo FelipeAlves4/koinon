@@ -59,7 +59,7 @@ async function signInWithEmail(page: Page, email: string, password = "synthetic-
 
 async function openAccountMenu(page: Page, info: TestInfo) {
   if (info.project.name === "mobile") await page.getByRole("button", { name: "Mais", exact: true }).click();
-  else await page.getByLabel("Abrir menu da conta").click();
+  else await page.locator("summary", { hasText: "Minha conta" }).click();
 }
 
 const hasSessionCookie = async (context: BrowserContext) => (await context.cookies()).some(c => c.name === "koinon-fb");

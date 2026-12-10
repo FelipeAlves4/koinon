@@ -1,0 +1,1842 @@
+{
+ "env": {
+  "node": "v24.23.0",
+  "os": "Linux 7.0.0-1024-azure",
+  "cpus": 4,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "memGB": 16,
+  "chromium": "159.0.8154.6",
+  "commit": "c893fb7914af837d398ccaef1169361df387d097",
+  "cache": "frio (contexto novo por execução)",
+  "runs": 3,
+  "authenticated": true
+ },
+ "scenarios": [
+  {
+   "profile": "desktop",
+   "route": "/",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 13.8,
+     "min": 11.7,
+     "max": 27.9
+    },
+    "fcp": {
+     "median": 104,
+     "min": 92,
+     "max": 132
+    },
+    "lcp": {
+     "median": 104,
+     "min": 92,
+     "max": 132
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 117.1,
+     "min": 115.4,
+     "max": 140.4
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 135.9,
+     "min": 135.9,
+     "max": 135.9
+    },
+    "cssKB": {
+     "median": 20.7,
+     "min": 20.7,
+     "max": 20.7
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 171.9,
+     "min": 171.9,
+     "max": 171.9
+    },
+    "requests": {
+     "median": 16,
+     "min": 16,
+     "max": 16
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/login",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 19.8,
+     "min": 17.1,
+     "max": 23.2
+    },
+    "fcp": {
+     "median": 88,
+     "min": 76,
+     "max": 128
+    },
+    "lcp": {
+     "median": 88,
+     "min": 76,
+     "max": 128
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 119,
+     "min": 107.8,
+     "max": 119.1
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 171.6,
+     "min": 171.6,
+     "max": 171.6
+    },
+    "cssKB": {
+     "median": 21.5,
+     "min": 21.5,
+     "max": 21.5
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 198.5,
+     "min": 198.5,
+     "max": 198.5
+    },
+    "requests": {
+     "median": 14,
+     "min": 14,
+     "max": 14
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/demo/gestor",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 35.4,
+     "min": 26.2,
+     "max": 42.7
+    },
+    "fcp": {
+     "median": 120,
+     "min": 108,
+     "max": 136
+    },
+    "lcp": {
+     "median": 120,
+     "min": 108,
+     "max": 136
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 147.7,
+     "min": 140.8,
+     "max": 164.5
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 5
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 1
+    },
+    "jsKB": {
+     "median": 368.5,
+     "min": 368.5,
+     "max": 368.5
+    },
+    "cssKB": {
+     "median": 20.7,
+     "min": 20.7,
+     "max": 20.7
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 409.9,
+     "min": 409.9,
+     "max": 409.9
+    },
+    "requests": {
+     "median": 31,
+     "min": 31,
+     "max": 31
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 16.6,
+     "min": 16.3,
+     "max": 22.5
+    },
+    "fcp": {
+     "median": 124,
+     "min": 84,
+     "max": 152
+    },
+    "lcp": {
+     "median": 416,
+     "min": 400,
+     "max": 460
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 195.2,
+     "min": 178.5,
+     "max": 214.2
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 188.5,
+     "min": 188.5,
+     "max": 188.5
+    },
+    "cssKB": {
+     "median": 22.3,
+     "min": 22.3,
+     "max": 22.3
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 236.9,
+     "min": 236.9,
+     "max": 236.9
+    },
+    "requests": {
+     "median": 44,
+     "min": 44,
+     "max": 44
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/pessoas?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 18,
+     "min": 15.9,
+     "max": 23.5
+    },
+    "fcp": {
+     "median": 100,
+     "min": 88,
+     "max": 164
+    },
+    "lcp": {
+     "median": 412,
+     "min": 404,
+     "max": 484
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 183.4,
+     "min": 170.1,
+     "max": 217.7
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 256.6,
+     "min": 256.6,
+     "max": 256.6
+    },
+    "cssKB": {
+     "median": 27.3,
+     "min": 27.3,
+     "max": 27.3
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 306.8,
+     "min": 306.8,
+     "max": 306.8
+    },
+    "requests": {
+     "median": 53,
+     "min": 53,
+     "max": 53
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111&org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 20,
+     "min": 15.6,
+     "max": 20.5
+    },
+    "fcp": {
+     "median": 116,
+     "min": 84,
+     "max": 140
+    },
+    "lcp": {
+     "median": 412,
+     "min": 400,
+     "max": 432
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 191.7,
+     "min": 176.8,
+     "max": 198.1
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 232.8,
+     "min": 232.8,
+     "max": 232.8
+    },
+    "cssKB": {
+     "median": 25.1,
+     "min": 25.1,
+     "max": 25.1
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 277.8,
+     "min": 277.8,
+     "max": 277.8
+    },
+    "requests": {
+     "median": 40,
+     "min": 40,
+     "max": 40
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/cuidado?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 16.8,
+     "min": 15.2,
+     "max": 23.8
+    },
+    "fcp": {
+     "median": 124,
+     "min": 84,
+     "max": 128
+    },
+    "lcp": {
+     "median": 416,
+     "min": 416,
+     "max": 428
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 196.4,
+     "min": 182.8,
+     "max": 211.6
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 1
+    },
+    "jsKB": {
+     "median": 256.6,
+     "min": 256.6,
+     "max": 256.6
+    },
+    "cssKB": {
+     "median": 27.3,
+     "min": 27.3,
+     "max": 27.3
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 302.1,
+     "min": 302.1,
+     "max": 302.1
+    },
+    "requests": {
+     "median": 41,
+     "min": 41,
+     "max": 41
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/jornadas?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 14.4,
+     "min": 13.7,
+     "max": 40.3
+    },
+    "fcp": {
+     "median": 120,
+     "min": 84,
+     "max": 120
+    },
+    "lcp": {
+     "median": 396,
+     "min": 396,
+     "max": 424
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 161.8,
+     "min": 158.8,
+     "max": 179.5
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 222.7,
+     "min": 222.7,
+     "max": 222.7
+    },
+    "cssKB": {
+     "median": 25.1,
+     "min": 25.1,
+     "max": 25.1
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 269.4,
+     "min": 269.4,
+     "max": 269.4
+    },
+    "requests": {
+     "median": 46,
+     "min": 46,
+     "max": 46
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/comunicacao?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 15.9,
+     "min": 13.7,
+     "max": 16.8
+    },
+    "fcp": {
+     "median": 100,
+     "min": 76,
+     "max": 112
+    },
+    "lcp": {
+     "median": 404,
+     "min": 388,
+     "max": 408
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 162.1,
+     "min": 153.8,
+     "max": 167.2
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 235.8,
+     "min": 235.8,
+     "max": 235.8
+    },
+    "cssKB": {
+     "median": 22.9,
+     "min": 22.9,
+     "max": 22.9
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 276.2,
+     "min": 276.2,
+     "max": 276.2
+    },
+    "requests": {
+     "median": 40,
+     "min": 40,
+     "max": 40
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/comunicacao/central?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 15,
+     "min": 14.6,
+     "max": 21.1
+    },
+    "fcp": {
+     "median": 104,
+     "min": 104,
+     "max": 108
+    },
+    "lcp": {
+     "median": 532,
+     "min": 520,
+     "max": 560
+    },
+    "cls": {
+     "median": 0.054,
+     "min": 0.054,
+     "max": 0.054
+    },
+    "load": {
+     "median": 157.6,
+     "min": 147.1,
+     "max": 161.4
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 1
+    },
+    "jsKB": {
+     "median": 214.3,
+     "min": 214.3,
+     "max": 214.3
+    },
+    "cssKB": {
+     "median": 22.9,
+     "min": 22.9,
+     "max": 22.9
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 255,
+     "min": 255,
+     "max": 255
+    },
+    "requests": {
+     "median": 42,
+     "min": 42,
+     "max": 42
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "desktop",
+   "route": "/area/conectividade?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 15.1,
+     "min": 14,
+     "max": 26.3
+    },
+    "fcp": {
+     "median": 112,
+     "min": 96,
+     "max": 120
+    },
+    "lcp": {
+     "median": 420,
+     "min": 416,
+     "max": 500
+    },
+    "cls": {
+     "median": 0.124,
+     "min": 0.124,
+     "max": 0.124
+    },
+    "load": {
+     "median": 145.7,
+     "min": 144.1,
+     "max": 151
+    },
+    "tbt": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "longTasks": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "jsKB": {
+     "median": 190.4,
+     "min": 190.4,
+     "max": 190.4
+    },
+    "cssKB": {
+     "median": 20.7,
+     "min": 20.7,
+     "max": 20.7
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 227.3,
+     "min": 227.3,
+     "max": 227.3
+    },
+    "requests": {
+     "median": 33,
+     "min": 33,
+     "max": 33
+    },
+    "dupRequests": {
+     "median": 1,
+     "min": 1,
+     "max": 1
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.7,
+     "min": 151.7,
+     "max": 151.9
+    },
+    "fcp": {
+     "median": 940,
+     "min": 912,
+     "max": 940
+    },
+    "lcp": {
+     "median": 940,
+     "min": 912,
+     "max": 940
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1360.4,
+     "min": 1357.4,
+     "max": 1366.4
+    },
+    "tbt": {
+     "median": 102,
+     "min": 97,
+     "max": 106
+    },
+    "longTasks": {
+     "median": 2,
+     "min": 2,
+     "max": 2
+    },
+    "jsKB": {
+     "median": 135.9,
+     "min": 135.9,
+     "max": 135.9
+    },
+    "cssKB": {
+     "median": 20.7,
+     "min": 20.7,
+     "max": 20.7
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 171.9,
+     "min": 171.9,
+     "max": 171.9
+    },
+    "requests": {
+     "median": 16,
+     "min": 16,
+     "max": 16
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/login",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.5,
+     "min": 151.4,
+     "max": 151.6
+    },
+    "fcp": {
+     "median": 876,
+     "min": 876,
+     "max": 888
+    },
+    "lcp": {
+     "median": 876,
+     "min": 876,
+     "max": 888
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1554.3,
+     "min": 1552.4,
+     "max": 1555.3
+    },
+    "tbt": {
+     "median": 104,
+     "min": 103,
+     "max": 104
+    },
+    "longTasks": {
+     "median": 1,
+     "min": 1,
+     "max": 1
+    },
+    "jsKB": {
+     "median": 174.8,
+     "min": 174.8,
+     "max": 174.8
+    },
+    "cssKB": {
+     "median": 21.5,
+     "min": 21.5,
+     "max": 21.5
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 207.2,
+     "min": 207.2,
+     "max": 207.2
+    },
+    "requests": {
+     "median": 17,
+     "min": 17,
+     "max": 17
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/demo/gestor",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.6,
+     "min": 151.4,
+     "max": 152.6
+    },
+    "fcp": {
+     "median": 868,
+     "min": 848,
+     "max": 872
+    },
+    "lcp": {
+     "median": 868,
+     "min": 848,
+     "max": 872
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1901.5,
+     "min": 1893.3,
+     "max": 1948.1
+    },
+    "tbt": {
+     "median": 231,
+     "min": 216,
+     "max": 252
+    },
+    "longTasks": {
+     "median": 3,
+     "min": 3,
+     "max": 4
+    },
+    "jsKB": {
+     "median": 238.7,
+     "min": 238.7,
+     "max": 238.7
+    },
+    "cssKB": {
+     "median": 20.7,
+     "min": 20.7,
+     "max": 20.7
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 267.3,
+     "min": 267.3,
+     "max": 267.3
+    },
+    "requests": {
+     "median": 19,
+     "min": 19,
+     "max": 19
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.4,
+     "min": 151.3,
+     "max": 151.8
+    },
+    "fcp": {
+     "median": 864,
+     "min": 864,
+     "max": 880
+    },
+    "lcp": {
+     "median": 1236,
+     "min": 1232,
+     "max": 1244
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1674.6,
+     "min": 1666.3,
+     "max": 1693.3
+    },
+    "tbt": {
+     "median": 111,
+     "min": 102,
+     "max": 121
+    },
+    "longTasks": {
+     "median": 1,
+     "min": 1,
+     "max": 1
+    },
+    "jsKB": {
+     "median": 188.5,
+     "min": 188.5,
+     "max": 188.5
+    },
+    "cssKB": {
+     "median": 22.3,
+     "min": 22.3,
+     "max": 22.3
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 232.7,
+     "min": 232.6,
+     "max": 232.7
+    },
+    "requests": {
+     "median": 35,
+     "min": 35,
+     "max": 35
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/pessoas?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.6,
+     "min": 151.4,
+     "max": 152.7
+    },
+    "fcp": {
+     "median": 556,
+     "min": 552,
+     "max": 556
+    },
+    "lcp": {
+     "median": 908,
+     "min": 624,
+     "max": 932
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 2075.7,
+     "min": 2070.3,
+     "max": 2101.7
+    },
+    "tbt": {
+     "median": 121,
+     "min": 112,
+     "max": 129
+    },
+    "longTasks": {
+     "median": 3,
+     "min": 3,
+     "max": 4
+    },
+    "jsKB": {
+     "median": 256.6,
+     "min": 256.6,
+     "max": 256.6
+    },
+    "cssKB": {
+     "median": 27.3,
+     "min": 27.3,
+     "max": 27.3
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 295.5,
+     "min": 295.5,
+     "max": 295.5
+    },
+    "requests": {
+     "median": 29,
+     "min": 29,
+     "max": 29
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/pessoas/e3000000-0000-4000-8000-000000000001?org=11111111-1111-4111-8111-111111111111&org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.5,
+     "min": 151.4,
+     "max": 151.6
+    },
+    "fcp": {
+     "median": 848,
+     "min": 812,
+     "max": 868
+    },
+    "lcp": {
+     "median": 1196,
+     "min": 1180,
+     "max": 1200
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1920.9,
+     "min": 1918.4,
+     "max": 1937.4
+    },
+    "tbt": {
+     "median": 108,
+     "min": 101,
+     "max": 115
+    },
+    "longTasks": {
+     "median": 3,
+     "min": 3,
+     "max": 3
+    },
+    "jsKB": {
+     "median": 232.8,
+     "min": 232.8,
+     "max": 232.8
+    },
+    "cssKB": {
+     "median": 25.1,
+     "min": 25.1,
+     "max": 25.1
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 272.3,
+     "min": 272.3,
+     "max": 272.3
+    },
+    "requests": {
+     "median": 28,
+     "min": 28,
+     "max": 28
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/cuidado?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.8,
+     "min": 151.4,
+     "max": 151.9
+    },
+    "fcp": {
+     "median": 552,
+     "min": 544,
+     "max": 552
+    },
+    "lcp": {
+     "median": 916,
+     "min": 912,
+     "max": 928
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 2074.2,
+     "min": 2073.4,
+     "max": 2099.8
+    },
+    "tbt": {
+     "median": 114,
+     "min": 107,
+     "max": 121
+    },
+    "longTasks": {
+     "median": 2,
+     "min": 1,
+     "max": 2
+    },
+    "jsKB": {
+     "median": 256.6,
+     "min": 256.6,
+     "max": 256.6
+    },
+    "cssKB": {
+     "median": 27.3,
+     "min": 27.3,
+     "max": 27.3
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 296.6,
+     "min": 296.6,
+     "max": 296.6
+    },
+    "requests": {
+     "median": 29,
+     "min": 29,
+     "max": 29
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/jornadas?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.7,
+     "min": 151.3,
+     "max": 153
+    },
+    "fcp": {
+     "median": 832,
+     "min": 796,
+     "max": 832
+    },
+    "lcp": {
+     "median": 888,
+     "min": 848,
+     "max": 1176
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1871.9,
+     "min": 1864.8,
+     "max": 1874.6
+    },
+    "tbt": {
+     "median": 102,
+     "min": 100,
+     "max": 122
+    },
+    "longTasks": {
+     "median": 2,
+     "min": 2,
+     "max": 2
+    },
+    "jsKB": {
+     "median": 222.7,
+     "min": 222.7,
+     "max": 222.7
+    },
+    "cssKB": {
+     "median": 25.1,
+     "min": 25.1,
+     "max": 25.1
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 263.1,
+     "min": 263.1,
+     "max": 263.1
+    },
+    "requests": {
+     "median": 34,
+     "min": 34,
+     "max": 34
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/comunicacao?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.7,
+     "min": 151.7,
+     "max": 152
+    },
+    "fcp": {
+     "median": 828,
+     "min": 828,
+     "max": 836
+    },
+    "lcp": {
+     "median": 1172,
+     "min": 892,
+     "max": 1176
+    },
+    "cls": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "load": {
+     "median": 1926.8,
+     "min": 1925,
+     "max": 1936.2
+    },
+    "tbt": {
+     "median": 99,
+     "min": 96,
+     "max": 101
+    },
+    "longTasks": {
+     "median": 1,
+     "min": 1,
+     "max": 1
+    },
+    "jsKB": {
+     "median": 235.8,
+     "min": 235.8,
+     "max": 235.8
+    },
+    "cssKB": {
+     "median": 22.9,
+     "min": 22.9,
+     "max": 22.9
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 272,
+     "min": 271.9,
+     "max": 272
+    },
+    "requests": {
+     "median": 31,
+     "min": 31,
+     "max": 31
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/comunicacao/central?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.7,
+     "min": 151.5,
+     "max": 152.7
+    },
+    "fcp": {
+     "median": 828,
+     "min": 828,
+     "max": 832
+    },
+    "lcp": {
+     "median": 2212,
+     "min": 2192,
+     "max": 2224
+    },
+    "cls": {
+     "median": 0.156,
+     "min": 0.156,
+     "max": 0.156
+    },
+    "load": {
+     "median": 1823.7,
+     "min": 1810.7,
+     "max": 1827.8
+    },
+    "tbt": {
+     "median": 136,
+     "min": 122,
+     "max": 145
+    },
+    "longTasks": {
+     "median": 2,
+     "min": 2,
+     "max": 2
+    },
+    "jsKB": {
+     "median": 214.3,
+     "min": 214.3,
+     "max": 214.3
+    },
+    "cssKB": {
+     "median": 22.9,
+     "min": 22.9,
+     "max": 22.9
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 250.8,
+     "min": 250.8,
+     "max": 250.8
+    },
+    "requests": {
+     "median": 33,
+     "min": 33,
+     "max": 33
+    },
+    "dupRequests": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "profile": "mobile-throttled",
+   "route": "/area/conectividade?org=11111111-1111-4111-8111-111111111111",
+   "ok": 3,
+   "errors": 0,
+   "agg": {
+    "status": {
+     "median": 200,
+     "min": 200,
+     "max": 200
+    },
+    "ttfb": {
+     "median": 151.5,
+     "min": 151.4,
+     "max": 151.7
+    },
+    "fcp": {
+     "median": 856,
+     "min": 852,
+     "max": 856
+    },
+    "lcp": {
+     "median": 1188,
+     "min": 1184,
+     "max": 1208
+    },
+    "cls": {
+     "median": 0.255,
+     "min": 0.255,
+     "max": 0.255
+    },
+    "load": {
+     "median": 1659,
+     "min": 1655.9,
+     "max": 1681.6
+    },
+    "tbt": {
+     "median": 109,
+     "min": 106,
+     "max": 134
+    },
+    "longTasks": {
+     "median": 2,
+     "min": 2,
+     "max": 2
+    },
+    "jsKB": {
+     "median": 190.4,
+     "min": 190.4,
+     "max": 190.4
+    },
+    "cssKB": {
+     "median": 20.7,
+     "min": 20.7,
+     "max": 20.7
+    },
+    "fontKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "imgKB": {
+     "median": 0,
+     "min": 0,
+     "max": 0
+    },
+    "totalKB": {
+     "median": 223.1,
+     "min": 223.1,
+     "max": 223.1
+    },
+    "requests": {
+     "median": 24,
+     "min": 24,
+     "max": 24
+    },
+    "dupRequests": {
+     "median": 1,
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ ]
+}

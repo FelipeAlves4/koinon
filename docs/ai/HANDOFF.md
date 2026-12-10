@@ -2,12 +2,13 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
-## 2026-12-10 · Product Experience 05 · Performance, acessibilidade e confiabilidade (branch `launch/product-experience-05`) · CHECKPOINT
+## 2026-12-10 · Product Experience 05 · Desempenho, acessibilidade e confiabilidade (branch `launch/product-experience-05`)
 
-- Base `31cf3f0` (PX 04). Só interface e testes; sem backend, auth, RLS, migrations, consentimento, flags.
-- Feito: `scripts/ux/perf-measure.mjs` (lab, build de produção, 3 execuções, CPU 4x + Slow 4G) e passo de CI; gráficos da demo em import dinâmico; texto operacional 14 px (`design-system.css`); controle determinístico do pareamento em `visual-test/central/fixture.tsx`; specs `px05-pairing-reliability` (10 testes, passam local), `px05-accessibility` (reflow/reduced motion/teclado, passam local), `px05-keyboard-auth`, `px05-a11y-auth` (axe, portão `KOINON_AXE_GATE`), `px05-central-disabled`, `px05-journeys-persisted` (esses quatro só rodam no CI, com Supabase).
-- Aviso: `/visual-test/*` dá 404 em build de produção (só dev): não medir fixtures em prod. Baseline de produção autenticado vem do CI (artefato `px-audit-authenticated`, `px-perf-prod.json`).
-- Pendente: ler resultados do CI, corrigir falhas, ligar o portão do axe, relatório `docs/design/product-experience-05.md`, backlog/roadmap/PROJECT-STATE, roteiro de aparelho.
+- Base `31cf3f0` (PX 04). Documento: `docs/design/product-experience-05.md`; evidências `docs/evidence/product-experience-05/`. Só interface, testes e CI; sem backend, auth, RLS, migrations, consentimento, flags, PR ou merge.
+- Entregue: medição de produção autenticada (`scripts/ux/perf-measure.mjs` + proxy TLS descartável, porque o app recusa Supabase http em produção), CLS da Central 0,156 → 0,054 e do Connect 0,255 → 0,012 (mobile limitado), gráficos da demo lazy, texto < 14 px em rotas autenticadas 164 → 29 (390 px), axe autenticado (67 varreduras; 49 sérios → 0 após correções, portão `KOINON_AXE_GATE=true` no CI), 10 testes determinísticos de pareamento/polling, módulo desligado em E2E, teclado e Perfil `:target`, reduced motion e reflow, jornadas persistidas contra o banco descartável, roteiro de aparelho (itens 18–23).
+- Aprendizados: (1) servidor `next start` deixado na porta 3000 é reaproveitado pelo Playwright e quebra o login: encerrar sempre; (2) `/visual-test/*` dá 404 em produção; (3) a instalação do Chromium no runner falhou duas vezes (agora com 3 tentativas); (4) um monitor `gh run watch` morre com 503 da API: consultar `gh api` direto.
+- **Não provado:** aparelho físico, leitor de tela, zoom real, INP/dados de campo, a demo pública ainda pesada (PX 06), dívida de hex em `globals.css`.
+- Próxima ação: GO condicional para PX 06 quando o usuário autorizar; não iniciada.
 
 ## 2026-12-10 · Product Experience 04 · Experiência operacional (branch `launch/product-experience-04`)
 

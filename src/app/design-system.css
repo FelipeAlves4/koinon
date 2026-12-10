@@ -276,4 +276,6 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
 :root:root :is(.area-mobile-nav a span, .area-panel-heading p, .signup-privacy, .stat-label) { font-size: var(--k-fs-ui); }
 
 /* PX 05 · alvo mínimo de 24 px (WCAG 2.5.8) também no desktop para links soltos (fora de texto corrido) */
-.text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child { display: inline-flex; align-items: center; min-height: 24px; }
+@media (min-width: 801px) and (pointer: fine) {
+  .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child { display: inline-flex; align-items: center; min-height: 24px; }
+}

@@ -49,3 +49,7 @@ PX 03 implementada: ver [product-experience-03.md](product-experience-03.md). GO
 ## Andamento (PX 04, 2026-12-10)
 
 PX 04 implementada: ver [product-experience-04.md](product-experience-04.md). CI `48554277569` verde. GO condicional para PX 05; pendentes: aparelho real, jornadas com dados persistidos, QR expirando, texto < 14 px restante. PX 05 não iniciada.
+
+## Andamento (PX 05, 2026-12-10)
+
+PX 05 implementada: ver [product-experience-05.md](product-experience-05.md). GO condicional para PX 06 (acabamento comercial, onboarding e demonstração); pendentes: aparelho físico, leitor de tela, zoom real, dados de campo, peso da demo. PX 06 não iniciada.

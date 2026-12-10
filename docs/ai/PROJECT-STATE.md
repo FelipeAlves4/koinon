@@ -23,6 +23,10 @@ O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-
 
 Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pessoa única, abas Acompanhamentos/Tarefas/Histórico; jornadas personalizadas como visão principal e legado selecionável; `docs/superpowers/specs/2026-12-09-care-unification-design.md`; jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
 
+## Product Experience 05 (2026-12-10)
+
+Desempenho medido em build de produção autenticado (lab, não campo), CLS corrigido na Central e no Connect, texto operacional 14 px, axe autenticado com portão de crítico/sério no CI, testes determinísticos de pareamento/polling, módulo desligado, jornadas persistidas e teclado, em `launch/product-experience-05` (só interface e testes). Detalhes e pendências em `docs/design/product-experience-05.md`. PX 06 não iniciada.
+
 ## Product Experience 04 (2026-12-10)
 
 Cadastro rápido de visitante, Perfil por seção no celular (844 px), jornadas personalizadas por etapa, feedback de destinatários e texto operacional 14 px, em `launch/product-experience-04` (só interface). CI `48554277569` verde. Detalhes e pendências em `docs/design/product-experience-04.md`; GO condicional para PX 05 (não iniciada).

@@ -91,3 +91,10 @@ Hierarquia serifada + ação primária única nas telas operacionais; tabelas qu
 
 - PX-025: decisão de produto registrada em [product-experience-04.md](product-experience-04.md): adiar (exige preferência persistida no servidor; máscara local não é controle de segurança).
 - Novos pendentes: jornadas personalizadas com dados persistidos no banco descartável; expiração/recuperação do QR e cancelamento do polling; texto operacional < 14 px restante (164 a 390); aparelho real (AUD-02).
+
+## PX 05 (2026-12-10)
+
+- PX-013 (legibilidade): texto < 14 px nas rotas autenticadas a 390 px 164 → 29 (restante: selos e metadados, ver doc). **Parcial**.
+- PX-019 (medições de desempenho): script reproduzível em produção autenticada, 3 execuções, CPU 4× e rede lenta; CLS corrigido na Central e no Connect. **Resolvido para laboratório**; campo/INP pendente.
+- PX-020 (polling): expiração, recuperação, cancelamento e polling concorrente provados em 10 testes determinísticos. **Resolvido**.
+- Novos: axe autenticado com portão; módulo desligado em E2E; jornadas persistidas. Pendentes: AUD-02 (aparelho físico), leitores de tela, zoom real, demo pública pesada (PX 06), hex em `globals.css`.

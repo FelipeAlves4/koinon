@@ -22,3 +22,7 @@ Emerald `#258C78` com texto branco = 4,12:1, abaixo de 4,5:1; usar tom mais escu
 ## Verificação
 
 Revisar com teclado e leitor de tela, automação de acessibilidade, contraste e zoom nos fluxos principais; registrar navegador, dispositivo, critérios e defeitos. Ferramentas automáticas complementam revisão manual.
+
+## PX 05
+
+O nome acessível de links e botões deve conter o texto visível (WCAG 2.5.3): prefira não usar `aria-label` quando o texto já descreve. Páginas 404 têm `<main>`. O axe autenticado roda no CI (`tests/px05-a11y-auth.spec.ts`) e bloqueia crítico/sério; ver [product-experience-05.md](product-experience-05.md). Não substitui teste com leitor de tela.
