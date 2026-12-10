@@ -2,6 +2,15 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · Product Experience 01 · Auditoria UX/UI (branch `launch/product-experience-01`)
+
+- Base `79fe28b`. Fase só de diagnóstico: sem redesign, sem mudança funcional. Documentos: `docs/design/product-experience-01-audit.md`, `product-experience-backlog.md` (20 problemas PX-001..020 com severidade, causa e critério), `product-experience-roadmap.md` (AUD-01, PX 02 a 06). Evidências: `docs/evidence/product-experience-01/` (48 imagens, `metrics-lab.json`, `axe.json`).
+- **Rodou de verdade:** `next dev` local com dados sintéticos; 147 capturas (21 rotas × 7 larguras), todas 200 e sem erro de console; sonda de overflow/alvos/fontes/contraste; axe-core (instalado fora do repositório) em 15 rotas × 2 larguras (2 achados); jornada do cadastro de visitante e da Central simulada (320/390/1440). Vistas por mim: 9 imagens; as outras só por métrica.
+- **Achados principais:** overflow em `/demo/admin` (320-390); aba "Atividade" da Central cortada em ≤ 430; botões 34 px e campos 39 px (alvos < 44 px); campos 14 px (zoom no iOS, não testado); foco não volta ao disparador do diálogo; região rolável sem foco (axe); tokens: 163 hex distintos. Nenhum P0 nas telas inspecionadas.
+- **Não feito:** telas autenticadas reais (`/area/*`, `/platform/*`, perfil, editor de jornadas) não rodam sem Supabase local (AUD-01 no CI); desempenho **não medido** (só dev server); sem aparelho real, teclado virtual, leitor de tela ou zoom 200%; Mensagens/Atividade da Central com dados não capturadas; sem alegação de conformidade WCAG.
+- Código tocado: só o fixture dev `src/app/visual-test/central/` (404 em produção, API falsa em memória). Workflows não têm deploy; push só em `launch/product-experience-01`.
+- Próxima ação: decidir o GO para AUD-01 e PX 02. Sem merge nem deploy.
+
 ## 2026-12-09 · WhatsApp Communication Center 02 (branch `launch/whatsapp-communication-center-02`)
 
 - Base `d02cb22` (Foundation 01B aprovada). Documento: `docs/design/whatsapp-communication-center-02.md`. Tudo simulado/local; sem VPS, Evolution real, migration remota, deploy ou merge.
