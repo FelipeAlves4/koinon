@@ -50,7 +50,9 @@ values = {
     "HML_DB_PASSWORD": secrets.token_hex(24),
     "HML_CENTER_DB_PASSWORD": secrets.token_hex(24),
     "HML_JWT_SECRET": jwt_secret,
-    "HML_JWT_KEYS": json.dumps([private_jwk], separators=(",", ":")),
+    # GoTrue: chave ES256 (assina) + a chave simétrica SÓ para verificar as chaves legadas anon/service_role (HS256), como no formato do Supabase.
+    # Sem a segunda entrada o Auth recusa o service_role com "signing method HS256 is invalid" (provado no CI de homologação).
+    "HML_JWT_KEYS": json.dumps([private_jwk, {**legacy_oct, "kid": str(uuid.uuid4()), "key_ops": ["verify"]}], separators=(",", ":")),
     "HML_JWKS": json.dumps({"keys": [legacy_oct, public_jwk]}, separators=(",", ":")),
     "HML_ANON_KEY": legacy_key("anon"),
     "HML_SERVICE_KEY": legacy_key("service_role"),
