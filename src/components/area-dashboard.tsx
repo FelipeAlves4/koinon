@@ -60,5 +60,5 @@ export function AreaDashboard({ context, work, connectEnabled, preview = false }
 }
 
 function Metric({ label, value, detail, href, icon, alert = false }: { label: string; value: number | null; detail: string; href: string; icon: React.ReactNode; alert?: boolean }) {
-  return <Link className={`work-metric${alert && value ? " work-metric-alert" : ""}`} href={href} aria-label={`${label}: ${value === null ? "indisponível" : value}. ${detail}`}><span className="work-metric-top"><span>{label}</span><span aria-hidden="true">{icon}</span></span><strong>{value === null ? "—" : value}</strong><small>{value === null ? "Indisponível neste ambiente" : detail}</small></Link>;
+  return <Link className={`work-metric${alert && value ? " work-metric-alert" : ""}`} href={href}><span className="work-metric-top"><span>{label}</span><span aria-hidden="true">{icon}</span></span><strong>{value === null ? "—" : value}</strong><small>{value === null ? "Indisponível neste ambiente" : detail}</small></Link>;
 }
