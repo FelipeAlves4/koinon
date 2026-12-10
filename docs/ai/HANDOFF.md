@@ -2,6 +2,16 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-09 · WhatsApp Foundation 01 (branch `claude/salmo23-whatsapp-foundation-01`)
+
+- Base `1e6497c` (`launch/salmo23-mvp`); `supabase/.temp/` preservada e fora dos commits. Documento completo: `docs/design/whatsapp-foundation-01.md`.
+- Entregue: contrato de provedores (`backend/app/domain/whatsapp_provider.py`), provedor Mock (só dev/test), adaptador Evolution 2.3.8 com transporte injetável, `ChannelService` autorizado (`application/whatsapp_channels.py`), store Postgres, migration `20261214120000_whatsapp_provider_foundation.sql` (RLS, funções do gateway) e `supabase/tests/whatsapp_channels.sql` (ligado ao CI). Flags novas `KOINON_WHATSAPP_CONNECTIONS_*`, `KOINON_WHATSAPP_MOCK_ENABLED`, `KOINON_EVOLUTION_*`, todas desligadas.
+- Integração Meta Cloud preservada sem alteração; adaptação ao contrato fica para depois.
+- Testes que rodaram (venv 3.14 temporário): pytest backend completo, incluindo 69 novos (contrato, mock, Evolution com transporte simulado, isolamento entre duas organizações, idempotência, dedup, eventos fora de ordem); ruff e mypy limpos; `git diff --check` limpo.
+- **Não rodou:** migration e SQL test (sem Docker local; só o CI prova), Vitest/Playwright (nenhuma mudança de frontend), `PostgresChannelStore` (sem teste de integração). Nada foi homologado com Evolution real.
+- Pendências: respostas de `connect`/`connectionState`, corpos dos webhooks e o campo `integration` da Evolution não verificados no código-fonte; sem rota de webhook, tarefa Celery, ligação em `create_app` nem `RecipientPolicy` real (consentimento); `Exited (1)` do laboratório não investigado.
+- Próxima ação: empurrar a branch só com autorização, conferir o CI (SQL), depois a Fase 02 (Central de Comunicação). Não iniciada.
+
 ## 2026-12-09 · Hotfix P0 · Permissões da imagem Docker comercial
 
 - **Sintoma (VPS):** com a imagem `5384aad0cb1e` o backend caiu com `PermissionError: [Errno 13] ... '/app/app/infrastructure/auth.py'`; o rollback automático restaurou `aa14f3e` (seis serviços saudáveis). Diagnóstico na imagem: usuário `uid=100(koinon)`, `/app/app/infrastructure` `drwxrwxr-x root root`, `auth.py` `-rw------- root root`.
@@ -71,11 +81,11 @@ Registrada em `docs/ai/SKILLS-INDEX.md` (finalidade, limites e ordem com Superpo
 
 ## Agente anterior
 
-Claude Code (Sonnet 5.5).
+Claude Code (Sonnet 5.5), WhatsApp Foundation 01.
 
 ## Commit de referência
 
-Código validado: `0b87ff1`. Branch `ux/signup-modal-journey-custom`, publicada em `launch/ux-signup-modal-journeys`. Sem merge.
+Base `1e6497c`. Branch `claude/salmo23-whatsapp-foundation-01`, local, sem push nem merge. Commit da fundação: ver `git log` (mensagem `feat(whatsapp): provider-neutral channel foundation`).
 
 ## Testes (2026-12-09, Cuidado unificado)
 

@@ -1,0 +1,31 @@
+"""Provider selection. Fails closed: anything not deliberately enabled is disabled."""
+from __future__ import annotations
+
+from app.config import Settings
+from app.domain.whatsapp_provider import (
+    ProviderConfigurationError,
+    ProviderDisabled,
+    WhatsAppProvider,
+)
+from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider, HttpTransport
+from app.infrastructure.whatsapp_providers.mock import MOCK_ENVIRONMENTS, MockWhatsAppProvider
+
+
+def build_provider(settings: Settings, transport: HttpTransport | None = None,
+                   ) -> WhatsAppProvider:
+    if not settings.wa_connections_enabled or settings.wa_connections_provider == "disabled":
+        raise ProviderDisabled()
+    if settings.wa_connections_provider == "mock":
+        if not settings.wa_mock_enabled or settings.environment not in MOCK_ENVIRONMENTS:
+            raise ProviderDisabled("mock_not_enabled")
+        return MockWhatsAppProvider(settings.environment)
+    # evolution
+    if not settings.evolution_enabled:
+        raise ProviderDisabled("evolution_not_enabled")
+    if not (settings.evolution_base_url and settings.evolution_api_key
+            and settings.evolution_origin):
+        raise ProviderConfigurationError("evolution_incomplete_configuration")
+    return EvolutionProvider(
+        settings.evolution_base_url, settings.evolution_api_key, settings.evolution_origin,
+        settings.evolution_timeout_seconds, transport,
+        require_https_for_public=settings.environment in {"staging", "production"})

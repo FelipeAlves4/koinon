@@ -43,6 +43,10 @@ A VPS executa `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `2026
 
 As imagens não dependem do umask do checkout: o backend normaliza o código para root:root, diretórios 755 e arquivos 644 (executáveis 755) e roda como `koinon` sem poder gravar em `/app`; o frontend normaliza `.next` e `public` no build. `update.sh` faz o checkout com `umask 022`. Regressão em `scripts/deploy/tests/test-image-permissions.sh` (CI, job `infrastructure`). Causa do incidente: checkout sob `umask 077` na VPS (`5384aad` voltou para `aa14f3e`).
 
+## WhatsApp: fundação de provedores (2026-12-09)
+
+Camada neutra de provedores em `backend/app` (contrato, Mock, Evolution 2.3.8, `ChannelService`), migration local `20261214120000` (26ª, **não aplicada**) e flags `KOINON_WHATSAPP_CONNECTIONS_*` / `KOINON_EVOLUTION_*`, todas `false`. Sem rota, worker ou UI; Cloud API intacta. Ver `docs/design/whatsapp-foundation-01.md`. Sem homologação real.
+
 ## Pendências de produto
 
 - Cuidado unificado, evoluções futuras (sem bloquear a homologação): voltar com "Visitas registradas", filtro de período, resumo de etapas legado e "Contatos pendentes" se o produto pedir; aviso de truncamento falso com exatamente 500 jornadas abertas; histórico de tarefas sem data nem aviso próprio; tarefa ligada à jornada, não à etapa, e sem edição pela tela.
