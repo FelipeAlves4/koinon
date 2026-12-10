@@ -221,3 +221,35 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
   .demo-topbar select { width: 100%; }
   .demo-topbar .demo-topbar-right .button { display: inline-flex; grid-column: 1 / -1; justify-self: start; }
 }
+
+/* PX 03 · Cuidado no celular: etapa escolhida nos botões, lista vertical, sem rolagem lateral. No desktop o quadro continua igual. */
+.care-stage-chips, .care-empty-mobile { display: none; }
+@media (max-width: 800px) {
+  .care-page { display: flex; flex-direction: column; }
+  .care-page .care-metrics { order: 5; margin-top: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .care-page .care-metric { padding: 12px; }
+  .care-page .care-heading { margin-bottom: 12px; }
+  .care-legacy .care-rate-line { order: 3; margin: 12px 0 0; }
+  .care-legacy { display: flex; flex-direction: column; }
+  .care-legacy .care-stage-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+  .care-stage-chips button { min-height: var(--k-control-h-touch); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 4px; border: 1px solid var(--k-border-control); border-radius: var(--k-radius-control); background: var(--k-surface); color: var(--k-text); font: inherit; font-size: var(--k-fs-help); font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+  .care-stage-chips button b { font-size: var(--k-fs-ui); }
+  .care-stage-chips button[aria-pressed="true"] { background: var(--care); border-color: var(--care); color: #fff; }
+  .care-legacy .care-filterbar { order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 0 12px; }
+  .care-legacy .care-filterbar .select[aria-label="Etapa"] { display: none; }
+  .care-legacy .care-filterbar small { grid-column: 1 / -1; margin: 0; }
+  .care-legacy .care-kanban { order: 1; display: block; overflow: visible; padding: 0; }
+  .care-column { min-height: 0; border: 0; background: transparent; }
+  .care-column[data-mobile-active="false"] { display: none; }
+  .care-column > header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .care-column-drop { padding: 0; min-height: 0; }
+  .care-card { margin-bottom: 8px; }
+  .care-card-name > svg { display: none; }
+  .care-card dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 10px 0 8px; }
+  .care-card dl > div { grid-template-columns: 1fr; gap: 2px; }
+  .care-card dd { white-space: normal; overflow-wrap: anywhere; }
+  .care-card-name b { white-space: normal; overflow-wrap: anywhere; }
+  .care-column-drop > p .care-empty-desktop { display: none; }
+  .care-column-drop > p .care-empty-mobile { display: inline; }
+  .care-column-drop > p { padding: 20px 8px; font-size: var(--k-fs-help); }
+}
