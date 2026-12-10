@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Inicia a homologação (koinon-hml). Aborta, sem deixar nada pela metade, se qualquer verificação obrigatória falhar.
+# Ordem: preflight(build) -> build do backend (vigiado) -> segredos -> build do frontend (vigiado) -> preflight(run)
+#        -> db+auth -> migrations -> contas sintéticas e dados (só na 1ª vez) -> rest+edge+api+web -> fumaça -> saúde da produção.
+# Uso: up.sh            (tudo)
+#      up.sh --no-build (reaproveita as imagens da versão atual; falha se não existirem)
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+BUILD=1; [ "${1:-}" = "--no-build" ] && BUILD=0
+
+guard_identity
+set_version
+mkdir -p "$HML_STATE_DIR"
+[ -f "$HML_ENV" ] || die "falta $HML_ENV: copie env/hml.env.example (modo 600), preencha HML_EDGE_PORT e HML_APP_ORIGIN e rode de novo."
+
+fail_hint() { printf '\n%sFalhou. Nada de produção foi tocado. Para desfazer o que subiu: %s/down.sh (e %s/status.sh para diagnosticar).%s\n' "$c_red" "$HML_DIR" "$HML_DIR" "$c_off" >&2; }
+trap fail_hint ERR
+
+image_exists() { "${DOCKER[@]}" image inspect "$1" >/dev/null 2>&1; }
+
+# Build com vigia: se a memória disponível cair abaixo do piso, cancela o build (o daemon descarta o trabalho) e aborta.
+build_service() {
+  local svc="$1" floor watcher status
+  floor="$(envval HML_ABORT_BUILD_BELOW_MB)"; floor="${floor:-1500}"
+  log "construindo $svc (piso de segurança: ${floor} MB de memória disponível)..."
+  dc build "$svc" &
+  local pid=$!
+  ( while kill -0 "$pid" 2>/dev/null; do
+      if [ "$(mem_available_mb)" -lt "$floor" ]; then kill "$pid" 2>/dev/null; echo "memória abaixo de ${floor} MB" > "$HML_STATE_DIR/build-aborted"; break; fi
+      sleep 3
+    done ) &
+  watcher=$!
+  status=0; wait "$pid" || status=$?
+  kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true
+  if [ -f "$HML_STATE_DIR/build-aborted" ]; then rm -f "$HML_STATE_DIR/build-aborted"; die "build de $svc cancelado: a memória do host caiu abaixo de ${floor} MB (a produção foi protegida)."; fi
+  [ "$status" -eq 0 ] || die "build de $svc falhou (código $status)."
+}
+
+if [ "$BUILD" -eq 1 ]; then
+  "$HML_DIR/preflight.sh" --mode build
+  prod_health > "$HML_STATE_DIR/prod-health.before" || true
+  image_exists "koinon-hml/backend:$HML_VERSION" || build_service api
+  [ -n "$(envval HML_DB_PASSWORD)" ] || "$HML_DIR/init.sh"
+  image_exists "koinon-hml/frontend:$HML_VERSION" || build_service web
+else
+  image_exists "koinon-hml/backend:$HML_VERSION" && image_exists "koinon-hml/frontend:$HML_VERSION" || die "imagens da versão $HML_VERSION ausentes (rode sem --no-build)."
+  [ -n "$(envval HML_DB_PASSWORD)" ] || die "segredos não gerados (rode sem --no-build)."
+  prod_health > "$HML_STATE_DIR/prod-health.before" || true
+fi
+
+"$HML_DIR/preflight.sh" --mode run
+
+psql_db() { dc exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+has_state() { [ "$(psql_db -qAt -c "select count(*) from hml_ops.state where key = '$1'")" = "1" ]; }
+mark_state() { psql_db -q -c "insert into hml_ops.state(key) values ('$1') on conflict do nothing"; }
+# Variáveis do psql entram por stdin (\set), nunca na linha de comando (argv é visível a outros usuários da VPS).
+with_vars() { local f="$1"; shift; { while [ "$#" -gt 1 ]; do printf "\\\\set %s '%s'\n" "$1" "$2"; shift 2; done; cat "$f"; }; }
+
+log "== banco e Auth"
+dc up -d --wait --wait-timeout 240 db auth
+psql_db -q -c "create schema if not exists hml_ops; create table if not exists hml_ops.state(key text primary key, at timestamptz not null default now());"
+
+log "== migrations do repositório (apenas neste banco descartável)"
+for f in "$HML_REPO"/supabase/migrations/*.sql; do
+  key="migration:$(basename "$f")"
+  if has_state "$key"; then continue; fi
+  log "aplicando $(basename "$f")"
+  psql_db -q --single-transaction -f - < "$f"
+  mark_state "$key"
+done
+
+if ! has_state "seed:base"; then
+  log "== contas sintéticas e dados básicos (primeira vez)"
+  ids="$(dc --profile tools run --rm -T tools node /scripts/create-users.mjs)"
+  get() { printf '%s\n' "$ids" | sed -n "s/^$1=//p" | head -n 1; }
+  for k in MANAGER_A_ID MANAGER_B_ID COLLABORATOR_ID PLATFORM_ADMIN_ID; do [[ "$(get "$k")" =~ ^[0-9a-f-]{36}$ ]] || die "conta $k não foi criada"; done
+  with_vars "$HML_REPO/supabase/tests/auth_e2e_seed.sql" \
+    manager_a "$(get MANAGER_A_ID)" manager_b "$(get MANAGER_B_ID)" collaborator "$(get COLLABORATOR_ID)" platform_admin "$(get PLATFORM_ADMIN_ID)" \
+    memory_secret "$(envval HML_MEMORY_SECRET)" telemetry_secret "$(envval HML_TELEMETRY_SECRET)" | psql_db -q -f -
+  with_vars "$HML_REPO/scripts/homologation/roles.sql" center_password "$(envval HML_CENTER_DB_PASSWORD)" | psql_db -q -f -
+  mark_state "seed:base"
+  { echo "MANAGER_A_ID=$(get MANAGER_A_ID)"; echo "COLLABORATOR_ID=$(get COLLABORATOR_ID)"; } > "$HML_STATE_DIR/ids.tmp"
+fi
+if ! has_state "seed:church"; then
+  log "== rotina sintética da igreja"
+  ids_file="$HML_STATE_DIR/ids.tmp"
+  [ -f "$ids_file" ] || die "ids das contas indisponíveis; rode down.sh --purge e up.sh para recriar o banco descartável."
+  with_vars "$HML_REPO/scripts/homologation/seed-church.sql" \
+    manager_a "$(sed -n 's/^MANAGER_A_ID=//p' "$ids_file")" collaborator "$(sed -n 's/^COLLABORATOR_ID=//p' "$ids_file")" | psql_db -q -f -
+  mark_state "seed:church"
+  rm -f "$ids_file"
+fi
+
+log "== PostgREST, borda, API e app"
+dc up -d --wait --wait-timeout 240 rest edge api web
+
+"$HML_DIR/status.sh" --smoke
+log "== saúde da produção depois da subida"
+if after="$(prod_health)"; then ok "produção continua saudável: $(echo "$after" | tr '\n' ' ')"; else die "A PRODUÇÃO NÃO RESPONDE 200 depois da subida ($after). Rode down.sh agora e investigue."; fi
+trap - ERR
+port="$(envval HML_EDGE_PORT)"
+printf '\n%sHomologação no ar (somente loopback).%s\n  Borda local     : http://127.0.0.1:%s\n  Origem privada  : %s  (fase 2: tailscale serve --https=443 http://127.0.0.1:%s)\n  Contas          : %s/contas-de-teste.txt\n  Encerrar        : %s/down.sh\n' \
+  "$c_grn" "$c_off" "$port" "$(envval HML_APP_ORIGIN)" "$port" "$HML_CONFIG_DIR" "$HML_DIR"

@@ -2,6 +2,12 @@
 
 Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O histórico fica no git. Não registrar segredos nem dados pessoais.
 
+## 2026-12-10 · AUD-02 · VPS fase 1 · infraestrutura `koinon-hml` preparada (local, não executada)
+
+- Autorizada só a fase 1. Arquivos em `deploy/homologation/` (Compose isolado, Caddyfile, scripts preflight/init/up/status/down, `policy-check.py` + autoteste) e `docs/operations/vps-homologation-phase1.md`. Nada tocou a VPS; sem Tailscale, firewall, publicação ou migrations remotas.
+- Validado: `bash -n`, py_compile, política do Compose (js-yaml), autoteste 32/32 mutações reprovadas, geração de segredos/JWT. **Não rodou:** Docker (ausente no PC): `compose config`, build, subida, seed. Não afirmar homologado.
+- Portas finais **não** definidas (`HML_EDGE_PORT` em branco) até o inventário completo do Docker. Fases 2 e 3 bloqueadas até nova autorização (requisitos na seção 8 do documento).
+
 ## 2026-12-10 · AUD-02 · ambiente de homologação local (branch local `homologation/aud-02-local`, de `18f7d3f`, não enviada)
 
 - Pedido: preparar ambiente seguro para Felipe testar no PC e no Android (Galaxy A17). Guia completo: `docs/operations/local-homologation.md`; scripts em `scripts/homologation/` (`check.ps1` só lê, `start.ps1`, `stop.ps1 [-Reset]`, `firewall.ps1 -Open|-Close`, `seed-church.sql`, `roles.sql`). Não altera `src/`, backend, migrations nem flags; PX 06 não iniciada.
