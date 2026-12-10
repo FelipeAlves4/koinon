@@ -39,7 +39,7 @@ select pg_temp.ensure(koinon_whatsapp.channel_register(
 select koinon_whatsapp.channel_register(
   '22222222-2222-4222-8222-222222222222', 'evolution', 's23-evo-two');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
-  '22222222-2222-4222-8222-222222222222', 'evolution', 's23-mock-one')$q$,
+  '22222222-2222-4222-8222-222222222222', 'mock', 's23-mock-one')$q$,
   'whatsapp_channels_provider_external_instance_id_key');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'mock', 's23-mock-dup')$q$,
