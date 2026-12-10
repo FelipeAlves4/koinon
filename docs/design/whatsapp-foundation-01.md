@@ -64,14 +64,14 @@ loopback/private/single-label hosts when `KOINON_ENV` is staging or production.
 `koinon_whatsapp.channel_messages` (composite FK to `(channel_id, organization_id)`,
 unique idempotency key and external id), `koinon_whatsapp.channel_events` (unique
 `(provider, dedup_key)`). Access only through `koinon_whatsapp.channel_*` functions granted to
-`koinon_whatsapp_gateway`. No credentials are stored. **Not executed locally** (no Docker):
-`supabase/tests/whatsapp_channels.sql` is wired into the CI SQL step and has not run yet.
+`koinon_whatsapp_gateway`. No credentials are stored. Not run locally (no Docker); proven in CI
+(run 48440128789) by `supabase/tests/whatsapp_channels.sql`.
 
 ## Not done / pending
 
 No HTTP route, no queue task, no worker (the existing Celery dispatcher is Cloud-only), no
 UI, no wiring into `create_app`, no Postgres-backed `RecipientPolicy`, no credits or billing.
-The Postgres store, the migration and the SQL test are unexecuted. Evolution behavior against
+The Python `PostgresChannelStore` has no test against a real database (its SQL functions are covered by the SQL test). Evolution behavior against
 a real instance, reconnection and the earlier `Exited (1)` are untouched.
 
 ## Run locally

@@ -8,9 +8,10 @@ Sobrescrever as seções ao concluir cada tarefa (skill `agent-handoff`). O hist
 - Entregue: contrato de provedores (`backend/app/domain/whatsapp_provider.py`), provedor Mock (só dev/test), adaptador Evolution 2.3.8 com transporte injetável, `ChannelService` autorizado (`application/whatsapp_channels.py`), store Postgres, migration `20261214120000_whatsapp_provider_foundation.sql` (RLS, funções do gateway) e `supabase/tests/whatsapp_channels.sql` (ligado ao CI). Flags novas `KOINON_WHATSAPP_CONNECTIONS_*`, `KOINON_WHATSAPP_MOCK_ENABLED`, `KOINON_EVOLUTION_*`, todas desligadas.
 - Integração Meta Cloud preservada sem alteração; adaptação ao contrato fica para depois.
 - Testes que rodaram (venv 3.14 temporário): pytest backend completo, incluindo 69 novos (contrato, mock, Evolution com transporte simulado, isolamento entre duas organizações, idempotência, dedup, eventos fora de ordem); ruff e mypy limpos; `git diff --check` limpo.
-- **Não rodou:** migration e SQL test (sem Docker local; só o CI prova), Vitest/Playwright (nenhuma mudança de frontend), `PostgresChannelStore` (sem teste de integração). Nada foi homologado com Evolution real.
+- **CI (branch `launch/whatsapp-foundation-01`, run 48440128789):** `quality`, `isolated-sql`, `auth-stack-smoke` e `infrastructure` passaram; a migration aplicou e `supabase/tests/whatsapp_channels.sql` passou (isolamento entre tenants, grants, idempotência, dedup, ordem, organização suspensa). Antes disso, dois ajustes só no teste SQL (provedor livre no caso de unicidade; leitura de tabela como dono) e uma falha de infraestrutura do runner (registry 'Rate exceeded'), repetida.
+- **Não rodou:** Vitest/Playwright (nenhuma mudança de frontend) e `PostgresChannelStore` por Python contra um banco (as funções SQL foram provadas só pelo teste SQL). Nada foi homologado com Evolution real.
 - Pendências: respostas de `connect`/`connectionState`, corpos dos webhooks e o campo `integration` da Evolution não verificados no código-fonte; sem rota de webhook, tarefa Celery, ligação em `create_app` nem `RecipientPolicy` real (consentimento); `Exited (1)` do laboratório não investigado.
-- Próxima ação: empurrar a branch só com autorização, conferir o CI (SQL), depois a Fase 02 (Central de Comunicação). Não iniciada.
+- Próxima ação: revisão independente pelo Codex; depois a Fase 02 (Central de Comunicação). Não iniciada.
 
 ## 2026-12-09 · Hotfix P0 · Permissões da imagem Docker comercial
 
