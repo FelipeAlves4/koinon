@@ -79,7 +79,7 @@ test.describe("PX 05 · jornadas personalizadas persistidas", () => {
     const chips2 = sec2.getByRole("group", { name: "Etapa da jornada" });
     await chips2.getByRole("button").nth(1).click();
     await expect(chips2.getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
-    await expect(sec2.getByText("Visitante Alfa Um")).toBeVisible();
+    await expect(sec2.getByRole("link", { name: "Visitante Alfa Um" })).toBeVisible();
   });
 
   test("desktop mantém o quadro por colunas com os mesmos dados", async ({ page }) => {
