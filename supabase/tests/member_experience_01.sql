@@ -24,17 +24,22 @@ set local role authenticated;
 do $$
 declare alpha constant uuid:='11111111-1111-4111-8111-111111111111';
  beta constant uuid:='22222222-2222-4222-8222-222222222222';
- slug_a text;slug_b text;
+ slug_a text;slug_b text;revoked_slug text;revoked_id uuid;
 begin
  perform pg_temp.become('manager_a');
  slug_a:=public.create_member_invite(alpha,now()+interval '7 days');
  slug_b:=public.create_member_invite(beta,now()+interval '7 days');
+ revoked_slug:=public.create_member_invite(alpha,now()+interval '1 day');
+ select id into revoked_id from public.member_invites where slug=revoked_slug;
+ perform public.revoke_member_invite(alpha,revoked_id);
+ perform pg_temp.ensure((select count(*) from public.member_invite_preview(revoked_slug))=0,'revoked preview');
  insert into me_values values('slug_a',slug_a),('slug_b',slug_b);
- perform pg_temp.ensure((select count(*) from public.member_invites)=2,'manager invite read');
+ perform pg_temp.ensure((select count(*) from public.member_invites)=3,'manager invite read');
  perform pg_temp.become('member_a');
  perform pg_temp.ensure((select count(*) from public.people)=0,'member cannot read People');
  perform pg_temp.ensure((select count(*) from public.organization_memberships)=0,'member has no admin membership');
  perform pg_temp.ensure((select count(*) from public.member_invites)=0,'member cannot list invites');
+ perform pg_temp.ensure(public.request_member_access(revoked_slug,'Pessoa Sintética Alfa')='unavailable','revoked invitation');
  perform pg_temp.ensure(public.request_member_access(slug_a,'Pessoa Sintética Alfa')='pending','first request');
  perform pg_temp.ensure(public.request_member_access(slug_a,'Pessoa Sintética Alfa')='pending','idempotent request');
  perform pg_temp.ensure((select count(*) from public.member_access_requests)=1,'own pending state');
@@ -81,6 +86,10 @@ begin
   and identity_id=current_setting('me.member_a')::uuid;
  perform pg_temp.ensure(public.review_member_access(request_beta,'approved','document_checked',null,
   '32222222-2222-4222-8222-222222222222')='approved','new People approval');
+ perform pg_temp.ensure(not exists(select 1 from public.communication_preferences cp
+  join public.member_access a on a.organization_id=cp.organization_id and a.person_id=cp.person_id
+  where a.organization_id=beta and a.identity_id=current_setting('me.member_a')::uuid),
+  'approval did not grant communication consent');
  perform pg_temp.become('manager_a');
  perform pg_temp.ensure(public.request_member_access((select value from me_values where key='slug_b'),
   'Gestor que é membro')='pending','pastoral account requests member role');

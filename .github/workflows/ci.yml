@@ -392,6 +392,7 @@ jobs:
             test-results/**/people-*.png
             test-results/**/journeys-*.png
             test-results/**/signup-*.png
+            test-results/**/member-*.png
             test-results/**/whatsapp-*.png
           if-no-files-found: ignore
           retention-days: 7
