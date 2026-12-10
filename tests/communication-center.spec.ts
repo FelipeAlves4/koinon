@@ -7,7 +7,7 @@ const withoutConsent = "e3000000-0000-4000-8000-000000000002";
 const password = process.env.E2E_PASSWORD;
 const apiUrl = process.env.API_URL;
 const anonKey = process.env.ANON_KEY;
-const origin = "http://localhost:3000";
+const origin = process.env.E2E_ORIGIN ?? "http://localhost:3000";
 const base = `/api/v1/communication/organizations/${alpha}/channels`;
 
 test.describe("Central de Comunicação (Fase 02) com Mock persistente e dados sintéticos", () => {

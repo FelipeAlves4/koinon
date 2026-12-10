@@ -1,0 +1,37 @@
+# Borda da homologação (projeto koinon-hml).
+#  - :8080 (HTTP) é publicado só em loopback; na fase 2 o `tailscale serve` termina o HTTPS e encaminha para cá.
+#  - hml-supabase.internal (HTTPS interno, CA local do Caddy) existe só na rede interna do projeto: é por onde o app e o Flask
+#    falam com o Auth e o REST (o app em produção recusa Supabase em http). O navegador nunca fala com o Supabase.
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+http://:8080 {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		X-Robots-Tag "noindex, nofollow"
+	}
+	respond /healthz 200
+	reverse_proxy web:3000 {
+		flush_interval -1
+	}
+}
+
+hml-supabase.internal {
+	tls internal
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	respond 404
+}

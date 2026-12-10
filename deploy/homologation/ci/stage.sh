@@ -1,0 +1,315 @@
+#!/usr/bin/env bash
+# SOMENTE CI (homologation-validation.yml): etapas da validação da infraestrutura de homologação num runner descartável.
+# Reaproveita as funções e os scripts REAIS de deploy/homologation (lib.sh, init.sh, up.sh, status.sh, down.sh): o que roda aqui é o que a fase 2 rodará.
+# Uso (a partir de /opt/koinon-hml/app): bash deploy/homologation/ci/stage.sh <etapa>
+# Etapas: build-backend | init-secrets | static | build-frontend | db-up | auth-up | up | verify-db | verify-auth-tls | verify-security | ui | collect | down
+source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
+[ "${GITHUB_ACTIONS:-}" = "true" ] || die "este script só roda no GitHub Actions (runner descartável)."
+CI_DIR="$HML_DIR/ci"
+EVID="${HML_EVIDENCE_DIR:?defina HML_EVIDENCE_DIR}"
+TMP="${HML_CI_TMP:?defina HML_CI_TMP}"
+mkdir -p "$EVID"
+stage="${1:?etapa}"
+guard_identity
+set_version
+
+FAILED=0
+check() { # descrição comando...
+  local desc="$1"; shift
+  if "$@" >/dev/null 2>&1; then ok "$desc"; echo "PASS $desc" >> "$EVID/checks.log"
+  else printf '%sFALHA%s %s\n' "$c_red" "$c_off" "$desc" >&2; echo "FAIL $desc" >> "$EVID/checks.log"; FAILED=1; fi
+}
+finish() { [ "$FAILED" -eq 0 ] || die "etapa $stage: há verificações reprovadas (veja acima)."; ok "etapa $stage concluída"; }
+
+psql_db() { dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+sql_true() { [ "$(psql_db -qAt -c "$1" 2>/dev/null | tr -d '[:space:]')" = "t" ]; }
+sql_val() { psql_db -qAt -c "$1" | tr -d '[:space:]'; }
+
+# Mede duração e os piores valores do host durante um comando (amostra a cada 4 s).
+timed() {
+  local name="$1"; shift
+  local csv="$EVID/samples-$name.csv" t0=$SECONDS st=0 sampler
+  echo "epoch,mem_avail_mb,disk_free_gb,load1" > "$csv"
+  ( while :; do printf '%s,%s,%s,%s\n' "$(date +%s)" "$(mem_available_mb)" "$(disk_free_gb)" "$(load1)" >> "$csv"; sleep 4; done ) &
+  sampler=$!
+  "$@" || st=$?
+  kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true
+  awk -F, -v n="$name" -v d="$((SECONDS - t0))" 'NR>1 { if (min=="" || $2<min) min=$2; if (dmin=="" || $3<dmin) dmin=$3; if ($4>lmax) lmax=$4 }
+    END { printf "%s: duração %ds | memória disponível mínima %s MB | disco livre mínimo %s GB | carga 1 min máxima %s\n", n, d, min, dmin, lmax }' "$csv" | tee -a "$EVID/resources.txt"
+  return "$st"
+}
+
+secret_keys="HML_DB_PASSWORD HML_CENTER_DB_PASSWORD HML_JWT_SECRET HML_JWT_KEYS HML_JWKS HML_ANON_KEY HML_SERVICE_KEY HML_MEMORY_SECRET HML_TELEMETRY_SECRET HML_IDEMPOTENCY_SECRET HML_E2E_PASSWORD"
+
+case "$stage" in
+build-backend)
+  timed build-backend dc build api
+  docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^koinon-hml/' | tee -a "$EVID/images.txt"
+  ;;
+
+init-secrets)
+  "$HML_DIR/init.sh"
+  for k in $secret_keys; do v="$(envval "$k")"; [ -n "$v" ] || die "segredo $k não foi gerado"; echo "::add-mask::$v"; done
+  filled="$(grep -cE '^HML_[A-Z0-9_]+=.+$' "$HML_ENV")"
+  echo "campos HML_* preenchidos em hml.env: $filled (modo $(stat -c '%a' "$HML_ENV"))" | tee -a "$EVID/secrets.txt"
+  ;;
+
+static)
+  rendered="$(mktemp "$HML_STATE_DIR/rendered.XXXXXX")"; trap 'rm -f "$rendered"' EXIT
+  check "docker compose config --quiet (interpolação completa)" dc config --quiet
+  dc --profile tools config --format json > "$rendered"
+  { python3 "$HML_DIR/policy-check.py" "$rendered" --env "$HML_DIR/env/hml.env.example" || true
+    python3 "$HML_DIR/policy-check.py" --raw "$HML_DIR/compose.yaml" || true
+    python3 "$HML_DIR/policy-check.py" --raw "$HML_DIR/Caddyfile" || true; } 2>&1 | tee "$EVID/policy-check.txt"
+  check "policy-check.py: política cumprida (compose renderizado, compose.yaml, Caddyfile, env de exemplo)" [ "$(grep -c 'Política da homologação cumprida' "$EVID/policy-check.txt")" -eq 3 ]
+  python3 "$HML_DIR/policy-selftest.py" "$rendered" 2>&1 | tee "$EVID/policy-selftest.txt" || FAILED=1
+  check "policy-selftest.py: todas as mutações perigosas reprovadas" grep -q ' 0 falha(s) do verificador' "$EVID/policy-selftest.txt"
+  python3 "$CI_DIR/summarize-compose.py" "$rendered" | tee "$EVID/compose-summary.txt"
+  rm -f "$rendered"; trap - EXIT
+  finish
+  ;;
+
+build-frontend)
+  timed build-frontend dc build web
+  docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^koinon-hml/' | tee "$EVID/images.txt"
+  docker system df | tee -a "$EVID/resources.txt"
+  img="koinon-hml/frontend:$HML_VERSION"
+  # A URL interna do Supabase não pode vazar para o código do navegador (o celular nunca a resolve); a chave anon é pública por desenho.
+  hits="$(docker run --rm --network none --entrypoint sh "$img" -c 'grep -rl hml-supabase /app/.next/static 2>/dev/null | wc -l')"
+  echo "arquivos de .next/static que citam hml-supabase: $hits" | tee -a "$EVID/bundle.txt"
+  check "bundle do navegador (.next/static) não cita hml-supabase.internal" [ "$hits" = "0" ]
+  anon="$(envval HML_ANON_KEY)"
+  docker run --rm --network none -e K="$anon" --entrypoint sh "$img" -c \
+    'echo "arquivos em .next/static com a chave anon: $(grep -rlF "$K" /app/.next/static 2>/dev/null | wc -l)"; echo "arquivos em .next/server com a chave anon: $(grep -rlF "$K" /app/.next/server 2>/dev/null | wc -l)"' | tee -a "$EVID/bundle.txt"
+  finish
+  ;;
+
+db-up)
+  timed db-up dc up -d --wait --wait-timeout 240 db
+  dc ps db --format 'table {{.Service}}\t{{.State}}\t{{.Health}}' | tee "$EVID/db-health.txt"
+  check "PostgreSQL saudável (healthcheck)" sql_true "select true"
+  roles="anon authenticated service_role authenticator supabase_auth_admin supabase_admin"
+  for r in $roles; do check "papel $r existe" sql_true "select exists(select 1 from pg_roles where rolname='$r')"; done
+  psql_db -c "select rolname, rolsuper, rolcanlogin, rolbypassrls, rolcreatedb, rolcreaterole from pg_roles where rolname in ('anon','authenticated','service_role','authenticator','supabase_auth_admin','postgres','supabase_admin') order by 1" | tee "$EVID/db-roles-initial.txt"
+  check "authenticator entra com a senha do banco de homologação (99-roles.sql aplicado)" \
+    dc exec -T db sh -c 'psql "postgresql://authenticator:${PGPASSWORD}@127.0.0.1:5432/postgres" -tAc "select current_user"'
+  check "supabase_auth_admin entra com a senha do banco de homologação" \
+    dc exec -T db sh -c 'psql "postgresql://supabase_auth_admin:${PGPASSWORD}@127.0.0.1:5432/postgres" -tAc "select current_user"'
+  check "app.settings.jwt_secret definido no banco (99-jwt.sql aplicado)" sql_true "select current_setting('app.settings.jwt_secret', true) is not null and current_setting('app.settings.jwt_secret', true) <> ''"
+  check "o Postgres NÃO publica porta no host" [ -z "$(docker port "$(dc ps -q db)" 2>/dev/null)" ]
+  finish
+  ;;
+
+auth-up)
+  timed auth-up dc up -d --wait --wait-timeout 240 auth
+  dc ps auth --format 'table {{.Service}}\t{{.State}}\t{{.Health}}' | tee "$EVID/auth-health.txt"
+  check "GoTrue /health responde" dc exec -T auth wget -qO- http://127.0.0.1:9999/health
+  dc exec -T auth wget -qO- http://127.0.0.1:9999/.well-known/jwks.json > "$TMP/jwks.json" || true
+  if python3 - "$TMP/jwks.json" <<'PY' | tee "$EVID/auth-jwks-direct.txt"
+import json, sys
+keys = json.load(open(sys.argv[1]))["keys"]
+print("JWKS do GoTrue:", [{"kty": k.get("kty"), "crv": k.get("crv"), "alg": k.get("alg"), "kid": bool(k.get("kid")), "tem_chave_privada": "d" in k} for k in keys])
+assert keys and all(k.get("kty") == "EC" and "d" not in k for k in keys), "JWKS deve ter só chaves EC públicas"
+PY
+  then ok "JWKS do GoTrue: só chave EC pública (ES256), sem material privado"; echo "PASS jwks-direct" >> "$EVID/checks.log"
+  else FAILED=1; echo "FAIL jwks-direct" >> "$EVID/checks.log"; fi
+  psql_db -c "select to_regclass('auth.users') is not null as auth_schema, (select count(*) from auth.schema_migrations) as auth_migrations" | tee -a "$EVID/auth-health.txt"
+  finish
+  ;;
+
+up)
+  # O script REAL da fase 2: migrations, contas, seed, roles, rest/edge/api/web, fumaça. Imagens já construídas nas etapas anteriores.
+  timed up bash "$HML_DIR/up.sh" --no-build 2>&1 | tee "$EVID/up.log"
+  [ "${PIPESTATUS[0]}" -eq 0 ] || die "up.sh falhou"
+  ;;
+
+verify-db)
+  files="$(find "$HML_REPO/supabase/migrations" -name '*.sql' | wc -l)"
+  applied="$(sql_val "select count(*) from hml_ops.state where key like 'migration:%'")"
+  echo "migrations no repositório: $files | registradas como aplicadas: $applied" | tee "$EVID/migrations.txt"
+  psql_db -qAt -c "select key from hml_ops.state order by at, key" >> "$EVID/migrations.txt"
+  check "todas as migrations do repositório foram aplicadas" [ "$files" = "$applied" ]
+  check "migration da remediação do Codex registrada" sql_true "select exists(select 1 from hml_ops.state where key = 'migration:20261216120000_pre_launch_remediation_01.sql')"
+  check "função enroll_care_journey_result existe" sql_true "select to_regprocedure('public.enroll_care_journey_result(uuid,uuid,uuid,uuid,uuid)') is not null"
+  check "função save_person_checked existe" sql_true "select to_regprocedure('public.save_person_checked(uuid,uuid,text,text,uuid,text,text,boolean)') is not null"
+  check "seed base e seed da igreja registrados" sql_true "select count(*) = 2 from hml_ops.state where key in ('seed:base','seed:church')"
+  check "4 contas sintéticas (todas @koinon.invalid) e nenhuma outra" sql_true "select count(*) = 4 and bool_and(email like '%@koinon.invalid') from auth.users"
+  A=11111111-1111-4111-8111-111111111111; B=22222222-2222-4222-8222-222222222222
+  psql_db -c "select o.name as organizacao, count(p.*) as pessoas, count(*) filter (where p.status='membro') as membros, count(*) filter (where p.status='visitante') as visitantes, count(*) filter (where p.status='arquivado') as arquivados from public.organizations o left join public.people p on p.organization_id=o.id group by o.name order by 1" | tee "$EVID/seed-result.txt"
+  psql_db -c "select (select count(*) from public.congregations) as congregacoes, (select count(*) from public.journeys) as jornadas_legadas, (select count(*) from public.care_tasks) as tarefas, (select count(*) from public.care_journey_history) as historico" | tee -a "$EVID/seed-result.txt"
+  check "seed: igreja Alfa com 24 membros, 9 visitantes novos e 3 arquivados (rotina sintética integral)" \
+    sql_true "select count(*) filter (where status='membro') >= 24 and count(*) filter (where status='visitante' and name like '% (visitante)') = 9 and count(*) filter (where status='arquivado') >= 3 from public.people where organization_id='$A'"
+  check "seed: duas congregações em Alfa" sql_true "select count(*) >= 2 from public.congregations where organization_id='$A'"
+  # Papéis com privilégio mínimo
+  psql_db -c "select rolname, rolsuper, rolcanlogin, rolbypassrls, rolcreatedb, rolcreaterole, (select string_agg(g.rolname, ',') from pg_auth_members m join pg_roles g on g.oid=m.roleid where m.member=r.oid) as membro_de from pg_roles r where rolname in ('koinon_center_local','authenticator','anon','authenticated','service_role','postgres') order by 1" | tee "$EVID/db-roles-final.txt"
+  check "koinon_center_local: sem superusuário, sem bypass de RLS, sem createdb/createrole" sql_true "select not rolsuper and not rolbypassrls and not rolcreatedb and not rolcreaterole and rolcanlogin from pg_roles where rolname='koinon_center_local'"
+  check "koinon_center_local pertence só a koinon_whatsapp_gateway" sql_true "select string_agg(g.rolname, ',') = 'koinon_whatsapp_gateway' from pg_auth_members m join pg_roles g on g.oid=m.roleid join pg_roles r on r.oid=m.member where r.rolname='koinon_center_local'"
+  check "koinon_center_local não lê auth.users" sql_true "select not has_table_privilege('koinon_center_local','auth.users','select')"
+  check "koinon_center_local não altera public.people diretamente" sql_true "select not has_table_privilege('koinon_center_local','public.people','insert') and not has_table_privilege('koinon_center_local','public.people','delete')"
+  check "anon e authenticated não têm login nem bypass de RLS" sql_true "select bool_and(not rolcanlogin and not rolbypassrls and not rolsuper) from pg_roles where rolname in ('anon','authenticated')"
+  check "RLS ligada em public.people, journeys e care_tasks" sql_true "select bool_and(relrowsecurity) from pg_class where oid in ('public.people'::regclass,'public.journeys'::regclass,'public.care_tasks'::regclass)"
+  # Isolamento entre organizações como o PostgREST o vê: papel authenticated + claims do gestor
+  iso="$(psql_db -qAt -F'|' <<SQL
+select id as ma from auth.users where email='manager-alpha@koinon.invalid' \gset
+select id as mb from auth.users where email='manager-beta@koinon.invalid' \gset
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', :'ma', 'role', 'authenticated', 'aud', 'authenticated')::text, true);
+set local role authenticated;
+select 'alfa_ve_alfa', count(*) from public.people where organization_id='$A';
+select 'alfa_ve_beta', count(*) from public.people where organization_id='$B';
+rollback;
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', :'mb', 'role', 'authenticated', 'aud', 'authenticated')::text, true);
+set local role authenticated;
+select 'beta_ve_alfa', count(*) from public.people where organization_id='$A';
+select 'beta_ve_beta', count(*) from public.people where organization_id='$B';
+rollback;
+SQL
+)"
+  printf '%s\n' "$iso" | tee "$EVID/rls-isolation.txt"
+  get() { printf '%s\n' "$iso" | awk -F'|' -v k="$1" '$1==k {print $2}'; }
+  [ "$(get alfa_ve_alfa)" -gt 0 ] && [ "$(get alfa_ve_beta)" = "0" ] && echo "PASS RLS Alfa" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL RLS Alfa" >> "$EVID/checks.log"; }
+  [ "$(get beta_ve_beta)" -gt 0 ] && [ "$(get beta_ve_alfa)" = "0" ] && echo "PASS RLS Beta" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL RLS Beta" >> "$EVID/checks.log"; }
+  # Suítes SQL existentes do projeto (as mesmas do CI de auth-stack-smoke), todas transacionais (begin ... rollback), contra o banco de homologação
+  ids="$(psql_db -qAt -F'|' -c "select (select id from auth.users where email='manager-alpha@koinon.invalid'), (select id from auth.users where email='manager-beta@koinon.invalid'), (select id from auth.users where email='colleague-alpha@koinon.invalid'), (select id from auth.users where email='admin@koinon.invalid')")"
+  IFS='|' read -r ma mb co pa <<< "$ids"
+  : > "$EVID/sql-suites.txt"
+  for t in auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options pre_launch_remediation forms_signup_links whatsapp_messaging whatsapp_channels whatsapp_communication_center; do
+    if dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -v manager_a="$ma" -v manager_b="$mb" -v collaborator="$co" -v platform_admin="$pa" -f - < "$HML_REPO/supabase/tests/$t.sql" > "$EVID/sql-$t.log" 2>&1; then
+      ok "suíte SQL $t"; echo "PASS $t" | tee -a "$EVID/sql-suites.txt" >> "$EVID/checks.log"
+    else
+      printf '%sFALHA%s suíte SQL %s (últimas linhas):\n' "$c_red" "$c_off" "$t" >&2; tail -n 8 "$EVID/sql-$t.log" >&2
+      echo "FAIL $t" | tee -a "$EVID/sql-suites.txt" >> "$EVID/checks.log"; FAILED=1
+    fi
+  done
+  finish
+  ;;
+
+verify-auth-tls)
+  url="$(envval HML_SUPABASE_URL)"; pw="$(envval HML_E2E_PASSWORD)"
+  check "Node do web confia na CA interna do Caddy (HTTPS ao Auth interno)" \
+    dc exec -T web node -e "fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/auth/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+  neg="$(dc exec -T -e NODE_EXTRA_CA_CERTS= web node -e "fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/auth/v1/health').then(() => { console.log('ACEITOU'); process.exit(1); }).catch(e => { console.log(e.cause && e.cause.code); process.exit(0); })" 2>&1 || true)"
+  echo "controle negativo (Node sem a CA): $neg" | tee "$EVID/tls-negative.txt"
+  if [ -n "$neg" ] && [ "$neg" != "ACEITOU" ]; then ok "controle negativo: sem a CA o Node RECUSA o certificado ($neg)"; echo "PASS neg-node" >> "$EVID/checks.log"
+  else FAILED=1; echo "FAIL neg-node" >> "$EVID/checks.log"; printf '%sFALHA%s Node sem a CA não recusou\n' "$c_red" "$c_off" >&2; fi
+  pyok="$(dc exec -T api python -c "from urllib.request import urlopen; r = urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print(r.status)" 2>&1 | tail -n 1)"
+  echo "Flask (urlopen com SSL_CERT_FILE) -> JWKS: $pyok" | tee -a "$EVID/tls-negative.txt"
+  check "Flask confia na CA interna (JWKS por HTTPS interno responde 200)" [ "$pyok" = "200" ]
+  pyneg="$(dc exec -T api env -u SSL_CERT_FILE python -c "from urllib.request import urlopen; urlopen('$url/auth/v1/.well-known/jwks.json', timeout=5); print('ACEITOU')" 2>&1 | tail -n 1)"
+  echo "controle negativo (Flask sem a CA): $pyneg" | tee -a "$EVID/tls-negative.txt"
+  case "$pyneg" in *CERTIFICATE_VERIFY_FAILED*|*SSLCertVerificationError*) echo "PASS neg-flask" >> "$EVID/checks.log"; ok "controle negativo: sem a CA o Flask RECUSA o certificado" ;; *) FAILED=1; echo "FAIL neg-flask" >> "$EVID/checks.log"; printf '%sFALHA%s Flask sem a CA não recusou como esperado\n' "$c_red" "$c_off" >&2 ;; esac
+  echo "== sonda de Auth, PostgREST e Flask (dentro do contêiner web, rede interna)"
+  dc exec -T -e E2E_PASSWORD="$pw" web node --input-type=module - < "$CI_DIR/auth-probe.mjs" 2>&1 | tee "$EVID/auth-probe.txt"
+  [ "${PIPESTATUS[0]}" -eq 0 ] && echo "PASS auth-probe" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL auth-probe" >> "$EVID/checks.log"; }
+  finish
+  ;;
+
+verify-security)
+  ids="$(dc --profile tools ps -aq)"
+  [ -n "$ids" ] || die "nenhum contêiner do projeto"
+  {
+    echo "# contêineres do projeto $HML_PROJECT"
+    docker inspect --format '{{.Name}} projeto={{index .Config.Labels "com.docker.compose.project"}} ro={{.HostConfig.ReadonlyRootfs}} cpus={{.HostConfig.NanoCpus}} mem={{.HostConfig.Memory}} pids={{.HostConfig.PidsLimit}} capdrop={{.HostConfig.CapDrop}} capadd={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}} privileged={{.HostConfig.Privileged}} user={{.Config.User}} restart={{.HostConfig.RestartPolicy.Name}}' $ids
+    echo; echo "# redes"; docker network ls --filter "label=com.docker.compose.project=$HML_PROJECT" --format '{{.Name}}' | while read -r n; do docker network inspect --format '{{.Name}} internal={{.Internal}} driver={{.Driver}}' "$n"; done
+    echo; echo "# volumes"; docker volume ls --filter "label=com.docker.compose.project=$HML_PROJECT" --format '{{.Name}}'
+    echo; echo "# portas publicadas"; docker ps --filter "label=com.docker.compose.project=$HML_PROJECT" --format '{{.Names}} {{.Ports}}'
+    echo; echo "# montagens"; docker inspect --format '{{.Name}}: {{range .Mounts}}{{.Type}}:{{.Source}}->{{.Destination}}({{if .RW}}rw{{else}}ro{{end}}) {{end}}' $ids | sed -E "s#$HML_REPO#<repo>#g"
+    echo; echo "# escutas do host na porta da borda"; ss -ltnH "( sport = :$(envval HML_EDGE_PORT) )"
+  } | tee "$EVID/security-inspect.txt"
+  check "todos os contêineres pertencem ao projeto koinon-hml" [ -z "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' $ids | grep -vx "$HML_PROJECT")" ]
+  check "nenhum contêiner privilegiado" [ -z "$(docker inspect --format '{{.HostConfig.Privileged}}' $ids | grep -x true)" ]
+  check "nenhum socket do Docker montado em nenhum contêiner" [ -z "$(docker inspect --format '{{range .Mounts}}{{.Source}} {{end}}' $ids | grep -F docker.sock)" ]
+  check "todos com limite de CPU, memória e processos" [ -z "$(docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' $ids | awk '$1==0 || $2==0 || $3=="<nil>" || $3<=0 {print}')" ]
+  check "contêineres read_only (todos menos o Postgres do Supabase)" [ -z "$(docker inspect --format '{{.Name}} {{.HostConfig.ReadonlyRootfs}}' $ids | awk '$2!="true" && $1 !~ /-db-/ {print}')" ]
+  check "cap_drop ALL e no-new-privileges (todos menos o Postgres)" [ -z "$(docker inspect --format '{{.Name}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}' $ids | awk '$1 !~ /-db-/ && ($2 !~ /ALL/ || $0 !~ /no-new-privileges/) {print}')" ]
+  nets="$(for n in data core ingress; do printf '%s=%s ' "$n" "$(docker network inspect --format '{{.Internal}}' "koinon-hml_$n")"; done)"
+  echo "redes: $nets" | tee -a "$EVID/security-inspect.txt"
+  check "redes data e core são internas; só ingress tem rota externa" [ "$nets" = "data=true core=true ingress=false " ]
+  check "volumes exclusivos com prefixo do projeto" [ "$(docker volume ls --filter "label=com.docker.compose.project=$HML_PROJECT" --format '{{.Name}}' | grep -c '^koinon-hml_')" -ge 4 ]
+  published="$(docker ps --filter "label=com.docker.compose.project=$HML_PROJECT" --format '{{.Ports}}' | tr ',' '\n' | grep -- '->' | sed -E 's/^ +//; s/->.*$//' | sort -u | tr '\n' ' ')"
+  echo "portas publicadas: $published" | tee -a "$EVID/security-inspect.txt"
+  check "única porta publicada: borda em 127.0.0.1" [ "$published" = "127.0.0.1:$(envval HML_EDGE_PORT) " ]
+  nonloop="$(hostname -I | awk '{print $1}')"
+  check "a borda recusa conexões pelo endereço não-loopback do host ($nonloop)" bash -c "! curl -s -m 3 -o /dev/null http://$nonloop:$(envval HML_EDGE_PORT)/healthz"
+  check "web roda sem root" [ "$(dc exec -T web id -u | tr -d '\r')" != "0" ]
+  check "api roda sem root" [ "$(dc exec -T api id -u | tr -d '\r')" != "0" ]
+  prov="$(dc exec -T api printenv KOINON_WHATSAPP_CONNECTIONS_PROVIDER | tr -d '\r')"; mock="$(dc exec -T api printenv KOINON_WHATSAPP_MOCK_ENABLED | tr -d '\r')"
+  echo "api: provedor=$prov mock=$mock KOINON_ENV=$(dc exec -T api printenv KOINON_ENV | tr -d '\r')" | tee -a "$EVID/security-inspect.txt"
+  if [ "$prov" = "mock" ] && [ "$mock" = "true" ]; then ok "WhatsApp exclusivamente Mock (provedor mock, Mock ligado)"; echo "PASS whatsapp-mock" >> "$EVID/checks.log"
+  else FAILED=1; echo "FAIL whatsapp-mock" >> "$EVID/checks.log"; printf '%sFALHA%s provedor=%s mock=%s\n' "$c_red" "$c_off" "$prov" "$mock" >&2; fi
+  check "api sem variáveis de provedores reais (Evolution, Meta, Gemini, Redis, RabbitMQ)" bash -c "! docker exec $(dc ps -q api) env | cut -d= -f1 | grep -E '^(KOINON_EVOLUTION_|WHATSAPP_|META_|GEMINI_|REDIS_|RABBITMQ_|CELERY_)'"
+  # Sem saída para a internet a partir de web, api e db
+  egress_web="$(dc exec -T web node -e "fetch('https://example.com',{signal:AbortSignal.timeout(6000)}).then(r=>{console.log('SAIU '+r.status)}).catch(e=>console.log('bloqueado '+(e.cause&&e.cause.code||e.name)))" 2>&1 | tail -n 1)"
+  egress_api="$(dc exec -T api python -c "import urllib.request as u
+try:
+    u.urlopen('https://example.com', timeout=6); print('SAIU')
+except Exception as e:
+    print('bloqueado', type(e).__name__)" 2>&1 | tail -n 1)"
+  egress_db="$(dc exec -T db bash -c 'timeout 5 bash -c "echo > /dev/tcp/1.1.1.1/443" && echo SAIU || echo bloqueado' 2>&1 | tail -n 1)"
+  printf 'web: %s\napi: %s\ndb: %s\n' "$egress_web" "$egress_api" "$egress_db" | tee "$EVID/egress.txt"
+  check "web sem saída para a internet" [[ "$egress_web" == bloqueado* ]]
+  check "api sem saída para a internet" [[ "$egress_api" == bloqueado* ]]
+  check "db sem saída para a internet" [[ "$egress_db" == bloqueado* ]]
+  finish
+  ;;
+
+ui)
+  cd "$HML_REPO"
+  origin="$(envval HML_APP_ORIGIN)"
+  # Borda HTTPS simulada (o que o `tailscale serve` fará na fase 2)
+  node "$CI_DIR/edge-sim.mjs" 8443 "$(envval HML_EDGE_PORT)" "$TMP/edge/srv.key" "$TMP/edge/srv.pem" > "$EVID/edge-sim.log" 2>&1 &
+  echo $! > "$TMP/edge-sim.pid"
+  for _ in $(seq 1 20); do curl -s --cacert "$TMP/edge/ca.pem" -o /dev/null "$origin/healthz" && break; sleep 1; done
+  {
+    echo "== GET $origin/login (verificação TLS ligada, CA da simulação)"; curl -sS --cacert "$TMP/edge/ca.pem" -D - -o /dev/null "$origin/login" | grep -iE '^(HTTP|x-content-type|x-frame|referrer|permissions|x-robots|content-security|server)'
+    echo; echo "== GET $origin/area sem sessão"; curl -sS --cacert "$TMP/edge/ca.pem" -D - -o /dev/null "$origin/area" | grep -iE '^(HTTP|location)'
+    echo; echo "== sem a CA a conexão é recusada:"; curl -sS -m 5 -o /dev/null "$origin/login" 2>&1 | tail -n 1 || true
+  } | tee "$EVID/edge-https.txt"
+  check "borda HTTPS simulada serve /login com certificado verificado" curl -fsS --cacert "$TMP/edge/ca.pem" -o /dev/null "$origin/login"
+  # Dados sintéticos exigidos pelo teste existente da Central de Comunicação (iguais aos do CI)
+  psql_db -q <<'SQL'
+insert into public.people (id, organization_id, congregation_id, name, status, phone) values
+  ('e3000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111', 'Pessoa Central Sintética', 'membro', '+5511961110001'),
+  ('e3000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111', 'Sem Consentimento Central', 'membro', '+5511961110002');
+insert into public.communication_preferences (organization_id, person_id, channel, purpose, allowed, recorded_at)
+values ('11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
+SQL
+  # Consumo dos contêineres durante os testes
+  ( echo "t,name,cpu,mem,pids" > "$EVID/docker-stats-ui.csv"
+    while :; do docker stats --no-stream --format "$(date +%s),{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.PIDs}}" $(dc ps -q) >> "$EVID/docker-stats-ui.csv" 2>/dev/null; sleep 10; done ) &
+  stats=$!
+  export E2E_PASSWORD="$(envval HML_E2E_PASSWORD)" E2E_ORIGIN="$origin" NODE_EXTRA_CA_CERTS="$TMP/edge/ca.pem"
+  export API_URL="$(envval HML_SUPABASE_URL)" ANON_KEY="$(envval HML_ANON_KEY)" KOINON_WHATSAPP_CENTER_UI_ENABLED=true
+  st=0
+  timed ui-tests npx playwright test -c playwright.homologation.config.ts \
+    tests/homologation/hml-flows.spec.ts tests/communication-center.spec.ts tests/px05-journeys-persisted.spec.ts 2>&1 | tee "$EVID/playwright.txt" || st=$?
+  [ "${PIPESTATUS[0]}" -eq 0 ] || st=1
+  kill "$stats" 2>/dev/null || true; wait "$stats" 2>/dev/null || true
+  [ -f test-results/hml-report.json ] && cp test-results/hml-report.json "$EVID/playwright-report.json"
+  [ -d test-results/hml-evidence ] && cp -r test-results/hml-evidence "$EVID/ui-evidence"
+  kill "$(cat "$TMP/edge-sim.pid")" 2>/dev/null || true
+  [ "$st" -eq 0 ] && echo "PASS playwright" >> "$EVID/checks.log" || { FAILED=1; echo "FAIL playwright" >> "$EVID/checks.log"; }
+  finish
+  ;;
+
+collect)
+  mkdir -p "$EVID/logs"
+  dc --profile tools ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Health}}\t{{.Ports}}' > "$EVID/ps-final.txt" 2>&1 || true
+  bash "$HML_DIR/status.sh" --smoke > "$EVID/status-smoke.txt" 2>&1 || true
+  for s in db auth rest edge web api; do dc logs --no-color --timestamps --tail 300 "$s" > "$EVID/logs/$s.log" 2>&1 || true; done
+  docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.PIDs}}' $(dc ps -q 2>/dev/null) > "$EVID/docker-stats-final.txt" 2>&1 || true
+  { echo "# host depois"; free -m; df -h /; } > "$EVID/host-after.txt" 2>&1 || true
+  ;;
+
+down)
+  # O script REAL de encerramento, com a confirmação digitada que ele exige; depois confirma que não restou nada do projeto.
+  echo "$HML_PROJECT" | bash "$HML_DIR/down.sh" --purge --images 2>&1 | tee "$EVID/down.log"
+  left="$(docker ps -a --filter "label=com.docker.compose.project=$HML_PROJECT" -q | wc -l) contêineres, $(docker volume ls --filter "label=com.docker.compose.project=$HML_PROJECT" -q | wc -l) volumes, $(docker network ls --filter "label=com.docker.compose.project=$HML_PROJECT" -q | wc -l) redes"
+  echo "restante do projeto depois do down: $left" | tee -a "$EVID/down.log"
+  check "nada do projeto restou depois do down --purge" [ "$left" = "0 contêineres, 0 volumes, 0 redes" ]
+  finish
+  ;;
+
+*) die "etapa desconhecida: $stage" ;;
+esac
