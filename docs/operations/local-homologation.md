@@ -111,7 +111,7 @@ Base: [mobile-device-test-script.md](../design/mobile-device-test-script.md) (it
 | 7 | Cuidado Pastoral | abas Acompanhamentos, Tarefas, Histórico | prazos vencidos destacados; concluir uma tarefa e ver no Histórico |
 | 8 | Jornadas personalizadas | Jornadas → criar a partir do modelo "Novos visitantes" → publicar → inserir "Visitante Alfa Um" | lista por etapa no celular (botões de etapa) e quadro no computador |
 | 9 | Alteração de etapa | "Concluir etapa" da pessoa; recarregar a página | mudança permanece após recarregar; Quadro/Lista claros |
-| 10 | Tentativa de inserção duplicada | inserir a mesma pessoa de novo na mesma jornada | o banco recusa e nada duplica. **Registre o que a tela diz**: na PX 05 o teste não viu aviso nenhum, o que pode ser uma falha de comunicação ao usuário |
+| 10 | Tentativa de inserção duplicada | inserir a mesma pessoa de novo na mesma jornada | a revisão independente do Codex concluiu que a operação é idempotente (não cria segunda jornada), mas o **feedback ao usuário está incorreto**. Confira se a tela confirma algo que não aconteceu e registre exatamente o que ela diz |
 | 11 | Comunicação | modelos de mensagem, "Usar modelo" | alvos fáceis de tocar; texto claro sobre consentimento; nada é enviado |
 | 12 | Central de Comunicação | `/area/comunicacao/central`, abas | abas por toque e setas; estados vazios compreensíveis |
 | 13 | Pareamento simulado | conectar WhatsApp (Mock) | QR simulado, expiração, "Novo pareamento", fechar o diálogo; foco volta ao botão; **nenhum número real** |
