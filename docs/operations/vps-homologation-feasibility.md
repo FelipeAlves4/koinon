@@ -1,6 +1,6 @@
 # Homologação na VPS · análise de viabilidade (somente planejamento)
 
-Estado: **planejamento**. A VPS **não foi acessada** e nada foi alterado nela, no Supabase remoto, na Vercel ou no GitHub. Os fatos sobre a VPS vêm só da documentação do repositório (`docs/deployment/vps-production.md`, `docker-compose.production.yml`, `docs/ai/PROJECT-STATE.md`) e **não foram verificados**. Números de consumo marcados como *estimativa* não foram medidos. O commit local `48aa152` e os scripts em `scripts/homologation/` ficam como estão (alternativa B).
+Estado: **planejamento + fase 0 executada (2026-12-10, somente leitura)**. A única ação na VPS foi consultar estado (seção 10); nada foi alterado nela, no Supabase remoto, na Vercel ou no GitHub. Os fatos sobre a VPS vêm só da documentação do repositório (`docs/deployment/vps-production.md`, `docker-compose.production.yml`, `docs/ai/PROJECT-STATE.md`) e **não foram verificados**. Números de consumo marcados como *estimativa* não foram medidos. O commit local `48aa152` e os scripts em `scripts/homologation/` ficam como estão (alternativa B).
 
 ## 1. O que a documentação diz sobre a VPS
 
@@ -96,3 +96,29 @@ Reversão imediata (qualquer fase): `hml-down.sh`; se a produção mostrar degra
 ## 9. Limites desta análise
 
 Não conheço a carga real da VPS, o que roda nela hoje nem se existe domínio. Os consumos são estimativas por ordem de grandeza e não foram medidos. O comportamento do `supabase` CLI v3.1.0 na VPS (nomes de contêineres, redes, exigência de Docker sem `sudo`) só se confirma na fase 1 ou 3. Nada disso foi testado.
+
+## 10. Resultado da fase 0 (medido em 2026-12-10 ~18:15 UTC, somente leitura)
+
+Identidade: `koinon@<IP_DA_VPS>`, host `<HOST_DA_VPS>`, Ubuntu 24.04.5 LTS, 2 vCPU. A conexão usou `StrictHostKeyChecking=yes` e a chave do servidor coincide com a registrada em `known_hosts` (ED25519 `SHA256:<redigido>`), a chave carregada no agente do Windows. `/opt/koinon/app` existe. Uma única amostra, não uma série.
+
+| Critério (seção 6) | Medido | Resultado |
+| --- | --- | --- |
+| Memória disponível ≥ 4 GB | total 7.940 MB, em uso 2.519, **disponível 5.421** (5,5 GB em cache recuperável) | passa, com folga de ~1,4 GB |
+| Disco livre ≥ 25 GB | `/` 96 GB, **65 GB livres** (33 % usado) | passa |
+| Swap em uso < 25 % | **0,7 MB** de 2 GB | passa |
+| Carga de 1 min < 0,5 | **0,23** (0,28 / 0,24); 4 dias ligada | passa |
+| Acesso privado | Tailscale **não instalado** (conforme instruído, não será instalado agora) | pendente de decisão |
+
+Aplicação existente: `/health/live` e `/health/ready` em `127.0.0.1:18000` e `/` em `127.0.0.1:13000` respondem **200**; Docker ativo; árvore Git de `/opt/koinon/app` limpa, em HEAD destacado `cb46246` (2026-12-09), descendente de `ca77c65`.
+
+### Achados que contradizem a documentação ou mudam o plano
+
+1. **Docker não pôde ser inspecionado:** `sudo` exige senha e o usuário não está no grupo `docker`. Contêineres, redes, volumes, imagens e UFW **não foram vistos**. A lista de processos mostra mais do que a documentação descreve: **dois** `next-server`, **dois** RabbitMQ (`beam.smp`), **dois** `caddy`, **dois** `nginx`, vários `gunicorn` e `celery` (6 processos). Isso sugere **mais de uma pilha rodando** (a documentação cita uma). O `dockerd` sozinho usa ~660 MB.
+2. **Já existe na VPS um stack do Supabase CLI** (`auth`, `postgrest`, `postgres`, `mailpit` nos processos): as portas **54321, 54322 e 54324 escutam em `0.0.0.0` e `[::]`**. A partir do meu PC (um único ponto de observação) elas aparecem **fechadas/filtradas**; as portas 80 e 443 estão **abertas**. Portas publicadas pelo Docker costumam ignorar o UFW; algo as filtra (firewall do provedor ou regras do Docker), mas **isso não foi confirmado**. É um risco latente que merece revisão por si só, independente da homologação.
+3. Outras portas em loopback (13000, 13443, 15443, 15673, 16379, 18000) **não coincidem** com o Compose documentado, o que reforça o item 1.
+4. As portas 54321/54322 já estão ocupadas: o plano deve usar outras faixas (já previsto: 55xxx) e **não reutilizar nem tocar** esse stack.
+5. A VPS atende na 80/443 em todas as interfaces (não é o modo "loopback + túnel" descrito). Não verifiquei se há domínio.
+
+### Recomendação
+
+**GO para a fase 1** (escrever Compose, scripts e travas de isolamento **no repositório local**, sem tocar na VPS): a capacidade medida é favorável nos quatro critérios numéricos. **NO-GO para as fases 2 e 3** (instalar o Tailscale, buildar, subir) até concluir a fase 0b: o inventário do Docker feito com `sudo` pelo próprio Felipe, para identificar as pilhas existentes, os nomes e redes em uso e o que exatamente escuta em `0.0.0.0`. Orçamento: a homologação deve usar no máximo ~3,0 GiB de teto e ~2,0 GiB em uso; com 5,4 GB disponíveis sobraria ≥ 3,4 GB, e o build (pico de 1,5 a 2,5 GB) deve ocorrer **com a pilha de homologação parada**.
