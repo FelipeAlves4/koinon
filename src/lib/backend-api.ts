@@ -44,7 +44,7 @@ type BackendResult =
   | { ok: true; status: BackendStatus; requestId: string }
   | { ok: false; requestId: string };
 
-function backendBaseUrl() {
+export function backendBaseUrl() {
   const configured = process.env.BACKEND_API_BASE_URL;
   if (!configured) return null;
   try {
