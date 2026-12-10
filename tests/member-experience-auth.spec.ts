@@ -24,11 +24,15 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.getByLabel("Crie uma senha").fill(password);
  await member.getByRole("button",{name:"Criar conta"}).click();
  await expect(member.getByRole("status")).toContainText("Se o cadastro foi aceito");
+ const authProbe=createClient(api,anon,{auth:{persistSession:false}});
+ const {error:signupError}=await authProbe.auth.signInWithPassword({email,password});
+ expect(signupError,"Conta de teste deve existir antes do login visual").toBeNull();
  await member.getByRole("link",{name:"Já tenho conta · entrar"}).click();
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
- await expect(member).toHaveURL(new RegExp(`/convite/${slug}(?:\\?|$)`));
+ await expect.poll(async()=>({path:new URL(member.url()).pathname,alerts:await member.getByRole("alert").allTextContents()}))
+  .toEqual({path:`/convite/${slug}`,alerts:[]});
  await expect(member.getByRole("button",{name:"Solicitar acesso"}),
   `Convite após login: ${JSON.stringify({headings:await member.locator("h1").allTextContents(),buttons:await member.locator("button").allTextContents()})}`
  ).toBeVisible();
