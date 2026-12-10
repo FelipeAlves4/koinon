@@ -134,7 +134,8 @@ verify-db)
   check "função save_person_checked existe" sql_true "select to_regprocedure('public.save_person_checked(uuid,uuid,text,text,uuid,text,text,boolean)') is not null"
   check "seed base e seed da igreja registrados" sql_true "select count(*) = 2 from hml_ops.state where key in ('seed:base','seed:church')"
   check "4 contas sintéticas (todas @koinon.invalid) e nenhuma outra" sql_true "select count(*) = 4 and bool_and(email like '%@koinon.invalid') from auth.users"
-  A=11111111-1111-4111-8111-111111111111; B=22222222-2222-4222-8222-222222222222
+  A=11111111-1111-4111-8111-111111111111; B=22222222-2222-4222-8222-222222222222; ISS="$(envval HML_SUPABASE_URL)/auth/v1"
+  check "emissor do Auth de homologação registrado em identity_issuers" sql_true "select exists(select 1 from koinon_private.identity_issuers where provider='supabase' and enabled and issuer='$ISS')"
   psql_db -c "select o.name as organizacao, count(p.*) as pessoas, count(*) filter (where p.status='membro') as membros, count(*) filter (where p.status='visitante') as visitantes, count(*) filter (where p.status='arquivado') as arquivados from public.organizations o left join public.people p on p.organization_id=o.id group by o.name order by 1" | tee "$EVID/seed-result.txt"
   psql_db -c "select (select count(*) from public.congregations) as congregacoes, (select count(*) from public.journeys) as jornadas_legadas, (select count(*) from public.care_tasks) as tarefas, (select count(*) from public.care_journey_history) as historico" | tee -a "$EVID/seed-result.txt"
   check "seed: igreja Alfa com 24 membros, 9 visitantes novos e 3 arquivados (rotina sintética integral)" \
@@ -153,13 +154,13 @@ verify-db)
 select id as ma from auth.users where email='manager-alpha@koinon.invalid' \gset
 select id as mb from auth.users where email='manager-beta@koinon.invalid' \gset
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', :'ma', 'role', 'authenticated', 'aud', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :'ma', 'role', 'authenticated', 'aud', 'authenticated', 'iss', '$ISS')::text, true);
 set local role authenticated;
 select 'alfa_ve_alfa', count(*) from public.people where organization_id='$A';
 select 'alfa_ve_beta', count(*) from public.people where organization_id='$B';
 rollback;
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', :'mb', 'role', 'authenticated', 'aud', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :'mb', 'role', 'authenticated', 'aud', 'authenticated', 'iss', '$ISS')::text, true);
 set local role authenticated;
 select 'beta_ve_alfa', count(*) from public.people where organization_id='$A';
 select 'beta_ve_beta', count(*) from public.people where organization_id='$B';
@@ -174,6 +175,8 @@ SQL
   ids="$(psql_db -qAt -F'|' -c "select (select id from auth.users where email='manager-alpha@koinon.invalid'), (select id from auth.users where email='manager-beta@koinon.invalid'), (select id from auth.users where email='colleague-alpha@koinon.invalid'), (select id from auth.users where email='admin@koinon.invalid')")"
   IFS='|' read -r ma mb co pa <<< "$ids"
   : > "$EVID/sql-suites.txt"
+  # As suítes do projeto usam o emissor do Supabase CLI local (mesmo seed.sql do CI). Entra só durante as suítes e sai depois.
+  psql_db -q -f - < "$HML_REPO/supabase/seed.sql"
   for t in auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options pre_launch_remediation forms_signup_links whatsapp_messaging whatsapp_channels whatsapp_communication_center; do
     if dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -v manager_a="$ma" -v manager_b="$mb" -v collaborator="$co" -v platform_admin="$pa" -f - < "$HML_REPO/supabase/tests/$t.sql" > "$EVID/sql-$t.log" 2>&1; then
       ok "suíte SQL $t"; echo "PASS $t" | tee -a "$EVID/sql-suites.txt" >> "$EVID/checks.log"
@@ -182,6 +185,8 @@ SQL
       echo "FAIL $t" | tee -a "$EVID/sql-suites.txt" >> "$EVID/checks.log"; FAILED=1
     fi
   done
+  psql_db -q -c "delete from koinon_private.identity_issuers where issuer = 'http://127.0.0.1:54321/auth/v1'"
+  check "emissor local do CLI removido depois das suítes (só o de homologação fica)" sql_true "select count(*) = 1 and bool_and(issuer = '$ISS') from koinon_private.identity_issuers"
   finish
   ;;
 
@@ -249,9 +254,9 @@ except Exception as e:
     print('bloqueado', type(e).__name__)" 2>&1 | tail -n 1)"
   egress_db="$(dc exec -T db bash -c 'timeout 5 bash -c "echo > /dev/tcp/1.1.1.1/443" && echo SAIU || echo bloqueado' 2>&1 | tail -n 1)"
   printf 'web: %s\napi: %s\ndb: %s\n' "$egress_web" "$egress_api" "$egress_db" | tee "$EVID/egress.txt"
-  check "web sem saída para a internet" [[ "$egress_web" == bloqueado* ]]
-  check "api sem saída para a internet" [[ "$egress_api" == bloqueado* ]]
-  check "db sem saída para a internet" [[ "$egress_db" == bloqueado* ]]
+  check "web sem saída para a internet" bash -c '[[ "$1" == bloqueado* ]]' _ "$egress_web"
+  check "api sem saída para a internet" bash -c '[[ "$1" == bloqueado* ]]' _ "$egress_api"
+  check "db sem saída para a internet" bash -c '[[ "$1" == bloqueado* ]]' _ "$egress_db"
   finish
   ;;
 

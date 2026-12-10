@@ -68,6 +68,12 @@ for f in "$HML_REPO"/supabase/migrations/*.sql; do
   mark_state "$key"
 done
 
+# O banco só reconhece tokens de emissores registrados (koinon_private.identity_issuers; supabase/seed.sql só cobre o Supabase CLI local).
+# Registra explicitamente o emissor deste Auth de homologação, sem tocar em nenhum outro.
+iss="$(envval HML_SUPABASE_URL)/auth/v1"
+psql_db -q -c "insert into koinon_private.identity_issuers(provider, issuer, audience, enabled) values ('supabase', '$iss', 'authenticated', true) on conflict (provider, issuer) do update set audience = excluded.audience, enabled = excluded.enabled"
+ok "emissor $iss registrado em identity_issuers"
+
 # A remediação pré-lançamento (Codex) é pré-requisito dos fluxos de jornada e de cadastro: falha cedo se faltar.
 for fn in 'public.enroll_care_journey_result(uuid,uuid,uuid,uuid,uuid)' 'public.save_person_checked(uuid,uuid,text,text,uuid,text,text,boolean)'; do
   [ "$(psql_db -qAt -c "select to_regprocedure('$fn') is not null")" = "t" ] || die "função $fn ausente: a migration 20261216120000_pre_launch_remediation_01 não foi aplicada."
@@ -96,8 +102,10 @@ if ! has_state "seed:church"; then
   rm -f "$ids_file"
 fi
 
-log "== PostgREST, borda, API e app"
-dc up -d --wait --wait-timeout 240 rest edge api web
+log "== PostgREST e borda; exporta só o certificado público da CA interna; depois API e app"
+dc up -d --wait --wait-timeout 240 rest edge
+dc --profile tools run --rm -T pki-export
+dc up -d --wait --wait-timeout 240 api web
 
 log "== prontidão do PostgREST (requisição real pela borda interna; a imagem não tem healthcheck utilizável)"
 rest_ready=0

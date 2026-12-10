@@ -148,7 +148,7 @@ services:
       KOINON_APP_ORIGIN: ${HML_APP_ORIGIN}
       NEXT_PUBLIC_SUPABASE_URL: ${HML_SUPABASE_URL}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
-      NODE_EXTRA_CA_CERTS: /pki/caddy/pki/authorities/local/root.crt
+      NODE_EXTRA_CA_CERTS: /pki/root.crt
       KOINON_AI_CONNECT_ENABLED: "true"
       KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
       KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
@@ -156,7 +156,7 @@ services:
       KOINON_WHATSAPP_SIMULATION_ENABLED: "true"   # o BFF só repassa /simulate se isto estiver ligado (igual ao CI)
     volumes:
       - next-cache:/app/.next/cache
-      - edge-data:/pki:ro
+      - pki-public:/pki:ro
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     networks: [core]
     healthcheck:
@@ -187,7 +187,7 @@ services:
       SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
       SUPABASE_JWT_ISSUER: ${HML_SUPABASE_URL}/auth/v1
       SUPABASE_JWT_AUDIENCE: authenticated
-      SSL_CERT_FILE: /pki/caddy/pki/authorities/local/root.crt
+      SSL_CERT_FILE: /pki/root.crt
       KOINON_AI_CONNECT_ENABLED: "true"
       KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
       KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
@@ -198,7 +198,7 @@ services:
       KOINON_WHATSAPP_IDEMPOTENCY_SECRET: ${HML_IDEMPOTENCY_SECRET}
       KOINON_WHATSAPP_DATABASE_URL: postgresql://koinon_center_local:${HML_CENTER_DB_PASSWORD}@db:5432/postgres
     volumes:
-      - edge-data:/pki:ro
+      - pki-public:/pki:ro
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     networks: [core, data]
     healthcheck:
@@ -210,6 +210,21 @@ services:
     deploy:
       resources:
         limits: { cpus: "0.75", memory: 512M, pids: 128 }
+
+  # Uso único (perfil "tools", chamado pelo up.sh depois que a borda emitiu a CA): copia SOMENTE o certificado público da CA interna para
+  # um volume que web e api montam somente-leitura. O volume do Caddy (com a chave privada da CA, diretório 0700 de root) nunca é montado no app.
+  pki-export:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    profiles: ["tools"]
+    command: ["sh", "-c", "cp /src/caddy/pki/authorities/local/root.crt /dst/root.crt && chmod 0644 /dst/root.crt"]
+    volumes:
+      - edge-data:/src:ro
+      - pki-public:/dst
+    networks: [core]
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 32M, pids: 16 }
 
   # Utilitário de uso único (perfil "tools"): cria as contas sintéticas pela API de administração do Auth, dentro da rede interna.
   tools:
@@ -243,3 +258,4 @@ volumes:
   edge-data: {}
   edge-config: {}
   next-cache: {}
+  pki-public: {}
