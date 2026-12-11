@@ -94,7 +94,7 @@ function Composer({ api, channel, onSent }: { api: CenterApi; channel: Channel; 
         </select>
       </label>
       {person && <p className="cc-note" role="status">Para: <strong>{person.name}</strong>. Consentimento válido para {purposeLabels[purpose].toLowerCase()}; o telefone não é exibido.</p>}
-      <p id="cc-recipient-help" className="cc-note">{recipients && recipients.length === 0 ? "Nenhuma pessoa com consentimento para esta finalidade e telefone válido. Registre o consentimento no cadastro da pessoa." : "Aparecem apenas pessoas com consentimento válido para a finalidade, sem descadastro e com telefone válido."}</p>
+      <p id="cc-recipient-help" className="cc-note">{recipients && recipients.length === 0 ? (search.trim() ? "Nenhuma pessoa encontrada com esse nome que possa receber esta finalidade. " : "Nenhuma pessoa pode receber esta finalidade agora. ") + "Para aparecer aqui, a pessoa precisa ter telefone válido com DDD, consentimento para esta finalidade e não ter pedido descadastro. Abra a ficha da pessoa em Pessoas: a seção Comunicação mostra o que falta." : "Aparecem apenas pessoas com consentimento válido para a finalidade, sem descadastro e com telefone válido."}</p>
       <label>Mensagem
         <textarea className="textarea" value={text} rows={4} maxLength={MAX_TEXT} disabled={sending} onChange={event => { setText(event.target.value); setReviewing(false); }} aria-describedby="cc-count" />
       </label>
