@@ -2,7 +2,7 @@
 
 Vale só para o ambiente **koinon-hml**. Não toca na produção, no Tailscale, em credenciais, volumes ou no banco além das migrations pendentes. Não repete seed nem recria o banco. Firebase e WhatsApp real continuam desabilitados (nenhuma variável muda).
 
-Versão instalada: `b243c41`. Alvo: o commit da branch `launch/px-06-stabilization` aprovado pelo CI (substitua `<ALVO>` abaixo pelo SHA completo informado no relatório de aprovação).
+Versão instalada: `b243c41292ca609c5ad800ed1b54e4c2e55aa4ee`. **Alvo aprovado: `682d04ed3e9728bdbeaa608bc19ce7b36999480b`** (provado pelo workflow de homologação, run 48757140222: validate e update, direct e sudo; CI normal verde). Os commits posteriores da branch (WA 01, a partir de `a006091`) **não** fazem parte da instalação.
 
 ## 0. O que a atualização faz (e o que não faz)
 
@@ -19,23 +19,32 @@ Provado em ambiente descartável (job `update` de `.github/workflows/homologatio
 
 ## 1. No seu computador (PowerShell)
 
-Troque `<VPS>` por `usuario@endereço` (dado privado, só no seu terminal).
+Troque `<VPS>` por `usuario@endereço` (dado privado, só no seu terminal). Qualquer verificação que falhar interrompe com `throw`.
 
 ```powershell
-$VPS = "<VPS>"
-$ALVO = "<SHA completo aprovado pelo CI>"
+$ErrorActionPreference = "Stop"
+$VPS  = "<VPS>"
+$BASE = "b243c41292ca609c5ad800ed1b54e4c2e55aa4ee"
+$ALVO = "682d04ed3e9728bdbeaa608bc19ce7b36999480b"
+$REF  = "px06-hml-682d04e"
+$B    = "$env:TEMP\koinon-px06.bundle"
 cd "C:\Users\Usuário\OneDrive\Área de Trabalho\Koinon"
 git fetch origin launch/px-06-stabilization
-if ((git rev-parse origin/launch/px-06-stabilization) -ne $ALVO) { throw "o alvo não é a ponta da branch aprovada" }
-git merge-base --is-ancestor b243c41 $ALVO; if ($LASTEXITCODE -ne 0) { throw "b243c41 não é ancestral do alvo" }
-git bundle create "$env:TEMP\koinon-px06.bundle" "b243c41..$ALVO"
-git bundle verify "$env:TEMP\koinon-px06.bundle"
-(Get-FileHash "$env:TEMP\koinon-px06.bundle" -Algorithm SHA256).Hash.ToLower() | Set-Content -NoNewline "$env:TEMP\koinon-px06.sha256"
+git cat-file -e "$ALVO^{commit}"; if ($LASTEXITCODE) { throw "o alvo não existe localmente" }
+git merge-base --is-ancestor $BASE $ALVO; if ($LASTEXITCODE) { throw "a base não é ancestral do alvo" }
+if (git rev-list "$BASE..$ALVO" | Select-String "^a006091") { throw "o intervalo contém código da WA 01" }
+git tag $REF $ALVO                       # referência nomeada (falha se já existir)
+if ((git rev-parse "$REF^{commit}") -ne $ALVO) { throw "a referência não aponta para o alvo" }
+git bundle create $B "$BASE..refs/tags/$REF"
+git bundle verify $B; if ($LASTEXITCODE) { throw "bundle inválido" }
+git bundle list-heads $B                 # deve listar refs/tags/px06-hml-682d04e
+$H = (Get-FileHash $B -Algorithm SHA256).Hash.ToLower(); $H
 ssh $VPS "install -d -m 700 /opt/koinon-hml/incoming"
-scp "$env:TEMP\koinon-px06.bundle" "$env:TEMP\koinon-px06.sha256" "${VPS}:/opt/koinon-hml/incoming/"
+scp $B "${VPS}:/opt/koinon-hml/incoming/koinon-px06.bundle"
+scp deploy/homologation/import-bundle.sh "${VPS}:/opt/koinon-hml/incoming/import-bundle.sh"
 ```
 
-O bundle contém apenas os commits de `b243c41` ao alvo (a linhagem sanitizada). Nenhum histórico privado sai do seu computador.
+O bundle contém só os commits da base ao alvo (linhagem sanitizada). Guarde o valor de `$H`: é o SHA-256 que a VPS confere.
 
 ## 2. Na VPS (SSH interativo: o sudo pede a senha só para o Docker)
 
@@ -47,10 +56,9 @@ Dentro da sessão (bash), como o usuário operador (nunca root):
 
 ```bash
 set -u
-ALVO="<SHA completo aprovado pelo CI>"
+ALVO=682d04ed3e9728bdbeaa608bc19ce7b36999480b
 APP=/opt/koinon-hml/app
 cd /opt/koinon-hml/incoming
-[ "$(sha256sum koinon-px06.bundle | cut -d' ' -f1)" = "$(cat koinon-px06.sha256)" ] && echo "bundle íntegro" || echo "BUNDLE ADULTERADO: pare"
 git -C $APP status --porcelain | wc -l                      # esperado: 0
 git -C $APP rev-parse --short=12 HEAD                       # esperado: b243c41292ca
 ```
@@ -69,14 +77,12 @@ Confirme que a seção "produção" do `antes.txt` mostra todos saudáveis. Se n
 
 ### 2.2 Trazer o commit (não muda nada em execução)
 
+O script confere o SHA-256, a base, o bundle (`git bundle verify`), a referência nomeada e o SHA completo aprovado; qualquer divergência aborta antes do checkout.
+
 ```bash
-git -C $APP fetch /opt/koinon-hml/incoming/koinon-px06.bundle
-[ "$(git -C $APP rev-parse FETCH_HEAD)" = "$ALVO" ] && echo "FETCH_HEAD confere com o alvo" || echo "NÃO CONFERE: pare"
-git -C $APP checkout --detach "$ALVO"
+bash /opt/koinon-hml/incoming/import-bundle.sh /opt/koinon-hml/incoming/koinon-px06.bundle "<H colado do seu computador>" px06-hml-682d04e "$ALVO" b243c41292ca609c5ad800ed1b54e4c2e55aa4ee
 git -C $APP status --porcelain | wc -l                     # esperado: 0
 ```
-
-Trocar o checkout não altera contêineres nem banco: só `up.sh` faz isso.
 
 ### 2.3 Backup e prova de restauração (obrigatórios antes do up.sh)
 
