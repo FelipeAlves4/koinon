@@ -5,7 +5,8 @@
 - Base aprovada `167b372`. Plano conceitual `docs/design/member-experience-roadmap.md`; implementação e matriz de evidência `docs/design/member-experience-01.md`.
 - Convite revogável por igreja, conta Supabase Auth SSR, solicitação sem autoaprovação, revisão humana, vínculo People aprovado, revogação e comunidade mínima com seleção de igreja. Migrations somente versionadas para banco descartável; Firebase não habilitado. `/area` e `/platform` preservados.
 - Referências Blinkist, Revolut, Klarna e Stoic recebidas e decisões extraídas no roadmap. Protótipo dev-only capturado em 320/390/768/1280 com dados sintéticos em `docs/evidence/member-experience-01/`.
-- Vitest direcionado e Playwright visual local passaram. SQL e Playwright autenticado estão no job `auth-stack-smoke` para validação descartável. **NO-GO para ME 02 até quatro jobs verdes e revisão final da evidência.** Sem deploy, merge, banco remoto ou VPS.
+- [CI `48671098782`](https://github.com/FelipeAlves4/koinon/actions/runs/48671098782) em `af970fb`: quatro jobs verdes (`quality`, `isolated-sql`, `auth-stack-smoke`, `infrastructure`). SQL de ME 01 e corrida de aprovação passaram; Playwright autenticado ME 01 2/2, incluindo login após convite e recuperação. Protótipo visual local 320/390/768/1280 sem overflow. O teste de login espera a navegação completa antes de preencher, evitando a corrida observada no Playwright.
+- **GO técnico da ME 01 para revisão humana da próxima fase; ME 02 não iniciada. NO-GO para publicação** até política operacional de titularidade/menores, revisão de limites do Auth e dispositivo real. Relatório em `docs/design/member-experience-01.md`. Sem deploy, merge, banco remoto ou VPS.
 
 ## 2026-12-10 · Pre-Launch Remediation 01 (`launch/pre-launch-remediation-01`)
 

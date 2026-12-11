@@ -1,7 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { callIdentity, FIREBASE_COOKIE, firebaseCookieOptions, firebaseSessionEnabled, SIGNED_OUT_COOKIE, SIGNED_OUT_MAX_AGE } from "@/lib/auth/firebase-session";
 import { createSupabaseAuthClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/firebase/session-exchange";
@@ -22,11 +21,7 @@ export async function signIn(form:FormData){
  // One provider at a time: a previous Firebase session never survives this login.
  await dropFirebaseCookie();
  const next=form.get("next");
- if(typeof next==="string"&&next){
-  const destination=safeNextPath(next);
-  if(destination.startsWith("/convite/"))revalidatePath(destination);
-  redirect(destination);
- }
+ if(typeof next==="string"&&next)redirect(safeNextPath(next));
  const {data:pastoral}=await supabase.from("organization_memberships").select("organization_id").eq("active",true).limit(1);
  if(pastoral?.length)redirect("/area");
  const {data:churches}=await supabase.rpc("my_member_churches");

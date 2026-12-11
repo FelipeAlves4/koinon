@@ -1,6 +1,6 @@
 # SALMOS23 · ME 01 — identidade e acesso à comunidade
 
-**Status:** implementação local em `feature/member-experience-01`; liberação depende do CI descartável e da revisão final de segurança. Base `167b372`. Não houve deploy, merge, migration remota ou habilitação de Firebase.
+**Status:** implementação validada na branch `feature/member-experience-01`, base `167b372`. [CI `48671098782`](https://github.com/FelipeAlves4/koinon/actions/runs/48671098782) no commit `af970fb`: quatro jobs verdes. Não houve deploy, merge, migration remota ou habilitação de Firebase.
 
 ## Escopo implementado
 
@@ -46,12 +46,12 @@ As decisões derivadas das quatro imagens anexadas (Blinkist, Revolut, Klarna e 
 
 | Verificação | Estado |
 | --- | --- |
-| Vitest: retorno seguro após login | 1/1 local passou. |
+| Vitest: retorno seguro após login e shell por igreja | 1/1 e 3/3 locais passaram; suíte frontend completa passou no job `quality`. |
 | Playwright: protótipo 320/390/768/1280, navegação entre estados | 1/1 local passou; capturas acima. |
-| Typecheck, lint, build | Em execução/revisão; registrar resultado final antes de GO. |
-| SQL transacional: duas igrejas, conta sem vínculo, repetição, revisão, rejeição, revogação, expirado/suspenso, papel misto, isolamento | `supabase/tests/member_experience_01.sql` adicionado ao job `auth-stack-smoke`; resultado pendente do CI. |
-| Playwright autenticado: criação, login/logout, solicitação, aprovação, API pastoral negada, outro tenant, revogação e recuperação | `tests/member-experience-auth.spec.ts` adicionado ao mesmo job; resultado pendente do CI descartável. |
-| Quatro jobs existentes do CI | Workflow preservado; a branch `feature/member-experience-01` foi acrescentada ao gatilho de push. Link e resultados pendentes. |
+| Typecheck, lint, build | Passaram no job `quality`; typecheck e build também passaram localmente. |
+| SQL transacional: duas igrejas, conta sem vínculo, repetição, revisão, rejeição, revogação, expirado/suspenso, papel misto, isolamento e ausência de consentimento automático | `supabase/tests/member_experience_01.sql` passou no banco descartável. Corrida de aprovação concorrente passou. |
+| Playwright autenticado: criação, login/logout, solicitação, aprovação, API pastoral negada, outro tenant, revogação e recuperação | `tests/member-experience-auth.spec.ts`: 2/2 passaram no CI descartável. O teste navega completamente ao login antes de preencher; a corrida do próprio teste foi eliminada. |
+| Quatro jobs existentes do CI | `isolated-sql`, `quality`, `auth-stack-smoke` e `infrastructure` verdes em [`48671098782`](https://github.com/FelipeAlves4/koinon/actions/runs/48671098782). O job autenticado também passou os E2E anteriores e a simulação de rollout. |
 
 ## Limitações e riscos restantes
 
@@ -61,5 +61,6 @@ As decisões derivadas das quatro imagens anexadas (Blinkist, Revolut, Klarna e 
 - Limites de taxa do Supabase Auth protegem criação/recuperação de conta conforme configuração do ambiente. Validar limites e logs do provedor antes de publicar convites amplamente.
 - Menores não recebem fluxo específico de autocadastro; a equipe deve restringir convites até política de responsável e privacidade aprovada.
 - A experiência visual completa, central de notificações, agenda/eventos e tours ficam em ME 02–04. Não estão simulados na área autenticada.
+- A validação mobile foi em screenshots e browser automatizado. Permanecem pendentes aparelho físico, teclado virtual, leitor de tela e homologação de e-mail em ambiente real.
 
-**GO/NO-GO para ME 02:** **NO-GO até** os quatro jobs do CI passarem, o fluxo autenticado descartável confirmar os cenários acima e a revisão de segurança não encontrar escalada/isolamento indevido. Atualizar esta decisão com o link exato do CI e commit após a execução.
+**Aceite ME 01:** **GO técnico** para revisão humana do planejamento da ME 02: quatro jobs verdes, fluxo autenticado e isolamento entre igrejas exercitados, sem escalada observada. **NO-GO para publicação** até política de verificação de titularidade, menores, limites do Auth e testes em dispositivo real serem aprovados. A ME 02 não foi iniciada.
