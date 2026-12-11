@@ -14,6 +14,7 @@
 - `/comunidade` exige `requireLegalAcceptance()` antes de consultar dados. O shell preserva links de privacidade e preferências de cookies junto com a navegação e o reinício do tour para gestores autorizados.
 - A animação de splash só grava a preferência na sessão com consentimento; a revogação limpa a chave. Nenhum sistema paralelo de identidade ou tutorial foi criado.
 - Os testes SQL de identidade contam separadamente as FKs de ME 01/02/03 e incluem LEGAL 01C na base canônica. O workflow contém os testes de ME e LEGAL 01C, com indentação corrigida.
+- O primeiro CI integrado apontou a prévia anônima de convite de membro no inventário LEGAL 01C. A função retorna só nome da igreja e validade para slug ativo de 22 caracteres; ela foi classificada explicitamente como exceção de pré-aceite, sem mudar suas permissões.
 
 ## Validação e bloqueadores
 
