@@ -22,7 +22,9 @@ new="postgres_restored_$$"; old="postgres_before_restore_$(printf '%s' "$label" 
 admin -qAt -c "select 1 from pg_database where datname = '$old'" | grep -q 1 && die "já existe o banco $old; renomeie ou remova-o manualmente antes."
 log "== parando os serviços que usam o banco (o banco continua no ar)"
 dc stop api web rest edge auth >/dev/null
-admin -q -c "create database $new"
+owner="$(admin -qAt -c "select pg_get_userbyid(datdba) from pg_database where datname = 'postgres'")"
+[[ "$owner" =~ ^[a-z_][a-z0-9_]*$ ]] || die "dono do banco atual não reconhecido; nada foi alterado."
+admin -q -c "create database $new owner $owner"   # mesmo dono do banco atual: o up.sh e os serviços continuam acessando como antes
 log "== restaurando em $new"
 errors="$(dc exec -T db pg_restore -h 127.0.0.1 -U supabase_admin -d "$new" < "$dir/db.dump" 2>&1 | grep -c 'error:' || true)"
 log "erros reportados pelo pg_restore: $errors"
