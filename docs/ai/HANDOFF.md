@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LEGAL 01C · validação final do CI 48845945908
+
+- Inventário SQL passou (132 expostas; 63 definer protegidas; 8 exceções; 59 invoker). Três sinalizadas para revisão, **sem alterar função**: `connect_whatsapp_record_send`/`connect_whatsapp_delivery_status` (migration 20261203200805: executáveis só por `anon`, revogadas de `authenticated`; autorizam pelo hash do token de ingresso da integração; wrappers públicos são SECURITY INVOKER; schema `koinon_private` não é exposto pelo PostgREST: `PGRST_DB_SCHEMAS=public`) e `legal_gate_ok` (só `authenticated`, devolve booleano do próprio aceite). Agora estão na lista de exceções do `legal_01c.sql` com testes de permissão (`has_function_privilege`) e de chamada como `anon` (token inválido não altera nada).
+- `phase03b3-auth.spec.ts:85` (timeout 60s): regressão real, não transitória. No screenshot mobile do artefato o banner de cookies (fixo) cobre a navegação inferior, então `Mais` não era clicável. Correção: `playwright.config.ts` parte de um navegador que já escolheu (cookie `s23_consent`, opcionais recusados, versão da política vigente); `legal-01.spec.ts` limpa isso e segue testando o banner. Sem mudar timeout nem asserções.
+- Não executado localmente: SQL e Playwright autenticado (precisam da pilha do CI).
+
 ## 2026-12-11 · LEGAL 01C · verificação final de segurança (aguarda CI)
 
 - CI `48841045214` (`663e8d1`): `legal_01.sql:140` falhou com `permission denied for function assert_people_manager`: `koinon_private.assert_*` não é executável por `authenticated` (de propósito). Corrigido o teste, sem conceder EXECUTE: usa a operação pública `public.save_communication_template` (negada sem aceite, permitida com aceite).

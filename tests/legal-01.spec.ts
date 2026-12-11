@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// Esta suíte trata do próprio banner: parte de um navegador que ainda não escolheu (a config global já traz a escolha).
+test.use({ storageState: { cookies: [], origins: [] } });
+
 // LEGAL 01: páginas públicas, banner de cookies e central de preferências. Não precisa de backend nem de login.
 const ROUTES = [
   ["/privacidade", "Política de Privacidade"],

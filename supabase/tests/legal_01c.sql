@@ -64,7 +64,13 @@ declare
     'public.legal_pending_documents', 'public.accept_legal_document',
     'public.submit_data_subject_request', 'public.cancel_data_subject_request', 'public.my_request_organizations',
     -- Puras, sem acesso a dados.
-    'koinon_private.is_valid_contact_phone', 'koinon_private.connect_normalize_phone'];
+    'koinon_private.is_valid_contact_phone', 'koinon_private.connect_normalize_phone',
+    -- Helper do portão, só para authenticated (a política restritiva de connect_messages o avalia como o próprio usuário):
+    -- devolve um booleano sobre o aceite de quem chama, sem dado de terceiros.
+    'koinon_private.legal_gate_ok',
+    -- Caminho de sistema do WhatsApp Cloud (webhook/worker, sem usuário): autoriza pelo hash do token de ingresso da
+    -- integração, não por sessão. Executáveis só por anon, nunca por authenticated; o schema privado não é exposto por RPC.
+    'koinon_private.connect_whatsapp_record_send', 'koinon_private.connect_whatsapp_delivery_status'];
   v_bad text; v_total integer; v_gated integer; v_exc integer; v_invoker integer;
 begin
   select count(*) filter (where anon_x or auth_x),
@@ -97,6 +103,32 @@ begin
     raise exception 'legal functions executable by anon';
   end if;
 end$$;
+
+-- A.2 Permissões efetivas das funções sinalizadas para revisão (evidência, sem alterar nenhuma função).
+do $$
+begin
+  -- Caminho de sistema do WhatsApp: executável por anon (worker com a chave pública + token de ingresso), nunca por authenticated.
+  perform pg_temp.assert(has_function_privilege('anon', 'koinon_private.connect_whatsapp_record_send(uuid,text,boolean,text,text)', 'EXECUTE'), 'record_send is the anon service path');
+  perform pg_temp.assert(not has_function_privilege('authenticated', 'koinon_private.connect_whatsapp_record_send(uuid,text,boolean,text,text)', 'EXECUTE'), 'record_send not executable by authenticated');
+  perform pg_temp.assert(not has_function_privilege('authenticated', 'koinon_private.connect_whatsapp_delivery_status(text,text,text)', 'EXECUTE'), 'delivery_status not executable by authenticated');
+  -- Os wrappers públicos (a superfície do PostgREST) são SECURITY INVOKER; o corpo privado só é alcançável por SQL direto.
+  perform pg_temp.assert((select bool_and(not prosecdef) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('connect_whatsapp_record_send', 'connect_whatsapp_delivery_status')), 'public wrappers are invoker');
+  -- O portão: só authenticated, nunca anon.
+  perform pg_temp.assert(has_function_privilege('authenticated', 'koinon_private.legal_gate_ok()', 'EXECUTE') and not has_function_privilege('anon', 'koinon_private.legal_gate_ok()', 'EXECUTE'), 'legal_gate_ok authenticated only');
+  perform pg_temp.assert(not has_function_privilege('anon', 'public.legal_pending_documents()', 'EXECUTE') and not has_function_privilege('anon', 'public.accept_legal_document(text,text,text,text)', 'EXECUTE'), 'legal rpcs not for anon');
+end$$;
+grant execute on function pg_temp.assert(boolean, text), pg_temp.expect_error(text, text) to anon;
+set local role anon;
+do $$
+begin
+  -- Sem o token de ingresso da integração, nada é alterado e nada é revelado.
+  perform pg_temp.assert(public.connect_whatsapp_delivery_status('legal01c-unknown', 'read', repeat('0', 64)) = false, 'unknown token changes nothing');
+  perform pg_temp.expect_error($q$select public.connect_whatsapp_record_send(gen_random_uuid(), 'x', true, null, repeat('0', 64))$q$, 'outbox claim not found');
+  perform pg_temp.expect_error($q$select public.connect_whatsapp_delivery_status('x', 'read', 'short')$q$, 'invalid delivery event');
+  perform pg_temp.expect_error($q$select koinon_private.legal_gate_ok()$q$, 'permission denied');
+  perform pg_temp.expect_error($q$select public.legal_pending_documents()$q$, 'permission denied');
+end$$;
+reset role;
 
 -- ---------------------------------------------------------------------------------------------
 -- B. Matriz de papéis: sem aceite, desatualizado e válido. Gestor, colaborador, administrador e identidade externa.
