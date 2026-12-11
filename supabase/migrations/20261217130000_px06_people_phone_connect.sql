@@ -47,7 +47,7 @@ begin
   end if;
   t := m[1];
   -- Outros pedidos que começam com o mesmo verbo não são cadastro de pessoa.
-  if t ~* '^(?:(?:a|o|uma?|nov[ao]) )?(?:tarefa|jornada|visita|acompanhamento|evento|mensagem|lembrete|congrega[çc][ãa]o|automa[çc][ãa]o|culto)' then return null; end if;
+  if t ~* '^(?:(?:a|o|uma?|nov[ao]) )?(?:tarefa|jornada|visita|acompanhamento|evento|mensagem|lembrete|congrega[çc][ãa]o|automa[çc][ãa]o|culto)\M' then return null; end if;
   ph := (regexp_match(t, '(\(?\+?[0-9][0-9()[:space:].-]{6,}[0-9])'))[1];
   if ph is not null then
     t := trim(replace(t, ph, ' '));
