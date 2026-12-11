@@ -11,7 +11,7 @@ problems = []
 def need(cond, msg):
     if not cond: problems.append(msg)
 
-m = re.search(r"docker_ run -d --name \"\$RELAY\".*?-g \"daemon off;\"", sh, re.S)
+m = re.search(r"docker_ run -d --name \"\$RELAY\".*?nginx:1\.27\.5-alpine[^\n]*", sh, re.S)
 need(m is not None, "smtp.sh: comando 'docker run' do relé não encontrado")
 run = (m.group(0) if m else "").replace("\\\n", " ")
 for flag in ("--read-only", "--cap-drop ALL", "--security-opt no-new-privileges:true", "--user 101:101", "--restart no"):
@@ -30,8 +30,23 @@ mounts = re.findall(r"-v \"([^\"]+)\"", run)
 need(len(mounts) == 2 and all(x.endswith(":ro") for x in mounts), "smtp.sh: só 2 montagens, ambas :ro")
 need("install -m 0644" in sh and "install -d -m 0755" in sh, "smtp.sh: os arquivos montados precisam de modo explícito (0644/0755)")
 
+# 'daemon off;' em UM só lugar (nginx.conf): repetir em -g é diretiva duplicada e o nginx não inicia
+need(len(re.findall(r"^daemon off;", conf, re.M)) == 1, "nginx.conf: 'daemon off;' deve aparecer exatamente uma vez")
+need("daemon" not in run and re.search(r"\s-g\s", run) is None, "smtp.sh (docker run): não passe -g/daemon: 'daemon off;' já está no nginx.conf")
+need(re.search(r"--entrypoint nginx nginx:1\.27\.5-alpine -c /etc/nginx/nginx\.conf\b", run) is not None, "smtp.sh (docker run): entrypoint nginx com -c /etc/nginx/nginx.conf e sem outros argumentos")
+
+# Ordem em 'relay on': provar que subiu limpo ANTES de ligar à rede interna, e limpar o contêiner se falhar
+blk = re.search(r"^  on\)\n(.*?)^    ;;", sh, re.S | re.M)
+need(blk is not None, "smtp.sh: bloco 'relay on' não encontrado")
+b = blk.group(1) if blk else ""
+i_run, i_up, i_log, i_conn = (b.find(x) for x in ('docker_ run -d --name "$RELAY"', 'relay_up || relay_abort', "grep -E '\\[(emerg|alert|crit)\\]'", "docker_ network connect"))
+need(min(i_run, i_up, i_log, i_conn) >= 0, "smtp.sh: 'relay on' precisa de run, checagem de estado, checagem de log e network connect")
+need(0 <= i_run < i_up < i_log < i_conn, "smtp.sh: 'network connect' só pode vir DEPOIS do estado e do log do contêiner serem validados")
+need("relay_abort()" in b and b.count('relay_abort "') >= 4, "smtp.sh: toda falha de 'relay on' deve passar por relay_abort")
+need(re.search(r"relay_abort\(\) \{.*?docker_ rm -f \"\$RELAY\".*?\}", b, re.S) is not None, "smtp.sh: relay_abort deve remover o contêiner")
+need(re.search(r"network connect[^\n]*\|\| relay_abort", b) is not None and re.search(r"docker_ run -d.*?\|\| relay_abort", b, re.S) is not None, "smtp.sh: run e network connect precisam de '|| relay_abort'")
+
 # nginx.conf: caminhos de escrita
-need(re.search(r"^daemon off;", conf, re.M), "nginx.conf: falta 'daemon off;'")
 need(re.search(r"^pid /tmp/", conf, re.M), "nginx.conf: pid fora de /tmp")
 temps = re.findall(r"^\s*(client_body|proxy|fastcgi|uwsgi|scgi)_temp_path\s+(\S+);", conf, re.M)
 need({k for k, _ in temps} == {"client_body", "proxy", "fastcgi", "uwsgi", "scgi"}, f"nginx.conf: os 5 diretórios temporários precisam ser explícitos (tem {sorted(k for k, _ in temps)})")

@@ -70,6 +70,11 @@ relay)
     docker_ network inspect "$NET_CORE" >/dev/null 2>&1 || die "a rede $NET_CORE não existe: suba a homologação (up.sh) antes."
     docker_ network inspect "$NET_OUT" >/dev/null 2>&1 || docker_ network create --label koinon.hml=smtp-relay "$NET_OUT" >/dev/null
     if relay_up; then ok "relé já está em execução"; exit 0; fi
+    relay_abort() {   # falhou antes de ligar à rede interna: mostra o log, remove o contêiner e a rede de saída, e aborta
+      docker_ logs --tail 20 "$RELAY" >&2 2>&1 || true
+      docker_ rm -f "$RELAY" >/dev/null 2>&1 || true; docker_ network rm "$NET_OUT" >/dev/null 2>&1 || true
+      die "$1"
+    }
     docker_ rm -f "$RELAY" >/dev/null 2>&1 || true
     # O contêiner roda como 101:101 e só enxerga o que é legível por 101. Os arquivos montados NÃO vêm do checkout (o umask 077 dos scripts e
     # de quem fez o checkout os deixa em 600/700, ilegíveis para o 101): são copiados para state/ com modo explícito (arquivos 0644, pastas 0755).
@@ -85,12 +90,14 @@ relay)
       --tmpfs /tmp:rw,noexec,nosuid,size=8m,uid=101,gid=101,mode=0700 \
       --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=4m,uid=101,gid=101,mode=0700 \
       -v "$relay_dir/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$relay_dir/templates:/usr/share/nginx/mail-templates:ro" \
-      --entrypoint nginx nginx:1.27.5-alpine -g "daemon off;" >/dev/null
-    # Nas redes internas do projeto o relé responde por smtp.resend.com (o Auth valida o certificado REAL por este nome) e por hml-mail (modelos).
-    docker_ network connect --alias "$SMTP_HOST" --alias hml-mail "$NET_CORE" "$RELAY"
+      --entrypoint nginx nginx:1.27.5-alpine -c /etc/nginx/nginx.conf >/dev/null || relay_abort "não consegui iniciar o contêiner do relé."
+    # 'daemon off;' vem SÓ do nginx.conf (repeti-lo em -g seria diretiva duplicada). Só liga à rede interna depois de provar que subiu limpo.
     sleep 3
-    relay_up || { docker_ logs --tail 20 "$RELAY" >&2 || true; die "o relé não ficou em execução."; }
-    if docker_ logs "$RELAY" 2>&1 | grep -E '\[(emerg|alert|crit)\]' >&2; then die "o relé registrou erro de inicialização (acima); nada foi ligado às redes do projeto além do necessário."; fi
+    relay_up || relay_abort "o relé não ficou em execução."
+    if docker_ logs "$RELAY" 2>&1 | grep -E '\[(emerg|alert|crit)\]' >&2; then relay_abort "o relé registrou erro de inicialização (acima); removido, nada foi ligado à rede interna."; fi
+    # Nas redes internas do projeto o relé responde por smtp.resend.com (o Auth valida o certificado REAL por este nome) e por hml-mail (modelos).
+    docker_ network connect --alias "$SMTP_HOST" --alias hml-mail "$NET_CORE" "$RELAY" || relay_abort "não consegui ligar o relé à rede $NET_CORE."
+    relay_up || relay_abort "o relé parou ao ser ligado à rede interna."
     ok "relé ligado: só $SMTP_HOST:$SMTP_PORT e os modelos de e-mail"
     ;;
   off)

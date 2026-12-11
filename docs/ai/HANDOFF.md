@@ -3,6 +3,7 @@
 ## 2026-12-11 · SMTP RELAY HOTFIX · `launch/smtp-relay-hotfix` (a partir de 8530b5e)
 
 - Causa de fundo dos dois erros na VPS: o contêiner do relé (101:101, rootfs RO) não conseguia ler arquivos 600/700 do checkout (umask 077) nem escrever em `/var/cache/nginx` (tmpfs de root). Correção mínima: `smtp.sh relay on` copia `nginx.conf` e modelos para `state/smtp-relay/` (0644/0755) e monta `:ro`; tmpfs `/tmp` e `/var/cache/nginx` com `uid=101,gid=101,mode=0700`; `smtp/nginx.conf` declara explicitamente os 5 `*_temp_path` em `/var/cache/nginx` e `daemon off;`; entrypoint do nginx direto (pula os scripts da imagem que supõem root); `relay on` falha se o log tiver `emerg/alert/crit`; `check` confere usuário/rootfs/cap/portas do contêiner em execução.
+- Revisão pós-CI: (1) `daemon off;` só no `nginx.conf` (removido o `-g` redundante; o contêiner inicia com `nginx -c /etc/nginx/nginx.conf`); (2) `relay on` valida estado e log **antes** de `network connect`, e toda falha passa por `relay_abort` (log, remove contêiner e rede de saída). O verificador estático reprova as duas regressões.
 - Novo `deploy/homologation/smtp-relay-check.py` (estático; reprova 9 mutações; ligado ao job `infrastructure` do CI e ao `homologation-validation`). Sem Docker aqui: o nginx não foi executado localmente. Sem migrations, sem mudança de produto, sem root, sem capabilities, TLS intacto.
 
 
