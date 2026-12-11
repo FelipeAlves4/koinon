@@ -56,5 +56,5 @@ select pg_temp.denied('select public.save_member_tour_progress(''member-welcome'
 reset role;
 set local role anon;
 select pg_temp.denied('select public.save_member_tour_progress(''member-welcome'',1,''active'',0)');
-select pg_temp.ensure((select count(*) from public.member_tour_progress)=0,'anonymous rows hidden');
+select pg_temp.denied('select count(*) from public.member_tour_progress');
 rollback;
