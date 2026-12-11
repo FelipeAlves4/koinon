@@ -9,12 +9,15 @@ import {MemberProductTour} from "@/components/member-product-tour";
 import {MemberSkeleton,type MemberSkeletonVariant} from "@/components/member-skeleton";
 import {MemberSplash} from "@/components/member-splash";
 import {AreaShellClient} from "@/components/area-shell-client";
+import {AreaQuickActions} from "@/components/area-dashboard";
+import {managerTourDefinition} from "@/lib/manager-tours";
 import {AnnouncementEditorFields} from "@/components/announcement-editor-fields";
 import {AnnouncementPreviewContent} from "@/components/announcement-preview-content";
 import type {MemberChurch} from "@/lib/member-community";
 import "../../comunidade/community-app.css";
 import "../../comunidade/community-experience.css";
 import "../../area/avisos/announcements.css";
+import "../../area/dashboard.css";
 
 const base="/visual-test/member-experience-03";
 const church:MemberChurch={organization_id:"11111111-1111-4111-8111-111111111111",organization_name:"Comunidade Alfa Sintética",person_name:"Ana Sintética"};
@@ -40,6 +43,10 @@ export default async function MemberExperience03Preview({searchParams}:{searchPa
  if(view==="splash")return <MemberSplash preview/>;
  if(view.startsWith("skeleton-")){const variant=view.slice(9) as MemberSkeletonVariant;return <MemberSkeleton variant={(["home","announcements","detail","notifications","profile"] as string[]).includes(variant)?variant:"home"}/>;}
  if(view==="manager"||view==="manager-preview")return <ManagerPreview view={view}/>;
+ if(view==="manager-tour")return <AreaShellClient module="visao-geral" organization={{id:church.organization_id,name:church.organization_name}} organizations={[{id:church.organization_id,name:church.organization_name}]} userEmail="gestor@exemplo.invalid" canAdminister={false} canManageMembers>
+  <div className="work-dashboard"><p className="member-preview-note">Prévia local com dados sintéticos. Os links mostram destinos reais; o progresso do tutorial não é salvo aqui.</p><section className="work-intro"><div><span className="work-eyebrow">CENTRAL DE TRABALHO</span><h2>O que precisa de atenção</h2><p>Conheça os acessos disponíveis para a gestão da comunidade.</p></div></section><AreaQuickActions organizationId={church.organization_id} connectEnabled={false}/></div>
+  <MemberProductTour progress={null} preview tour={managerTourDefinition(false)} managerOrganizationId={church.organization_id}/>
+ </AreaShellClient>;
  const section=view==="announcements"||view==="detail"?"announcements":view.startsWith("notifications")?"notifications":view==="profile"?"profile":"home";
  return <CommunityShell church={church} churches={[church]} section={section} unreadCount={view==="notifications-read"?0:2} previewBase={base}><div className={view==="home"||view==="tour"?"community-preview-home":"community-preview-inner"}>{note}
   {view==="home"||view==="tour"?<><CommunityHomeView church={church} hasPastoralAccess={false} recent={[notice]} previewBase={base}/>{view==="tour"&&<MemberProductTour progress={null} preview/>}</>

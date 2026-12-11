@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · Congelamento para lançamento: ME 03B e tour do gestor
+
+- Correção e plano de integração em `docs/design/member-experience-launch-finalization.md`. O CI `48832678780` teve `quality`, `isolated-sql` e `infrastructure` verdes; `auth-stack-smoke` falhou no seletor duplicado `Visitante Alfa Dois` do teste ME 02. O seletor foi limitado à região de identidade. A marca aprovada agora tem fundo verde profundo nos cabeçalhos claros, sem modificar o PNG.
+- O componente `MemberProductTour` da ME 02 também atende gestor: passos curtos sobre links reais de Pessoas, Cuidado Pastoral, Jornadas, Automações, Comunicação e Connect apenas quando habilitado. A migration `20261221120517_manager_product_tour.sql` grava progresso na tabela existente por identidade, igreja e versão, com autorização de gestor na RPC. Reinício voluntário fica no menu da conta. SQL e Playwright autenticado foram ampliados; a prévia sintética `?view=manager-tour` usa o mesmo componente e os mesmos links.
+- Build, typecheck, ESLint direcionado, Playwright local do tour em 320/390/1440 e capturas novas passaram. Capturas em `docs/evidence/member-experience-launch/`. O teste SQL e a regressão autenticada da nova migration dependem do próximo CI. Não houve merge, deploy, alteração da branch comercial ou ME 04.
+- A branch comercial consultada estava em `7a74902`, com LEGAL 01C ativo como contrato e migrations concorrentes em `20261217120000` e `20261219120000`. Não mesclar enquanto os contratos estiverem mudando. Após congelamento, conferir migrations aplicadas, ordenar arquivos sem renomear versões já aplicadas, preservar identidade canônica, portão LEGAL e ajustes de consentimento no `area-shell-client.tsx`; testar em banco descartável antes de qualquer publicação.
+
 ## 2026-12-11 · ME 03B, identidade oficial e experiência final
 
 - Entrega visual sobre o checkpoint aprovado `35a5497`, na branch `feature/member-experience-01`. Relatório de decisões, aceite e limites: `docs/design/member-experience-03b-final.md`. As capturas finais estão em `docs/evidence/member-experience-03b/final/`; a prévia dev-only em `/visual-test/member-experience-03` tem Home, Avisos, detalhe, notificações, perfil, gestor, Splash, skeletons e tour com dados sintéticos.

@@ -1,26 +1,27 @@
 "use client";
 import { useCallback,useEffect,useRef,useState } from "react";
 import { saveMemberTourState } from "@/app/comunidade/tour-actions";
-import { MEMBER_WELCOME_TOUR,type MemberTourProgress,type MemberTourStatus } from "@/lib/member-tours";
+import { MEMBER_WELCOME_TOUR,type MemberTourProgress,type MemberTourStatus,type TourDefinition } from "@/lib/member-tours";
+import {saveManagerTourState} from "@/app/area/tour-actions";
 import {Brand} from "@/components/brand";
 
-export function MemberProductTour({progress,preview=false}:{progress:MemberTourProgress;preview?:boolean}){
+export function MemberProductTour({progress,preview=false,tour=MEMBER_WELCOME_TOUR,managerOrganizationId}:{progress:MemberTourProgress;preview?:boolean;tour?:TourDefinition;managerOrganizationId?:string}){
  const [open,setOpen]=useState(!progress||progress.status==="active");
- const [step,setStep]=useState(Math.min(progress?.step??0,MEMBER_WELCOME_TOUR.steps.length-1));
+ const [step,setStep]=useState(Math.min(progress?.step??0,tour.steps.length-1));
  const [busy,setBusy]=useState(false),[error,setError]=useState(false);
  const titleRef=useRef<HTMLHeadingElement>(null),returnFocus=useRef<HTMLElement|null>(null);
  const [position,setPosition]=useState({top:24,left:16});
- const current=MEMBER_WELCOME_TOUR.steps[step];
+ const current=tour.steps[step];
 
  const persist=useCallback(async(status:MemberTourStatus,nextStep:number)=>{
   if(busy)return;
   setBusy(true);setError(false);
   try{
-   const result=preview?{ok:true}:await saveMemberTourState(status,nextStep);
+   const result=preview?{ok:true}:managerOrganizationId?await saveManagerTourState(managerOrganizationId,status,nextStep):await saveMemberTourState(status,nextStep);
    if(!result.ok){setError(true);return;}
    if(status==="active")setStep(nextStep);
    else{
-    const fallback=document.querySelector<HTMLElement>("[data-tour-target='home-title']");
+    const fallback=document.querySelector<HTMLElement>(managerOrganizationId?"[data-tour-target='manager-people']":"[data-tour-target='home-title']");
     const previous=returnFocus.current;
     const restore=previous?.isConnected&&!previous.closest(".community-tour")?previous:fallback;
     setOpen(false);
@@ -30,7 +31,7 @@ export function MemberProductTour({progress,preview=false}:{progress:MemberTourP
     });
    }
   }catch{setError(true);}finally{setBusy(false);}
- },[busy,preview]);
+ },[busy,preview,managerOrganizationId]);
 
  useEffect(()=>{
   if(!open)return;
@@ -60,13 +61,13 @@ export function MemberProductTour({progress,preview=false}:{progress:MemberTourP
  if(!open)return null;
  return <section className={`community-tour${step===0?" community-tour-welcome":""}`} role="dialog" aria-modal="false" aria-labelledby="community-tour-title" aria-describedby="community-tour-body" style={position}>
   {step===0&&<div className="community-tour-brand"><Brand/></div>}
-  <p className="community-tour-count">Conheça sua comunidade · {step+1} de {MEMBER_WELCOME_TOUR.steps.length}</p>
-  <progress className="community-tour-progress" value={step+1} max={MEMBER_WELCOME_TOUR.steps.length} aria-label={`Etapa ${step+1} de ${MEMBER_WELCOME_TOUR.steps.length}`}/>
+  <p className="community-tour-count">{managerOrganizationId?"Conheça seu espaço de trabalho":"Conheça sua comunidade"} · {step+1} de {tour.steps.length}</p>
+  <progress className="community-tour-progress" value={step+1} max={tour.steps.length} aria-label={`Etapa ${step+1} de ${tour.steps.length}`}/>
   <h2 id="community-tour-title" ref={titleRef} tabIndex={-1}>{current.title}</h2><p id="community-tour-body">{current.body}</p>
   {error&&<p className="community-tour-error" role="alert">Não foi possível salvar o tutorial. Tente novamente.</p>}
   <div className="community-tour-actions"><button type="button" disabled={busy} onClick={()=>void persist("skipped",step)}>Pular</button>
    {step>0&&<button type="button" disabled={busy} onClick={()=>void persist("active",step-1)}>Voltar</button>}
-   <button type="button" disabled={busy} onClick={()=>void persist(step===MEMBER_WELCOME_TOUR.steps.length-1?"completed":"active",Math.min(step+1,MEMBER_WELCOME_TOUR.steps.length-1))}>{step===MEMBER_WELCOME_TOUR.steps.length-1?"Concluir":"Avançar"}</button>
+   <button type="button" disabled={busy} onClick={()=>void persist(step===tour.steps.length-1?"completed":"active",Math.min(step+1,tour.steps.length-1))}>{step===tour.steps.length-1?"Concluir":"Avançar"}</button>
   </div>
  </section>;
 }

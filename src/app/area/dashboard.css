@@ -89,3 +89,4 @@
   /* PX 03 · alvo de 44 px sem esticar a lista: o link ganha área com padding e margem negativa. */
   .work-item-main a { display: block; padding: 13px 0; margin: -13px 0 -9px; }
 }
+.area-shell{--community-deep:#102d29;--community-action:#176b59}

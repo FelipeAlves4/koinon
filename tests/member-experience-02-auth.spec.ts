@@ -36,6 +36,18 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  const member=await browser.newPage(),manager=await browser.newPage();
  await member.setViewportSize({width:390,height:844});
  await login(manager,"manager-alpha@koinon.invalid","/area");
+ const managerTour=manager.getByRole("dialog",{name:"Pessoas"});
+ await expect(managerTour).toBeVisible();
+ await managerTour.getByRole("button",{name:"Avançar"}).click();
+ await expect(manager.getByRole("dialog",{name:"Cuidado Pastoral"})).toContainText("2 de");
+ await manager.reload();
+ await expect(manager.getByRole("dialog",{name:"Cuidado Pastoral"})).toBeVisible();
+ await manager.getByRole("dialog",{name:"Cuidado Pastoral"}).getByRole("button",{name:"Pular"}).click();
+ await expect(manager.getByRole("dialog")).toHaveCount(0);
+ await manager.locator(".area-user-menu summary").click();
+ await manager.getByRole("button",{name:"Reiniciar tutorial"}).click();
+ await expect(manager.getByRole("dialog",{name:"Pessoas"})).toBeVisible();
+ await manager.getByRole("dialog",{name:"Pessoas"}).getByRole("button",{name:"Pular"}).click();
  const slugA=await invite(manager,alpha);
  await login(member,"member-alpha@koinon.invalid",`/convite/${slugA}`);
  await member.getByLabel("Seu nome").fill("Visitante Alfa Dois");
@@ -61,7 +73,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await member.getByRole("navigation",{name:"Navegação da comunidade"}).last().getByRole("link",{name:"Perfil"}).click();
  await expect(member.getByRole("heading",{name:"Meu perfil"})).toBeVisible();
  await expect(member.getByText("member-alpha@koinon.invalid")).toBeVisible();
- await expect(member.getByText("Visitante Alfa Dois")).toBeVisible();
+ await expect(member.getByRole("region",{name:"Identidade do membro"}).getByText("Visitante Alfa Dois")).toBeVisible();
  await member.getByRole("button",{name:"Reiniciar tutorial"}).click();
  await expect(member.getByRole("dialog")).toBeVisible();
  await member.keyboard.press("Escape");

@@ -40,6 +40,7 @@ select pg_temp.ensure(public.save_member_tour_progress('member-welcome',1,'activ
 select pg_temp.ensure(public.save_member_tour_progress('member-welcome',1,'skipped',0)='skipped','skip');
 select pg_temp.ensure(public.save_member_tour_progress('member-welcome',2,'completed',3)='completed','new version');
 select pg_temp.ensure((select count(*) from public.member_tour_progress)=2,'versioned own rows');
+select pg_temp.denied('select public.save_manager_tour_progress(''11111111-1111-4111-8111-111111111111'',1,''active'',0)');
 select pg_temp.denied('select public.save_member_tour_progress(''../bad'',1,''active'',0)');
 select pg_temp.denied('select public.save_member_tour_progress(''member-welcome'',1,''active'',31)');
 select pg_temp.denied('insert into public.member_tour_progress(identity_id,tour_id,version,status,step)
@@ -47,6 +48,14 @@ select pg_temp.denied('insert into public.member_tour_progress(identity_id,tour_
 select pg_temp.become('member_b');
 select pg_temp.ensure((select count(*) from public.member_tour_progress)=0,'other identity hidden');
 select pg_temp.denied('select public.save_member_tour_progress(''member-welcome'',1,''active'',0)');
+select pg_temp.become('manager_a');
+select pg_temp.ensure(public.save_manager_tour_progress('11111111-1111-4111-8111-111111111111',1,'active',0)='active','manager start');
+select pg_temp.ensure(public.save_manager_tour_progress('11111111-1111-4111-8111-111111111111',1,'completed',4)='completed','manager completion');
+select pg_temp.ensure((select status='completed' and step=4 from public.member_tour_progress
+ where tour_id='manager-11111111-1111-4111-8111-111111111111' and version=1),'manager own progress');
+select pg_temp.denied('select public.save_manager_tour_progress(''22222222-2222-4222-8222-222222222222'',1,''active'',0)');
+select pg_temp.become('member_a');
+select pg_temp.ensure((select count(*) from public.member_tour_progress where tour_id like 'manager-%')=0,'manager progress isolated');
 reset role;
 update public.member_access set revoked_at=now(),revoked_by=current_setting('me02.manager_a')::uuid
  where identity_id=current_setting('me02.member_a')::uuid;
@@ -56,5 +65,6 @@ select pg_temp.denied('select public.save_member_tour_progress(''member-welcome'
 reset role;
 set local role anon;
 select pg_temp.denied('select public.save_member_tour_progress(''member-welcome'',1,''active'',0)');
+select pg_temp.denied('select public.save_manager_tour_progress(''11111111-1111-4111-8111-111111111111'',1,''active'',0)');
 select pg_temp.denied('select count(*) from public.member_tour_progress');
 rollback;
