@@ -32,22 +32,22 @@ grant all on cc to koinon_whatsapp_gateway, authenticated;
 -- tenant two: b1).
 insert into public.people (id, organization_id, congregation_id, name, status, phone)
 values
-  ('e3000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
+  ('e7000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
    '31111111-1111-4111-8111-111111111111', 'Ca Um', 'membro', '+5511960000201'),
-  ('e3000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111',
+  ('e7000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111',
    '31111111-1111-4111-8111-111111111111', 'Ca Dois', 'membro', '+5511960000202'),
-  ('e3000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111',
+  ('e7000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111',
    '31111111-1111-4111-8111-111111111111', 'Ca Tres', 'membro', '+5511960000203'),
-  ('e3000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111',
+  ('e7000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111',
    '31111111-1111-4111-8111-111111111111', 'Ca Quatro', 'membro', '+5511960000204');
 insert into public.people (id, organization_id, congregation_id, name, status, phone)
-select 'e4000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222',
+select 'e8000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222',
        c.id, 'Cb Um', 'membro', '+5511960000211'
 from public.congregations c where c.organization_id = '22222222-2222-4222-8222-222222222222'
 limit 1;
 insert into public.communication_preferences
   (organization_id, person_id, channel, purpose, allowed, recorded_at)
-select '11111111-1111-4111-8111-111111111111', ('e3000000-0000-4000-8000-00000000000' || n)::uuid,
+select '11111111-1111-4111-8111-111111111111', ('e7000000-0000-4000-8000-00000000000' || n)::uuid,
        'whatsapp', p, true, now()
 from generate_series(1, 4) n, unnest(array['acolhimento', 'comunicados']) p;
 insert into koinon_whatsapp.contacts (organization_id, phone_key, last_inbound_at, opted_out_at)
@@ -133,30 +133,30 @@ select koinon_whatsapp.channel_set_state((select value::uuid from cc where name 
 
 -- 3. Recipient rules: consent, opt-out, tenant and the 24 h window.
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000001', 'comunicados', 'livre') ->> 'phone') = '5511960000201',
+  'e7000000-0000-4000-8000-000000000001', 'comunicados', 'livre') ->> 'phone') = '5511960000201',
   'free text inside the window');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000002', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
+  'e7000000-0000-4000-8000-000000000002', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
   'free text outside 24 h is refused');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000003', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
+  'e7000000-0000-4000-8000-000000000003', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
   'free text without any inbound is refused');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000002', 'comunicados', 'modelo') ->> 'phone') = '5511960000202',
+  'e7000000-0000-4000-8000-000000000002', 'comunicados', 'modelo') ->> 'phone') = '5511960000202',
   'template needs no window');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000004', 'comunicados', 'modelo') ->> 'reason') = 'descadastrado'
+  'e7000000-0000-4000-8000-000000000004', 'comunicados', 'modelo') ->> 'reason') = 'descadastrado'
   and (koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000004', 'comunicados', 'livre') ->> 'reason') = 'descadastrado',
+  'e7000000-0000-4000-8000-000000000004', 'comunicados', 'livre') ->> 'reason') = 'descadastrado',
   'opt-out blocks both kinds');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000001', 'eventos', 'modelo') ->> 'reason') = 'sem_consentimento',
+  'e7000000-0000-4000-8000-000000000001', 'eventos', 'modelo') ->> 'reason') = 'sem_consentimento',
   'consent is per purpose');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e4000000-0000-4000-8000-000000000001', 'comunicados', 'modelo') ->> 'reason') = 'nao_encontrado',
+  'e8000000-0000-4000-8000-000000000001', 'comunicados', 'modelo') ->> 'reason') = 'nao_encontrado',
   'a person of another tenant is not found');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000001', 'comunicados', 'canal') ->> 'reason') = 'nao_permitido',
+  'e7000000-0000-4000-8000-000000000001', 'comunicados', 'canal') ->> 'reason') = 'nao_permitido',
   'unknown kind is refused');
 
 -- 4. Approved templates only, tenant-scoped; parameters validated by the campaign rules.
@@ -174,38 +174,38 @@ select pg_temp.ensure((select (e ->> 'textPositions')::jsonb = '[1]'::jsonb
     '11111111-1111-4111-8111-111111111111')) e where e ->> 'name' = 'aviso_texto'),
   'free-text positions are exposed');
 select pg_temp.ensure((koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_welcome'), null) -> 'parameters' ->> 0) = 'Ca',
   'first name parameter');
 select pg_temp.ensure((koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_welcome'), null) -> 'parameters' ->> 1)
   = (select value from cc where name = 'church_a'),
   'church parameter');
 select pg_temp.ensure((koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_text'), '{"1": "Culto as 19h"}')
   -> 'parameters' ->> 0) = 'Culto as 19h', 'typed text parameter');
 select pg_temp.ensure(koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_text'), null) is null, 'missing typed text');
 select pg_temp.ensure(koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_paused'), '{"1": "x"}') is null,
   'paused template is refused');
 select pg_temp.ensure(koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_b'), '{"1": "x"}') is null,
   'another tenant template is refused');
 select pg_temp.ensure(koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e4000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e8000000-0000-4000-8000-000000000001',
   (select value::uuid from cc where name = 'tpl_welcome'), null) is null,
   'another tenant person is refused');
 
 -- 5. Receipts: dedup, ordering, and never across tenants.
 insert into cc values ('m1', koinon_whatsapp.channel_message_begin(
   (select value::uuid from cc where name = 'ch_a'), '11111111-1111-4111-8111-111111111111',
-  'wa02-key-00001', 'e3000000-0000-4000-8000-000000000001', 'comunicados', 10,
+  'wa02-key-00001', 'e7000000-0000-4000-8000-000000000001', 'comunicados', 10,
   repeat('f', 64), 1::smallint, array[]::text[]) ->> 'id');
 select koinon_whatsapp.channel_message_result((select value::uuid from cc where name = 'm1'),
   '11111111-1111-4111-8111-111111111111', 'accepted', 'wamid.TEST000001', null);
@@ -241,22 +241,22 @@ select pg_temp.ensure(koinon_whatsapp.channel_cloud_inbound('555000111222333', '
 select pg_temp.ensure(koinon_whatsapp.channel_cloud_inbound('555000111222333', 'wamid.IN000001',
   '5511960000203', 'Oi', now()) = 'duplicate', 'inbound deduplicated');
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000003', 'comunicados', 'livre') ->> 'phone') = '5511960000203',
+  'e7000000-0000-4000-8000-000000000003', 'comunicados', 'livre') ->> 'phone') = '5511960000203',
   'an inbound message opens the 24 h window');
 select pg_temp.ensure(koinon_whatsapp.channel_cloud_inbound('555000111222399', 'wamid.IN000009',
   '5511960000202', 'Oi', now()) = 'processed'
   and (koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000002', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
+  'e7000000-0000-4000-8000-000000000002', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
   'an inbound to another tenant number never opens this tenant window');
 select pg_temp.ensure(koinon_whatsapp.channel_cloud_inbound('555000111222000', 'wamid.IN000008',
   '5511960000202', 'Oi', now()) = 'unknown_instance'
   and (koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000002', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
+  'e7000000-0000-4000-8000-000000000002', 'comunicados', 'livre') ->> 'reason') = 'fora_da_janela',
   'an unconfigured number changes nothing');
 select koinon_whatsapp.channel_cloud_inbound('555000111222333', 'wamid.IN000002',
   '5511960000203', 'PARAR', now());
 select pg_temp.ensure((koinon_whatsapp.channel_recipient('11111111-1111-4111-8111-111111111111',
-  'e3000000-0000-4000-8000-000000000003', 'comunicados', 'modelo') ->> 'reason') = 'descadastrado',
+  'e7000000-0000-4000-8000-000000000003', 'comunicados', 'modelo') ->> 'reason') = 'descadastrado',
   'an opt-out keyword blocks further sends');
 
 -- 5b. The operator's global kill switch stops every Cloud send; a paused number too.
@@ -288,7 +288,7 @@ select pg_temp.expect_error($q$select koinon_whatsapp.channel_cloud_credential('
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_cloud_connection(
   '11111111-1111-4111-8111-111111111111')$q$, 'permission denied');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_template_render(
-  '11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-000000000001',
   '33333333-3333-4333-8333-333333333333', null)$q$, 'permission denied');
 reset role;
 rollback;
