@@ -7,6 +7,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const idempotencyKey = /^[A-Za-z0-9._:-]{8,120}$/;
 const ALLOWED_QUERY = new Set(["limit", "cursor", "type", "purpose", "q"]);
 const ACTIONS = new Set(["refresh", "pairing", "disconnect", "simulate"]);
+const BODY_PARTS = new Set(["messages", "template-messages", "simulate"]);
 const HEADERS = { "Cache-Control": "no-store" } as const;
 
 const fail = (error: string, status: number, requestId?: string) =>
@@ -17,11 +18,12 @@ export function allowed(method: string, path: string[], simulation: boolean): bo
   const [id, part, extra] = path;
   if (extra !== undefined || path.length > 2) return false;
   if (path.length === 0) return method === "GET" || method === "POST";
-  if (id === "recipients") return path.length === 1 && method === "GET";
+  if (id === "recipients" || id === "templates") return path.length === 1 && method === "GET";
   if (!uuid.test(id)) return false;
   if (path.length === 1) return method === "GET";
   if (part === "simulate") return method === "POST" && simulation;
   if (ACTIONS.has(part)) return method === "POST";
+  if (part === "template-messages") return method === "POST";
   if (part === "messages") return method === "GET" || method === "POST";
   return (part === "events" || part === "summary") && method === "GET";
 }
@@ -61,14 +63,14 @@ export async function handleCenter(
   const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "X-Request-ID": requestId };
   let body: string | undefined;
   if (method === "POST") {
-    const hasBody = path.length === 0 ? false : ["messages", "simulate"].includes(path[1]);
+    const hasBody = path.length === 0 ? false : BODY_PARTS.has(path[1]);
     if (hasBody) {
       const parsed = await readJsonBody(request);
       if (!parsed) return fail("invalid_request", 400, requestId);
       body = JSON.stringify(parsed);
       headers["Content-Type"] = "application/json";
     }
-    if (path[1] === "messages") {
+    if (path[1] === "messages" || path[1] === "template-messages") {
       const key = request.headers.get("idempotency-key") ?? "";
       if (!idempotencyKey.test(key)) return fail("invalid_request", 400, requestId);
       headers["Idempotency-Key"] = key;
@@ -76,7 +78,7 @@ export async function handleCenter(
   }
   try {
     const upstream = await fetch(target, {
-      method, headers, body, cache: "no-store", signal: AbortSignal.timeout(path[1] === "messages" ? 20_000 : 40_000),
+      method, headers, body, cache: "no-store", signal: AbortSignal.timeout(path[1] === "messages" || path[1] === "template-messages" ? 20_000 : 40_000),
     });
     const payload: unknown = await upstream.json().catch(() => null);
     if (!payload || typeof payload !== "object") return fail("dependency_unavailable", 503, requestId);

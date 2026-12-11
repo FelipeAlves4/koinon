@@ -199,6 +199,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_cloud_channel.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/px06_platform_membership.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/px06_phone_connect.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/px06_automation_remove.sql > /dev/null

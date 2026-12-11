@@ -46,6 +46,13 @@ describe("allowlist", () => {
     expect(allowed("GET", ["not-a-uuid"], true)).toBe(false);
     expect(allowed("GET", [CH, "events", "x"], true)).toBe(false);
   });
+  it("exposes the approved-template routes and nothing wider", () => {
+    expect(allowed("GET", ["templates"], false)).toBe(true);
+    expect(allowed("POST", ["templates"], false)).toBe(false);
+    expect(allowed("POST", [CH, "template-messages"], false)).toBe(true);
+    expect(allowed("GET", [CH, "template-messages"], false)).toBe(false);
+    expect(allowed("POST", [CH, "template-messages", "x"], false)).toBe(false);
+  });
   it("hides simulation unless its flag is on", () => {
     expect(allowed("POST", [CH, "simulate"], false)).toBe(false);
     expect(allowed("POST", [CH, "simulate"], true)).toBe(true);
@@ -85,6 +92,16 @@ describe("handler", () => {
     const ok = await call("POST", [CH, "messages"], { body, headers: { "idempotency-key": "send-key-0001" } });
     expect(ok.status).toBe(202);
     expect((fetched[0].init.headers as Record<string, string>)["Idempotency-Key"]).toBe("send-key-0001");
+  });
+  it("template sends need the idempotency key, forward the body and never carry a token to the browser", async () => {
+    const body = { personId: CH, templateId: CH, texts: { "1": "Culto" } };
+    expect((await call("POST", [CH, "template-messages"], { body })).status).toBe(400);
+    upstream = { status: 202, body: { id: "m", state: "accepted", created: true } };
+    const ok = await call("POST", [CH, "template-messages"], { body, headers: { "idempotency-key": "tpl-key-0001" } });
+    expect(ok.status).toBe(202);
+    expect(fetched[0].url).toContain("/channels/" + CH + "/template-messages");
+    expect(JSON.parse(String(fetched[0].init.body))).toEqual(body);
+    expect(JSON.stringify(await ok.json())).not.toContain("t0k3n");
   });
   it("maps undocumented upstream statuses and non-JSON to a safe 503", async () => {
     upstream = { status: 500, body: { detail: "stack trace apikey=abc" } };

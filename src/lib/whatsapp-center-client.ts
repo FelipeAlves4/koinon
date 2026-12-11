@@ -1,4 +1,4 @@
-import type { ActivityItem, Channel, ChannelMessage, Page, Pairing, Purpose, Recipient, Summary } from "@/domain/whatsapp-center";
+import type { ActivityItem, Channel, ChannelMessage, Page, Pairing, Purpose, Recipient, Summary, Template } from "@/domain/whatsapp-center";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
@@ -42,6 +42,9 @@ export function createCenterApi(organizationId: string, fetcher: typeof fetch = 
     recipients: (purpose: Purpose, search: string) => call<{ items: Recipient[] }>(`/recipients${query({ purpose, q: search })}`),
     send: (id: string, key: string, body: { personId: string; text: string; purpose: Purpose }) =>
       post<{ id: string; state: string; created: boolean }>(`/${id}/messages`, body, { "Idempotency-Key": key }),
+    templates: (signal?: AbortSignal) => call<{ items: Template[] }>("/templates", {}, signal),
+    sendTemplate: (id: string, key: string, body: { personId: string; templateId: string; texts?: Record<string, string> }) =>
+      post<{ id: string; state: string; created: boolean }>(`/${id}/template-messages`, body, { "Idempotency-Key": key }),
     simulate: (id: string, body: { kind: string; messageId?: string }) =>
       post<{ outcome: string }>(`/${id}/simulate`, body),
   };
@@ -58,6 +61,9 @@ export const errorText: Record<string, string> = {
   recipient_not_authorized: "Esta pessoa não pode receber mensagens agora (consentimento, finalidade ou telefone).",
   channel_not_connected: "A conexão não está ativa. Conecte antes de enviar.",
   provider_mismatch: "Esta conexão pertence a outro provedor e não pode ser usada agora.",
+  outside_window: "Esta pessoa não escreveu nas últimas 24 horas: texto livre não é permitido. Use um modelo aprovado.",
+  template_not_available: "Modelo indisponível: ele precisa estar aprovado e os campos preenchidos.",
+  templates_unavailable: "Esta conexão não envia modelos aprovados.",
   not_awaiting_pairing: "A conexão não está aguardando pareamento.",
   rate_limited: "Muitas tentativas. Aguarde um instante e tente de novo.",
   invalid_request: "Revise os dados informados.",

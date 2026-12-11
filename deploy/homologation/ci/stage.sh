@@ -201,7 +201,7 @@ SQL
   : > "$EVID/sql-suites.txt"
   # As suítes do projeto usam o emissor do Supabase CLI local (mesmo seed.sql do CI). Entra só durante as suítes e sai depois.
   psql_db -q -f - < "$HML_REPO/supabase/seed.sql"
-  suites="auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options pre_launch_remediation forms_signup_links whatsapp_messaging whatsapp_channels whatsapp_communication_center px06_platform_membership px06_phone_connect px06_automation_remove"
+  suites="auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options pre_launch_remediation forms_signup_links whatsapp_messaging whatsapp_channels whatsapp_communication_center whatsapp_cloud_channel px06_platform_membership px06_phone_connect px06_automation_remove"
   # Prova de atualização: os dados já foram usados (UI do commit base). Estas três suítes escolhem pessoas "sem jornada aberta" do seed intocado
   # e são provadas no job validate (instalação do zero); aqui rodam as demais sobre os dados preservados.
   if [ -f "$EVID/update-mode" ]; then for skip in care_journey_builder care_journey_step_options pre_launch_remediation; do suites="${suites/$skip/}"; done; echo "update-mode: suítes de seed intocado puladas (cobertas no job validate)" | tee -a "$EVID/sql-suites.txt"; fi

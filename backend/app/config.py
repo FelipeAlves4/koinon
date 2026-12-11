@@ -72,6 +72,8 @@ class Settings:
     wa_connections_enabled: bool = False
     wa_connections_provider: str = "disabled"
     wa_mock_enabled: bool = False
+    wa_cloud_enabled: bool = False
+    whatsapp_verify_token: str | None = None
     evolution_enabled: bool = False
     evolution_base_url: str | None = None
     evolution_api_key: str | None = None
@@ -120,9 +122,9 @@ class Settings:
             raise RuntimeError("KOINON_WHATSAPP_PROVIDER must be mock or cloud")
         connections_provider = os.getenv(
             "KOINON_WHATSAPP_CONNECTIONS_PROVIDER", "disabled").strip().lower()
-        if connections_provider not in {"disabled", "mock", "evolution"}:
+        if connections_provider not in {"disabled", "mock", "evolution", "cloud"}:
             raise RuntimeError(
-                "KOINON_WHATSAPP_CONNECTIONS_PROVIDER must be disabled, mock or evolution")
+                "KOINON_WHATSAPP_CONNECTIONS_PROVIDER must be disabled, mock, evolution or cloud")
         evolution_timeout = float(os.getenv("KOINON_EVOLUTION_TIMEOUT_SECONDS", "10"))
         if not 0 < evolution_timeout <= 60:
             raise RuntimeError("KOINON_EVOLUTION_TIMEOUT_SECONDS is out of range")
@@ -196,6 +198,8 @@ class Settings:
                 "KOINON_WHATSAPP_CONNECTIONS_ENABLED", "false").lower() == "true",
             wa_connections_provider=connections_provider,
             wa_mock_enabled=os.getenv("KOINON_WHATSAPP_MOCK_ENABLED", "false").lower() == "true",
+            wa_cloud_enabled=os.getenv("KOINON_WHATSAPP_CLOUD_ENABLED", "false").lower() == "true",
+            whatsapp_verify_token=_optional("WHATSAPP_WEBHOOK_VERIFY_TOKEN"),
             evolution_enabled=os.getenv("KOINON_EVOLUTION_ENABLED", "false").lower() == "true",
             evolution_base_url=_optional("KOINON_EVOLUTION_BASE_URL"),
             evolution_api_key=_optional("KOINON_EVOLUTION_API_KEY"),

@@ -19,6 +19,9 @@ export type ActivityItem = {
 export type Page<T> = { items: T[]; nextCursor: string | null; limit: number };
 export type Summary = { simulated: boolean; processed: number; delivered: number; pending: number; failed: number; uncertain: number; received: number };
 export type Recipient = { id: string; name: string };
+export type Template = {
+  id: string; name: string; language: string; category: string; purpose: Purpose; body: string; textPositions: number[];
+};
 export type Pairing = { code: string; simulated: boolean; expiresAt: string | null };
 
 export const channelStateLabels: Record<ChannelState, string> = {
@@ -39,6 +42,18 @@ export const activityKindLabels: Record<string, string> = {
 };
 
 export const MAX_TEXT = 1000;
+export const MAX_TEMPLATE_TEXT = 60;
+
+/** Official Meta Cloud API channel: templates outside the 24 h window, free text only inside it. */
+export const isOfficial = (channel: Channel) => channel.provider === "cloud";
+export function providerLabel(channel: Channel): string {
+  if (channel.simulated) return "WhatsApp simulado";
+  if (channel.provider === "cloud") return "WhatsApp oficial (Meta Cloud API)";
+  if (channel.provider === "evolution") return "WhatsApp (modo não oficial)";
+  return "WhatsApp";
+}
+/** Template body with its numbered positions shown as lacunas, never filled with member data. */
+export const templatePreview = (body: string) => body.replace(/\{\{(\d+)\}\}/g, "[$1]");
 
 /** A connection still occupying the organization's slot (a disconnected or failed one frees it). */
 export const isLive = (channel: Channel) => channel.state !== "disconnected" && channel.state !== "failed";

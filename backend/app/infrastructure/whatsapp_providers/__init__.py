@@ -7,6 +7,8 @@ from app.domain.whatsapp_provider import (
     ProviderDisabled,
     WhatsAppProvider,
 )
+from app.infrastructure.whatsapp import CloudWhatsAppProvider, CredentialCipher
+from app.infrastructure.whatsapp_providers.cloud import CloudBinding, CloudChannelProvider
 from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider, HttpTransport
 from app.infrastructure.whatsapp_providers.mock import MOCK_ENVIRONMENTS, MockWhatsAppProvider
 from app.infrastructure.whatsapp_providers.mock_persistent import (
@@ -16,7 +18,8 @@ from app.infrastructure.whatsapp_providers.mock_persistent import (
 
 
 def build_provider(settings: Settings, transport: HttpTransport | None = None,
-                   mock_state: MockStateStore | None = None) -> WhatsAppProvider:
+                   mock_state: MockStateStore | None = None,
+                   cloud_binding: CloudBinding | None = None) -> WhatsAppProvider:
     if not settings.wa_connections_enabled or settings.wa_connections_provider == "disabled":
         raise ProviderDisabled()
     if settings.wa_connections_provider == "mock":
@@ -25,6 +28,19 @@ def build_provider(settings: Settings, transport: HttpTransport | None = None,
         if mock_state is not None:
             return PersistentMockProvider(settings.environment, mock_state)
         return MockWhatsAppProvider(settings.environment)
+    if settings.wa_connections_provider == "cloud":
+        # Official API: off unless deliberately enabled; never a fallback for another provider.
+        if not settings.wa_cloud_enabled:
+            raise ProviderDisabled("cloud_not_enabled")
+        if not (settings.whatsapp_credential_key and settings.whatsapp_app_secret
+                and cloud_binding is not None):
+            raise ProviderConfigurationError("cloud_incomplete_configuration")
+        try:
+            cipher = CredentialCipher(settings.whatsapp_credential_key)
+            client = CloudWhatsAppProvider(settings.whatsapp_graph_api_version)
+        except ValueError:
+            raise ProviderConfigurationError("cloud_incomplete_configuration") from None
+        return CloudChannelProvider(client, cipher, cloud_binding)
     # evolution
     if not settings.evolution_enabled:
         raise ProviderDisabled("evolution_not_enabled")

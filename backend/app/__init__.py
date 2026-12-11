@@ -206,18 +206,21 @@ def _wire_channels(app: Flask, settings: Settings) -> None:
     from app.application.whatsapp_channels import ChannelService
     from app.infrastructure.whatsapp_channels import (
         PostgresChannelStore,
+        PostgresCloudBinding,
         PostgresMockState,
         PostgresRecipientPolicy,
     )
     from app.infrastructure.whatsapp_providers import build_provider
 
     mock_state = PostgresMockState(settings.whatsapp_database_url)
+    cloud_binding = PostgresCloudBinding(settings.whatsapp_database_url)
     secrets = tuple(s for s in (settings.wa_idempotency_secret,
                                 settings.wa_idempotency_secret_previous) if s)
     app.extensions["koinon_channel_service"] = ChannelService(
-        lambda: build_provider(settings, mock_state=mock_state),
+        lambda: build_provider(settings, mock_state=mock_state, cloud_binding=cloud_binding),
         PostgresChannelStore(settings.whatsapp_database_url),
         PostgresRecipientPolicy(settings.whatsapp_database_url),
+        templates=cloud_binding,
         fingerprint_secrets=secrets,
         simulation_enabled=settings.wa_simulation_enabled,
         webhook_url=settings.evolution_webhook_url,

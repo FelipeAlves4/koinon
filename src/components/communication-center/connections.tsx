@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import {
-  canDisconnect, canPair, channelStateLabels, failureText, formatWhen, isLive, secondsLeft,
+  canDisconnect, canPair, channelStateLabels, failureText, formatWhen, isLive, isOfficial, providerLabel, secondsLeft,
   type Channel, type Pairing,
 } from "@/domain/whatsapp-center";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
     <section className="cc-card">
       <div className="cc-row">
         <div><h2>Conexões</h2><p className="cc-note">Uma conexão ativa por igreja. Desconectar libera o espaço para uma nova.</p></div>
-        <Button disabled={live || busy !== null} onClick={() => run("create", () => api.create(), "Conexão criada. Faça o pareamento para conectar.")}>{busy === "create" ? "Criando…" : "Criar conexão"}</Button>
+        <Button disabled={live || busy !== null} onClick={() => run("create", () => api.create(), "Conexão criada. Confira o estado abaixo.")}>{busy === "create" ? "Criando…" : "Criar conexão"}</Button>
       </div>
       {live && <p className="cc-note">Já existe uma conexão ativa; desconecte-a para criar outra.</p>}
       <p className={message?.tone === "error" ? "cc-alert" : "cc-ok"} role={message?.tone === "error" ? "alert" : "status"}>{message?.text}</p>
@@ -42,12 +42,13 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
       : channels.map(channel => <section className="cc-card" key={channel.id} aria-label={`Conexão ${channelStateLabels[channel.state]}`}>
         <div className="cc-row">
           <div>
-            <h3>{channel.simulated ? "WhatsApp simulado" : "WhatsApp"}</h3>
+            <h3>{providerLabel(channel)}</h3>
             <p className="cc-note">Atualizada em {formatWhen(channel.lastChangeAt)}</p>
           </div>
           <span className={`cc-badge cc-state-${channel.state}`}>{channelStateLabels[channel.state]}</span>
         </div>
         {channel.simulated && <p className="cc-note">Conexão de demonstração: não usa um número real.</p>}
+        {isOfficial(channel) && <p className="cc-note">Número oficial da sua igreja na Meta, configurado pela equipe Salmo23. O token nunca aparece aqui. Atualizar o estado confere a conta na Meta.</p>}
         {failureText(channel) && <p className="cc-alert" role="status">{failureText(channel)}</p>}
         <div className="cc-actions">
           <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run(`r-${channel.id}`, () => api.refresh(channel.id), "Estado atualizado.")}>Atualizar estado</Button>

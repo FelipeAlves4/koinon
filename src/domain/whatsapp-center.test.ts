@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   canDisconnect, canPair, canSend, canSimulateReceipt, channelStateLabels, contextualAction, createSendIntent,
-  currentChannel, failureText, isLive, messageStateLabels, secondsLeft, type Channel, type ChannelState,
+  currentChannel, failureText, isLive, isOfficial, messageStateLabels, providerLabel, secondsLeft, templatePreview,
+  type Channel, type ChannelState,
 } from "./whatsapp-center";
 
 const channel = (state: ChannelState, over: Partial<Channel> = {}): Channel => ({
@@ -48,6 +49,20 @@ describe("available actions", () => {
     expect(contextualAction(channel("awaiting_pairing")).action).toBe("pair");
     expect(contextualAction(channel("connected")).action).toBe("send");
     expect(contextualAction(channel("failed")).action).toBe("reconnect");
+  });
+});
+
+describe("official channel", () => {
+  const base: Channel = { id: "c", provider: "cloud", state: "connected", simulated: false, lastChangeAt: null, lastFailure: null, capabilities: { qrPairing: false, deliveryReceipts: true, officialApi: true } };
+  it("is labelled as the official API and cannot be paired", () => {
+    expect(isOfficial(base)).toBe(true);
+    expect(providerLabel(base)).toBe("WhatsApp oficial (Meta Cloud API)");
+    expect(providerLabel({ ...base, provider: "evolution" })).toBe("WhatsApp (modo não oficial)");
+    expect(providerLabel({ ...base, simulated: true })).toBe("WhatsApp simulado");
+    expect(canPair({ ...base, state: "awaiting_pairing" })).toBe(false);
+  });
+  it("shows template positions as blanks, never member data", () => {
+    expect(templatePreview("Olá, {{1}}! Bem-vindo a {{2}}.")).toBe("Olá, [1]! Bem-vindo a [2].");
   });
 });
 

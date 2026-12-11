@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createCenterApi, messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import {
-  channelStateLabels, contextualAction, currentChannel, failureText, formatWhen,
+  channelStateLabels, contextualAction, currentChannel, failureText, formatWhen, isOfficial, providerLabel,
   type ActivityItem, type Channel, type Summary,
 } from "@/domain/whatsapp-center";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
     <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
       {channels === null ? <LoadingState /> : <>
+        {channel && isOfficial(channel) && <p className="cc-banner" role="note"><strong>API oficial da Meta.</strong> Os envios são reais. Texto livre só é possível dentro de 24 horas após a pessoa escrever; fora disso, use um modelo aprovado. “Aceita” não é “entregue”: o estado real vem dos recibos da Meta.</p>}
         {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
         {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}
         {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
@@ -96,7 +97,7 @@ function Overview({ api, channel, onGo }: { api: CenterApi; channel: Channel | n
       <div className="cc-row">
         <div>
           <h2>Conexão de WhatsApp</h2>
-          <p className="cc-note">Provedor: {channel.simulated ? "Simulado (demonstração)" : channel.provider} · Atualizada em {formatWhen(channel.lastChangeAt)}</p>
+          <p className="cc-note">Provedor: {providerLabel(channel)} · Atualizada em {formatWhen(channel.lastChangeAt)}</p>
         </div>
         <span className={`cc-badge cc-state-${channel.state}`}>{channelStateLabels[channel.state]}</span>
       </div>

@@ -2,6 +2,7 @@
 gateway; every call goes through a koinon_whatsapp function, never a table."""
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Any
 
@@ -11,7 +12,12 @@ from app.application.whatsapp_channels import (
     ChannelConflict,
     MessageRecord,
 )
-from app.domain.whatsapp_provider import ConnectionState, MessageState, NormalizedEvent
+from app.domain.whatsapp_provider import (
+    ConnectionState,
+    EventType,
+    MessageState,
+    NormalizedEvent,
+)
 from app.infrastructure.whatsapp import PostgresWhatsAppStore, WhatsAppUnavailable
 
 
@@ -105,6 +111,12 @@ class PostgresChannelStore(PostgresWhatsAppStore):
             " 'pairing_requested', null)", [channel_id, organization_id])
 
     def ingest(self, event: NormalizedEvent) -> str:
+        if event.provider == "cloud" and event.type is EventType.MESSAGE_INBOUND:
+            # History plus the 24 h window and opt-out keywords, in one database call.
+            return str(self._call(
+                "select koinon_whatsapp.channel_cloud_inbound(%s, %s, %s, %s, %s)",
+                [event.external_instance_id, event.external_message_id, event.sender_ref,
+                 event.keyword, event.occurred_at]))
         return str(self._call(
             "select koinon_whatsapp.channel_ingest_event(%s, %s, %s, %s, %s, %s, %s, %s, %s)",
             [event.provider, event.external_instance_id, event.dedup_key, event.type.value,
@@ -138,6 +150,25 @@ class PostgresRecipientPolicy(PostgresWhatsAppStore):
             return None
         phone = row.get("phone")
         return phone if isinstance(phone, str) and phone.isdigit() else None
+
+    def cloud_authorization(self, organization_id: str, person_id: str, purpose: str,
+                            kind: str) -> tuple[str | None, str | None]:
+        """(number, None) when allowed, else (None, reason). kind: 'livre' (24 h window) or
+        'modelo' (approved template)."""
+        try:
+            row: Any = self._call(
+                "select koinon_whatsapp.channel_recipient(%s::uuid, %s::uuid, %s, %s)",
+                [organization_id, person_id, purpose, kind])
+        except WhatsAppUnavailable as error:
+            if error.sqlstate in {"22P02", "42501"}:
+                return None, "nao_encontrado"
+            raise
+        if not isinstance(row, dict):
+            return None, "nao_permitido"
+        phone = row.get("phone")
+        if row.get("reason") is None and isinstance(phone, str) and phone.isdigit():
+            return phone, None
+        return None, str(row.get("reason") or "nao_permitido")
 
     def options(self, organization_id: str, purpose: str, search: str | None,
                 limit: int) -> list[dict[str, str]]:
@@ -180,3 +211,36 @@ class PostgresMockState(PostgresWhatsAppStore):
     def next_message(self, external_id: str) -> str | None:
         value = self._row("select koinon_whatsapp.mock_next_message(%s)", [external_id])
         return value if isinstance(value, str) else None
+
+
+class PostgresCloudBinding(PostgresWhatsAppStore):
+    """Cloud number, encrypted credential and approved templates, all through gateway functions
+    that resolve everything from the organization or from the stored channel."""
+
+    def connection(self, organization_id: str) -> dict[str, Any] | None:
+        row: Any = self._call("select koinon_whatsapp.channel_cloud_connection(%s::uuid)",
+                              [organization_id])
+        return row if isinstance(row, dict) else None
+
+    def credential(self, external_id: str) -> dict[str, Any] | None:
+        row: Any = self._call("select koinon_whatsapp.channel_cloud_credential(%s)",
+                              [external_id])
+        return row if isinstance(row, dict) else None
+
+    def templates(self, organization_id: str) -> list[dict[str, Any]]:
+        rows: Any = self._call("select koinon_whatsapp.channel_templates_list(%s::uuid)",
+                               [organization_id])
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+    def render(self, organization_id: str, person_id: str, template_id: str,
+               texts: dict[str, str] | None) -> dict[str, Any] | None:
+        try:
+            row: Any = self._call(
+                "select koinon_whatsapp.channel_template_render("
+                "%s::uuid, %s::uuid, %s::uuid, %s::jsonb)",
+                [organization_id, person_id, template_id, json.dumps(texts) if texts else None])
+        except WhatsAppUnavailable as error:
+            if error.sqlstate in {"22P02", "42501"}:
+                return None
+            raise
+        return row if isinstance(row, dict) else None

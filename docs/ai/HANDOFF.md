@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-11 · WA 02 · Meta Cloud API como provedor da Central (implementado; CI simulado)
+
+- Roteiro, segurança, desenho do ambiente `wa-meta` (só desenho), reversão e limitações: `docs/operations/wa02-meta-cloud-demo.md`. **Nada foi enviado de verdade e nada mudou na VPS/produção/Supabase remoto.**
+- Backend: `whatsapp_providers/cloud.py` (reusa `CloudWhatsAppProvider` e `CredentialCipher` da Sprint 03; id externo = `phone_number_id` cadastrado pelo operador), `ChannelService.send_template`/janela de 24 h (`outside_window`), rotas de modelos e webhook Meta (GET desafio + POST `X-Hub-Signature-256` sobre o corpo original; igreja vem do canal, nunca do payload; 404 se o provedor ativo não for `cloud`). Flags: `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=cloud` + `KOINON_WHATSAPP_CLOUD_ENABLED` (padrão false); sem fallback entre provedores.
+- SQL: migration aditiva `20261219120000_whatsapp_cloud_channel.sql` (6 funções do gateway; pausa global/por número bloqueia) e teste `supabase/tests/whatsapp_cloud_channel.sql` (ligado em `ci.yml` e na etapa de suítes da homologação). **Não executado localmente (sem Docker): a primeira execução é o CI.**
+- UI da Central: aviso de API oficial, seletor Modelo aprovado/Texto livre, pré-visualização com lacunas, confirmação, erros claros; BFF só expõe `templates` e `template-messages`.
+- Verificado local: pytest backend (todos passam, exceto `test_ai_gateway::test_rulebook…`, que já falhava antes e não é da tarefa), ruff e mypy do app limpos; vitest 28/28 nos arquivos tocados, tsc e eslint limpos. 24 testes novos em `backend/tests/test_whatsapp_cloud.py`.
+- Pendente: primeira demonstração real (operador, roteiro acima), termo de ciência de riscos da Evolution, seleção de provedor por igreja, onboarding assistido da Meta.
+
 ## 2026-12-11 · WA 01 · Diagnóstico do pareamento Evolution e roteiro Meta (doc + ferramenta manual)
 
 - `docs/operations/wa01-first-real-demo.md`: pesquisa pública sobre Evolution 2.3.8/Baileys rc.9 (sem correção documentada; 2.4.0-rc exige licença e é só validação; hipótese `companion_reg_refresh` de baixa confiança; fork de terceiro e import de sessão rejeitados), verificação somente leitura, procedimento isolado com backup/rollback se surgir versão legítima.

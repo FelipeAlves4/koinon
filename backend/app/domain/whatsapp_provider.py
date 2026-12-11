@@ -109,6 +109,8 @@ class NormalizedEvent:
     failure_code: str | None = None
     # Minimized inbound data: no body, no contact list, no history.
     sender_ref: str | None = None
+    # A short inbound text, kept in memory only to recognise opt-out keywords; never stored.
+    keyword: str | None = None
 
     @property
     def dedup_key(self) -> str:

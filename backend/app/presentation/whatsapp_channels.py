@@ -6,6 +6,8 @@ no provider payloads, credentials, instance ids, phone numbers or message text.
 """
 from __future__ import annotations
 
+import hmac
+import json
 import logging
 import re
 import uuid
@@ -18,6 +20,7 @@ from flask.cli import AppGroup
 from flask.typing import ResponseReturnValue
 
 from app.application.identity import IdentityDependencyUnavailable
+from app.application.whatsapp import valid_signature
 from app.application.whatsapp_channels import (
     PURPOSES,
     Channel,
@@ -40,6 +43,7 @@ from app.domain.whatsapp_provider import (
     ProviderTimeout,
 )
 from app.infrastructure.whatsapp import WhatsAppUnavailable
+from app.infrastructure.whatsapp_providers.cloud import CloudChannelProvider
 from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider
 from app.infrastructure.whatsapp_providers.mock import MockWhatsAppProvider
 from app.presentation.authentication import require_tenant, tenant_context
@@ -67,12 +71,16 @@ _SEND_ERRORS: dict[str, tuple[str, int]] = {
     "not_awaiting_pairing": ("not_awaiting_pairing", 409),
     "message_not_found": ("not_found", 404),
     "provider_mismatch": ("provider_mismatch", 409),
+    "outside_window": ("outside_window", 422),
+    "template_not_available": ("template_not_available", 422),
+    "templates_unavailable": ("templates_unavailable", 409),
     "recipient_policy_unavailable": ("dependency_unavailable", 503),
     "idempotency_unavailable": ("dependency_unavailable", 503),
 }
 _CAPABILITIES: dict[str, Capabilities] = {
     "mock": MockWhatsAppProvider.capabilities,
     "evolution": EvolutionProvider.capabilities,
+    "cloud": CloudChannelProvider.capabilities,
 }
 
 
@@ -144,6 +152,17 @@ def _page(service_page: dict[str, Any], limit: int,
 _FAILURES = {
     "recipient_not_authorized": "Destinatário sem autorização de contato.",
     "stuck_processing": "O envio ficou sem confirmação.",
+    "131047": "Fora da janela de 24 horas: use um modelo aprovado.",
+    "131026": "A mensagem não pôde ser entregue a este número.",
+    "131049": "O WhatsApp não entregou a mensagem para proteger a qualidade do número.",
+    "131051": "Tipo de mensagem não suportado.",
+    "130472": "O número recebe experimento de entrega e não foi enviado.",
+    "131000": "Falha temporária do WhatsApp. Confirme no histórico antes de reenviar.",
+    "provider_auth_failed": "A conexão com a Meta precisa de atenção do operador.",
+    "provider_unavailable": "A Meta não respondeu; nada foi enviado.",
+    "provider_rejected": "A Meta recusou a mensagem.",
+    "provider_timeout": "A Meta não confirmou: a entrega é incerta.",
+    "cloud_not_configured": "Número da Meta não configurado para esta igreja.",
 }
 
 
@@ -339,6 +358,48 @@ def send(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnVal
     return _guarded(run)
 
 
+@channels_blueprint.get(_BASE + "/templates")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def templates(organization_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json({"items": [
+        {"id": t["id"], "name": t["name"], "language": t["language"],
+         "category": t["category"], "purpose": t["purpose"], "body": t["body"],
+         "textPositions": t["textPositions"]} for t in s.list_templates(tenant_context())]}))
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/template-messages")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def send_template(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    key = request.headers.get("Idempotency-Key", "")
+    body = request.get_json(silent=True)
+    texts = body.get("texts") if isinstance(body, dict) else None
+    if (not _KEY.fullmatch(key) or not isinstance(body, dict)
+            or not set(body) <= {"personId", "templateId", "texts"}
+            or not isinstance(body.get("personId"), str)
+            or not isinstance(body.get("templateId"), str)
+            or (texts is not None and not (
+                isinstance(texts, dict) and len(texts) <= 10
+                and all(isinstance(k, str) and isinstance(v, str) and len(v) <= 60
+                        for k, v in texts.items())))):
+        return _error("invalid_request", 400)
+    try:
+        uuid.UUID(body["personId"])
+        uuid.UUID(body["templateId"])
+    except ValueError:
+        return _error("invalid_request", 400)
+    limiter = current_app.extensions.get("koinon_rate_limiter")
+
+    def run(service: ChannelService) -> ResponseReturnValue:
+        if limiter is not None and not limiter.allow(
+                "wa-channel-send", str(organization_id), 30, 60):
+            return _error("rate_limited", 429)
+        record = service.send_template(
+            tenant_context(), str(channel_id), body["personId"], body["templateId"], texts, key)
+        return _json({"id": record.id, "state": record.state.value, "created": record.created},
+                     202 if record.created else 200)
+    return _guarded(run)
+
+
 @channels_blueprint.post(_BASE + "/<uuid:channel_id>/simulate")  # type: ignore[type-var]
 @require_tenant(roles=_MANAGER)
 def simulate(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
@@ -406,4 +467,56 @@ def evolution_webhook() -> ResponseReturnValue:
         return _error("unavailable", 503)
     logger.info("whatsapp_webhook handled result=%s",
                 result if result in _WEBHOOK_RESULTS else "other")
+    return _json({"result": "accepted"}, 200)
+
+
+def _cloud_ready() -> ChannelService | None:
+    """The Meta endpoints exist only while the Cloud API is the deliberately active provider."""
+    service = _service()
+    return service if service is not None and service.active_provider_name() == "cloud" else None
+
+
+@channels_blueprint.get("/communication/whatsapp/cloud/webhook")
+def cloud_webhook_verify() -> ResponseReturnValue:
+    """Meta's one-time subscription challenge: the shared verify token, nothing else."""
+    if _cloud_ready() is None:
+        return _error("not_found", 404)
+    expected = current_app.extensions["koinon_settings"].whatsapp_verify_token
+    provided = request.args.get("hub.verify_token", "")
+    if (not expected or request.args.get("hub.mode") != "subscribe"
+            or not hmac.compare_digest(expected.encode(), provided.encode())):
+        return _error("forbidden", 403)
+    challenge = request.args.get("hub.challenge", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", challenge):
+        return _error("invalid_request", 400)
+    return Response(challenge, 200, mimetype="text/plain")
+
+
+@channels_blueprint.post("/communication/whatsapp/cloud/webhook")
+def cloud_webhook() -> ResponseReturnValue:
+    """Signed by Meta over the exact body (X-Hub-Signature-256, app secret). The organization is
+    the one stored for the receiving number, never anything the payload says. Answers carry no
+    detail about which numbers exist."""
+    service = _cloud_ready()
+    if service is None:
+        return _error("not_found", 404)
+    secret = current_app.extensions["koinon_settings"].whatsapp_app_secret
+    if (request.content_length or 0) > _WEBHOOK_MAX_BYTES:
+        return _error("too_large", 413)
+    raw = request.get_data(cache=False)
+    if (len(raw) > _WEBHOOK_MAX_BYTES or not secret
+            or not valid_signature(raw, request.headers.get("X-Hub-Signature-256", ""), secret)):
+        logger.warning("whatsapp_cloud_webhook rejected: bad signature")
+        return _error("unauthorized", 401)
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return _error("invalid_request", 400)
+    try:
+        result = service.ingest_event(payload)
+    except Exception:  # noqa: BLE001 - Meta retries on a non-2xx; no detail is returned
+        logger.exception("whatsapp_cloud_webhook failed")
+        return _error("unavailable", 503)
+    logger.info("whatsapp_cloud_webhook handled result=%s",
+                result if result in _WEBHOOK_RESULTS | {"invalid", "processed"} else "other")
     return _json({"result": "accepted"}, 200)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import logging
 import re
 import secrets
@@ -129,6 +130,15 @@ class RecipientPolicy(Protocol):
                 limit: int) -> list[dict[str, str]]: ...
 
 
+class TemplateCatalog(Protocol):
+    """Approved Cloud API templates and per-person parameter rendering (database rules)."""
+
+    def templates(self, organization_id: str) -> list[dict[str, Any]]: ...
+
+    def render(self, organization_id: str, person_id: str, template_id: str,
+               texts: dict[str, str] | None) -> dict[str, Any] | None: ...
+
+
 class SendRefused(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -152,10 +162,12 @@ class ChannelService:
                  fingerprint_secrets: tuple[str, ...] = (),
                  simulation_enabled: bool = False,
                  webhook_url: str | None = None, webhook_secret: str | None = None,
-                 clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
+                 clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+                 templates: TemplateCatalog | None = None) -> None:
         self._provider_factory = provider_factory
         self._store = store
         self._recipients = recipients
+        self._templates = templates
         self._new_instance_id = new_instance_id or (lambda: f"s23-{secrets.token_hex(12)}")
         # Current secret first; previous ones only to recognise requests made before a rotation.
         self._secrets = fingerprint_secrets
@@ -233,7 +245,11 @@ class ChannelService:
         self._require_manager(context)
         provider = self._provider()
         # The external id is generated here: users never choose provider identifiers.
-        external_id = self._new_instance_id()
+        # A Cloud channel has no generated id: it is the number the operator configured for THIS
+        # organization (raises ProviderConfigurationError when there is none).
+        resolve = getattr(provider, "resolve_external_id", None)
+        external_id = (resolve(context.organization_id) if resolve is not None
+                       else self._new_instance_id())
         channel_id = self._store.register(context.organization_id, provider.name, external_id)
         try:
             info = provider.create_connection(external_id)
@@ -290,6 +306,24 @@ class ChannelService:
         values = [request_fingerprint(secret, *args) for secret in self._secrets]
         return values[0], values[1:]
 
+    def _authorized(self, provider: WhatsAppProvider, context: TenantContext, person_id: str,
+                    purpose: str, kind: str) -> str:
+        """Destination number or a refusal. The official API adds the 24 h window (free text)."""
+        assert self._recipients is not None
+        if provider.name == "cloud":
+            check = getattr(self._recipients, "cloud_authorization", None)
+            if check is None:
+                raise SendRefused("recipient_policy_unavailable")
+            number, reason = check(context.organization_id, person_id, purpose, kind)
+            if number is None:
+                raise SendRefused("outside_window" if reason == "fora_da_janela"
+                                  else "recipient_not_authorized")
+            return str(number)
+        number = self._recipients.authorized_number(context.organization_id, person_id, purpose)
+        if number is None:
+            raise SendRefused("recipient_not_authorized")
+        return number
+
     def send_text(self, context: TenantContext, channel_id: str, person_id: str, text: str,
                   idempotency_key: str, purpose: str = "comunicados") -> MessageRecord:
         """One authorized, single message. No bulk, no campaigns, no autonomous callers."""
@@ -308,9 +342,7 @@ class ChannelService:
             raise SendRefused("channel_not_connected")
         if self._recipients is None:
             raise SendRefused("recipient_policy_unavailable")  # fail closed
-        number = self._recipients.authorized_number(context.organization_id, person_id, purpose)
-        if number is None:
-            raise SendRefused("recipient_not_authorized")
+        number = self._authorized(provider, context, person_id, purpose, "livre")
         fingerprint, alternates = self._fingerprints(
             context.organization_id, channel_id, person_id, purpose, text)
         record = self._store.message_begin(
@@ -320,8 +352,14 @@ class ChannelService:
             raise IdempotencyConflict()
         if not record.created:
             return record  # same request again: never send twice
+        return self._deliver(
+            context, channel_id, record, lambda: provider.send_text(
+                channel.external_instance_id, number, text))
+
+    def _deliver(self, context: TenantContext, channel_id: str, record: MessageRecord,
+                 call: Callable[[], Any]) -> MessageRecord:
         try:
-            outcome = provider.send_text(channel.external_instance_id, number, text)
+            outcome = call()
             state, external, failure = (outcome.state, outcome.external_message_id,
                                         outcome.failure_code)
         except ProviderTimeout as error:
@@ -342,6 +380,51 @@ class ChannelService:
             "channel_id": channel_id, "state": state.value, "failure": failure})
         return MessageRecord(record.id, state, True)
 
+    # -- approved templates (Cloud API) -------------------------------------------------------
+    def list_templates(self, context: TenantContext) -> list[dict[str, Any]]:
+        self._require_manager(context)
+        if self._templates is None:
+            return []
+        return self._templates.templates(context.organization_id)
+
+    def send_template(self, context: TenantContext, channel_id: str, person_id: str,
+                      template_id: str, texts: dict[str, str] | None,
+                      idempotency_key: str) -> MessageRecord:
+        """One approved template to one authorized person. The template's own purpose is the
+        consent purpose; parameters are rendered by the database from the person's own tenant."""
+        self._require_manager(context)
+        if not 8 <= len(idempotency_key) <= 120:
+            raise SendRefused("invalid_idempotency_key")
+        try:
+            channel, provider = self._bound(context, channel_id)
+        except ChannelProviderMismatch:
+            raise SendRefused("provider_mismatch") from None
+        send = getattr(provider, "send_template", None)
+        if send is None or self._templates is None:
+            raise SendRefused("templates_unavailable")
+        if channel.state is not ConnectionState.CONNECTED:
+            raise SendRefused("channel_not_connected")
+        if self._recipients is None:
+            raise SendRefused("recipient_policy_unavailable")
+        rendered = self._templates.render(context.organization_id, person_id, template_id, texts)
+        if rendered is None or rendered.get("purpose") not in PURPOSES:
+            raise SendRefused("template_not_available")
+        purpose = str(rendered["purpose"])
+        number = self._authorized(provider, context, person_id, purpose, "modelo")
+        canonical = json.dumps([template_id, rendered["parameters"]], ensure_ascii=False)
+        fingerprint, alternates = self._fingerprints(
+            context.organization_id, channel_id, person_id, purpose, canonical, "send_template")
+        record = self._store.message_begin(
+            channel_id, context.organization_id, idempotency_key, person_id, purpose,
+            int(rendered.get("renderedLength") or 1), fingerprint, alternates)
+        if record.conflict:
+            raise IdempotencyConflict()
+        if not record.created:
+            return record
+        return self._deliver(context, channel_id, record, lambda: send(
+            channel.external_instance_id, number, str(rendered["name"]),
+            str(rendered["language"]), list(rendered["parameters"])))
+
     def reconcile_stuck(self, window_seconds: int = 900) -> int:
         """Maintenance entry point: messages still in 'processing' after the window become
         delivery_unknown. Batch-limited and safe against concurrent receipts; never resends."""
@@ -355,14 +438,23 @@ class ChannelService:
         payload cannot name an organization.
         """
         try:
-            event = self._provider().normalize_event(payload)
+            provider = self._provider()
+            many = getattr(provider, "normalize_events", None)   # Meta batches several events
+            events = many(payload) if many is not None else [provider.normalize_event(payload)]
         except ProviderProtocolError:
             return "invalid"
         except ProviderDisabled:
             return "disabled"
-        if event.type is EventType.IGNORED:
+        results = [self._store.ingest(e) for e in events if e.type is not EventType.IGNORED]
+        if not results:
             return "ignored"
-        return self._store.ingest(event)
+        return "processed" if "processed" in results else results[0]
+
+    def active_provider_name(self) -> str | None:
+        try:
+            return self._provider().name
+        except ProviderError:
+            return None
 
     # -- simulation (development and test only) ---------------------------------------------
     def simulate(self, context: TenantContext, channel_id: str, kind: str,
