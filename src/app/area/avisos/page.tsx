@@ -4,11 +4,11 @@ import {getAreaContext} from "@/lib/area-data";
 import {createClient} from "@/lib/supabase/server";
 import {AreaShell} from "@/components/area-shell";
 import {saveAnnouncement} from "./actions";
+import {AnnouncementEditorFields} from "@/components/announcement-editor-fields";
 import "./announcements.css";
 export const dynamic="force-dynamic";
 
 type Announcement={id:string;title:string;body:string;status:string;audience:string;featured:boolean;visible_from:string|null;visible_until:string|null;published_at:string|null;updated_at:string};
-function inputDate(value:string|null){return value?new Date(value).toISOString().slice(0,16):"";}
 export default async function ManageAnnouncements({searchParams}:{searchParams:Promise<{org?:string;edit?:string;status?:string}>}){
  const {org,edit,status}=await searchParams,context=await getAreaContext(org);
  if(!context||!context.memberships.some(m=>m.organization_id===context.organization.id&&m.role==="gestor"))redirect("/area?notice=access");
@@ -27,11 +27,7 @@ export default async function ManageAnnouncements({searchParams}:{searchParams:P
  {failed&&<p role="alert">Não foi possível carregar os avisos. Atualize a página.</p>}
  <section className="platform-card" aria-labelledby="announcement-editor"><h3 id="announcement-editor">{editing?"Editar aviso":"Novo aviso"}</h3>
  <form action={saveAnnouncement} className="announcement-form"><input type="hidden" name="org" value={organizationId}/>{editing&&<input type="hidden" name="id" value={editing.id}/>}
- <label>Título<input className="field" name="title" required minLength={3} maxLength={140} defaultValue={editing?.title??""}/></label>
- <label>Conteúdo<textarea className="field" name="body" required minLength={5} maxLength={10000} rows={8} defaultValue={editing?.body??""}/></label>
- <fieldset><legend>Audiência</legend><label><input type="radio" name="audience" value="all" defaultChecked={!editing||editing.audience==="all"}/> Igreja inteira</label><label><input type="radio" name="audience" value="congregations" defaultChecked={editing?.audience==="congregations"}/> Congregações selecionadas</label><div className="announcement-congregations">{(congregations.data??[]).map(c=><label key={c.id}><input type="checkbox" name="congregation" value={c.id} defaultChecked={selected.has(c.id)}/>{c.name}</label>)}</div></fieldset>
- <div className="announcement-dates"><label>Início da visibilidade (UTC)<input className="field" type="datetime-local" name="visible_from" defaultValue={inputDate(editing?.visible_from??null)}/></label><label>Fim da visibilidade (UTC)<input className="field" type="datetime-local" name="visible_until" defaultValue={inputDate(editing?.visible_until??null)}/></label></div><p>Para publicar, o início deve estar em até 30 dias e o fim precisa estar no futuro.</p>
- <label className="announcement-feature"><input type="checkbox" name="featured" defaultChecked={editing?.featured??false}/> Destacar na lista</label>
+ <AnnouncementEditorFields editing={editing} congregations={congregations.data??[]} selectedIds={selected}/>
  <div className="announcement-actions"><button className="button button-primary button-md" disabled={failed}>Salvar {editing?.status==="published"?"alterações":"rascunho"}</button>{editing&&<Link href={`/area/avisos/${editing.id}?org=${organizationId}`}>Ver prévia</Link>}</div></form></section>
  <section className="platform-card" aria-labelledby="announcement-list"><h3 id="announcement-list">Avisos criados</h3>{!items.data?.length?<p>Nenhum aviso criado. Comece pelo rascunho acima.</p>:<ul className="announcement-manager-list">{((items.data??[]) as Announcement[]).map(item=><li key={item.id}><div><strong>{item.title}</strong><small>{item.status==="draft"?"Rascunho":item.status==="archived"?"Arquivado":"Publicado"}{item.featured?" · Destaque":""}</small></div><Link href={`/area/avisos/${item.id}?org=${organizationId}`}>Abrir</Link></li>)}</ul>}</section>
  </div></AreaShell>;

@@ -34,8 +34,8 @@ test("ME 03: rascunho, publicação, avisos, notificações e arquivo",async({br
  await manager.screenshot({path:info.outputPath("me03-preview-390.png"),fullPage:true});
  await member.reload();
  await expect(member.getByRole("heading",{name:"Nenhum aviso por enquanto"})).toBeVisible();
- manager.on("dialog",dialog=>void dialog.accept());
  await manager.getByRole("button",{name:"Publicar aviso"}).click();
+ await manager.getByRole("dialog").getByRole("button",{name:"Confirmar publicar aviso"}).click();
  await expect(manager.getByText("Aviso publicado.")).toBeVisible();
  await member.reload();
  await expect(member.getByRole("link",{name:/Aviso sintético da comunidade/})).toBeVisible();
@@ -75,6 +75,7 @@ test("ME 03: rascunho, publicação, avisos, notificações e arquivo",async({br
  }
  await member.setViewportSize({width:390,height:900});
  await manager.getByRole("button",{name:"Arquivar aviso"}).click();
+ await manager.getByRole("dialog").getByRole("button",{name:"Confirmar arquivar aviso"}).click();
  await expect(manager.getByText("Aviso arquivado.")).toBeVisible();
  await member.goto(`/comunidade/notificacoes?org=${org}`);
  await expect(member.getByText("Aviso indisponível")).toBeVisible();

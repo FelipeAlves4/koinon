@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Brand } from "@/components/brand";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { signUpForCommunity } from "@/app/login/actions";
@@ -11,9 +12,9 @@ export default async function Invitation({params,searchParams}:{params:Promise<{
  const supabase=await createClient();
  const {data,error}=await supabase.rpc("member_invite_preview",{p_slug:slug});
  const preview=Array.isArray(data)?data[0]:null;
- if(error||!preview) return <main className="auth-main" style={{minHeight:"100svh"}}><section className="auth-card"><h1>Convite indisponível</h1><p>O link pode ter expirado ou sido revogado. Peça um novo convite à igreja.</p><Link href="/login">Ir para o login</Link></section></main>;
+ if(error||!preview) return <main className="auth-main" style={{minHeight:"100svh"}}><section className="auth-card"><Link className="auth-brand" href="/" aria-label="Salmo23, página inicial"><Brand/></Link><h1>Convite indisponível</h1><p>O link pode ter expirado ou sido revogado. Peça um novo convite à igreja.</p><Link href="/login">Ir para o login</Link></section></main>;
  const user=await getSessionUser();
- return <main className="auth-main" style={{minHeight:"100svh"}}><section className="auth-card"><h1>Conheça {preview.organization_name}</h1><p>Solicite acesso à comunidade. Um gestor da igreja confirmará seu vínculo antes de liberar a área.</p>
+ return <main className="auth-main" style={{minHeight:"100svh"}}><section className="auth-card"><Link className="auth-brand" href="/" aria-label="Salmo23, página inicial"><Brand/></Link><h1>Conheça {preview.organization_name}</h1><p>Solicite acesso à comunidade. Um gestor da igreja confirmará seu vínculo antes de liberar a área.</p>
  {status==="check-email"&&<p role="status">Se o cadastro foi aceito, confirme o e-mail quando solicitado. Depois entre com sua conta para pedir acesso.</p>}
  {status==="signup-error"&&<p role="alert">Não foi possível criar a conta. Tente entrar ou use outro e-mail.</p>}
  {status==="invalid"&&<p role="alert">Informe um nome válido.</p>}

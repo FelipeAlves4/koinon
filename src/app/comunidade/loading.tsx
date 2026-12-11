@@ -1,1 +1,2 @@
-export default function CommunityLoading(){return <main className="community-app"><section className="community-state" role="status"><h1>Carregando comunidade</h1><p>Conferindo seu acesso e sua igreja.</p></section></main>;}
+import {MemberSkeleton} from "@/components/member-skeleton";
+export default function Loading(){return <MemberSkeleton variant="home"/>;}

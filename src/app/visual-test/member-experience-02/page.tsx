@@ -4,6 +4,7 @@ import { CommunityHomeView } from "@/components/community-home-view";
 import { MemberProductTour } from "@/components/member-product-tour";
 import type { MemberChurch } from "@/lib/member-community";
 import "../../comunidade/community-app.css";
+import "../../comunidade/community-experience.css";
 
 const alpha:MemberChurch={organization_id:"11111111-1111-4111-8111-111111111111",organization_name:"Comunidade Alfa Sintética",person_name:"Ana Sintética"};
 const beta:MemberChurch={organization_id:"22222222-2222-4222-8222-222222222222",organization_name:"Comunidade Beta Sintética",person_name:"Ana Sintética"};

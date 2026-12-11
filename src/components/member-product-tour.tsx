@@ -2,8 +2,9 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import { saveMemberTourState } from "@/app/comunidade/tour-actions";
 import { MEMBER_WELCOME_TOUR,type MemberTourProgress,type MemberTourStatus } from "@/lib/member-tours";
+import {Brand} from "@/components/brand";
 
-export function MemberProductTour({progress}:{progress:MemberTourProgress}){
+export function MemberProductTour({progress,preview=false}:{progress:MemberTourProgress;preview?:boolean}){
  const [open,setOpen]=useState(!progress||progress.status==="active");
  const [step,setStep]=useState(Math.min(progress?.step??0,MEMBER_WELCOME_TOUR.steps.length-1));
  const [busy,setBusy]=useState(false),[error,setError]=useState(false);
@@ -15,7 +16,7 @@ export function MemberProductTour({progress}:{progress:MemberTourProgress}){
   if(busy)return;
   setBusy(true);setError(false);
   try{
-   const result=await saveMemberTourState(status,nextStep);
+   const result=preview?{ok:true}:await saveMemberTourState(status,nextStep);
    if(!result.ok){setError(true);return;}
    if(status==="active")setStep(nextStep);
    else{
@@ -29,7 +30,7 @@ export function MemberProductTour({progress}:{progress:MemberTourProgress}){
     });
    }
   }catch{setError(true);}finally{setBusy(false);}
- },[busy]);
+ },[busy,preview]);
 
  useEffect(()=>{
   if(!open)return;
@@ -57,9 +58,11 @@ export function MemberProductTour({progress}:{progress:MemberTourProgress}){
   return()=>document.removeEventListener("keydown",onKey);
  },[open,step,persist]);
  if(!open)return null;
- return <section className="community-tour" role="dialog" aria-modal="false" aria-labelledby="community-tour-title" style={position}>
+ return <section className={`community-tour${step===0?" community-tour-welcome":""}`} role="dialog" aria-modal="false" aria-labelledby="community-tour-title" aria-describedby="community-tour-body" style={position}>
+  {step===0&&<div className="community-tour-brand"><Brand/></div>}
   <p className="community-tour-count">Conheça sua comunidade · {step+1} de {MEMBER_WELCOME_TOUR.steps.length}</p>
-  <h2 id="community-tour-title" ref={titleRef} tabIndex={-1}>{current.title}</h2><p>{current.body}</p>
+  <progress className="community-tour-progress" value={step+1} max={MEMBER_WELCOME_TOUR.steps.length} aria-label={`Etapa ${step+1} de ${MEMBER_WELCOME_TOUR.steps.length}`}/>
+  <h2 id="community-tour-title" ref={titleRef} tabIndex={-1}>{current.title}</h2><p id="community-tour-body">{current.body}</p>
   {error&&<p className="community-tour-error" role="alert">Não foi possível salvar o tutorial. Tente novamente.</p>}
   <div className="community-tour-actions"><button type="button" disabled={busy} onClick={()=>void persist("skipped",step)}>Pular</button>
    {step>0&&<button type="button" disabled={busy} onClick={()=>void persist("active",step-1)}>Voltar</button>}

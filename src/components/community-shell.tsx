@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {Bell, House, Newspaper, UserRound} from "lucide-react";
 import type {MemberChurch} from "@/lib/member-community";
+import {Brand} from "@/components/brand";
+import {MemberSplash} from "@/components/member-splash";
 
 type Section="home"|"announcements"|"notifications"|"profile";
 const previewView={home:"home",announcements:"announcements",profile:"profile"} as const;
@@ -20,9 +22,9 @@ export function CommunityShell({church,churches,section,children,unreadCount=0,p
  const initials=church.organization_name.split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]?.toLocaleUpperCase("pt-BR")).join("")||"S";
  const homeHref=previewBase?`${previewBase}?view=home`:`/comunidade?org=${church.organization_id}`;
  const notificationsHref=previewBase?`${previewBase}?view=notifications`:`/comunidade/notificacoes?org=${church.organization_id}`;
- return <div className="community-app"><a className="community-skip" href="#conteudo-comunidade">Ir para o conteúdo</a>
+ return <div className="community-app">{!previewBase&&<MemberSplash/>}<a className="community-skip" href="#conteudo-comunidade">Ir para o conteúdo</a>
   <header className="community-app-header"><div className="community-header-inner">
-   <Link className="community-wordmark" href={homeHref}>Salmo23<span>comunidade</span></Link>
+   <Link className="community-wordmark" href={homeHref} aria-label="Salmo23, início da comunidade"><Brand/><span className="community-wordmark-suffix">comunidade</span></Link>
    <div className="community-header-actions"><div className="community-active-church" data-tour-target="church"><span className="community-church-avatar" aria-hidden="true">{initials}</span><span className="community-church-copy"><span>Igreja ativa</span><strong>{church.organization_name}</strong></span></div>
     {churches.length>1&&<form method="get" action={route} className="community-church-switch"><label htmlFor="community-org">Trocar igreja</label><select id="community-org" name="org" defaultValue={church.organization_id}>{churches.map(item=><option key={item.organization_id} value={item.organization_id}>{item.organization_name}</option>)}</select><button type="submit">Abrir</button></form>}</div>
    <Link className="community-bell" href={notificationsHref} aria-current={section==="notifications"?"page":undefined} aria-label={unreadCount?`Notificações, ${unreadCount} não lidas`:"Notificações"}><Bell size={21} strokeWidth={2} aria-hidden="true"/>{Boolean(unreadCount)&&<span aria-hidden="true">{Number(unreadCount)>99?"99+":unreadCount}</span>}</Link>

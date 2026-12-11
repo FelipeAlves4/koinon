@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-11 · ME 03B, identidade oficial e experiência final
+
+- Entrega visual sobre o checkpoint aprovado `35a5497`, na branch `feature/member-experience-01`. Relatório de decisões, aceite e limites: `docs/design/member-experience-03b-final.md`. As capturas finais estão em `docs/evidence/member-experience-03b/final/`; a prévia dev-only em `/visual-test/member-experience-03` tem Home, Avisos, detalhe, notificações, perfil, gestor, Splash, skeletons e tour com dados sintéticos.
+- O PNG oficial do Bom Pastor substitui o símbolo de infinito no componente `Brand`, nos ícones, no Shell, no tour e no Splash. Login, recuperação, convite, página pública, demonstração, sidebar do gestor e administração global usam a marca compartilhada. Home/Avisos/detalhe/notificações/perfil da prévia e das rotas reais compartilham os componentes de apresentação.
+- `MemberSplash` reproduz uma vez por sessão sem espera artificial; `MemberSkeleton` cobre cinco rotas via `loading.tsx`; ambos respeitam movimento reduzido. Gestor: editor e prévia compartilhados, horário de Brasília convertido para UTC na ação existente e confirmação em diálogo. Sem mudanças em Auth, RPC, RLS, migration, backend ou branch comercial.
+- Verificação local: build, typecheck, ESLint direcionado, Vitest da conversão de data (2/2) e Chromium em 320/390/768/1440 (36 combinações, sem overflow/erro de página). As ações autenticadas da ME 03 tiveram CI verde antes do redesign (`48764761962`); verificar o novo CI desta entrega para regressão de interação. Aparelho real, leitor de tela e teclado virtual não verificados.
+- Integração comercial: revisar colisões de prefixo `20261217120000` e `20261219120000` sem renomear migrations já aplicadas, preservar o contrato Auth único da ME 01 e reconciliar `Brand`/ícones/estilos no merge. Não iniciar ME 04 nem deploy. **GO para avaliação visual; NO-GO para publicação comercial** pelos bloqueios operacionais registrados na ME 01–03 e teste em dispositivo real.
+
 ## 2026-12-11 · ME 03B, checkpoint visual pendente de aprovação
 
 - Shell e Home do membro redesenhados nos componentes compartilhados `CommunityShell` e `CommunityHomeView`; a fixture ME 03 renderiza ambos. Detalhes e limites em `docs/design/member-experience-03b-checkpoint.md`; capturas 390/1440 em `docs/evidence/member-experience-03b/`.

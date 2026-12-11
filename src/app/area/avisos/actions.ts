@@ -3,12 +3,12 @@ import {redirect} from "next/navigation";
 import {z} from "zod";
 import {getSessionUser} from "@/lib/auth/session";
 import {createClient} from "@/lib/supabase/server";
+import {announcementLocalInputToUtc} from "@/lib/announcement-datetime";
 
 const uuid=z.uuid();
 function date(value:FormDataEntryValue|null){
  if(typeof value!=="string"||!value)return null;
- const parsed=new Date(`${value}Z`);
- return Number.isNaN(parsed.getTime())?null:parsed.toISOString();
+ return announcementLocalInputToUtc(value);
 }
 function validOrg(value:FormDataEntryValue|null):string{
  if(typeof value!=="string"||!uuid.safeParse(value).success)redirect("/area/avisos?status=invalid");

@@ -1,3 +1,9 @@
-export function Brand({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
-  return <span className={`brand ${light ? "brand-light" : ""}`}><svg width="37" height="37" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M21.8 14.8c-4.1-5.1-12.2-4.6-15.7.5-3.2 4.7-2.1 11 2.2 14.4 4 3.2 9.2 2.7 13.7-1.5l5-5c4.3-4.2 9.6-4.6 13.1-1.3" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round"/><path d="M26.2 33.2c4.1 5.1 12.2 4.6 15.7-.5 3.2-4.7 2.1-11-2.2-14.4-4-3.2-9.2-2.7-13.7 1.5l-5 5c-4.3 4.2-9.6 4.6-13.1 1.3" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round"/></svg>{!compact && <span>Salmo23</span>}</span>;
+import Image from "next/image";
+
+/** The supplied artwork is raster; sizing preserves its original aspect ratio. */
+export function Brand({light=false,compact=false}:{light?:boolean;compact?:boolean}){
+ return <span className={`brand salmo23-brand${light?" brand-light":""}${compact?" salmo23-brand-compact":""}`}>
+  <Image src="/brand/salmo23/simbolo.png" alt="" width={42} height={42} className="salmo23-brand-symbol" priority/>
+  {!compact&&<span className="salmo23-brand-name">Salmo23</span>}
+ </span>;
 }

@@ -1,21 +1,16 @@
 import Link from "next/link";
 import {getMemberCommunityContext} from "@/lib/member-community";
-import {getMemberUnreadCount,shortDate} from "@/lib/community-announcements";
+import {getMemberUnreadCount} from "@/lib/community-announcements";
 import {createClient} from "@/lib/supabase/server";
 import {CommunityShell} from "@/components/community-shell";
-import {markAllNotificationsRead,markNotificationRead} from "../announcement-actions";
+import {NotificationCenterView,type MemberNotice} from "@/components/member-notifications-view";
 export const dynamic="force-dynamic";
-type Notice={id:string;announcement_id:string;title:string|null;available:boolean;created_at:string;is_read:boolean};
-function group(value:string){const local=(date:Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);const day=local(new Date(value)),today=local(new Date()),yesterday=local(new Date(Date.now()-86400000));return day===today?"Hoje":day===yesterday?"Ontem":"Anteriores";}
+
 export default async function Notifications({searchParams}:{searchParams:Promise<{org?:string;before?:string;id?:string;status?:string}>}){
  const {org,before,id,status}=await searchParams,context=await getMemberCommunityContext(org);
  if(context.error||!context.current)return <main className="community-app"><section className="community-state" role="alert"><h1>Notificações indisponíveis</h1><p>Confira seu acesso à comunidade.</p><Link href="/comunidade">Voltar</Link></section></main>;
  const church=context.current,client=await createClient(),cursor=before&&id&&Number.isFinite(Date.parse(before))?before:null;
  const [listed,unread]=await Promise.all([client.rpc("list_community_notifications",{p_organization_id:church.organization_id,p_before_at:cursor,p_before_id:cursor?id:null,p_limit:21}),getMemberUnreadCount(church.organization_id)]);
- const notices=((listed.data??[]) as Notice[]).slice(0,20),more=(listed.data??[]).length>20,last=notices.at(-1),groups=new Map<string,Notice[]>();
- for(const notice of notices){const label=group(notice.created_at);groups.set(label,[...(groups.get(label)??[]),notice]);}
- return <CommunityShell church={church} churches={context.churches} section="notifications" unreadCount={unread}><div className="community-editorial"><p className="community-kicker">Sua comunidade</p><h1 className="community-title">Notificações</h1><p className="community-lead">Novidades de {church.organization_name}.</p>
- {status==="error"&&<p role="alert">Não foi possível registrar a leitura. Tente novamente.</p>}{status==="ok"&&<p role="status">Leitura registrada.</p>}
- {listed.error?<section className="community-section" role="alert"><h2>Não foi possível carregar</h2><p>Atualize a página para tentar novamente.</p></section>:notices.length===0?<section className="community-section" role="status"><h2>Nenhuma notificação</h2><p>Quando houver um aviso publicado para você, a novidade aparecerá aqui.</p></section>:<><form action={markAllNotificationsRead} className="community-notification-all"><input type="hidden" name="org" value={church.organization_id}/><button type="submit" className="community-button community-button-secondary">Marcar todas como lidas</button></form>{[...groups].map(([label,rows])=><section className="community-section" key={label} aria-label={label}><h2>{label}</h2><ul className="community-notification-list">{rows.map(n=><li key={n.id}><div><span className="community-announcement-meta">{shortDate(n.created_at)} · {n.is_read?"Lida":"Nova"}</span><strong>{n.available?n.title:"Aviso indisponível"}</strong><p>{n.available?"Novo comunicado da sua igreja.":"Este comunicado foi arquivado ou deixou de estar disponível."}</p></div><div className="community-notification-actions">{n.available&&<Link className="community-inline-link" href={`/comunidade/avisos/${n.announcement_id}?org=${church.organization_id}`}>Abrir aviso</Link>}{!n.is_read&&<form action={markNotificationRead}><input type="hidden" name="org" value={church.organization_id}/><input type="hidden" name="id" value={n.id}/><button type="submit" className="community-button community-button-secondary">Marcar lida</button></form>}</div></li>)}</ul></section>)}{more&&last&&<Link className="community-inline-link" href={`/comunidade/notificacoes?org=${church.organization_id}&before=${encodeURIComponent(last.created_at)}&id=${last.id}`}>Ver anteriores</Link>}</>}
- </div></CommunityShell>;
+ const notices=((listed.data??[]) as MemberNotice[]).slice(0,20),more=(listed.data??[]).length>20,last=notices.at(-1);
+ return <CommunityShell church={church} churches={context.churches} section="notifications" unreadCount={unread}><NotificationCenterView organizationName={church.organization_name} org={church.organization_id} notices={notices} more={more} last={last} error={Boolean(listed.error)} status={status}/></CommunityShell>;
 }
