@@ -197,6 +197,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/pre_launch_remediation.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_01.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_02.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
@@ -259,6 +260,9 @@ jobs:
           curl --fail --silent --show-error --retry 20 --retry-delay 1             --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
           npx playwright test tests/phase03b3-auth.spec.ts
           npx playwright test tests/member-experience-auth.spec.ts
+          npx playwright test tests/member-experience-02-auth.spec.ts
+          mkdir -p px-audit/member-experience-02
+          find test-results -type f -name 'me02-*.png' -exec cp {} px-audit/member-experience-02/ \;
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.
           psql -v ON_ERROR_STOP=1 "$DB_URL" > /dev/null <<'SQL'
           insert into public.people (id, organization_id, congregation_id, name, status, phone)
