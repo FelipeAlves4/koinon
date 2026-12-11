@@ -28,6 +28,8 @@ begin
     perform koinon_private.assign_membership(p_organization_id, v_user, p_role, p_active);
   exception when others then
     if sqlerrm = 'self-assignment is forbidden' then return 'self_assignment'; end if;
+    -- Existe em auth.users, mas ainda não tem identidade ativa (nunca acessou o Salmo23).
+    if sqlerrm = 'target user not found' then return 'account_not_activated'; end if;
     raise;
   end;
   return 'ok';

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getPilotSession } from "@/lib/pilot-auth";
+import { optionalPhone } from "@/lib/phone";
 
 const uuid = z.string().uuid();
 const raw = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -11,7 +12,7 @@ const schema = z.object({
   id: uuid.optional(), organizationId: uuid,
   name: z.string().trim().min(1, "Informe o nome.").max(160, "O nome deve ter até 160 caracteres."),
   status: z.enum(["membro", "visitante", "arquivado"]), congregationId: uuid,
-  phone: z.string().regex(/^\+[1-9][0-9]{7,14}$/, "Use telefone internacional, como +5511999999999.").or(z.literal("")),
+  phone: z.string().max(40, "Telefone longo demais.").or(z.literal("")),
   email: z.email("Informe um e-mail válido.").max(254).or(z.literal("")),
 });
 
@@ -20,23 +21,26 @@ async function assertManager(organizationId: string) {
   if (session.state !== "active" || !session.memberships.some(item => item.organization_id === organizationId && item.role === "gestor" && item.active)) throw new Error("Sua conta não pode alterar pessoas nesta organização.");
 }
 
-export async function savePerson(form: FormData): Promise<{ kind: "saved"; id: string } | { kind: "duplicate"; id: string; name: string }> {
+/** Validation problems come back as `invalid` (a thrown error would reach the browser as a generic message). */
+export async function savePerson(form: FormData): Promise<{ kind: "saved"; id: string } | { kind: "duplicate"; id: string; name: string } | { kind: "invalid"; message: string }> {
   const parsed = schema.safeParse({ id: raw(form, "id") || undefined, organizationId: raw(form, "organizationId"), name: raw(form, "name"), status: raw(form, "status"), congregationId: raw(form, "congregationId"), phone: raw(form, "phone"), email: raw(form, "email"), });
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const field = String(issue?.path[0] ?? "");
-    if (field === "congregationId") throw new Error("Selecione uma congregação válida.");
-    if (field === "status") throw new Error("Selecione uma situação válida.");
-    if (field === "organizationId" || field === "id") throw new Error("Solicitação inválida. Abra o cadastro novamente.");
-    throw new Error(issue?.message ?? "Revise os campos do cadastro.");
+    if (field === "congregationId") return { kind: "invalid", message: "Selecione uma congregação válida." };
+    if (field === "status") return { kind: "invalid", message: "Selecione uma situação válida." };
+    if (field === "organizationId" || field === "id") return { kind: "invalid", message: "Solicitação inválida. Abra o cadastro novamente." };
+    return { kind: "invalid", message: issue?.message ?? "Revise os campos do cadastro." };
   }
-  const person = parsed.data;
+  const phone = optionalPhone(parsed.data.phone);
+  if (!phone.ok) return { kind: "invalid", message: phone.message };
+  const person = { ...parsed.data, phone: phone.phone ?? "" };
   await assertManager(person.organizationId);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_person_checked", { p_person_id: person.id ?? null, p_organization_id: person.organizationId, p_name: person.name, p_status: person.status, p_congregation_id: person.congregationId, p_phone: person.phone || null, p_email: person.email || null, p_confirm_duplicate: raw(form, "confirmDuplicate") === "true" });
-  if (error || !data || typeof data !== "object" || typeof data.id !== "string") throw new Error("Não foi possível salvar. Confira seu vínculo, a congregação e os dados informados.");
+  if (error || !data || typeof data !== "object" || typeof data.id !== "string") return { kind: "invalid", message: "Não foi possível salvar. Confira seu vínculo, a congregação e os dados informados." };
   if (data.kind === "duplicate" && typeof data.name === "string") return { kind: "duplicate", id: data.id, name: data.name };
-  if (data.kind !== "saved") throw new Error("Não foi possível confirmar o cadastro. Tente novamente.");
+  if (data.kind !== "saved") return { kind: "invalid", message: "Não foi possível confirmar o cadastro. Tente novamente." };
   revalidatePath("/area/pessoas"); revalidatePath(`/area/pessoas/${data.id}`);
   return { kind: "saved", id: data.id };
 }

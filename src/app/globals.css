@@ -111,3 +111,13 @@
 /* PX 05 · Connect: área da conversa com altura reservada (CLS medido 0,12 a 0,26 quando o histórico chegava) */
 .connect-response{height:min(56vh,460px);min-height:200px;overflow-y:auto}
 .connect-sidebar{min-height:152px}
+
+/* PX 06 · Connect: mensagens distintas, opções selecionáveis e avisos */
+.connect-turn{display:grid;gap:4px;margin:0 0 12px;max-width:min(92%,640px)}
+.connect-turn.user{margin-left:auto;justify-items:end}
+.connect-who{font-size:12px;font-weight:700;color:var(--ink-soft,#4a5a52);letter-spacing:.02em}
+.connect-bubble.user{background:#0f3d2e;color:#fff;border-radius:14px 4px 14px 14px}
+.connect-options,.connect-examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.connect-examples{margin:10px 0 0}
+.connect-warning{color:#7c3229;font-weight:600}
+.connect-archive{display:grid;gap:6px}

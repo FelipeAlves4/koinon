@@ -6,6 +6,7 @@ export const MEMBERSHIP_MESSAGES: Record<string, { ok: boolean; message: string 
   invalid_request: { ok: false, message: "Revise os campos do formulário." },
   organization_not_found: { ok: false, message: "A igreja escolhida não foi encontrada." },
   account_not_found: { ok: false, message: "Não existe conta com esse e-mail. A pessoa precisa ter criado o acesso ao Salmo23 antes." },
+  account_not_activated: { ok: false, message: "Esta conta existe, mas ainda não acessou o Salmo23. Peça para a pessoa entrar uma vez e tente novamente." },
   administrator_target: { ok: false, message: "Esta conta é de administração global e não recebe vínculo com igreja." },
   self_assignment: { ok: false, message: "Você não pode alterar o próprio vínculo." },
 };

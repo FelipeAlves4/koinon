@@ -4,7 +4,7 @@ import { membershipOutcome } from "./membership-messages";
 describe("membershipOutcome", () => {
   it("só 'ok' é sucesso", () => {
     expect(membershipOutcome("ok").ok).toBe(true);
-    for (const code of ["account_not_found", "administrator_target", "invalid_email", "invalid_role", "organization_not_found", "self_assignment", "invalid_request"]) {
+    for (const code of ["account_not_found", "account_not_activated", "administrator_target", "invalid_email", "invalid_role", "organization_not_found", "self_assignment", "invalid_request"]) {
       const outcome = membershipOutcome(code);
       expect(outcome.ok).toBe(false);
       expect(outcome.message).not.toMatch(/_/);

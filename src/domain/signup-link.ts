@@ -1,3 +1,4 @@
+import { normalizePhone as normalizeContactPhone } from "@/lib/phone";
 import { z } from "zod";
 
 // Mirrors koinon_private.normalize_signup_config; the database is authoritative.
@@ -57,13 +58,10 @@ export const emptySignupConfig = (congregationId: string | null, assigneeId: str
   journeyMode: "none", journeys: [],
 });
 
-/** Accepts Brazilian formats or full international numbers; null when unusable. */
+/** Accepts Brazilian formats or full international numbers; null when unusable (single rule in `@/lib/phone`). */
 export function normalizePhone(input: string): string | null {
-  const trimmed = input.trim();
-  if (!/^\+?[\d\s().-]+$/.test(trimmed)) return null;
-  const digits = trimmed.replace(/\D/g, "");
-  const full = trimmed.startsWith("+") ? digits : digits.length === 10 || digits.length === 11 ? `55${digits}` : "";
-  return /^[1-9]\d{7,14}$/.test(full) ? `+${full}` : null;
+  const result = normalizeContactPhone(input);
+  return result.ok ? result.phone : null;
 }
 
 const publicSchema = z.object({

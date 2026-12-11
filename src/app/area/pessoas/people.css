@@ -127,3 +127,10 @@
   .people-v2-profile:has(#historico:target) .ds-tab[href="#historico"] { color: var(--k-text); border-bottom-color: var(--ds-tab-accent, var(--emerald)); }
   .people-v2-name { overflow-wrap: anywhere; }
 }
+
+/* PX 06: aptidão para mensagens (motivos vindos da regra única de elegibilidade) */
+.people-v2-readiness { margin: 0 0 12px; padding: 11px 13px; border-radius: 8px; border: 1px solid var(--k-border); font-size: 13px; line-height: 1.5; color: var(--k-text); }
+.people-v2-readiness.is-ready { background: var(--k-success-bg); border-color: var(--k-success); }
+.people-v2-readiness.is-blocked { background: #fff3ee; border-color: #e4c2b8; color: #7c3229; }
+.people-v2-readiness p, .people-v2-readiness ul { margin: 5px 0 0; padding: 0; }
+.people-v2-readiness ul { list-style: none; display: grid; gap: 3px; }
