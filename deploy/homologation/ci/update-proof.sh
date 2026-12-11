@@ -142,7 +142,8 @@ rollback-proof)
   checkout_ref "$BASE_FULL" "$BASE_FULL"
   set +e; bash "$HML_DIR/up.sh" --no-build 2>&1 | tee "$EVID/rollback-up.log"; st="${PIPESTATUS[0]}"; set -e
   [ "$st" -eq 0 ] || die "up.sh --no-build do commit base falhou depois da restauração"
-  psql_db -qAt -f - < "$HML_DIR/fingerprint.sql" > "$EVID/fingerprint.rollback"
+  # o checkout voltou ao commit base (sem fingerprint.sql): usa a cópia guardada no backup
+  psql_db -qAt -f - < "$HML_ROOT/backups/$LABEL/fingerprint.sql" > "$EVID/fingerprint.rollback"
   check "depois da reversão os dados são idênticos aos de antes da atualização" fp_same "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.rollback"
   psql_db -qAt -c "select key || ' ' || at from hml_ops.state order by at, key" > "$EVID/state-rollback.txt"
   check "estado de migrations voltou ao anterior (as 3 migrations da PX 06 deixam de constar)" diff -q "$EVID/state-before.txt" "$EVID/state-rollback.txt"

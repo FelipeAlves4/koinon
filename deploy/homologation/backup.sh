@@ -16,6 +16,7 @@ psql_db() { dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_
 install -d -m 700 "$HML_ROOT/backups" "$dir"
 
 log "== impressão digital antes"
+install -m 600 "$HML_DIR/fingerprint.sql" "$dir/fingerprint.sql"
 psql_db -qAt -f - < "$HML_DIR/fingerprint.sql" > "$dir/fingerprint.before"
 [ -s "$dir/fingerprint.before" ] || die "impressão digital vazia."
 
@@ -51,7 +52,7 @@ chmod 600 "$dir"/*
   echo "tabelas na impressão digital: $(wc -l < "$dir/fingerprint.before")"
   echo "imagens koinon-hml:"; "${DOCKER[@]}" image ls --format '  {{.Repository}}:{{.Tag}}' | grep '^  koinon-hml/' || true
   echo "volumes do projeto:"; "${DOCKER[@]}" volume ls --filter "label=com.docker.compose.project=$HML_PROJECT" --format '  {{.Name}}'
-  echo "sha256:"; (cd "$dir" && sha256sum db.dump settings.sql fingerprint.before state-keys.txt operator-state.tar | sed 's/^/  /')
+  echo "sha256:"; (cd "$dir" && sha256sum db.dump settings.sql fingerprint.sql fingerprint.before state-keys.txt operator-state.tar | sed 's/^/  /')
 } > "$dir/manifest.txt"
 chmod 600 "$dir/manifest.txt"
 ok "backup $label criado em $dir ($(du -sh "$dir" | cut -f1))"
