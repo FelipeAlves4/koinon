@@ -1,6 +1,6 @@
 # SALMOS23 · ME 01 — identidade e acesso à comunidade
 
-**Status:** implementação validada na branch `feature/member-experience-01`, base `167b372`. [CI `48671098782`](https://github.com/FelipeAlves4/koinon/actions/runs/48671098782) no commit `af970fb`: quatro jobs verdes. Não houve deploy, merge, migration remota ou habilitação de Firebase.
+**Status:** implementação validada na branch `feature/member-experience-01`, base `167b372`. [CI final `48703314730`](https://github.com/FelipeAlves4/koinon/actions/runs/48703314730) no commit `b63eb79`: quatro jobs verdes. Não houve deploy, merge, migration remota ou habilitação de Firebase.
 
 ## Escopo implementado
 
@@ -50,8 +50,8 @@ As decisões derivadas das quatro imagens anexadas (Blinkist, Revolut, Klarna e 
 | Playwright: protótipo 320/390/768/1280, navegação entre estados | 1/1 local passou; capturas acima. |
 | Typecheck, lint, build | Passaram no job `quality`; typecheck e build também passaram localmente. |
 | SQL transacional: duas igrejas, conta sem vínculo, repetição, revisão, rejeição, revogação, expirado/suspenso, papel misto, isolamento e ausência de consentimento automático | `supabase/tests/member_experience_01.sql` passou no banco descartável. Corrida de aprovação concorrente passou. |
-| Playwright autenticado: criação, login/logout, solicitação, aprovação, API pastoral negada, outro tenant, revogação e recuperação | `tests/member-experience-auth.spec.ts`: 2/2 passaram no CI descartável. O teste navega completamente ao login antes de preencher; a corrida do próprio teste foi eliminada. |
-| Quatro jobs existentes do CI | `isolated-sql`, `quality`, `auth-stack-smoke` e `infrastructure` verdes em [`48671098782`](https://github.com/FelipeAlves4/koinon/actions/runs/48671098782). O job autenticado também passou os E2E anteriores e a simulação de rollout. |
+| Playwright autenticado: criação, login/logout, solicitação, aprovação, API pastoral negada, outro tenant, revogação e recuperação | `tests/member-experience-auth.spec.ts`: 2/2 passaram no CI descartável. O teste aguarda a navegação ao login e a conclusão observável da aprovação e revogação. |
+| Quatro jobs existentes do CI | `isolated-sql`, `quality`, `auth-stack-smoke` e `infrastructure` verdes em [`48703314730`](https://github.com/FelipeAlves4/koinon/actions/runs/48703314730). O job autenticado também passou os E2E anteriores e a simulação de rollout. |
 
 ## Limitações e riscos restantes
 
