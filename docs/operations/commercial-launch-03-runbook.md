@@ -174,7 +174,7 @@ Reprovou algum item? Pare, rode `./smtp.sh status` e me diga o número do item e
 
 ## 9. Implantação consolidada na homologação (uma única versão)
 
-**Candidato:** branch `integration/commercial-final-auth` = `launch/commercial-release-01` + os commits de e-mail/SMTP desta linha (merge sem tocar a branch do Codex) + um ajuste de integração: o cadastro de **membro por convite da comunidade** (`signUpForCommunity`) agora grava o cookie `s23_after_confirm`, senão, com o novo e-mail de confirmação (`/auth/confirm`), o membro cairia em `/area` em vez de voltar ao convite. A VPS está em `3601120` (ancestral do candidato: 54 commits à frente).
+**Candidato:** branch `launch/commercial-final-auth` = `launch/commercial-release-01` + os commits de e-mail/SMTP desta linha (merge sem tocar a branch do Codex) + um ajuste de integração: o cadastro de **membro por convite da comunidade** (`signUpForCommunity`) agora grava o cookie `s23_after_confirm`, senão, com o novo e-mail de confirmação (`/auth/confirm`), o membro cairia em `/area` em vez de voltar ao convite. A VPS está em `3601120` (ancestral do candidato: 54 commits à frente).
 
 ### 9.1 Pontos de atenção (achados da revisão)
 1. **Erro do `restore-check.sh`.** O script só **conta** linhas `error:` do `pg_restore` e depois compara a "impressão digital" (`fingerprint.sql`), que cobre **só tabelas** (linhas e conteúdo). Funções, políticas RLS, grants, triggers e extensões **não** são provados por ela. Se algum erro for de objeto que não é tabela, a prova de reversão está incompleta. Causa ainda desconhecida: classifique antes do deploy (§9.3, passo 2), em banco temporário, sem tocar o banco em uso.
@@ -186,9 +186,9 @@ Reprovou algum item? Pare, rode `./smtp.sh status` e me diga o número do item e
 ```powershell
 $ErrorActionPreference = "Stop"
 cd "C:\Users\Usuário\OneDrive\Área de Trabalho\Koinon"
-git fetch origin integration/commercial-final-auth
+git fetch origin launch/commercial-final-auth
 $BASE = "36011203656dcf22d8ad1bbfa1877516a56d36d1"
-$ALVO = (git rev-parse origin/integration/commercial-final-auth).Trim(); $ALVO
+$ALVO = (git rev-parse origin/launch/commercial-final-auth).Trim(); $ALVO
 if ($ALVO -notmatch '^[0-9a-f]{40}$') { throw "SHA inválido" }
 git merge-base --is-ancestor $BASE $ALVO; if ($LASTEXITCODE) { throw "a base não é ancestral do alvo" }
 if (git branch --all --contains $ALVO | Select-String "aud-02") { throw "o alvo contém a linhagem privada aud-02" }

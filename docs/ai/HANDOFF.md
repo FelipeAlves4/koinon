@@ -1,6 +1,6 @@
 # Handoff entre agentes
 
-## 2026-12-11 · INTEGRAÇÃO · branch `integration/commercial-final-auth` (candidato único à homologação)
+## 2026-12-11 · INTEGRAÇÃO · branch `launch/commercial-final-auth` (candidato único à homologação)
 
 - = `launch/commercial-release-01` (Codex, intocada) + merge de `9f69e5d`. Conflitos resolvidos: `login/page.tsx` (ficou a da release, link fora do form), `config.toml` (união: template de confirmação + recuperação), runbook 03 (versão desta linha), HANDOFF (união). Ajuste concreto: `signUpForCommunity` grava `s23_after_confirm=/convite/<slug>` (sem isso o membro, após o e-mail de confirmação do app, cairia em `/area`); teste novo `src/app/login/community-signup.test.ts`. Sem migration nova; 6 migrations da release pendentes na VPS (aplicadas por nome pelo `up.sh`; produção exigirá `--include-all`).
 - Achados operacionais (runbook 03 §9): erro do `restore-check` não classificado (a impressão digital só cobre tabelas); `up.sh` devolve a api ao Mock e deixa `meta-in/out` órfãos, então `wa-meta.sh check/on/probe` é obrigatório depois; `wa-meta.env`, banco e canais são preservados. Nada foi executado na VPS.
