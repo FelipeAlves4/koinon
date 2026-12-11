@@ -39,6 +39,21 @@ begin
   perform pg_temp.assert((select count(*) from public.legal_pending_documents()) = 2, 'two pending');
   perform pg_temp.assert((select version from public.legal_pending_documents() where document = 'terms') = '1.0.0', 'future version ignored');
 
+  -- LEGAL 01B · sem aceite, o portão fecha a autorização operacional (RLS, helpers e RPCs) para todos os papéis.
+  perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'manager gated without acceptance');
+  perform pg_temp.assert((select count(*) from public.organization_memberships) = 0, 'own membership hidden: Flask/PostgREST see no membership');
+  perform pg_temp.expect_error(format('select koinon_private.assert_people_manager(%L)', alpha), '');
+  perform pg_temp.become('collaborator');
+  perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'collaborator gated without acceptance');
+  perform pg_temp.assert((select count(*) from public.people) = 0, 'no people rows without acceptance');
+  -- Direitos do titular e documentos continuam acessíveis sem aceite.
+  perform pg_temp.assert((select count(*) from public.my_request_organizations()) = 1, 'organizations for rights still listed');
+  perform pg_temp.assert(public.submit_data_subject_request('access', 'church_link', alpha, null) is not null, 'rights request without acceptance');
+  perform pg_temp.assert((select count(*) from public.legal_pending_documents()) = 2, 'pending documents readable');
+  perform pg_temp.become('platform_admin');
+  perform pg_temp.expect_error('select koinon_private.assert_platform_administrator()', '');
+  perform pg_temp.become('manager_a');
+
   -- Hash errado, versão futura, versão inexistente, contexto inválido, documento sem aceite.
   perform pg_temp.expect_error($q$select public.accept_legal_document('terms','1.0.0',repeat('f',64),'first_access')$q$, 'content hash mismatch');
   perform pg_temp.expect_error($q$select public.accept_legal_document('terms','9.0.0',repeat('c',64),'first_access')$q$, 'document version not available');
@@ -55,6 +70,13 @@ begin
   perform pg_temp.assert((select count(*) from public.legal_acceptances) = 2, 'two rows, no duplicates');
   perform pg_temp.assert((select user_id from public.legal_acceptances limit 1) = current_setting('px.manager_a')::uuid, 'bound to the session user');
   perform pg_temp.assert((select bool_and(accepted_at <= now() and accepted_at > now() - interval '1 minute') from public.legal_acceptances), 'server timestamp');
+
+  perform pg_temp.assert(koinon_private.has_active_membership(alpha), 'gate opens with valid acceptance');
+  perform pg_temp.assert((select count(*) from public.organization_memberships) > 0, 'membership visible again');
+  perform koinon_private.assert_people_manager(alpha);
+  perform pg_temp.become('collaborator');
+  perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'acceptance of another user does not open the gate');
+  perform pg_temp.become('manager_a');
 
   -- Escrita direta e adulteração são recusadas.
   perform pg_temp.expect_error($q$insert into public.legal_acceptances (user_id, document, version, content_hash, kind, context) values (gen_random_uuid(), 'terms', '1.0.0', repeat('a',64), 'terms_acceptance', 'first_access')$q$, 'permission denied');
@@ -115,6 +137,41 @@ begin
   perform public.submit_data_subject_request('sharing_information', 'account', null, null);
   perform public.submit_data_subject_request('confirmation', 'account', null, null);
   perform pg_temp.expect_error($q$select public.submit_data_subject_request('anonymization','account',null,null)$q$, 'too many open requests');
+end$$;
+reset role;
+
+-- LEGAL 01B · aceite desatualizado. Mudança editorial (material=false) não reabre; mudança material reabre.
+insert into public.legal_document_versions (document, version, content_hash, effective_at, material, acceptance_kind)
+values ('terms', '1.0.1', repeat('e', 64), now() - interval '1 hour', false, 'terms_acceptance');
+set local role authenticated;
+do $$
+declare alpha constant uuid := '11111111-1111-4111-8111-111111111111';
+begin
+  perform pg_temp.become('manager_a');
+  perform pg_temp.assert(koinon_private.has_active_membership(alpha), 'editorial change keeps the gate open');
+  perform pg_temp.assert((select count(*) from public.legal_pending_documents()) = 0, 'editorial change not pending');
+end$$;
+reset role;
+insert into public.legal_document_versions (document, version, content_hash, effective_at, material, acceptance_kind)
+values ('terms', '2.0.0', repeat('d', 64), now() - interval '1 minute', true, 'terms_acceptance');
+set local role authenticated;
+do $$
+declare alpha constant uuid := '11111111-1111-4111-8111-111111111111';
+begin
+  perform pg_temp.become('manager_a');
+  perform pg_temp.assert((select count(*) from public.legal_pending_documents()) = 1, 'material change reopens terms only');
+  perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'stale acceptance closes the gate');
+  perform pg_temp.assert((select count(*) from public.organization_memberships) = 0, 'memberships hidden with stale acceptance');
+  perform pg_temp.expect_error(format('select koinon_private.assert_people_manager(%L)', alpha), '');
+  -- Direitos, aceite e documentos seguem acessíveis; aceitar a versão antiga continua recusado.
+  perform pg_temp.expect_error($q$select public.accept_legal_document('terms','1.0.1',repeat('e',64),'reacceptance')$q$, 'document version superseded');
+  perform pg_temp.become('manager_b');
+  perform pg_temp.assert(public.submit_data_subject_request('access', 'account', null, null) is not null, 'rights request without any acceptance');
+  perform pg_temp.become('manager_a');
+  perform public.accept_legal_document('terms', '2.0.0', repeat('d', 64), 'reacceptance');
+  perform pg_temp.assert(koinon_private.has_active_membership(alpha), 'gate reopens after reacceptance');
+  -- Isolamento multi-tenant preservado: o aceite não dá acesso a outra organização.
+  perform pg_temp.assert(not koinon_private.has_active_membership('99999999-9999-4999-8999-999999999999'), 'no access to unknown organization');
 end$$;
 reset role;
 -- Como superusuário: a prova e o registro de versões são imutáveis mesmo para o dono; o vínculo pessoal pode ser removido (conta eliminada).

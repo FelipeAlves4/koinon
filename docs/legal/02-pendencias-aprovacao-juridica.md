@@ -1,10 +1,8 @@
 # LEGAL 01 · Pendências para aprovação jurídica antes da publicação comercial
 
-## BLOQUEADOR COMERCIAL · barreira de aceite fora do Next
+## Bloqueador comercial do aceite: tratado em LEGAL 01B (aguarda CI)
 
-A barreira de aceite **não pode existir só nas páginas do Next.js**. Antes de qualquer lançamento comercial é preciso impedir o bypass por Server Actions, pela API Flask e por operações protegidas diretamente pelo Supabase (token + RLS), sem enfraquecer RLS nem permissões existentes. Deve continuar acessível, mesmo sem aceite: páginas legais, `/aceite`, logout e exercício dos direitos do titular (`/meus-dados`). Testes exigidos: usuário sem aceite, com aceite desatualizado (versão material nova) e com aceite válido; autenticação por e-mail e por Google quando disponível. Estado atual: **não resolvido**; só as páginas passam pelo portão. A correção começa depois da avaliação do CI de `a8b0c72`.
-
-Nada abaixo foi inventado nem publicado como definitivo. As páginas públicas exibem "Minuta em revisão" e marcam cada ponto pendente. **A implementação técnica não declara conformidade com a LGPD.**
+O portão de aceite agora vale no banco: `koinon_private.is_non_anonymous()`, chamado por todos os helpers de autorização (`has_active_membership`, `is_active_organization`, `is_platform_administrator`, `assert_*`), passa a exigir `legal_gate_ok()`. Isso cobre políticas RLS, RPCs, Server Actions e a API Flask (que lê o vínculo com o token do usuário), sem duplicar regra. Ficam fora: documentos legais, `/aceite`, logout, recuperação/vínculo de identidade e `/meus-dados` (RPCs próprias). Prova: `supabase/tests/legal_01.sql` (sem aceite, desatualizado e válido; gestor, colaborador, administrador) — **a executar no CI**. Residual: RPCs `security definer` que **não** usam nenhum helper de autorização não são cobertos; inventário a revisar (ver `docs/design/legal-01.md`). Login por Google (Firebase) usa a mesma identidade canônica; teste real depende de Firebase habilitado.
 
 ## 1. Dados que só a empresa pode informar
 

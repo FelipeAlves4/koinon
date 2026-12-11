@@ -5,7 +5,6 @@ import { Brand } from "@/components/brand";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { OPEN_STATUSES, REQUEST_SCOPES, REQUEST_STATUS_LABEL, REQUEST_TYPES } from "@/domain/data-rights";
 import { getSessionUser } from "@/lib/auth/session";
-import { getPilotSession } from "@/lib/pilot-auth";
 import { createClient } from "@/lib/supabase/server";
 import { cancelDataRequest, submitDataRequest } from "./actions";
 
@@ -24,12 +23,12 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
   // Direitos do titular não dependem do aceite dos termos: só exigem identidade.
   if (!(await getSessionUser())) redirect("/login?error=session&next=/area");
   const supabase = await createClient();
-  const pilot = await getPilotSession();
-  const orgIds = pilot.memberships.map(item => item.organization_id);
+  // Igrejas pela RPC própria: fora do portão de aceite, para que o direito possa ser exercido mesmo sem aceite.
   const [{ data: organizations }, { data: requests }] = await Promise.all([
-    orgIds.length ? supabase.from("organizations").select("id,name").in("id", orgIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    supabase.rpc("my_request_organizations"),
     supabase.from("data_subject_requests").select("id,request_type,scope,status,created_at,resolution_note,organization_id").order("created_at", { ascending: false }).limit(50),
   ]);
+  const orgs = (organizations ?? []) as { id: string; name: string }[];
   const typeLabel = new Map<string, string>(REQUEST_TYPES.map(item => [item.id, item.label]));
   const scopeLabel = new Map<string, string>(REQUEST_SCOPES.map(item => [item.id, item.label]));
 
@@ -44,8 +43,8 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
       <label htmlFor="scope">Sobre o quê?</label>
       <select className="select" id="scope" name="scope" required defaultValue="account">{REQUEST_SCOPES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
       <p className="legal-fine">{REQUEST_SCOPES.map(item => `${item.label}: ${item.help}`).join(" ")}</p>
-      {(organizations ?? []).length > 0 && <><label htmlFor="organization">Igreja (só para vínculo ou registros da igreja)</label>
-      <select className="select" id="organization" name="organization" defaultValue=""><option value="">Selecione</option>{(organizations ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></>}
+      {orgs.length > 0 && <><label htmlFor="organization">Igreja (só para vínculo ou registros da igreja)</label>
+      <select className="select" id="organization" name="organization" defaultValue=""><option value="">Selecione</option>{orgs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></>}
       <label htmlFor="type">O que você precisa?</label>
       <select className="select" id="type" name="type" required defaultValue="access">{REQUEST_TYPES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
       <label htmlFor="details">Detalhes (opcional)</label>

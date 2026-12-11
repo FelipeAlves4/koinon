@@ -41,8 +41,9 @@ create trigger legal_versions_immutable before update or delete on public.legal_
 -- ---------------------------------------------------------------------------------------------
 create table public.legal_acceptances (
   id uuid primary key default gen_random_uuid(),
-  -- A conta pode ser eliminada: a evidência (documento, versão, hash, hora) permanece sem o vínculo pessoal.
-  user_id uuid references auth.users (id) on delete set null,
+  -- Identidade canônica (koinon_private.identities), nunca auth.users. Se a identidade for removida, a evidência
+  -- (documento, versão, hash, hora) permanece sem o vínculo pessoal.
+  user_id uuid references koinon_private.identities (id) on delete set null,
   document text not null,
   version text not null,
   content_hash text not null,
@@ -136,7 +137,7 @@ grant execute on function public.accept_legal_document(text, text, text, text) t
 -- ---------------------------------------------------------------------------------------------
 create table public.data_subject_requests (
   id uuid primary key default gen_random_uuid(),
-  requester_id uuid references auth.users (id) on delete set null,
+  requester_id uuid references koinon_private.identities (id) on delete set null,
   organization_id uuid references public.organizations (id),
   request_type text not null check (request_type in (
     'confirmation', 'access', 'correction', 'portability', 'consent_revocation',
@@ -196,7 +197,10 @@ begin
     if p_organization_id is not null then raise exception 'invalid scope'; end if;
   else
     -- O titular só abre pedido sobre uma igreja da qual participa (vínculo ativo); nunca sobre outra organização.
-    if p_organization_id is null or not koinon_private.has_active_membership(p_organization_id) then
+    -- Consulta direta, fora do portão de aceite: exercer um direito não pode depender de ter aceitado os termos.
+    if p_organization_id is null or not exists (
+         select 1 from public.organization_memberships m join public.organizations o on o.id = m.organization_id
+          where m.organization_id = p_organization_id and m.user_id = v_user and m.active and o.status = 'active') then
       raise exception 'organization not available';
     end if;
   end if;
@@ -258,3 +262,43 @@ begin
 end$$;
 revoke all on function public.platform_update_data_subject_request(uuid, text, text) from public, anon, service_role;
 grant execute on function public.platform_update_data_subject_request(uuid, text, text) to authenticated;
+
+-- Igrejas do titular para o formulário de pedidos. Fora do portão de aceite: só identifica onde o direito pode ser exercido.
+create function public.my_request_organizations()
+returns table (id uuid, name text) language sql stable security definer set search_path = '' as $$
+  select o.id, o.name from public.organization_memberships m
+    join public.organizations o on o.id = m.organization_id
+   where m.user_id = koinon_private.current_identity_id() and m.active and o.status = 'active'
+   order by o.name;
+$$;
+revoke all on function public.my_request_organizations() from public, anon, service_role;
+grant execute on function public.my_request_organizations() to authenticated;
+
+-- ---------------------------------------------------------------------------------------------
+-- 6. PORTÃO DE ACEITE NO BANCO (LEGAL 01B)
+-- Toda autorização operacional (políticas RLS, RPCs `assert_*`, a leitura de vínculos feita pelo Flask com o token
+-- do usuário e as Server Actions do Next) passa por is_non_anonymous(), que has_active_membership,
+-- is_active_organization e is_platform_administrator já chamam. Acrescentar o portão ali reaproveita o
+-- mecanismo existente: sem aceite exigido e vigente, esses helpers negam, então nenhuma tabela, RPC ou rota
+-- protegida responde. Só estreita o acesso: nenhuma política ou permissão é afrouxada.
+-- Continuam fora do portão (não usam esses helpers): current_identity_id, as RPCs de aceite e de pedidos de
+-- titular, os vínculos de identidade/recuperação de conta e o logout.
+-- ---------------------------------------------------------------------------------------------
+create function koinon_private.legal_gate_ok() returns boolean language sql stable security definer set search_path = '' as $$
+  -- Sem nenhuma versão vigente que exija aceite, nada é exigido (rápido: tabela minúscula).
+  select not exists (select 1 from public.legal_document_versions v where v.acceptance_kind is not null and v.effective_at <= now())
+      or not exists (select 1 from public.legal_pending_documents());
+$$;
+revoke all on function koinon_private.legal_gate_ok() from public, anon, service_role;
+grant execute on function koinon_private.legal_gate_ok() to authenticated;
+
+-- Mesma definição vigente (AUTH-01B.1: identidade canônica, não anônimo) + o portão.
+create or replace function koinon_private.is_non_anonymous() returns boolean language sql stable security definer set search_path = '' as $$
+  select koinon_private.current_identity_id() is not null
+     and coalesce(auth.jwt() ->> 'is_anonymous', 'false') = 'false'
+     and koinon_private.legal_gate_ok()
+$$;
+
+-- Única política operacional que não passa pelos helpers (lê só pelo UUID da identidade): restritiva, só estreita.
+create policy connect_messages_legal_gate on public.connect_messages as restrictive for select to authenticated
+  using (koinon_private.legal_gate_ok());

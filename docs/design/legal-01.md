@@ -28,6 +28,15 @@ Branch `launch/px-06-stabilization`. Entrega técnica e minutas; **não declara 
 - **Hash e código**: se o hash do banco não bate com o texto do código, o documento fica "indisponível" e não pode ser aceito.
 - **Retenção, canal público, encarregado, CNPJ**: pendentes e visíveis nas páginas.
 
+## LEGAL 01B · identidade e portão no banco
+
+- **FKs canônicas**: `legal_acceptances.user_id` e `data_subject_requests.requester_id` agora referenciam `koinon_private.identities(id)` (`on delete set null`, mesma retenção de evidência); `auth_01b1_identity.sql` espera 33 FKs canônicas (31 + 2) e continua barrando `auth.users`. A migration ainda não foi aplicada em lugar nenhum, então foi corrigida no próprio arquivo.
+- **Portão no banco**: `koinon_private.legal_gate_ok()` dentro de `is_non_anonymous()` (reaproveita os helpers; só estreita) + política restritiva em `connect_messages`, única que não passa pelos helpers. Sem versão vigente que exija aceite, nada muda.
+- **Preservados sem aceite**: páginas legais, `/aceite`, logout, `/meus-dados` (`my_request_organizations`, `submit_data_subject_request` sem helper), vínculo de identidade.
+- **Flask**: não há regra duplicada; `require_tenant` lê o vínculo com o token do usuário e o banco o esconde sem aceite (403).
+- **Prévia**: `/visual-test/aceite` (só `NODE_ENV=development`, componente real `AcceptanceCard`, dados sintéticos, sem escrita).
+- **Limite conhecido**: RPCs `security definer` que não usam nenhum helper de autorização não são cobertas pelo portão; ver pendências.
+
 ## Verificado (local, 2026-12-11)
 
 - `npx vitest run` dos testes novos: 30 passando (hash, minutas sem dados inventados, consentimento, portão, ação de aceite, migration, pedidos). Suíte completa: ver HANDOFF.

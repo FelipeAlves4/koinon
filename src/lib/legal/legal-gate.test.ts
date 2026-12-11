@@ -24,11 +24,49 @@ describe("exigência do aceite no servidor", () => {
   });
 
   it("a página de aceite oferece duas marcações desmarcadas e links que abrem em outra aba", () => {
-    const page = read("src/app/aceite/page.tsx");
+    const page = read("src/components/legal/acceptance-card.tsx");
     expect(page).not.toMatch(/defaultChecked|checked=/);
     expect(page).toContain("Li e concordo com os");
     expect(page).toContain("Declaro que estou ciente da");
     expect(page.match(/target="_blank" rel="noopener"/g)?.length).toBe(2);
+  });
+});
+
+describe("prévia de desenvolvimento do aceite", () => {
+  it("só existe em desenvolvimento, usa o componente real e não registra aceite", () => {
+    const page = read("src/app/visual-test/aceite/page.tsx"), actions = read("src/app/visual-test/aceite/actions.ts");
+    expect(page).toContain('NODE_ENV !== "development"');
+    expect(actions.match(/NODE_ENV !== "development"/g)?.length).toBe(2);
+    expect(page).toContain("AcceptanceCard");
+    expect(read("src/app/aceite/page.tsx")).toContain("AcceptanceCard");
+    for (const source of [page, actions, read("src/app/visual-test/aceite/fixture.ts")]) expect(source).not.toMatch(/rpc\(|accept_legal_document|createClient|getSessionUser/);
+  });
+});
+
+describe("portão de aceite no banco (LEGAL 01B)", () => {
+  const code = read("supabase/migrations/20261220120000_legal_01_acceptance_and_requests.sql").split("\n").filter(line => !line.trim().startsWith("--")).join("\n");
+  it("reaproveita o helper de autorização existente em vez de duplicar regras", () => {
+    expect(code).toMatch(/create or replace function koinon_private\.is_non_anonymous\(\)[\s\S]*koinon_private\.legal_gate_ok\(\)/);
+    expect(code).not.toMatch(/create or replace function koinon_private\.(has_active_membership|is_platform_administrator|is_active_organization)/);
+  });
+  it("só estreita: política restritiva e nenhum drop de política ou permissão", () => {
+    expect(code).toMatch(/create policy connect_messages_legal_gate[\s\S]*as restrictive/);
+    expect(code).not.toMatch(/drop policy|alter policy|grant (insert|update|delete)|bypassrls/i);
+  });
+  it("aceite, pedidos de titular e lista de igrejas ficam fora do portão", () => {
+    const submit = code.slice(code.indexOf("create function public.submit_data_subject_request"), code.indexOf("create function public.cancel_data_subject_request"));
+    expect(submit).not.toContain("has_active_membership");
+    const orgs = code.slice(code.indexOf("create function public.my_request_organizations"), code.indexOf("create function koinon_private.legal_gate_ok"));
+    expect(orgs).not.toMatch(/has_active_membership|is_non_anonymous|legal_gate_ok/);
+  });
+  it("as referências de identidade são canônicas, nunca auth.users", () => {
+    expect(code).not.toContain("auth.users");
+    expect(code.match(/references koinon_private\.identities \(id\)/g)?.length).toBe(2);
+  });
+  it("o teste de identidade espera 33 FKs canônicas e continua barrando auth.users", () => {
+    const test = read("supabase/tests/auth_01b1_identity.sql");
+    expect(test).toContain("canonical_fks <> 33");
+    expect(test).toContain("operational FK still references auth.users");
   });
 });
 

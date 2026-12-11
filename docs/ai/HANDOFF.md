@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LEGAL 01B · identidade canônica e portão de aceite no banco (aguarda CI)
+
+- Falha do CI `48838686613` (`auth-stack-smoke`, `auth_01b1_identity.sql:30`): duas FKs da LEGAL 01 apontavam para `auth.users`. Corrigido **na própria migration** (não aplicada): `legal_acceptances.user_id` e `data_subject_requests.requester_id` → `koinon_private.identities(id)`, `on delete set null`. Teste de identidade: 31 → 33, sem enfraquecer a checagem de `auth.users`.
+- Bloqueador comercial: portão no banco via `is_non_anonymous()` + `legal_gate_ok()` (cobre RLS, RPCs, Server Actions e Flask), política restritiva em `connect_messages`; direitos do titular e aceite fora do portão (`my_request_organizations`). Testes SQL novos em `supabase/tests/legal_01.sql` (sem aceite, desatualizado, válido; gestor/colaborador/admin), **não executados localmente** (sem Docker); pytest não executado (Flask não instalado aqui); vitest 18 no portão e Playwright 15 passando.
+- Prévia: `/visual-test/aceite` (dev). Incorpora `87e8252`.
+- Pendências: RPCs `security definer` sem helper de autorização (inventário); login Google real sem Firebase habilitado; UI de atendimento; todas as pendências jurídicas de `docs/legal/02-…`.
+
 ## 2026-12-11 · LEGAL 01 · Privacidade, Termos e Consentimentos (implementado; aguarda CI e aprovação jurídica)
 
 - **BLOQUEADOR COMERCIAL**: barreira de aceite precisa valer também em Server Actions, Flask e acesso direto ao Supabase, preservando páginas legais, `/aceite`, logout e `/meus-dados`, sem enfraquecer RLS; testes: sem aceite, desatualizado, válido, e-mail e Google. Detalhe em `docs/legal/02-…`. Publicado `a8b0c72` (CI `48838686613`).

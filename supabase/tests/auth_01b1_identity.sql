@@ -11,10 +11,11 @@ begin
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace
     and c.confrelid = 'koinon_private.identities'::regclass
     and c.convalidated;
-  -- 21 migrated by AUTH-01B.1, 4 from the journey builder, 4 from signup links
-  -- and 2 from WhatsApp campaigns.
-  if canonical_fks <> 31 then
-    raise exception 'expected 31 validated canonical FKs, got %', canonical_fks;
+  -- 21 migrated by AUTH-01B.1, 4 from the journey builder, 4 from signup links,
+  -- 2 from WhatsApp campaigns and 2 from LEGAL 01 (legal_acceptances.user_id and
+  -- data_subject_requests.requester_id).
+  if canonical_fks <> 33 then
+    raise exception 'expected 33 validated canonical FKs, got %', canonical_fks;
   end if;
   if exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace

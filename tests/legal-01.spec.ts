@@ -103,3 +103,39 @@ for (const width of [320, 390]) {
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
   });
 }
+
+test.describe("prévia do aceite (somente desenvolvimento)", () => {
+  test("marcações desmarcadas, links para os documentos, botão e nenhum registro", async ({ page }) => {
+    await page.goto("/visual-test/aceite");
+    const terms = page.getByRole("checkbox", { name: /Li e concordo com os Termos de Uso/ }), privacy = page.getByRole("checkbox", { name: /Declaro que estou ciente da Política de Privacidade/ });
+    await expect(terms).not.toBeChecked();
+    await expect(privacy).not.toBeChecked();
+    for (const [name, href] of [["Termos de Uso", "/termos-de-uso"], ["Política de Privacidade", "/privacidade"]] as const) {
+      const link = page.getByRole("link", { name, exact: true }).first();
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toHaveAttribute("target", "_blank");
+    }
+    await expect(page.getByText(/não é um consentimento para todos os tratamentos/)).toBeVisible();
+    // Sem marcar, o navegador barra o envio.
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page).toHaveURL(/\/visual-test\/aceite$/);
+    // Ao abrir um documento em outra aba, o que foi marcado permanece.
+    await terms.check();
+    const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "Política de Privacidade", exact: true }).first().click()]);
+    await popup.close();
+    await expect(terms).toBeChecked();
+    await privacy.check();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByText(/Nada foi registrado/)).toBeVisible();
+  });
+
+  for (const [label, width] of [["celular", 390], ["celular pequeno", 320], ["desktop", 1280]] as const) {
+    test(`responsiva no ${label}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/visual-test/aceite");
+      await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible();
+      expect(await overflow(page)).toBeLessThanOrEqual(1);
+      expect((await page.getByRole("button", { name: "Continuar" }).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    });
+  }
+});
