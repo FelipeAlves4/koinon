@@ -50,7 +50,8 @@ test.describe("PX 04 · cadastro rápido de visitante", () => {
       await dialog.getByRole("textbox", { name: /Nome/ }).fill(name);
       await phone.fill("123");
       await dialog.getByRole("button", { name: "Cadastrar visitante" }).click();
-      expect(await phone.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
+      // PX 06: a regra única vive no servidor e responde no próprio formulário, sem tela de erro.
+      await expect(dialog.getByText(/Telefone inválido/)).toBeVisible();
       // Salvar: dois cliques rápidos não criam duas pessoas.
       await phone.fill(`+55119${stamp}`);
       await dialog.getByRole("button", { name: "Cadastrar visitante" }).dblclick();
