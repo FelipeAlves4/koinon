@@ -2,7 +2,7 @@
 import { useActionState, useState } from "react";
 import { confirmPayment, createInvite, revokeInvite, saveContract, saveWhatsappSetup, type ActionResult } from "@/app/platform/actions";
 import { FormFeedback } from "@/components/platform-console";
-import { PLAN_LABELS, WHATSAPP_STATUS } from "@/lib/platform/commercial";
+import { CHANNEL_PROVIDER, PLAN_LABELS, WHATSAPP_STATUS, channelStateLabel } from "@/lib/platform/commercial";
 
 export type Contract = { plan_code: string; status: "awaiting_payment" | "confirmed"; amount_cents: number | null; pix_reference: string | null; notes: string | null; confirmed_at: string | null };
 export type Invite = { id: string; email: string; role: string; expires_at: string; created_at: string; accepted_at: string | null; revoked_at: string | null };
@@ -69,7 +69,9 @@ export function InvitePanel({ organizationId, invites, defaultEmail }: { organiz
   </div>;
 }
 
-export function WhatsappSetupPanel({ organizationId, setup }: { organizationId: string; setup: WhatsappSetup | null }) {
+export type ChannelStatus = { provider: string; state: string; simulated: boolean; last_state_change_at: string };
+
+export function WhatsappSetupPanel({ organizationId, setup, channels }: { organizationId: string; setup: WhatsappSetup | null; channels: ChannelStatus[] }) {
   const [result, action, pending] = useActionState<ActionResult | null, FormData>(saveWhatsappSetup, null);
   const steps: [string, string, boolean][] = [
     ["businessVerified", "Empresa verificada na Meta", setup?.business_verified ?? false],
@@ -80,7 +82,10 @@ export function WhatsappSetupPanel({ organizationId, setup }: { organizationId: 
   return <form className="platform-form" action={action}>
     <input type="hidden" name="organizationId" value={organizationId} />
     <p className="muted">Canal: WhatsApp oficial (Meta Cloud API). O pareamento por Evolution está indisponível comercialmente e não pode ser escolhido.</p>
-    <label className="form-field">Situação<select className="select" name="status" defaultValue={setup?.status ?? "not_started"}>{Object.entries(WHATSAPP_STATUS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+    <div role="status"><strong>Estado real do canal (informado pelo backend)</strong>
+      {channels.length ? <ul>{channels.map(c => <li key={`${c.provider}-${c.last_state_change_at}`}>{CHANNEL_PROVIDER[c.provider] ?? c.provider}: {channelStateLabel(c.state)}{c.simulated ? " (simulado)" : ""} · desde {date(c.last_state_change_at)}</li>)}</ul> : <p className="muted">Nenhum canal criado para esta igreja.</p>}
+      <p className="muted">O roteiro abaixo é um controle manual e não comprova conexão: a conexão só vale quando o estado acima for “Conectado” em um canal não simulado.</p></div>
+    <label className="form-field">Roteiro (controle manual)<select className="select" name="status" defaultValue={setup?.status ?? "not_started"}>{Object.entries(WHATSAPP_STATUS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
     <fieldset className="form-field"><legend>Roteiro oficial</legend>{steps.map(([name, label, checked]) => <label className="signup-check" key={name}><input type="checkbox" name={name} defaultChecked={checked} /> {label}</label>)}</fieldset>
     <label className="form-field">Anotações (sem tokens, senhas ou números pessoais)<textarea className="field" name="notes" rows={2} maxLength={500} defaultValue={setup?.notes ?? ""} /></label>
     <button className="button button-secondary button-sm" disabled={pending}>{pending ? "Salvando…" : "Salvar acompanhamento"}</button>

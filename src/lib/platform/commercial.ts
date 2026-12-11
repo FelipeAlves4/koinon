@@ -46,14 +46,14 @@ export function acceptMessage(code: string): string {
 
 const WHATSAPP: Record<string, string> = {
   ok: "Acompanhamento do WhatsApp salvo.",
-  checklist_incomplete: "Para marcar como conectado, todo o roteiro oficial precisa estar cumprido.",
+  checklist_incomplete: "Para marcar o roteiro como concluído, todas as etapas precisam estar cumpridas.",
   invalid_request: "Revise a situação e as anotações.",
   organization_not_found: "Igreja não encontrada.",
 };
 export const whatsappMessage = (code: string) => WHATSAPP[code] ?? "Não foi possível salvar o acompanhamento.";
 export const WHATSAPP_STATUS: Record<string, string> = {
   not_started: "Não iniciado", collecting_data: "Coletando dados", waiting_meta: "Aguardando a Meta",
-  ready_to_connect: "Pronto para conectar", connected: "Conectado", blocked: "Bloqueado",
+  ready_to_connect: "Pronto para conectar", connected: "Roteiro concluído", blocked: "Bloqueado",
 };
 
 export const ACTIVATION_BLOCKED = "Confirme o contrato e o Pix da igreja antes de ativá-la.";
@@ -66,3 +66,7 @@ export function validateSignup(email: unknown, password: unknown, confirm: unkno
   if (password !== confirm) return "mismatch";
   return "ok";
 }
+
+const CHANNEL_STATE: Record<string, string> = { disconnected: "Desconectado", connecting: "Conectando", awaiting_pairing: "Aguardando pareamento", connected: "Conectado", degraded: "Instável", failed: "Falhou" };
+export const channelStateLabel = (state: string) => CHANNEL_STATE[state] ?? "Desconhecido";
+export const CHANNEL_PROVIDER: Record<string, string> = { cloud: "WhatsApp oficial (Meta)", evolution: "Evolution (indisponível comercialmente)", mock: "Simulado" };

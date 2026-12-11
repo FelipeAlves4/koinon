@@ -81,12 +81,23 @@ begin
   perform pg_temp.become('collaborator');
   perform pg_temp.assert(public.accept_organization_invite(pg_temp.hash('outro')) = 'invalid', 'unknown token refused');
   perform pg_temp.assert(public.accept_organization_invite('curto') = 'invalid', 'malformed token refused');
+  -- E-mail não confirmado nunca vincula, mesmo com o token correto.
+  reset role;
+  update auth.users set email_confirmed_at = null where id = current_setting('px.collaborator')::uuid;
+  set local role authenticated;
+  perform pg_temp.assert(public.accept_organization_invite(pg_temp.hash('t-ok')) = 'invalid', 'unconfirmed e-mail refused');
+  reset role;
+  update auth.users set email_confirmed_at = now() where id = current_setting('px.collaborator')::uuid;
+  set local role authenticated;
   perform pg_temp.assert(not exists (select 1 from public.organization_memberships where organization_id = beta and user_id = current_setting('px.collaborator')::uuid and role = 'gestor'), 'nothing linked yet');
   perform set_config('request.jwt.claims', '{"role":"authenticated","is_anonymous":true}', true);
   perform pg_temp.assert(public.accept_organization_invite(pg_temp.hash('t-ok')) = 'not_authenticated', 'anonymous refused');
   perform pg_temp.become('collaborator');
   perform pg_temp.assert(public.accept_organization_invite(pg_temp.hash('t-ok')) = 'ok', 'matching account accepts');
+  -- A RLS só mostra o vínculo de uma igreja ATIVA (beta está suspensa aqui), então a prova do vínculo é feita como dono da tabela.
+  reset role;
   perform pg_temp.assert((select role from public.organization_memberships where organization_id = beta and user_id = current_setting('px.collaborator')::uuid and active) = 'gestor', 'linked as manager');
+  set local role authenticated;
   perform pg_temp.assert(public.accept_organization_invite(pg_temp.hash('t-ok')) = 'invalid', 'single use');
 
   -- Revogado e expirado não valem.
@@ -124,8 +135,11 @@ begin
   perform pg_temp.assert(public.save_organization_whatsapp_setup(beta, 'waiting_meta', true, true, false, false, 'aguardando modelo') = 'ok', 'save progress');
   perform pg_temp.assert(public.save_organization_whatsapp_setup(beta, 'connected', true, true, true, true, null) = 'ok', 'connected with full checklist');
   perform pg_temp.assert((select provider from public.organization_whatsapp_setup where organization_id = beta) = 'cloud', 'provider is cloud');
+  perform pg_temp.assert((select count(*) from public.organization_whatsapp_channel_status(beta)) >= 0, 'admin reads channel status');
   perform pg_temp.become('manager_a');
   perform pg_temp.assert((select count(*) from public.organization_whatsapp_setup) = 0, 'manager reads no setup');
+  begin perform * from public.organization_whatsapp_channel_status(beta); raise exception 'manager must not read via admin status';
+  exception when others then if sqlerrm not like '%platform administrator required%' then raise; end if; end;
 end$$;
 reset role;
 do $$

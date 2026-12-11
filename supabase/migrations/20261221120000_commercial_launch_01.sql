@@ -211,7 +211,7 @@ begin
      or p_business_verified is null or p_number_registered is null or p_template_approved is null or p_operator_has_credentials is null
      or (p_notes is not null and char_length(p_notes) > 500) then return 'invalid_request'; end if;
   if not exists (select 1 from public.organizations o where o.id = p_organization_id) then return 'organization_not_found'; end if;
-  -- "Conectado" só depois de todo o roteiro oficial cumprido.
+  -- "Roteiro concluído" (código 'connected') só com todo o roteiro cumprido; não prova conexão operacional.
   if p_status = 'connected' and not (p_business_verified and p_number_registered and p_template_approved and p_operator_has_credentials) then
     return 'checklist_incomplete';
   end if;
@@ -270,3 +270,21 @@ grant execute on function public.record_organization_contract(uuid, text, intege
   public.revoke_organization_invite(uuid),
   public.accept_organization_invite(text),
   public.save_organization_whatsapp_setup(uuid, text, boolean, boolean, boolean, boolean, text) to authenticated;
+
+-- Estado real do canal (fonte existente: public.whatsapp_channels, mantida pelo backend). Só metadado operacional, sem
+-- identificadores externos, e só para a administração global (a RLS da tabela continua restrita ao gestor da igreja).
+create or replace function koinon_private.whatsapp_channel_status(p_organization_id uuid)
+returns table(provider text, state text, simulated boolean, last_state_change_at timestamptz)
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform koinon_private.assert_platform_administrator();
+  return query select c.provider, c.state, c.simulated, c.last_state_change_at
+    from public.whatsapp_channels c where c.organization_id = p_organization_id order by c.updated_at desc limit 5;
+end$$;
+revoke all on function koinon_private.whatsapp_channel_status(uuid) from public, anon;
+grant execute on function koinon_private.whatsapp_channel_status(uuid) to authenticated;
+create or replace function public.organization_whatsapp_channel_status(p_organization_id uuid)
+returns table(provider text, state text, simulated boolean, last_state_change_at timestamptz)
+language sql security invoker set search_path = '' as $$ select * from koinon_private.whatsapp_channel_status(p_organization_id) $$;
+revoke all on function public.organization_whatsapp_channel_status(uuid) from public, anon;
+grant execute on function public.organization_whatsapp_channel_status(uuid) to authenticated;
