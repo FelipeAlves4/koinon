@@ -10,6 +10,9 @@
 #   smtp.sh apply         recria SÓ o Auth com a nova configuração e prova pelas configurações públicas dele
 #   smtp.sh test-send <seu-email-real>   cadastra uma sonda e envia 2 e-mails reais (confirmação + recuperação)
 #   smtp.sh test-cleanup  remove a sonda criada (só aceita usuários marcados como sonda)
+#   smtp.sh check         somente leitura: modelos acessíveis na rede interna, permissão do hml.env, relé
+#   smtp.sh tls-check     prova, sem credenciais, que o certificado REAL do smtp.resend.com chega pelo relé e a validação padrão passa
+#   smtp.sh evidence <email>  somente leitura: e-mail confirmado? já entrou? quantos vínculos ativos? (prova de aceite)
 #   smtp.sh rollback      restaura o hml.env do último backup, recria o Auth (volta a autoconfirmar) e desliga o relé
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cmd="${1:-status}"
@@ -18,13 +21,21 @@ set_version
 [ -f "$HML_ENV" ] && [ ! -L "$HML_ENV" ] || die "falta $HML_ENV (a homologação ainda não foi instalada com up.sh)."
 
 RELAY="${HML_PROJECT}-smtp-relay"; NET_CORE="${HML_PROJECT}_core"; NET_OUT="${HML_PROJECT}_smtp-egress"
-BACKUPS="$HML_STATE_DIR/backups"; PROBE_ID="$HML_STATE_DIR/smtp-probe.id"
+BACKUPS="$HML_STATE_DIR/backups"; PROBE_ID="$HML_STATE_DIR/smtp-probe.id"; PRE_CONFIG="$HML_STATE_DIR/smtp-pre-config.path"
 SMTP_HOST="smtp.resend.com"; SMTP_PORT="587"; SMTP_USER="resend"
 SMTP_FROM="acesso@mail.salmo23.tech"; SMTP_NAME="Salmo23"
 TPL_BASE="http://hml-mail:8081"
 docker_() { "${DOCKER[@]}" "$@"; }
 relay_up() { [ "$(docker_ inspect -f '{{.State.Running}}' "$RELAY" 2>/dev/null || true)" = "true" ]; }
 
+env_mode_ok() { [ "$(stat -c '%a %U' "$HML_ENV")" = "600 $(id -un)" ]; }
+# Os dois modelos precisam estar acessíveis NA REDE INTERNA (é por ali que o Auth os busca) e já apontar para o app, não para o GoTrue.
+templates_ok() {
+  local name
+  for name in confirmation recovery; do
+    dc exec -T web node -e "fetch('http://hml-mail:8081/$name.html',{signal:AbortSignal.timeout(5000)}).then(async r=>{const t=await r.text();process.exit(r.status===200&&t.includes('token_hash={{ .TokenHash }}')&&!t.includes('ConfirmationURL')?0:1)},()=>process.exit(1))" || return 1
+  done
+}
 auth_settings() {   # JSON público do Auth (sem segredos), lido de dentro da rede interna
   dc exec -T web node -e "fetch('http://auth:9999/settings',{headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}}).then(r=>r.json()).then(j=>console.log(JSON.stringify({autoconfirm:j.mailer_autoconfirm,disable_signup:j.disable_signup})),()=>process.exit(1))"
 }
@@ -36,6 +47,7 @@ status)
     printf '  %-34s %s\n' "$k" "$(envval "$k")"
   done
   printf '  %-34s %s\n' "HML_SMTP_PASS" "$([ -n "$(envval HML_SMTP_PASS)" ] && echo '(definida)' || echo '(vazia)')"
+  printf '  %-34s %s\n' "permissão do hml.env" "$(stat -c '%a %U' "$HML_ENV") $(env_mode_ok && echo '(ok: 600)' || echo '(ERRADO: deve ser 600)')"
   log "== relé =="; if relay_up; then ok "$RELAY em execução"; else log "  desligado"; fi
   log "== Auth em execução =="; auth_settings || warn "Auth não respondeu (a homologação está no ar?)"
   log "== contas existentes (apenas contagens) =="
@@ -79,10 +91,11 @@ relay)
   ;;
 
 configure)
-  [ "$(stat -c '%a' "$HML_ENV")" = "600" ] || die "$HML_ENV deve ter modo 600."
+  env_mode_ok || die "$HML_ENV deve ter modo 600 e dono $(id -un)."
   latest="$(ls -1t "$BACKUPS"/hml.env.2* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
   [ -n "$latest" ] && [ -n "$(find "$latest" -mmin -60 2>/dev/null)" ] || die "faça 'smtp.sh backup' antes (backup com menos de 60 min)."
   relay_up || die "ligue o relé antes: smtp.sh relay on"
+  templates_ok || die "os modelos de e-mail não estão acessíveis em http://hml-mail:8081 (confira: o checkout atual tem supabase/templates e o relé está na rede core)."
   [ -n "$(envval HML_APP_ORIGIN)" ] || die "HML_APP_ORIGIN vazio no hml.env."
   [ -t 0 ] || die "rode em um terminal interativo (a chave é digitada oculta)."
   printf 'Cole a API Key do Resend e tecle Enter (nada é exibido): '
@@ -108,13 +121,17 @@ out += [f"{k}={v}" for k, v in new.items() if k not in seen]
 open(os.environ["HML_DST"], "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
   unset key
-  mv -f "$tmp" "$HML_ENV"; chmod 600 "$HML_ENV"
+  # O backup que o rollback restaura é SEMPRE o feito antes desta configuração (não o "mais recente").
+  printf '%s\n' "$latest" > "$PRE_CONFIG"
+  mv -f "$tmp" "$HML_ENV"; chmod 600 "$HML_ENV"; env_mode_ok || die "$HML_ENV ficou com permissão errada (esperado 600)."
   ok "SMTP gravado em $HML_ENV (chave não exibida). Contas de teste já existentes continuam confirmadas; só NOVOS cadastros exigem e-mail. Próximo: smtp.sh apply"
   ;;
 
 apply)
   relay_up || die "ligue o relé antes: smtp.sh relay on"
+  env_mode_ok || die "$HML_ENV deve ter modo 600 e dono $(id -un)."
   [ "$(envval HML_AUTH_AUTOCONFIRM)" = "false" ] && [ -n "$(envval HML_SMTP_PASS)" ] || die "rode 'smtp.sh configure' antes."
+  templates_ok || die "os modelos de e-mail não estão acessíveis na rede interna."
   dc up -d --no-deps auth
   for _ in $(seq 1 30); do auth_settings >/dev/null 2>&1 && break; sleep 2; done
   settings="$(auth_settings)" || die "o Auth não voltou a responder (veja: dc logs auth, sem segredos)."
@@ -137,15 +154,33 @@ test-cleanup)
   dc --profile tools run --rm -T -e MODE=cleanup -e HML_PROBE_ID="$(cat "$PROBE_ID")" tools node /scripts/smtp-probe.mjs && rm -f "$PROBE_ID"
   ;;
 
+check)
+  env_mode_ok && ok "hml.env: permissão 600" || die "hml.env com permissão errada"
+  relay_up && ok "relé em execução" || die "relé desligado"
+  templates_ok && ok "modelos acessíveis pela rede interna e apontando para o app" || die "modelos inacessíveis ou desatualizados"
+  ;;
+
+evidence)
+  addr="${2:-}"; [[ "$addr" =~ ^[^[:space:]@\<\>\'\"]+@[^[:space:]@\<\>\'\"]+\.[^[:space:]@\<\>\'\"]+$ ]] || die "uso: smtp.sh evidence <email>"
+  # Somente leitura, para a prova de aceite: sem hash de senha, sem token. Mostra só estados.
+  printf '%s\n' "select (u.email_confirmed_at is not null) as email_confirmado, (u.last_sign_in_at is not null) as ja_entrou, (select count(*) from public.organization_memberships m where m.user_id = u.id and m.active) as vinculos_ativos from auth.users u where lower(u.email) = lower(:'e')" \
+    | dc exec -T db psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -v "e=$addr" -P footer=off
+  ;;
+
+tls-check)
+  relay_up || die "o relé está desligado."
+  dc --profile tools run --rm -T tools node /scripts/smtp-tls-check.mjs
+  ;;
+
 rollback)
-  latest="$(ls -1t "$BACKUPS"/hml.env.2* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
-  [ -n "$latest" ] || die "não há backup em $BACKUPS."
+  latest="$(cat "$PRE_CONFIG" 2>/dev/null || ls -1t "$BACKUPS"/hml.env.2* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
+  [ -n "$latest" ] && [ -f "$latest" ] || die "não há backup em $BACKUPS."
   ( cd "$BACKUPS" && sha256sum -c "$(basename "$latest").sha256" >/dev/null ) || die "checksum do backup não confere."
-  cp -p "$latest" "$HML_ENV"; chmod 600 "$HML_ENV"
+  cp -p "$latest" "$HML_ENV"; chmod 600 "$HML_ENV"; env_mode_ok || die "$HML_ENV ficou com permissão errada (esperado 600)."
   dc up -d --no-deps auth
   docker_ rm -f "$RELAY" >/dev/null 2>&1 || true; docker_ network rm "$NET_OUT" >/dev/null 2>&1 || true
   ok "restaurado: $(basename "$latest"); Auth recriado com a configuração anterior; relé removido. (Usuários criados enquanto a confirmação era obrigatória continuam existindo.)"
   ;;
 
-*) die "uso: smtp.sh status | backup | relay on|off | configure | apply | test-send <email> | test-cleanup | rollback" ;;
+*) die "uso: smtp.sh status | backup | relay on|off | check | tls-check | evidence <email> | configure | apply | test-send <email> | test-cleanup | rollback" ;;
 esac
