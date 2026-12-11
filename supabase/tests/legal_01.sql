@@ -42,7 +42,8 @@ begin
   -- LEGAL 01B · sem aceite, o portão fecha a autorização operacional (RLS, helpers e RPCs) para todos os papéis.
   perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'manager gated without acceptance');
   perform pg_temp.assert((select count(*) from public.organization_memberships) = 0, 'own membership hidden: Flask/PostgREST see no membership');
-  perform pg_temp.expect_error(format('select koinon_private.assert_people_manager(%L)', alpha), '');
+  -- Operação pública protegida (os assert_* privados não são executáveis pelo papel authenticated).
+  perform pg_temp.expect_error(format('select public.save_communication_template(null, %L, ''Modelo LEGAL 01'', ''boas-vindas'', ''Olá, {primeiro_nome}! Bem-vindo à {igreja}.'', true)', alpha), '');
   perform pg_temp.become('collaborator');
   perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'collaborator gated without acceptance');
   perform pg_temp.assert((select count(*) from public.people) = 0, 'no people rows without acceptance');
@@ -73,7 +74,7 @@ begin
 
   perform pg_temp.assert(koinon_private.has_active_membership(alpha), 'gate opens with valid acceptance');
   perform pg_temp.assert((select count(*) from public.organization_memberships) > 0, 'membership visible again');
-  perform koinon_private.assert_people_manager(alpha);
+  perform public.save_communication_template(null, alpha, 'Modelo LEGAL 01', 'boas-vindas', 'Olá, {primeiro_nome}! Bem-vindo à {igreja}.', true);
   perform pg_temp.become('collaborator');
   perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'acceptance of another user does not open the gate');
   perform pg_temp.become('manager_a');
@@ -162,7 +163,7 @@ begin
   perform pg_temp.assert((select count(*) from public.legal_pending_documents()) = 1, 'material change reopens terms only');
   perform pg_temp.assert(not koinon_private.has_active_membership(alpha), 'stale acceptance closes the gate');
   perform pg_temp.assert((select count(*) from public.organization_memberships) = 0, 'memberships hidden with stale acceptance');
-  perform pg_temp.expect_error(format('select koinon_private.assert_people_manager(%L)', alpha), '');
+  perform pg_temp.expect_error(format('select public.save_communication_template(null, %L, ''Modelo LEGAL 01'', ''boas-vindas'', ''Olá, {primeiro_nome}! Bem-vindo à {igreja}.'', true)', alpha), '');
   -- Direitos, aceite e documentos seguem acessíveis; aceitar a versão antiga continua recusado.
   perform pg_temp.expect_error($q$select public.accept_legal_document('terms','1.0.1',repeat('e',64),'reacceptance')$q$, 'document version superseded');
   perform pg_temp.become('manager_b');

@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LEGAL 01C · verificação final de segurança (aguarda CI)
+
+- CI `48841045214` (`663e8d1`): `legal_01.sql:140` falhou com `permission denied for function assert_people_manager`: `koinon_private.assert_*` não é executável por `authenticated` (de propósito). Corrigido o teste, sem conceder EXECUTE: usa a operação pública `public.save_communication_template` (negada sem aceite, permitida com aceite).
+- Inventário: novo `supabase/tests/legal_01c.sql` (ligado ao CI) classifica em tempo de execução toda função `security definer` exposta (EXECUTE + USAGE no schema) a `anon`/`authenticated`: protegida (helper direto ou indireto por ponto fixo), exceção justificada (aceite, identidade, direitos) ou **falha o teste** listando as funções. Nenhum bypass foi comprovado sem o CI, então **nenhuma função foi alterada**; se o CI listar alguma, corrigir só ela. Matriz de papéis: gestor, colaborador, identidade externa (Firebase sintético, sem habilitar nada) e administrador, sem aceite / desatualizado / válido, com escrita direta negada.
+- Contratos para a branch de membros: `docs/design/legal-01c-contracts.md`.
+- Não executado localmente: SQL (sem Docker) e pytest (sem Flask). Pendente: resultado do CI; pendências jurídicas e a UI de atendimento seguem como antes.
+
 ## 2026-12-11 · LEGAL 01B · identidade canônica e portão de aceite no banco (aguarda CI)
 
 - Falha do CI `48838686613` (`auth-stack-smoke`, `auth_01b1_identity.sql:30`): duas FKs da LEGAL 01 apontavam para `auth.users`. Corrigido **na própria migration** (não aplicada): `legal_acceptances.user_id` e `data_subject_requests.requester_id` → `koinon_private.identities(id)`, `on delete set null`. Teste de identidade: 31 → 33, sem enfraquecer a checagem de `auth.users`.
