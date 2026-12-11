@@ -5,6 +5,7 @@ import { LegalLinks } from "@/components/legal/legal-links";
 import { EdgeClips, EdgePhoto } from "@/components/landing/edge-photo";
 import { LandingBrand } from "@/components/landing/landing-brand";
 import { LandingMotion } from "@/components/landing/landing-motion";
+import { WelcomeJourney } from "@/components/landing/welcome-journey";
 import "./landing.css";
 
 /**
@@ -24,7 +25,8 @@ const journey = ["Primeira visita", "Contato pendente", "Contato realizado", "In
 
 export default function Home() {
   return (
-    <main className="l23">
+    <main className="l23" id="conteudo">
+      <a className="l-skip" href="#h-hero">Ir para o conteúdo</a>
       <LandingMotion />
       <EdgeClips />
 
@@ -43,7 +45,11 @@ export default function Home() {
       <section className="l-hero" aria-labelledby="h-hero">
         <EdgePhoto className="l-hero-photo" src="/landing/foto-abraco-familia.webp" priority sizes="(max-width: 900px) 100vw, 52vw" position="50% 32%"
           alt="Um pastor sorri ao cumprimentar uma senhora que abraça um menino e uma menina, com outros membros ao redor, no saguão de uma igreja. Imagem ilustrativa." />
+        <div className="l-hero-peek" aria-hidden="false">
+          <Image src="/landing/produto-acompanhar-hoje.webp" alt="Lista “Acompanhar hoje” do Salmo23, com pessoas, etapa e próximo passo, na demonstração com dados fictícios" width={796} height={637} sizes="340px" />
+        </div>
         <div className="l-hero-copy l-wrap">
+          <p className="l-eyebrow">Plataforma de gestão e cuidado pastoral</p>
           <h1 id="h-hero">Sua missão é cuidar de pessoas. <em>A nossa é facilitar esse cuidado.</em></h1>
           <p className="l-lead">Organize membros, acompanhe visitantes, conecte sua equipe e mantenha sua igreja mais próxima de cada pessoa. Tudo em uma única plataforma.</p>
           <div className="l-actions">
@@ -78,7 +84,7 @@ export default function Home() {
           </div>
           <div className="l-window l-window-rise" data-reveal>
             <div className="l-window-bar" aria-hidden="true"><i /><i /><i /><span>Visão geral · Comunidade Aurora (demonstração)</span></div>
-            <Image src="/landing/produto-visao.webp" alt="Visão geral do painel do gestor: indicadores, pessoas para acompanhar hoje e frequência mensal, na demonstração com dados fictícios" width={1204} height={760} sizes="(max-width: 1240px) 100vw, 1200px" />
+            <Image src="/landing/produto-visao.webp" alt="Visão geral do painel do gestor: indicadores, pessoas para acompanhar hoje e frequência mensal, na demonstração com dados fictícios" width={1604} height={1280} sizes="(max-width: 1100px) 100vw, 1040px" />
           </div>
         </div>
         <div className="l-wrap l-tech-foot" data-reveal>
@@ -97,7 +103,7 @@ export default function Home() {
             <p>Membros, visitantes e congregações em um único cadastro, com filtros e histórico. Sua equipe deixa de procurar em planilhas.</p>
           </div>
           <div className="l-window l-window-flat-right" data-reveal>
-            <Image src="/landing/produto-pessoas.webp" alt="Lista de pessoas da Comunidade Aurora com situação, congregação e ministério, na demonstração com dados fictícios" width={1204} height={760} sizes="(max-width: 900px) 100vw, 780px" loading="lazy" />
+            <Image src="/landing/produto-pessoas.webp" alt="Lista de pessoas da Comunidade Aurora com situação, congregação e ministério, na demonstração com dados fictícios" width={1604} height={1040} sizes="(max-width: 900px) 100vw, 820px" loading="lazy" />
           </div>
         </div>
       </section>
@@ -114,7 +120,7 @@ export default function Home() {
             <Image src="/landing/foto-aconselhamento.webp" alt="Um pastor de óculos, com a Bíblia aberta no colo, conversa e apoia o ombro de um jovem em uma sala acolhedora da igreja. Imagem ilustrativa." width={1536} height={1024} sizes="(max-width: 900px) 100vw, 62vw" loading="lazy" />
           </figure>
           <div className="l-window l-care-shot" data-reveal>
-            <Image src="/landing/produto-cuidado.webp" alt="Quadro de cuidado pastoral com visitantes por etapa e responsável, na demonstração com dados fictícios" width={1204} height={760} sizes="(max-width: 900px) 100vw, 560px" loading="lazy" />
+            <Image src="/landing/produto-cuidado.webp" alt="Quadro de cuidado pastoral com visitantes por etapa e responsável, na demonstração com dados fictícios" width={1604} height={1120} sizes="(max-width: 900px) 100vw, 640px" loading="lazy" />
           </div>
         </div>
       </section>
@@ -144,25 +150,28 @@ export default function Home() {
             <p>Modelos de mensagem com o nome da pessoa, pré-visualização e revisão humana antes de qualquer contato. Apenas para quem autorizou.</p>
           </div>
           <div className="l-window l-window-flat-left" data-reveal>
-            <Image src="/landing/produto-comunicacao.webp" alt="Tela de preparação de mensagem do Salmo23 Conexão, com modelo e pré-visualização, na demonstração com dados fictícios" width={1204} height={760} sizes="(max-width: 900px) 100vw, 780px" loading="lazy" />
+            <Image src="/landing/produto-comunicacao.webp" alt="Tela de preparação de mensagem do Salmo23 Conexão, com modelo e pré-visualização, na demonstração com dados fictícios" width={1604} height={1240} sizes="(max-width: 900px) 100vw, 820px" loading="lazy" />
           </div>
         </div>
       </section>
 
+      <div className="l-wrap l-comm-example"><WelcomeJourney /></div>
+
       {/* 8 · Área do Membro */}
       <section className="l-member" id="membro" aria-labelledby="h-member">
-        <div className="l-member-grid">
-          <figure className="l-member-photo" data-reveal>
-            <Image src="/landing/foto-circulo-conversa.webp" alt="Pessoas de várias idades sorrindo em um círculo de conversa, com uma Bíblia aberta, em uma sala iluminada da igreja. Imagem ilustrativa." width={1536} height={1024} sizes="(max-width: 900px) 100vw, 58vw" loading="lazy" />
-            <div className="l-phone" aria-hidden="false">
-              <Image src="/landing/membro-agenda.webp" alt="Agenda da Comunidade Aurora no celular, com os próximos eventos, na demonstração com dados fictícios" width={780} height={928} sizes="200px" loading="lazy" />
-            </div>
-          </figure>
+        <div className="l-wrap l-member-top">
           <div className="l-member-copy" data-reveal>
             <h2 id="h-member">Uma igreja mais próxima. Onde quer que você esteja.</h2>
             <p className="l-lead">Uma experiência pensada também para quem faz parte da comunidade. Avisos, notificações e informações importantes em um ambiente acessível pelo celular.</p>
           </div>
+          <div className="l-phones" data-reveal>
+            <div className="l-phone l-phone-a"><Image src="/landing/membro-portal.webp" alt="Portal da comunidade no celular, com boas-vindas e informações da igreja, na demonstração com dados fictícios" width={780} height={1268} sizes="(max-width: 900px) 60vw, 290px" loading="lazy" /></div>
+            <div className="l-phone l-phone-b"><Image src="/landing/membro-agenda.webp" alt="Agenda da Comunidade Aurora no celular, com os próximos eventos, na demonstração com dados fictícios" width={780} height={928} sizes="(max-width: 900px) 52vw, 290px" loading="lazy" /></div>
+          </div>
         </div>
+        <figure className="l-member-band">
+          <Image src="/landing/foto-circulo-conversa.webp" alt="Pessoas de várias idades sorrindo em um círculo de conversa, com uma Bíblia aberta, em uma sala iluminada da igreja. Imagem ilustrativa." width={1536} height={1024} sizes="100vw" loading="lazy" />
+        </figure>
       </section>
 
       {/* 9 · Implantação assistida */}

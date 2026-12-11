@@ -1,0 +1,6 @@
+/* Logomarca aprovada na landing e nos documentos públicos */
+.l-brand{display:inline-flex;align-items:center;gap:8px}
+.l-brand img{width:44px;height:44px;display:block;box-sizing:border-box;padding:4px;background:#102D29;border-radius:11px}
+.l-brand span{font:600 27px/1 Georgia,serif;letter-spacing:-.04em;color:#102D29}
+.l-brand-dark span{color:var(--l-ivory)}
+@media(max-width:900px){.l-brand img{width:40px;height:40px;padding:3px;border-radius:10px}.l-brand span{font-size:23px}}

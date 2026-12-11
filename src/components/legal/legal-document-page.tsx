@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Brand } from "@/components/brand";
+import { LandingBrand } from "@/components/landing/landing-brand";
 import { contentHash } from "@/legal/hash";
 import { LEGAL_DOCUMENTS, findVersion, isInForce } from "@/legal/registry";
 import type { Block, LegalSlug } from "@/legal/types";
@@ -29,7 +29,7 @@ export function LegalDocumentPage({ slug, requestedVersion, children }: { slug: 
   const latest = document.versions[0];
   return <div className="legal-page">
     <div className="legal-wrap">
-      <header className="legal-top"><Link href="/" aria-label="Salmo23, página inicial"><Brand/></Link><LegalLinks/></header>
+      <header className="legal-top"><Link href="/" aria-label="Salmo23, página inicial"><LandingBrand/></Link><LegalLinks/></header>
       <div className="legal-hero">
         <h1>{document.title}</h1>
         <dl className="legal-meta">

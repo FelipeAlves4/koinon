@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LANDING EXPERIENCE 03 · refinamento comercial e marca (branch `design/landing-experience-01`, sem deploy/merge)
+
+- Hero: identificação "Plataforma de gestão e cuidado pastoral", espaços menores e uma captura real móvel ("Acompanhar hoje") sobre a costura foto/traço (só ≥ 900 px; escondida no mobile, onde nem carrega). Mobile: foto de 230-300 px, login ("Entrar") sempre visível, "Demonstração" some só abaixo de 480 px.
+- Capturas do produto refeitas a 1000 px com densidade 2x (texto bem maior e nítido) e janelas maiores; Área do Membro com dois celulares grandes (portal + agenda, reais). Faixa "jornada de acolhimento" (`welcome-journey.tsx`): composição **ilustrativa** com dados fictícios e aviso de que o WhatsApp oficial depende de configuração assistida; nenhuma automação prometida.
+- Logo: símbolo original sobre selo verde `#102D29` (como o usuário pediu), em `landing-brand.tsx`/`.css`; também nas páginas legais públicas. Inventário e proposta de padronização do app em `docs/design/brand-consistency-proposal.md` (login/cadastro/área/demo NÃO alterados; favicon exige mexer no matcher de `src/proxy.ts`).
+- Acessibilidade medida: contrastes AA (menor par de texto 5,37:1; logo/CTAs ≥ 6,45:1), foco visível 3 px (verde sobre claro, marfim sobre escuro), link "Ir para o conteúdo", ordem de Tab lógica. Produção local (`next start`): LCP 220 ms desktop / 436 ms mobile (texto), CLS 0; números de localhost, não dados de campo.
+- Pendências: recapturar as telas quando a release comercial tiver capturas novas; vetor (SVG) da marca; avisos/notificações do membro ainda não existem na demo.
+
 ## 2026-12-11 · LANDING EXPERIENCE 02 · fotografia e composição editorial (branch `design/landing-experience-01`, sem deploy/merge)
 
 - Quatro fotografias ilustrativas (geradas para a marca, **não são clientes**) em `public/landing/foto-*.webp` (~80-110 KB cada; `next/image` entrega o tamanho certo). Hero: abraço em família; cuidado: aconselhamento (+ captura real do quadro de cuidado sobreposta); membro: círculo de conversa; fechamento: casal. Contorno das fotos do hero e do fechamento segue o traço dourado (`EdgePhoto`/`EdgeClips` em `src/components/landing/edge-photo.tsx`; no mobile o traço fica na borda inferior e a foto **continua visível**, acima do texto).
