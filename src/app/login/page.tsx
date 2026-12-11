@@ -7,6 +7,7 @@ import { firebaseSessionEnabled } from "@/lib/auth/firebase-session";
 import { configuredFirebaseProviders } from "@/lib/firebase/client";
 import { safeNextPath } from "@/lib/firebase/session-exchange";
 import { BRAND } from "@/lib/brand";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { signIn } from "./actions";
 import "./auth.css";
 export const dynamic="force-dynamic";
@@ -26,6 +27,6 @@ export default async function LoginPage({searchParams}:{searchParams:Promise<{er
    {warning==="global"&&<p role="alert" className="field-error">Você saiu deste dispositivo, mas não foi possível encerrar as outras sessões. Entre novamente e tente outra vez.</p>}
    {ready&&providers.length>0&&<><FirebaseAuthPanel providers={providers} next={safeNextPath(next)} resume={expired} signedOut={signedOut==="firebase"}/><div className="auth-or"><span>ou entre com a conta do piloto</span></div></>}
    <form action={signIn} className="form-field">{next&&safeNextPath(next)!=="/area"&&<input type="hidden" name="next" value={safeNextPath(next)}/>}<label htmlFor="email">E-mail</label><input className="field" id="email" name="email" type="email" autoComplete="username" required maxLength={254}/><label htmlFor="password">Senha</label><input className="field" id="password" name="password" type="password" autoComplete="current-password" required maxLength={1024}/><button className="button button-primary button-md" disabled={!ready} type="submit">Entrar com segurança</button></form>
-   <div className="auth-foot"><Link className="text-link" href="/demo/gestor">Explorar demonstração com dados fictícios</Link><small className="muted">Acesso piloto por convite. Sua senha não é armazenada pelo Salmo23.</small></div>
+   <div className="auth-foot"><Link className="text-link" href="/demo/gestor">Explorar demonstração com dados fictícios</Link><small className="muted">Acesso piloto por convite. Sua senha não é armazenada pelo Salmo23.</small><small className="muted">No primeiro acesso, e quando os documentos mudarem de forma relevante, pediremos que você leia os Termos de Uso e a Política de Privacidade.</small><LegalLinks/></div>
   </div></section>
  </main>}

@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LEGAL 01 · Privacidade, Termos e Consentimentos (implementado; aguarda CI e aprovação jurídica)
+
+- Entrega: páginas públicas `/privacidade`, `/termos-de-uso`, `/cookies`, `/exclusao-de-dados` (minutas `draft`, sem vigência), `/aceite` (duas marcações desmarcadas, exigência no servidor para qualquer login), `/meus-dados` (pedidos de titular), banner e central de cookies, migration aditiva `20261220120000_legal_01_acceptance_and_requests.sql` (**não aplicada**), teste SQL `supabase/tests/legal_01.sql` (ligado em `ci.yml`; **não executado localmente**, sem Docker), `tests/legal-01.spec.ts`, `docs/legal/01…06` e `docs/design/legal-01.md`.
+- Enquanto `public.legal_document_versions` estiver vazia, **ninguém é exigido**: publicar exige migration própria após aprovação jurídica (`docs/legal/06-…`).
+- Pendências para o jurídico/empresa (CNPJ, encarregado, canal público, retenção, bases legais, transferências): `docs/legal/02-pendencias-aprovacao-juridica.md`. **Nenhuma conformidade jurídica é declarada.**
+- Limites: barreira de aceite nas portas do Next (não cobre Server Actions nem chamadas diretas ao Supabase); sem UI de atendimento de pedidos; sem canal público; Evolution continua desabilitada; nada tocou a VPS, produção ou Supabase remoto.
+- Armadilha: a porta 3000 desta máquina serve o worktree do Codex (`.codex/worktrees/member-experience-01`); `reuseExistingServer` do Playwright o reaproveita e testa o código errado. Use outra porta.
+
 ## 2026-12-11 · WA 02B · segunda rodada (run 48810421922: wa-meta ainda reprovada)
 
 - Direct: pause/resume passaram. Sudo: pause/resume falharam: o sudo descarta o ambiente (env_reset) e `docker compose exec -e KOINON_WHATSAPP_OPERATOR_DATABASE_URL` não via a variável. Correção em `wa-meta.sh operator`: o DSN efêmero vai por stdin (builtin `printf`, nunca em argv) para um arquivo 0600 em `/tmp` (tmpfs) do api; o comando o lê, apaga e exporta só dentro do processo do flask. Sem `sudo -E`, sem sudoers. `lock_operator` (trap EXIT, também em falha) volta o papel a nologin/sem senha e remove o arquivo; o fim do comando ainda confirma `rolcanlogin=f`.
