@@ -5,6 +5,7 @@ import { callIdentity, FIREBASE_COOKIE, firebaseCookieOptions, firebaseSessionEn
 import { createSupabaseAuthClient } from "@/lib/supabase/server";
 import { resolvePostLoginPath } from "@/lib/post-login";
 import { publicOrigin } from "@/lib/signup-links";
+import { AFTER_CONFIRM_COOKIE, AFTER_CONFIRM_MAX_AGE } from "@/lib/auth/email-confirmation";
 
 async function dropFirebaseCookie() {
   const store = await cookies();
@@ -46,6 +47,8 @@ export async function signUpForCommunity(form: FormData) {
  if(error && error.code!=="user_already_exists" && !/already registered/i.test(error.message))
   redirect(`/convite/${slug}?status=signup-error`);
  if(data.session) { await supabase.auth.signOut({scope:"local"}); await dropFirebaseCookie(); }
+ // O e-mail de confirmação abre /auth/confirm (token_hash); este cookie leva a pessoa de volta ao convite neste navegador. Só caminho interno validado.
+ (await cookies()).set(AFTER_CONFIRM_COOKIE,`/convite/${slug}`,{path:"/",httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",maxAge:AFTER_CONFIRM_MAX_AGE});
  redirect(`/convite/${slug}?status=check-email`);
 }
 

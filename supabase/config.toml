@@ -16,6 +16,10 @@ signing_keys_path = "./signing_keys.json"
 enable_signup = true
 enable_confirmations = false
 
+[auth.email.template.confirmation]
+subject = "Salmo23: confirme seu e-mail"
+content_path = "./supabase/templates/confirmation.html"
+
 [auth.email.template.recovery]
 subject = "Salmo23: crie uma nova senha"
 content_path = "./supabase/templates/recovery.html"

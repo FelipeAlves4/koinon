@@ -90,3 +90,161 @@ Depois do `db push` real: rodar os passos 1 a 5 do roteiro (runbook 02 §7). **R
 3. Ativar a rota do webhook e recriar o Caddy (§4); ligar o provedor Cloud na api; cadastro do app/webhook na conta Meta do dono.
 4. Backup e `supabase db push` das migrations pendentes, **após** o Codex resolver a colisão (§6).
 5. Primeira execução do `wa-operator.sh` por igreja (§5) e do roteiro da primeira igreja (runbook 02 §7).
+
+## 8. SMTP da HOMOLOGAÇÃO (Resend), passo a passo
+
+Escopo: **só** a pilha `koinon-hml` (Supabase self-hosted GoTrue `v2.197.0` em `deploy/homologation`). Produção, Google, Evolution, Flask público e migrations ficam intocados. Remetente `Salmo23 <acesso@mail.salmo23.tech>`, `smtp.resend.com:587` (STARTTLS), usuário `resend`.
+
+**O que a inspeção do repositório mostrou (a VPS não foi acessada):**
+- O Auth roda com `GOTRUE_MAILER_AUTOCONFIRM=true` e **sem SMTP**; `GOTRUE_SITE_URL=${HML_APP_ORIGIN}` e `GOTRUE_URI_ALLOW_LIST` era só `${HML_APP_ORIGIN}` (sem o caminho de redefinição).
+- A rede `core` é `internal: true`: o Auth **não tem internet**. SMTP exige um caminho de saída fixo. Por isso há um relé mínimo (`smtp-relay`, nginx, `deploy/homologation/smtp/nginx.conf`): TCP puro só para `smtp.resend.com:587` (o Auth negocia STARTTLS e valida o certificado real; o relé nunca vê a chave), sem registro de acesso, e serve os dois modelos de e-mail na rede interna. Ele é **independente do Compose** (contêiner `koinon-hml-smtp-relay`, sem restart, somente leitura, `cap_drop ALL`, 48 MB), na mesma lógica do `meta-out` do WA-META.
+- Mudanças em `compose.yaml` (auth e `tools`), verificadas por `policy-check.py` e `policy-selftest.py` (32 mutações reprovadas): variáveis `HML_SMTP_*`, `HML_AUTH_AUTOCONFIRM` (padrão `true`: **sem preencher nada o comportamento atual se mantém**), assuntos em português, URLs dos modelos, `GOTRUE_URI_ALLOW_LIST=${HML_APP_ORIGIN},${HML_APP_ORIGIN}/**` (cobre `/redefinir-senha`, sem curingas de outros domínios) e a sonda `smtp-probe.mjs` no perfil `tools`.
+- **Contas de teste existentes** (`*@koinon.invalid`, criadas com `email_confirm:true`) **continuam confirmadas e podem entrar**; só **novos** cadastros passam a exigir e-mail. Elas não recebem e-mail (domínio `.invalid`): redefinição de senha delas só pelo administrador.
+- **Confirmação de e-mail (resolvida no app):** `/auth/confirm?token_hash=…&type=signup` (Next.js). O e-mail aponta para o **app** (`{{ .SiteURL }}/auth/confirm…`), nunca para o GoTrue privado. A página só mostra um botão; o token é consumido **ao clicar** (`verifyOtp({type:'signup'})`), então leitores automáticos de e-mail não o gastam. Expirado, inválido e já usado dão a mesma mensagem. O destino depois de confirmar nunca vem da URL: vem do cookie `s23_after_confirm` gravado pelo próprio cadastro neste navegador (ex.: voltar ao convite) e passa por `safeNextPath` (só `/area`, `/platform` e `/convite/<43>`). Em outro aparelho cai em `/area` e o gestor reabre o link do convite. Vínculo a igreja continua exigindo `email_confirmed_at` no banco (`accept_organization_invite`, teste SQL existente).
+
+### 8.1 Revisão do SMTP antes de executar (evidências)
+| Requisito | Resultado |
+|---|---|
+| Hostname da validação TLS = certificado do Resend | O Auth conecta a `smtp.resend.com` (alias do relé na rede interna) e valida STARTTLS contra esse nome. Provado de fora do relé em 11/12: TLS 1.3, certificado `*.resend.com` (Let's Encrypt) válido e `checkServerIdentity` ok. Depois do relé, `smtp.sh tls-check` repete a prova pelo caminho real. Nenhuma validação é desligada (nem no relé, nem em `GOTRUE_SMTP_*`) |
+| Relé não termina TLS nem registra credenciais | `nginx` em modo **stream** sem `ssl`: repasse TCP; o `AUTH` só ocorre depois do STARTTLS, cifrado de ponta a ponta; sem `access_log`; `error_log` em `warn` |
+| Só o destino autorizado | `proxy_pass` fixo em `smtp.resend.com:587` (o `map` não tem outra saída); o bloco http só serve `/confirmation.html` e `/recovery.html` (404 no resto) |
+| Backup/rollback preservam credenciais | `backup` copia o `hml.env` inteiro (`cp -p`, modo 600, pasta 700, sha256). `configure` grava o caminho do backup **anterior à configuração**; `rollback` restaura **esse** (confere o sha256) e refaz o 600. As credenciais da homologação (banco, JWT) ficam idênticas; só some a chave do Resend |
+| `hml.env` 600 | `status`, `check`, `configure`, `apply` e `rollback` conferem `600` e dono; `configure` escreve num temporário 600 na mesma pasta e troca por `mv` |
+| Modelos acessíveis pelo Auth | `smtp.sh check` busca os dois arquivos em `http://hml-mail:8081` de dentro da rede `core` e confere que usam `token_hash` (e não `ConfirmationURL`); `configure` e `apply` se recusam a prosseguir sem isso |
+Limites conhecidos: quem estiver no grupo `docker` da VPS enxerga a chave via `docker inspect` do Auth (inerente ao Compose; a VPS já confia nesse grupo); GoTrue usa STARTTLS oportunista na 587, mas o Resend o anuncia e `tls-check` falha se não anunciar.
+
+### 8.2 Atualizar o código da homologação (os scripts novos ainda não existem na VPS)
+Leitura somente, primeiro:
+```bash
+cd /opt/koinon-hml/app
+git status -sb && git log -1 --oneline            # árvore deve estar limpa (set_version recusa árvore suja)
+git remote -v | head -2                           # origem = o repositório do projeto
+stat -c '%a %U %n' /opt/koinon-hml/config/hml.env # esperado: 600 koinon
+deploy/homologation/status.sh                     # estado atual; nada é alterado
+```
+Atualizar o checkout (não toca a produção, que vive em `/opt/koinon/app`):
+```bash
+cd /opt/koinon-hml/app
+git fetch origin launch/px-06-stabilization
+git log --oneline HEAD..origin/launch/px-06-stabilization | head      # confira o que vai entrar
+git checkout --detach origin/launch/px-06-stabilization               # ou o SHA do commit informado
+git log -1 --oneline && git status -sb
+```
+Rebuild do `web` e recriação (mantém `HML_AUTH_AUTOCONFIRM` como está no `hml.env`; sem as chaves novas continua autoconfirmando). **Exige `/auth/confirm` no app**, por isso vem antes do SMTP:
+```bash
+deploy/homologation/up.sh        # preflight, build vigiado do web/api e recriação; aborta sem deixar nada pela metade
+deploy/homologation/status.sh --smoke
+```
+Depois siga a sequência de §8.3.
+
+### 8.3 Execução do SMTP (um comando por vez; a chave só é digitada no passo 4)
+```bash
+cd /opt/koinon-hml/app/deploy/homologation
+./smtp.sh status        # 1. leitura: configuração sem segredos, relé, contagem de contas, permissão do hml.env
+./smtp.sh backup        # 2. backup do hml.env com sha256
+./smtp.sh relay on      # 3. relé (só smtp.resend.com:587 + modelos)
+./smtp.sh check         #    modelos acessíveis, 600, relé
+./smtp.sh tls-check     #    certificado real do Resend pelo relé, validação padrão
+./smtp.sh configure     # 4. o terminal pede a chave e NÃO a exibe
+./smtp.sh apply         # 5. recria só o Auth; prova "autoconfirm":false
+./smtp.sh test-send seu-email@exemplo.com   # 6. 2 e-mails reais (confirmação e recuperação); só prova ENTREGA
+./smtp.sh test-cleanup  # 7. remove a sonda
+```
+Falhou ou quer voltar: `./smtp.sh rollback`. Chave exposta: revogue no painel do Resend e apague `state/backups/hml.env.*` antigos.
+
+### 8.4 Aceite com e-mail real (a entrega do e-mail NÃO basta)
+Use um navegador no aparelho que acessa a homologação pelo Tailscale (`HML_APP_ORIGIN`), com duas caixas suas (ex.: `voce+gestor@…` e `voce+recupera@…`). Marque cada item com o que você viu; me envie só os resultados (nunca senhas, links nem a chave). Prova de estado, somente leitura, a qualquer momento: `./smtp.sh evidence voce+gestor@…`.
+| # | Ação | Esperado |
+|---|---|---|
+| 1 | `…/cadastro` com `voce+recupera@…`, senha de 10+ caracteres | "Se o e-mail puder ser usado, enviamos as instruções" (igual para e-mail já cadastrado) |
+| 2 | Tentar entrar **antes** de confirmar | "Não foi possível entrar" (`evidence`: `email_confirmado=f`) |
+| 3 | Caixa de entrada | De `Salmo23 <acesso@mail.salmo23.tech>`, assunto "Salmo23 - confirme seu e-mail", em português, botão para `…/auth/confirm?token_hash=…` do **app** (não `hml-supabase.internal`) |
+| 4 | Abrir o link e **só olhar** (não clicar) | Página "Confirmar e-mail" com botão; `evidence` ainda `f` (o token não foi gasto) |
+| 5 | Clicar em "Confirmar e-mail" | Vai para `/area`; `evidence`: `email_confirmado=t` |
+| 6 | Voltar ao e-mail e usar o **mesmo link** de novo | "Este link de confirmação não é mais válido" (reutilizado) |
+| 7 | Sair e entrar com e-mail e senha | Entra em `/area` |
+| 8 | `/login` > "Esqueci minha senha" com `voce+recupera@…`; depois com um e-mail inexistente | Mesma mensagem nos dois; só o existente recebe e-mail ("Salmo23 - crie uma nova senha") |
+| 9 | Abrir o link de recuperação, definir nova senha | `/login` com "Senha alterada"; senha antiga recusada, nova aceita; link reutilizado: "não é válido ou já foi usado" |
+| 10 | Admin da homologação (`admin@koinon.invalid`; a senha de teste está em `HML_E2E_PASSWORD` no `hml.env`, leia só no terminal da VPS) cria a igreja, registra contrato/Pix, ativa e cria o **convite do gestor** para `voce+gestor@…` | Link `…/convite/…` copiado uma vez |
+| 11 | Janela anônima: abrir o convite > "Criar conta" com `voce+gestor@…` | "Enviamos as instruções" |
+| 12 | Link de confirmação **neste mesmo navegador** > "Confirmar e-mail" | Volta ao **convite** (cookie do cadastro), logado |
+| 13 | "Aceitar convite" | `/area` da igreja; `evidence`: `vinculos_ativos=1`. Outro gestor não vê esta igreja |
+| 14 | Negativo: nova conta com outro e-mail seu **sem confirmar** tenta usar o convite | Não entra (e o banco recusa o aceite: `email_confirmed_at` obrigatório) |
+Reprovou algum item? Pare, rode `./smtp.sh status` e me diga o número do item e a mensagem exibida.
+
+## 9. Implantação consolidada na homologação (uma única versão)
+
+**Candidato:** branch `integration/commercial-final-auth` = `launch/commercial-release-01` + os commits de e-mail/SMTP desta linha (merge sem tocar a branch do Codex) + um ajuste de integração: o cadastro de **membro por convite da comunidade** (`signUpForCommunity`) agora grava o cookie `s23_after_confirm`, senão, com o novo e-mail de confirmação (`/auth/confirm`), o membro cairia em `/area` em vez de voltar ao convite. A VPS está em `3601120` (ancestral do candidato: 54 commits à frente).
+
+### 9.1 Pontos de atenção (achados da revisão)
+1. **Erro do `restore-check.sh`.** O script só **conta** linhas `error:` do `pg_restore` e depois compara a "impressão digital" (`fingerprint.sql`), que cobre **só tabelas** (linhas e conteúdo). Funções, políticas RLS, grants, triggers e extensões **não** são provados por ela. Se algum erro for de objeto que não é tabela, a prova de reversão está incompleta. Causa ainda desconhecida: classifique antes do deploy (§9.3, passo 2), em banco temporário, sem tocar o banco em uso.
+2. **`up.sh` desfaz o WA-META.** `up.sh` recria `api` com o `compose.yaml` padrão (Mock) e não carrega o overlay (`HML_WA_META` herdado é recusado de propósito). Efeito: a api volta a Mock e `meta-in`/`meta-out` ficam órfãos no ar. **Preservados** (não são tocados): `config/wa-meta.env` (fora do Git), banco e canais (volume `db-data`; só `down.sh --volumes` o apaga), operador `koinon_wa_operator` (nologin). **Obrigatório depois do `up.sh`:** `wa-meta.sh check && wa-meta.sh on && wa-meta.sh probe`. O `wa-meta.sh` do candidato é maior (subcomando `operator`, 42 linhas); ele exige as funções `koinon_whatsapp.operator_*` das migrations novas, então só vale depois do `up.sh`.
+3. **Migrations.** A homologação aplica por **nome de arquivo** (`hml_ops.state`), cada uma em transação única, em ordem lexical, só as pendentes: 6 novas (`20261217150000_member_experience_01`, `20261218120000_member_experience_02`, `20261219130000_member_experience_03`, `20261220120000_legal_01_…`, `20261221120000_commercial_launch_01`, `20261221120517_manager_product_tour`). Sem versões duplicadas (a colisão `20261217120000` foi resolvida renumerando a ME 01 para `…150000`). As duas primeiras têm versão **menor** que a última já aplicada (`20261219120000_whatsapp_cloud_channel`): inofensivo aqui; em **produção/`supabase db push` exige `--include-all`** (e backup antes). Nenhuma migration nova nesta linha de e-mail.
+4. **Bundle.** `import-bundle.sh` não mudou. Precisa dos SHAs completos, da base **igual ao HEAD da VPS** (`36011203656dcf22d8ad1bbfa1877516a56d36d1`), do alvo publicado em branch no GitHub e de uma tag de referência. O bundle é `BASE..tag` e a base é pré-requisito (a VPS a tem).
+
+### 9.2 No seu computador (PowerShell), depois que o CI do candidato estiver verde
+```powershell
+$ErrorActionPreference = "Stop"
+cd "C:\Users\Usuário\OneDrive\Área de Trabalho\Koinon"
+git fetch origin integration/commercial-final-auth
+$BASE = "36011203656dcf22d8ad1bbfa1877516a56d36d1"
+$ALVO = (git rev-parse origin/integration/commercial-final-auth).Trim(); $ALVO
+if ($ALVO -notmatch '^[0-9a-f]{40}$') { throw "SHA inválido" }
+git merge-base --is-ancestor $BASE $ALVO; if ($LASTEXITCODE) { throw "a base não é ancestral do alvo" }
+if (git branch --all --contains $ALVO | Select-String "aud-02") { throw "o alvo contém a linhagem privada aud-02" }
+$REF = "hml-final-auth-" + $ALVO.Substring(0,7)
+git tag $REF $ALVO
+$B = "$env:TEMP\koinon-final-auth.bundle"
+git bundle create $B "$BASE..refs/tags/$REF"
+git bundle verify $B; if ($LASTEXITCODE) { throw "bundle inválido" }
+git bundle list-heads $B                      # deve listar refs/tags/$REF
+$H = (Get-FileHash $B -Algorithm SHA256).Hash.ToLower(); $H
+$REF; $ALVO                                   # anote os três valores para a VPS
+$VPS = "<usuario@endereco>"                   # só no seu terminal
+ssh $VPS "install -d -m 700 /opt/koinon-hml/incoming"
+scp $B "${VPS}:/opt/koinon-hml/incoming/koinon-final-auth.bundle"
+scp deploy/homologation/import-bundle.sh "${VPS}:/opt/koinon-hml/incoming/import-bundle.sh"
+```
+
+### 9.3 Na VPS (SSH interativo), em ordem
+```bash
+# 1. Somente leitura: estado antes (guarde a saída)
+cd /opt/koinon-hml/app && git rev-parse HEAD && git status --porcelain | wc -l      # 36011203656d…, 0
+bash deploy/homologation/wa-meta.sh status | tee ~/before-wa-meta.txt
+bash deploy/homologation/status.sh | tee ~/before-status.txt
+
+# 2. Classificar o erro do restore-check (banco temporário; o banco em uso não é tocado; o log fica em 600 e traz só nomes de objetos)
+bash <<'EOF'
+set -euo pipefail; umask 077
+source /opt/koinon-hml/app/deploy/homologation/lib.sh; guard_identity; set_version
+dir="$HML_ROOT/backups/pre-commercial-release-01"; scratch="hml_diag_$$"
+adm() { dc exec -T db psql -h 127.0.0.1 -U postgres -d template1 -v ON_ERROR_STOP=1 "$@" </dev/null; }
+trap 'adm -qAt -c "drop database if exists $scratch" >/dev/null 2>&1 || true' EXIT
+adm -q -c "create database $scratch"
+dc exec -T db pg_restore -h 127.0.0.1 -U postgres -d "$scratch" --no-owner --no-acl < "$dir/db.dump" 2> ~/restore-diag.err || true
+echo "linhas com error:  $(grep -c 'error:' ~/restore-diag.err || true)"
+grep -E 'error:' ~/restore-diag.err | sed -E 's/^pg_restore: //' | cut -c1-200 | sort | uniq -c | sort -rn | head -20
+grep -E '^pg_restore: from TOC entry' ~/restore-diag.err | sed -E 's/.*; [0-9]+ [0-9]+ ([A-Z ]+) .*/\1/' | sort | uniq -c   # tipos de objeto afetados
+EOF
+```
+Leitura do resultado: erros só de `EXTENSION`/`COMMENT ON EXTENSION`/papéis internos do Supabase (`supabase_admin` etc.) ou de objetos que a imagem já cria = benignos; qualquer `FUNCTION`, `POLICY`, `TRIGGER`, `VIEW`, `GRANT`/`ACL` do schema `public`, `koinon_private` ou `koinon_whatsapp` = **bloqueador** (me envie as linhas, sem dados). **Não prossiga com o deploy sem classificar.**
+```bash
+# 3. Novo backup e prova de restauração (rótulo novo; nunca sobrescreve)
+bash deploy/homologation/backup.sh pre-final-auth
+bash deploy/homologation/restore-check.sh pre-final-auth
+# 4. (opcional, recomendado) pausar envios do WhatsApp durante a janela; revertido no passo 9
+bash deploy/homologation/wa-meta.sh operator pause-all
+# 5. Trazer o código (só o checkout; não muda contêineres nem banco)
+ALVO=<SHA do passo 9.2>; BASE=36011203656dcf22d8ad1bbfa1877516a56d36d1; REF=<REF do passo 9.2>
+bash /opt/koinon-hml/incoming/import-bundle.sh /opt/koinon-hml/incoming/koinon-final-auth.bundle "<H do passo 9.2>" "$REF" "$ALVO" "$BASE"
+git -C /opt/koinon-hml/app rev-parse HEAD; git -C /opt/koinon-hml/app status --porcelain | wc -l      # ALVO, 0
+# 6. Preflight e atualização (build vigiado, migrations pendentes, recria db/auth/rest/edge/api/web)
+mkdir -p ~/hml-update && bash deploy/homologation/up.sh 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tee ~/hml-update/up.txt
+bash deploy/homologation/status.sh --smoke
+# 7. Restaurar o WA-META (up.sh devolve a api ao Mock)
+bash deploy/homologation/wa-meta.sh check && bash deploy/homologation/wa-meta.sh on && bash deploy/homologation/wa-meta.sh probe
+bash deploy/homologation/wa-meta.sh status | diff ~/before-wa-meta.txt - || true      # canais/estado iguais ao de antes
+# 8. SMTP e e-mail obrigatório: sequência do §8.3 (status, backup, relay on, check, tls-check, configure, apply, test-send, test-cleanup)
+# 9. Aceite com e-mail real (§8.4). Só ao concluir: bash deploy/homologation/wa-meta.sh operator resume-all
+```
+**Reversão** se algo falhar antes do passo 8: `wa-meta.sh off`; `echo koinon-hml | bash deploy/homologation/restore.sh pre-final-auth`; `git checkout --detach 36011203656dcf22d8ad1bbfa1877516a56d36d1`; `bash deploy/homologation/up.sh --no-build`; `wa-meta.sh on` (com o `wa-meta.sh` da base). Depois do passo 8: `./smtp.sh rollback` desfaz só o e-mail.
