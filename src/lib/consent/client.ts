@@ -7,7 +7,7 @@ import { COOKIES_0_1_0 } from "@/legal/documents/cookies";
 export const COOKIE_POLICY_VERSION = COOKIES_0_1_0.version;
 
 /** Itens opcionais que o código grava. Ao revogar, são apagados. */
-const OPTIONAL_STORAGE_KEYS = ["koinon:workspace:sidebar-collapsed:v1"];
+const OPTIONAL_STORAGE_KEYS = ["koinon:workspace:sidebar-collapsed:v1", "salmo23:member-splash:v1"];
 
 function readRaw(): string | null {
   if (typeof document === "undefined") return null;
@@ -35,7 +35,9 @@ export function saveConsent(state: ConsentState) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${CONSENT_COOKIE}=${serializeConsent(state)}; Path=/; Max-Age=${CONSENT_MAX_AGE}; SameSite=Lax${secure}`;
   // Revogar apaga o que já foi gravado com a autorização anterior.
-  if (!state.preferences) for (const key of OPTIONAL_STORAGE_KEYS) { try { window.localStorage.removeItem(key); } catch { /* armazenamento indisponível */ } }
+  if (!state.preferences) for (const key of OPTIONAL_STORAGE_KEYS) {
+    try { window.localStorage.removeItem(key); window.sessionStorage.removeItem(key); } catch { /* armazenamento indisponível */ }
+  }
   window.dispatchEvent(new Event(CONSENT_EVENT));
 }
 

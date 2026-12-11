@@ -5,17 +5,51 @@ select set_config('auth01.manager_a', :'manager_a', false);
 do $$
 declare
   canonical_fks integer;
+  member_fks integer;
+  member_tour_fks integer;
+  community_fks integer;
 begin
   select count(*) into canonical_fks
   from pg_constraint c
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace
     and c.confrelid = 'koinon_private.identities'::regclass
-    and c.convalidated;
-  -- 21 migrated by AUTH-01B.1, 4 from the journey builder, 4 from signup links,
-  -- 2 from WhatsApp campaigns and 2 from LEGAL 01 (legal_acceptances.user_id and
-  -- data_subject_requests.requester_id).
+    and c.convalidated
+    and c.conrelid not in ('public.member_invites'::regclass,
+      'public.member_access_requests'::regclass,'public.member_access'::regclass,
+      'public.member_access_audit'::regclass,'public.member_tour_progress'::regclass,
+      'public.community_announcements'::regclass,'public.community_announcement_audit'::regclass,
+      'public.community_announcement_reads'::regclass,'public.community_notification_reads'::regclass,
+      'public.community_notification_watermarks'::regclass);
+  -- AUTH, journeys, signup links, WhatsApp and LEGAL 01C; member FKs checked below.
   if canonical_fks <> 33 then
-    raise exception 'expected 33 validated canonical FKs, got %', canonical_fks;
+    raise exception 'expected 33 validated canonical FKs outside member tables, got %', canonical_fks;
+  end if;
+  select count(*) into member_fks from pg_constraint c
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+    and c.confrelid = 'koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid in ('public.member_invites'::regclass,
+      'public.member_access_requests'::regclass,'public.member_access'::regclass,
+      'public.member_access_audit'::regclass);
+  if member_fks <> 8 then
+    raise exception 'expected 8 validated ME01 identity FKs, got %', member_fks;
+  end if;
+  select count(*) into member_tour_fks from pg_constraint c
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+    and c.confrelid = 'koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid = 'public.member_tour_progress'::regclass;
+  if member_tour_fks <> 1 then
+    raise exception 'expected 1 validated ME02 tour identity FK, got %', member_tour_fks;
+  end if;
+  select count(*) into community_fks from pg_constraint c
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+    and c.confrelid = 'koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid in ('public.community_announcements'::regclass,
+      'public.community_announcement_audit'::regclass,
+      'public.community_announcement_reads'::regclass,
+      'public.community_notification_reads'::regclass,
+      'public.community_notification_watermarks'::regclass);
+  if community_fks <> 7 then
+    raise exception 'expected 7 validated ME03 identity FKs, got %', community_fks;
   end if;
   if exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace

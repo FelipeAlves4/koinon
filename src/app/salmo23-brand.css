@@ -1,0 +1,10 @@
+.salmo23-brand{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.salmo23-brand-symbol{display:block;width:42px;height:42px;object-fit:contain;flex:none}
+.salmo23-brand:not(.brand-light) .salmo23-brand-symbol{padding:3px;border-radius:10px;background:#102d29}
+.salmo23-brand-name{font:700 1em/1 Georgia,"Times New Roman",serif;letter-spacing:-.05em}
+.salmo23-brand-compact .salmo23-brand-symbol{width:37px;height:37px}
+.community-wordmark .salmo23-brand{font-size:23px;color:var(--community-deep)}
+.community-wordmark .salmo23-brand-symbol{width:40px;height:40px}
+.community-wordmark .salmo23-brand-name{font-size:23px}
+.brand-light .salmo23-brand-name{color:#fff}
+@media(max-width:767px){.community-wordmark .salmo23-brand-symbol{width:39px;height:39px}.community-wordmark .salmo23-brand-name{font-size:22px}}

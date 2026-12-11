@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCheck, Clock3, HeartHandshake, MessageCircle, Sparkles, UserRoundPlus, UsersRound, Workflow } from "lucide-react";
+import { ArrowRight, CheckCheck, Clock3, HeartHandshake, MessageCircle, Route, Sparkles, UserRoundPlus, UsersRound, Workflow } from "lucide-react";
 import type { AreaContext } from "@/lib/area-data";
 import type { DashboardTask, DashboardWork } from "@/lib/area-dashboard";
 
@@ -18,6 +18,11 @@ function PanelHeading({ title, description, href, action }: { title: string; des
 
 function Unavailable({ label }: { label: string }) {
   return <p className="work-unavailable" role="status">{label} indisponíveis neste ambiente. Tente novamente mais tarde.</p>;
+}
+
+export function AreaQuickActions({organizationId,connectEnabled}:{organizationId:string;connectEnabled:boolean}){
+ const org=encodeURIComponent(organizationId);
+ return <nav className="work-quick-actions" aria-label="Ações rápidas"><span>Acesso rápido</span><Link data-tour-target="manager-people" href={`/area/pessoas?org=${org}`}><UsersRound size={17} aria-hidden="true"/> Pessoas</Link><Link data-tour-target="manager-care" href={`/area/cuidado?org=${org}`}><HeartHandshake size={17} aria-hidden="true"/> Cuidado</Link><Link data-tour-target="manager-journeys" href={`/area/jornadas?org=${org}`}><Route size={17} aria-hidden="true"/> Jornadas</Link><Link data-tour-target="manager-automations" href={`/area/automacoes?org=${org}`}><Workflow size={17} aria-hidden="true"/> Automações</Link><Link data-tour-target="manager-communication" href={`/area/comunicacao?org=${org}`}><MessageCircle size={17} aria-hidden="true"/> Comunicação</Link>{connectEnabled&&<Link data-tour-target="manager-connect" href={`/area/conectividade?org=${org}`}><Sparkles size={17} aria-hidden="true"/> Connect</Link>}</nav>;
 }
 
 function WorkEmpty({ title, body }: { title: string; body: string }) {
@@ -46,7 +51,7 @@ export function AreaDashboard({ context, work, connectEnabled, preview = false }
         <Metric label="Tarefas atrasadas" value={work.overdueCount} detail="Prazo anterior a hoje" href={careHref} icon={<Clock3 size={18}/>} alert />
       </section>
 
-      <nav className="work-quick-actions" aria-label="Ações rápidas"><span>Acesso rápido</span><Link href={peopleHref}><UsersRound size={17} aria-hidden="true"/> Pessoas</Link><Link href={careHref}><HeartHandshake size={17} aria-hidden="true"/> Cuidado</Link><Link href={`/area/automacoes?org=${org}`}><Workflow size={17} aria-hidden="true"/> Automações</Link><Link href={`/area/comunicacao?org=${org}`}><MessageCircle size={17} aria-hidden="true"/> Comunicação</Link>{connectEnabled && <Link href={`/area/conectividade?org=${org}`}><Sparkles size={17} aria-hidden="true"/> Connect</Link>}</nav>
+      <AreaQuickActions organizationId={context.organization.id} connectEnabled={connectEnabled}/>
 
       <div className="work-grid">
         <section className="work-panel work-panel-priorities"><PanelHeading title="Minhas prioridades" description="Tarefas pendentes atribuídas a você." href={careHref} action="Abrir cuidado"/>{work.mine === null ? <Unavailable label="Tarefas atribuídas"/> : work.mine.length ? <ul className="work-list">{work.mine.slice(0, 5).map(task => <TaskItem key={task.id} task={task} today={work.today} organizationId={context.organization.id}/>)}</ul> : <WorkEmpty title="Sem tarefas atribuídas" body="Quando uma tarefa for atribuída a você, ela aparecerá aqui. Consulte o cuidado para ver a fila da equipe."/>}</section>

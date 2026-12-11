@@ -16,7 +16,7 @@ export async function updateSession(request: NextRequest) {
   const config = supabaseConfig();
   let response = NextResponse.next({ request });
   if (!config) return response;
-  const isProtected = request.nextUrl.pathname.startsWith("/area") || request.nextUrl.pathname.startsWith("/platform");
+  const isProtected = request.nextUrl.pathname.startsWith("/area") || request.nextUrl.pathname.startsWith("/platform") || request.nextUrl.pathname.startsWith("/comunidade");
   const firebaseToken = firebaseSessionEnabled() ? request.cookies.get(FIREBASE_COOKIE)?.value : undefined;
   // Triage only: signature, revocation and RLS are checked by the server.
   if (firebaseToken) return isProtected && remainingSeconds(firebaseToken) <= 0 ? toLogin(request, "expired") : response;

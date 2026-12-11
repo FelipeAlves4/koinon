@@ -35,4 +35,13 @@ describe("administration link presentation", () => {
     expect(result.props.canAdminister).toBe(false);
     expect(mocks.from).not.toHaveBeenCalled();
   });
+  it("shows member access management only for the active church manager", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "manager", is_anonymous: false } } });
+    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }) }) });
+    mocks.maybeSingle.mockResolvedValue({ data: null });
+    const manager = await AreaShell({ context: { ...context, memberships: [{ organization_id: "org-1", role: "gestor", active: true }] }, module: "pessoas", children: null });
+    const otherChurch = await AreaShell({ context: { ...context, memberships: [{ organization_id: "org-2", role: "gestor", active: true }] }, module: "pessoas", children: null });
+    expect(manager.props.canManageMembers).toBe(true);
+    expect(otherChurch.props.canManageMembers).toBe(false);
+  });
 });

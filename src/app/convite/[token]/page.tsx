@@ -4,14 +4,16 @@ import { Brand } from "@/components/brand";
 import { getSessionUser } from "@/lib/auth/session";
 import { INVITE_TOKEN_PATTERN, acceptMessage, invitePath } from "@/lib/platform/commercial";
 import { acceptInvite } from "./actions";
+import { MemberInvitationPage } from "../member-invitation";
 import "../../login/auth.css";
 export const dynamic = "force-dynamic";
 // O endereço contém o segredo do convite: nunca vaza por Referer nem é indexado.
 export const metadata = { title: "Convite", referrer: "no-referrer" as const, robots: { index: false, follow: false } };
 
-export default async function InvitePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function InvitePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; status?: string }> }) {
   await connection();
-  const [{ token }, { error }] = await Promise.all([params, searchParams]);
+  const [{ token }, { error, status }] = await Promise.all([params, searchParams]);
+  if (/^[A-Za-z0-9_-]{22}$/.test(token)) return <MemberInvitationPage slug={token} status={status}/>;
   const valid = INVITE_TOKEN_PATTERN.test(token);
   const user = valid ? await getSessionUser() : null;
   const next = encodeURIComponent(invitePath(token));
