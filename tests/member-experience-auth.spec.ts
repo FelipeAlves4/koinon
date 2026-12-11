@@ -52,6 +52,8 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await refreshed.getByLabel("Verificação").selectOption("in_person");
  await refreshed.getByLabel("Pessoa existente").selectOption({label:"Visitante Alfa Um"});
  await refreshed.getByRole("button",{name:"Aprovar vínculo"}).click();
+ await expect(manager.locator("article").filter({hasText:"Membro Sintético ME01"})).toHaveCount(0);
+ await expect(manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"})).toHaveCount(1);
  await member.reload();
  await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
  for(const width of [320,390,768,1280]){
@@ -71,6 +73,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  expect(pastoral.ok()).toBe(false);
  const access=await manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"}).first();
  await access.click();
+ await expect(access).toHaveCount(0);
  await member.reload();
  await expect(member.getByRole("heading",{name:"Acesso revogado"})).toBeVisible();
  await member.getByRole("button",{name:"Sair deste dispositivo"}).click();
