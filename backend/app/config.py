@@ -78,6 +78,7 @@ class Settings:
     evolution_origin: str | None = None
     evolution_timeout_seconds: float = 10.0
     evolution_webhook_secret: str | None = None
+    evolution_webhook_url: str | None = None
     # Communication Center (Foundation 02). Simulation is only ever honored in dev/test.
     wa_simulation_enabled: bool = False
     wa_idempotency_secret: str | None = None
@@ -201,6 +202,7 @@ class Settings:
             evolution_origin=_optional("KOINON_EVOLUTION_ORIGIN"),
             evolution_timeout_seconds=evolution_timeout,
             evolution_webhook_secret=evolution_secret,
+            evolution_webhook_url=_optional("KOINON_EVOLUTION_WEBHOOK_URL"),
             wa_simulation_enabled=simulation,
             wa_idempotency_secret=idempotency_secret,
             wa_idempotency_secret_previous=idempotency_previous,

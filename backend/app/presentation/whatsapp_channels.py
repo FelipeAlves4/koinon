@@ -28,6 +28,7 @@ from app.application.whatsapp_channels import (
     IdempotencyConflict,
     SendRefused,
     SimulationDisabled,
+    valid_webhook_secret,
 )
 from app.domain.whatsapp_provider import (
     Capabilities,
@@ -375,3 +376,34 @@ def reconcile_command(window_seconds: int) -> None:
     except WhatsAppUnavailable:
         raise click.ClickException("the database is unavailable") from None
     click.echo(f"reconciled={changed}")
+
+
+_WEBHOOK_MAX_BYTES = 1_000_000
+_WEBHOOK_RESULTS = {"ok", "duplicate", "ignored", "unknown_channel", "stale"}
+
+
+@channels_blueprint.post("/communication/whatsapp/evolution/webhook")
+def evolution_webhook() -> ResponseReturnValue:
+    """Provider callback. Authenticated only by the shared secret header (Evolution 2.3.8 has no
+    HMAC); the organization is resolved from the stored channel, never from the payload. The
+    answer never reveals whether an instance exists."""
+    service = _service()
+    if service is None:
+        return _error("not_found", 404)
+    expected = current_app.extensions["koinon_settings"].evolution_webhook_secret
+    if not valid_webhook_secret(request.headers.get("x-salmo23-webhook-secret"), expected):
+        logger.warning("whatsapp_webhook rejected: bad secret")
+        return _error("unauthorized", 401)
+    if (request.content_length or 0) > _WEBHOOK_MAX_BYTES:
+        return _error("too_large", 413)
+    payload = request.get_json(silent=True)
+    if payload is None:
+        return _error("invalid_request", 400)
+    try:
+        result = service.ingest_event(payload)
+    except Exception:  # noqa: BLE001 - provider must retry; no detail is returned
+        logger.exception("whatsapp_webhook failed")
+        return _error("unavailable", 503)
+    logger.info("whatsapp_webhook handled result=%s",
+                result if result in _WEBHOOK_RESULTS else "other")
+    return _json({"result": "accepted"}, 200)

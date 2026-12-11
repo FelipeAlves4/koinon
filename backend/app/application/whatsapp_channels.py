@@ -151,6 +151,7 @@ class ChannelService:
                  new_instance_id: Callable[[], str] | None = None,
                  fingerprint_secrets: tuple[str, ...] = (),
                  simulation_enabled: bool = False,
+                 webhook_url: str | None = None, webhook_secret: str | None = None,
                  clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
         self._provider_factory = provider_factory
         self._store = store
@@ -159,6 +160,8 @@ class ChannelService:
         # Current secret first; previous ones only to recognise requests made before a rotation.
         self._secrets = fingerprint_secrets
         self._simulation_enabled = simulation_enabled
+        self._webhook_url = webhook_url
+        self._webhook_secret = webhook_secret
         self._clock = clock
 
     # -- helpers ---------------------------------------------------------------------------
@@ -238,6 +241,16 @@ class ChannelService:
             self._store.set_state(channel_id, context.organization_id, ConnectionState.FAILED,
                                   error.code)
             raise
+        # Real providers push state/receipts to our endpoint; without it the channel would never
+        # learn about delivery. Registered on creation so every instance is wired the same way.
+        configure = getattr(provider, "configure_webhook", None)
+        if configure is not None and self._webhook_url and self._webhook_secret:
+            try:
+                configure(external_id, self._webhook_url, self._webhook_secret)
+            except ProviderError as error:
+                self._store.set_state(channel_id, context.organization_id,
+                                      ConnectionState.FAILED, error.code)
+                raise
         self._store.set_state(channel_id, context.organization_id, info.state, info.failure_code)
         return self._channel(context, channel_id)
 

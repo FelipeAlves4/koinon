@@ -220,4 +220,6 @@ def _wire_channels(app: Flask, settings: Settings) -> None:
         PostgresRecipientPolicy(settings.whatsapp_database_url),
         fingerprint_secrets=secrets,
         simulation_enabled=settings.wa_simulation_enabled,
+        webhook_url=settings.evolution_webhook_url,
+        webhook_secret=settings.evolution_webhook_secret,
     )
