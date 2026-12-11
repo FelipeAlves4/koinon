@@ -152,6 +152,8 @@ cd /opt/koinon-hml/app/deploy/homologation
 ```
 Falhou ou quer voltar: `./smtp.sh rollback`. Chave exposta: revogue no painel do Resend e apague `state/backups/hml.env.*` antigos.
 
+**Correção do relé (hotfix, 11/12):** o relé roda como `101:101` com rootfs somente leitura. Dois erros reais na VPS tinham a mesma causa de fundo (nada no contêiner era gravável/legível pelo 101): (1) `nginx.conf` e modelos em 600/700 por causa do `umask 077` do checkout e (2) `mkdir() /var/cache/nginx/client_temp` num tmpfs de root. Agora `smtp.sh relay on` copia `nginx.conf` e os modelos para `state/smtp-relay/` com modo explícito (0644/0755), monta os dois `:ro`, e usa `tmpfs` do usuário 101 (`uid=101,gid=101,mode=0700`) em `/tmp` (pid) e `/var/cache/nginx` (os 5 temporários do nginx, declarados no `nginx.conf`). Caminhos de escrita do nginx, todos cobertos: pid, 5 diretórios temporários e stderr (sem log em arquivo, sem lock). O DNS do relé usa `resolver 1.1.1.1 9.9.9.9` (não o DNS do Docker, que devolveria o próprio alias `smtp.resend.com`). `smtp-relay-check.py` (estático, no CI) reprova regressões; `smtp.sh check` confere o contêiner em execução (usuário, rootfs RO, cap_drop ALL, sem porta publicada, sem erro grave no log).
+
 ### 8.4 Aceite com e-mail real (a entrega do e-mail NÃO basta)
 Use um navegador no aparelho que acessa a homologação pelo Tailscale (`HML_APP_ORIGIN`), com duas caixas suas (ex.: `voce+gestor@…` e `voce+recupera@…`). Marque cada item com o que você viu; me envie só os resultados (nunca senhas, links nem a chave). Prova de estado, somente leitura, a qualquer momento: `./smtp.sh evidence voce+gestor@…`.
 | # | Ação | Esperado |

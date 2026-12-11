@@ -71,15 +71,26 @@ relay)
     docker_ network inspect "$NET_OUT" >/dev/null 2>&1 || docker_ network create --label koinon.hml=smtp-relay "$NET_OUT" >/dev/null
     if relay_up; then ok "relé já está em execução"; exit 0; fi
     docker_ rm -f "$RELAY" >/dev/null 2>&1 || true
+    # O contêiner roda como 101:101 e só enxerga o que é legível por 101. Os arquivos montados NÃO vêm do checkout (o umask 077 dos scripts e
+    # de quem fez o checkout os deixa em 600/700, ilegíveis para o 101): são copiados para state/ com modo explícito (arquivos 0644, pastas 0755).
+    relay_dir="$HML_STATE_DIR/smtp-relay"
+    install -d -m 0755 "$relay_dir" "$relay_dir/templates"
+    install -m 0644 "$HML_DIR/smtp/nginx.conf" "$relay_dir/nginx.conf"
+    install -m 0644 "$HML_REPO/supabase/templates/confirmation.html" "$HML_REPO/supabase/templates/recovery.html" "$relay_dir/templates/"
+    # Sistema de arquivos somente leitura; tudo o que o nginx escreve fica em tmpfs DO usuário 101 (modo 0700): /tmp (pid) e /var/cache/nginx (temporários).
+    # Sem root, sem capabilities, sem porta publicada no host. Entrypoint próprio: pula os scripts do entrypoint da imagem (que supõem root).
     docker_ run -d --name "$RELAY" --label koinon.hml=smtp-relay --restart no --network "$NET_OUT" \
       --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 101:101 \
       --sysctl net.ipv4.ip_unprivileged_port_start=0 --memory 48m --pids-limit 32 --cpus 0.10 \
-      --tmpfs /tmp:rw,noexec,nosuid,size=8m --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=4m \
-      -v "$HML_DIR/smtp/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$HML_REPO/supabase/templates:/usr/share/nginx/mail-templates:ro" \
-      nginx:1.27.5-alpine >/dev/null
+      --tmpfs /tmp:rw,noexec,nosuid,size=8m,uid=101,gid=101,mode=0700 \
+      --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=4m,uid=101,gid=101,mode=0700 \
+      -v "$relay_dir/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$relay_dir/templates:/usr/share/nginx/mail-templates:ro" \
+      --entrypoint nginx nginx:1.27.5-alpine -g "daemon off;" >/dev/null
     # Nas redes internas do projeto o relé responde por smtp.resend.com (o Auth valida o certificado REAL por este nome) e por hml-mail (modelos).
     docker_ network connect --alias "$SMTP_HOST" --alias hml-mail "$NET_CORE" "$RELAY"
-    sleep 2; relay_up || { docker_ logs --tail 20 "$RELAY" >&2 || true; die "o relé não ficou em execução."; }
+    sleep 3
+    relay_up || { docker_ logs --tail 20 "$RELAY" >&2 || true; die "o relé não ficou em execução."; }
+    if docker_ logs "$RELAY" 2>&1 | grep -E '\[(emerg|alert|crit)\]' >&2; then die "o relé registrou erro de inicialização (acima); nada foi ligado às redes do projeto além do necessário."; fi
     ok "relé ligado: só $SMTP_HOST:$SMTP_PORT e os modelos de e-mail"
     ;;
   off)
@@ -157,6 +168,10 @@ test-cleanup)
 check)
   env_mode_ok && ok "hml.env: permissão 600" || die "hml.env com permissão errada"
   relay_up && ok "relé em execução" || die "relé desligado"
+  # Postura de segurança do contêiner em execução: usuário, rootfs somente leitura, sem capabilities, sem privilégio, sem porta publicada.
+  [ "$(docker_ inspect -f '{{.Config.User}}|{{.HostConfig.ReadonlyRootfs}}|{{.HostConfig.CapDrop}}|{{.HostConfig.CapAdd}}|{{.HostConfig.Privileged}}|{{len .HostConfig.PortBindings}}' "$RELAY")" = "101:101|true|[ALL]|[]|false|0" ] \
+    && ok "relé: usuário 101:101, rootfs somente leitura, cap_drop ALL, sem privilégio, sem portas publicadas" || die "postura do relé diferente da esperada (rode: docker inspect $RELAY)"
+  [ -z "$(docker_ logs "$RELAY" 2>&1 | grep -E '\[(emerg|alert|crit)\]' || true)" ] && ok "relé: sem erros graves no log" || die "o log do relé tem erro grave"
   templates_ok && ok "modelos acessíveis pela rede interna e apontando para o app" || die "modelos inacessíveis ou desatualizados"
   ;;
 

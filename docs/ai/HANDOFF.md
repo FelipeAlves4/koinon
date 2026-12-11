@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · SMTP RELAY HOTFIX · `launch/smtp-relay-hotfix` (a partir de 8530b5e)
+
+- Causa de fundo dos dois erros na VPS: o contêiner do relé (101:101, rootfs RO) não conseguia ler arquivos 600/700 do checkout (umask 077) nem escrever em `/var/cache/nginx` (tmpfs de root). Correção mínima: `smtp.sh relay on` copia `nginx.conf` e modelos para `state/smtp-relay/` (0644/0755) e monta `:ro`; tmpfs `/tmp` e `/var/cache/nginx` com `uid=101,gid=101,mode=0700`; `smtp/nginx.conf` declara explicitamente os 5 `*_temp_path` em `/var/cache/nginx` e `daemon off;`; entrypoint do nginx direto (pula os scripts da imagem que supõem root); `relay on` falha se o log tiver `emerg/alert/crit`; `check` confere usuário/rootfs/cap/portas do contêiner em execução.
+- Novo `deploy/homologation/smtp-relay-check.py` (estático; reprova 9 mutações; ligado ao job `infrastructure` do CI e ao `homologation-validation`). Sem Docker aqui: o nginx não foi executado localmente. Sem migrations, sem mudança de produto, sem root, sem capabilities, TLS intacto.
+
+
+
 ## 2026-12-11 · INTEGRAÇÃO · branch `launch/commercial-final-auth` (candidato único à homologação)
 
 - = `launch/commercial-release-01` (Codex, intocada) + merge de `9f69e5d`. Conflitos resolvidos: `login/page.tsx` (ficou a da release, link fora do form), `config.toml` (união: template de confirmação + recuperação), runbook 03 (versão desta linha), HANDOFF (união). Ajuste concreto: `signUpForCommunity` grava `s23_after_confirm=/convite/<slug>` (sem isso o membro, após o e-mail de confirmação do app, cairia em `/area`); teste novo `src/app/login/community-signup.test.ts`. Sem migration nova; 6 migrations da release pendentes na VPS (aplicadas por nome pelo `up.sh`; produção exigirá `--include-all`).

@@ -63,6 +63,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           for f in deploy/homologation/*.sh deploy/homologation/ci/*.sh; do bash -n "$f"; done
           python3 deploy/homologation/policy-check.py --raw deploy/homologation/compose.yaml --raw deploy/homologation/Caddyfile --env deploy/homologation/env/hml.env.example
+          python3 deploy/homologation/smtp-relay-check.py
 
       - name: Cold start with the real up.sh (no images, no secrets; build backend, init.sh, build frontend, preflight build+run, migrations, seed, services, smoke)
         id: up
