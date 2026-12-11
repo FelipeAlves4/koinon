@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · Member Experience 03 (`feature/member-experience-01`)
+
+- Relatório e aceite em `docs/design/member-experience-03.md`; 28 capturas autenticadas sintéticas em `docs/evidence/member-experience-03/authenticated/`. Entregues editor e prévia pastoral, publicação/arquivo auditados, audiência por igreja/congregação, Home e lista de avisos, detalhe, central interna com contador, leitura individual/geral, paginação e estados de indisponibilidade. Sem envio externo ou fan-out.
+- [CI final `48764761962`](https://github.com/FelipeAlves4/koinon/actions/runs/48764761962) em `7681060`: quatro jobs verdes. Playwright ME 03 2/2, ME 02 1/1, ME 01 2/2; SQL ME 03 e corrida de publicação passaram. A correção final do foco após fechar o tour foi validada. Capturas de manager 320, avisos 390 e notificações 390 revisadas; demais tamanhos foram gerados por teste autenticado.
+- **Checkpoint de avaliação visual:** servidor `next dev --hostname 0.0.0.0` na porta 3000; `/visual-test/member-experience-03?view=manager` (gestor) e `?view=home` (membro), com links para editor, prévia, avisos, detalhe, notificações e perfil. Dados sintéticos, sem persistência; essa rota só existe em desenvolvimento. Celular na mesma rede: IP local atual `192.168.18.22`, que pode mudar. O runtime autenticado local não está disponível neste host sem Docker/PostgreSQL. O CI validou os fluxos reais em pilha descartável.
+- **Integração pendente:** colisão preexistente `20261217120000` entre ME 01 e PX 06; a branch comercial também usa `20261219120000`, portanto conferir o arquivo concorrente antes do merge. Não renomear migrations já aplicadas nem mesclar branches agora. Preservar o contrato único de identidade/Auth da ME 01 na frente comercial. Nenhum merge, deploy, migration remota, ME 04 ou redesign. **GO apenas para avaliação visual; NO-GO comercial** até os bloqueios da ME 01 e revisão de integração/aparelho real.
+
 ## 2026-12-11 · Member Experience 02 (`feature/member-experience-01`)
 
 - Base ME 01 preservada (`b63eb79`, `c6e23c3`, CI `48703314730`). Relatório e critérios em `docs/design/member-experience-02.md`; capturas em `docs/evidence/member-experience-02/` (11 de fixture dev e 14 autenticadas sintéticas). Nenhum merge, deploy, migration remota, Firebase, ME 03/04 ou alteração na branch PX 06.
