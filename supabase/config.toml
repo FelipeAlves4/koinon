@@ -18,7 +18,7 @@ enable_confirmations = false
 
 [auth.email.template.recovery]
 subject = "Salmo23: crie uma nova senha"
-content_path = "./templates/recovery.html"
+content_path = "./supabase/templates/recovery.html"
 
 # AUTH-01A: keep disabled until identity/RLS migration and real homologation.
 # Confirm the actual Firebase Console Project ID before enabling.
