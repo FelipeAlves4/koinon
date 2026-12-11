@@ -234,15 +234,17 @@ do $$ begin
   grant koinon_whatsapp_operator to koinon_wa_operator;
 end $$;
 SQL
-  lock_operator() { psql_adm -c "alter role koinon_wa_operator nologin password null" >/dev/null 2>&1 || true; }
+  # O DSN (com a senha) chega ao api por stdin -> arquivo 0600 no tmpfs /tmp do contêiner, lido e apagado pelo próprio comando: nunca vai em
+  # argumento de processo, em log nem pelo ambiente do host (o sudo descarta o ambiente por env_reset; sem sudo -E, sem mexer no sudoers).
+  # Ao sair (inclusive em falha) o papel volta a nologin sem senha e o arquivo, se sobrou, é removido.
+  lock_operator() { psql_adm -c "alter role koinon_wa_operator nologin password null" >/dev/null 2>&1 || true; dcm exec -T api rm -f /tmp/.wa-operator-dsn >/dev/null 2>&1 || true; }
   trap lock_operator EXIT
   pw="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   printf "alter role koinon_wa_operator login password '%s';\n" "$pw" | psql_adm >/dev/null
-  export KOINON_WHATSAPP_OPERATOR_DATABASE_URL="postgresql://koinon_wa_operator:${pw}@db:5432/postgres"
+  printf '%s\n' "postgresql://koinon_wa_operator:${pw}@db:5432/postgres" | dcm exec -T api sh -c 'umask 077; cat > /tmp/.wa-operator-dsn' || die "não consegui entregar a credencial efêmera ao api."
   unset pw
   tty_flag=(); [ -t 0 ] || tty_flag=(-T)
-  dcm exec "${tty_flag[@]}" -e KOINON_WHATSAPP_OPERATOR_DATABASE_URL api flask --app app:create_app whatsapp "$@"
-  unset KOINON_WHATSAPP_OPERATOR_DATABASE_URL
+  dcm exec "${tty_flag[@]}" api sh -c 'IFS= read -r KOINON_WHATSAPP_OPERATOR_DATABASE_URL < /tmp/.wa-operator-dsn || exit 1; rm -f /tmp/.wa-operator-dsn; export KOINON_WHATSAPP_OPERATOR_DATABASE_URL; exec flask --app app:create_app whatsapp "$@"' _ "$@"
   lock_operator; trap - EXIT
   [ "$(psql_adm -c "select rolcanlogin from pg_roles where rolname='koinon_wa_operator'")" = "f" ] && ok "credencial do operador revogada (papel sem login)" || die "o papel do operador continua com login: rode wa-meta.sh operator pause-all de novo ou revogue-o à mão."
   ;;

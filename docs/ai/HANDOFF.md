@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · WA 02B · segunda rodada (run 48810421922: wa-meta ainda reprovada)
+
+- Direct: pause/resume passaram. Sudo: pause/resume falharam: o sudo descarta o ambiente (env_reset) e `docker compose exec -e KOINON_WHATSAPP_OPERATOR_DATABASE_URL` não via a variável. Correção em `wa-meta.sh operator`: o DSN efêmero vai por stdin (builtin `printf`, nunca em argv) para um arquivo 0600 em `/tmp` (tmpfs) do api; o comando o lê, apaga e exporta só dentro do processo do flask. Sem `sudo -E`, sem sudoers. `lock_operator` (trap EXIT, também em falha) volta o papel a nologin/sem senha e remove o arquivo; o fim do comando ainda confirma `rolcanlogin=f`.
+- Verificação do papel em `ci/stage.sh`: antes comparava `falsefalse` com `ffalse`; agora é uma expressão booleana única `(not rolcanlogin) and rolpassword is null` = `t`. Novo check: o arquivo do DSN não resta no api.
+- Verificado: `bash -n` e `git diff --check`; prova real só no CI `homologation-validation`.
+
+
 ## 2026-12-11 · WA 02B · falhas da validação de homologação corrigidas (aguarda re-execução no CI)
 
 - Run `48800649524` (homologation-validation, `d4f114b`): etapa `wa-meta` reprovada nos jobs direct e sudo. Sem commits posteriores a `d4f114b` na branch.
