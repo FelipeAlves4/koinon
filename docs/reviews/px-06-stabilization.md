@@ -32,7 +32,7 @@ Branch: `launch/px-06-stabilization` (a partir de `homologation/aud-02-integrati
 
 ## 5. Evidências
 
-Preencher com a execução do CI do último commit da branch (ver HANDOFF). Cobertura nova:
+CI verde nos 4 jobs (quality, isolated-sql, auth-stack-smoke, infrastructure) no commit `828646d`: https://github.com/FelipeAlves4/koinon/actions/runs/48703974470. Cobertura nova:
 - Vitest: `post-login`, `phone`, `contact-readiness`, `area-navigation`, `audit-labels`, `membership-messages`, `area-shell`.
 - SQL (pilha descartável do CI): `px06_platform_membership.sql`, `px06_phone_connect.sql`, `px06_automation_remove.sql`.
 - Playwright: `px06-access.spec.ts` (redirecionamento por papel, administrador sem vínculo, formulários sem tela de erro, navegação do colaborador, auditoria em português) e `px06-people-connect.spec.ts` (Connect sem telefone, arquivar conversa, ficha explica a inaptidão, edição posterior do telefone persiste e remove o bloqueio de telefone).
