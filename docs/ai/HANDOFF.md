@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-11 · WA 02B · falhas da validação de homologação corrigidas (aguarda re-execução no CI)
+
+- Run `48800649524` (homologation-validation, `d4f114b`): etapa `wa-meta` reprovada nos jobs direct e sudo. Sem commits posteriores a `d4f114b` na branch.
+- Causa 1: `wa-meta.sh operator` usava `psql -U postgres`, que na imagem Supabase não é superusuário; `ALTER ROLE ... NOSUPERUSER` falhava ("Only roles with SUPERUSER..."). Correção: `psql_adm` usa `supabase_admin` (como `restore.sh`).
+- Causa 2: verificações do papel `koinon_wa_operator` em `ci/stage.sh` com coluna ambígua (`rolcanlogin`) e leitura de `pg_authid` pelo `postgres`. Correção: colunas qualificadas e consulta como `supabase_admin`.
+- Verificado: `bash -n` nos dois scripts e `git diff --check`. Prova real só no workflow `homologation-validation` (branch `homologation/px-06-ci`); não executado localmente. Nada tocou a VPS ou produção.
+
+
 ## 2026-12-11 · WA 02 · validação real e estabilização (5 correções)
 
 - Evidência real sanitizada (homologação em `3601120`, produção intacta, probe WA-META 31 PASS): 11:04 `hello_world` enviado pela Central, recebido e lido; 11:06 resposta do celular recebida pelo webhook real; 11:07 texto personalizado enviado, recebido e lido; banco com provedor `cloud`, ids externos presentes e estados `delivered`/`read`. Sem números, tokens ou nomes.

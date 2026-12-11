@@ -222,7 +222,7 @@ operator)
   validate_env
   [ -n "$(svc_id meta-in)" ] || die "o ambiente WA-META não está ligado (wa-meta.sh on)."
   [ "$(api_provider)" = "cloud" ] || die "a api não está com o provedor Cloud."
-  psql_adm() { dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
+  psql_adm() { dc exec -T db psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
   [ "$(psql_adm -c "select to_regprocedure('koinon_whatsapp.operator_pause_all(boolean)') is not null")" = "t" ] || die "a migration da Central WhatsApp não está aplicada."
   # Papel mínimo (idempotente). Sem LOGIN por padrão; só membro do grupo que já tem EXECUTE nas funções operator_*.
   psql_adm >/dev/null <<'SQL'
