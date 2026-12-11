@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · SMTP da homologação (Resend) + correção do CI 48876341243
+
+- **CI 48876341243, `auth-stack-smoke` / "Start disposable Supabase Auth…": causa identificada, não era transitória.** O passo falhou em 1 s (o run anterior levou 78 s) e a única mudança de config do commit `6df28a0` foi `[auth.email.template.recovery] content_path = "./templates/recovery.html"` em `supabase/config.toml`; o Supabase CLI resolve `content_path` a partir da **raiz do repositório**. Correção: `./supabase/templates/recovery.html`. Sem o CLI/Docker aqui, não foi reproduzido localmente; só um novo run confirma. Repetir só o job não adiantaria (mesmo SHA).
+- **SMTP (nada executado na VPS):** `deploy/homologation/smtp.sh` (status, backup, relay on/off, configure, apply, test-send, test-cleanup, rollback), `smtp/nginx.conf` (relé de saída só para `smtp.resend.com:587` + modelos), `smtp-probe.mjs` (sonda de envio), `supabase/templates/confirmation.html`; `compose.yaml` ganhou variáveis `HML_SMTP_*`/`HML_AUTH_AUTOCONFIRM` (padrão antigo preservado), assuntos pt-BR, `GOTRUE_URI_ALLOW_LIST=${HML_APP_ORIGIN},${HML_APP_ORIGIN}/**`. `policy-check.py` e `policy-selftest.py` passam (32 mutações). Chave do Resend: digitada oculta no `configure`, só vai ao `hml.env` (600). Roteiro: runbook 03 §8.
+- **Achado:** o link do e-mail de **confirmação** (GoTrue `/verify`) não é alcançável pelo navegador na homologação (o navegador nunca fala com o Supabase; `GOTRUE_API_EXTERNAL_URL` não definido). Só a recuperação é de ponta a ponta. Fechar exige rota `/auth/confirm` no app: funcionalidade nova, **não iniciada**, precisa de decisão.
+- Não tocado: produção, Google/Evolution, Flask, migrations, branch do Codex.
+
 ## 2026-12-11 · COMMERCIAL LAUNCH 03 · CI Firebase, recuperação de senha, prontidão operacional
 
 - **CI 48864315071, `firebase-ui.spec.ts:116` [mobile]:** `playwright.firebase.config.ts` não entregava o cookie `s23_consent` (a config principal e `support-consent.ts` já o fazem desde `4f1e141`), então o banner fixo cobria o botão "Mais" da navegação mobile e `openAccountMenu` esperava até o timeout. Correção: o mesmo `storageState` de consentimento decidido na config Firebase (logout só apaga `koinon-fb`; o banner segue testado em `legal-01.spec.ts`). Nenhum teste desabilitado, nenhum timeout alterado. **Não reproduzido localmente** (outro `next dev` do projeto ocupa o lock da pasta; não foi encerrado): confirmar no CI.

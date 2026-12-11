@@ -90,3 +90,36 @@ Depois do `db push` real: rodar os passos 1 a 5 do roteiro (runbook 02 §7). **R
 3. Ativar a rota do webhook e recriar o Caddy (§4); ligar o provedor Cloud na api; cadastro do app/webhook na conta Meta do dono.
 4. Backup e `supabase db push` das migrations pendentes, **após** o Codex resolver a colisão (§6).
 5. Primeira execução do `wa-operator.sh` por igreja (§5) e do roteiro da primeira igreja (runbook 02 §7).
+
+## 8. SMTP da HOMOLOGAÇÃO (Resend), passo a passo
+
+Escopo: **só** a pilha `koinon-hml` (Supabase self-hosted GoTrue `v2.197.0` em `deploy/homologation`). Produção, Google, Evolution, Flask público e migrations ficam intocados. Remetente `Salmo23 <acesso@mail.salmo23.tech>`, `smtp.resend.com:587` (STARTTLS), usuário `resend`.
+
+**O que a inspeção do repositório mostrou (a VPS não foi acessada):**
+- O Auth roda com `GOTRUE_MAILER_AUTOCONFIRM=true` e **sem SMTP**; `GOTRUE_SITE_URL=${HML_APP_ORIGIN}` e `GOTRUE_URI_ALLOW_LIST` era só `${HML_APP_ORIGIN}` (sem o caminho de redefinição).
+- A rede `core` é `internal: true`: o Auth **não tem internet**. SMTP exige um caminho de saída fixo. Por isso há um relé mínimo (`smtp-relay`, nginx, `deploy/homologation/smtp/nginx.conf`): TCP puro só para `smtp.resend.com:587` (o Auth negocia STARTTLS e valida o certificado real; o relé nunca vê a chave), sem registro de acesso, e serve os dois modelos de e-mail na rede interna. Ele é **independente do Compose** (contêiner `koinon-hml-smtp-relay`, sem restart, somente leitura, `cap_drop ALL`, 48 MB), na mesma lógica do `meta-out` do WA-META.
+- Mudanças em `compose.yaml` (auth e `tools`), verificadas por `policy-check.py` e `policy-selftest.py` (32 mutações reprovadas): variáveis `HML_SMTP_*`, `HML_AUTH_AUTOCONFIRM` (padrão `true`: **sem preencher nada o comportamento atual se mantém**), assuntos em português, URLs dos modelos, `GOTRUE_URI_ALLOW_LIST=${HML_APP_ORIGIN},${HML_APP_ORIGIN}/**` (cobre `/redefinir-senha`, sem curingas de outros domínios) e a sonda `smtp-probe.mjs` no perfil `tools`.
+- **Contas de teste existentes** (`*@koinon.invalid`, criadas com `email_confirm:true`) **continuam confirmadas e podem entrar**; só **novos** cadastros passam a exigir e-mail. Elas não recebem e-mail (domínio `.invalid`): redefinição de senha delas só pelo administrador.
+- **Achado:** o e-mail de **confirmação** usa o link padrão do GoTrue (`GOTRUE_API_EXTERNAL_URL/verify`), que na homologação aponta para o endereço interno `hml-supabase.internal`, inalcançável pelo navegador (por desenho, o navegador nunca fala com o Supabase). Hoje só o e-mail de **recuperação** é utilizável de ponta a ponta (ele aponta para o app). Fechar a confirmação exige uma rota `/auth/confirm` no app (funcionalidade nova, **não iniciada**) e `GOTRUE_API_EXTERNAL_URL`. Para o teste de agora basta provar o **envio**.
+
+**Execução (na VPS, como usuário `koinon`, em `/opt/koinon-hml/app`, com este commit em checkout limpo). Um comando por vez; pare e me avise o resultado. Eu não vejo a chave em nenhum momento.**
+```bash
+cd /opt/koinon-hml/app/deploy/homologation
+# 0. Leitura apenas: confirme a origem, o que existe e as contas
+./smtp.sh status
+# 1. Backup do hml.env (modo 600) com checksum
+./smtp.sh backup
+# 2. Relé de saída (só smtp.resend.com:587 + modelos)
+./smtp.sh relay on
+# 3. Chave: o terminal pede e NÃO exibe. Não vai para histórico, argumento, log nem Git
+./smtp.sh configure
+# 4. Recria SÓ o Auth e prova "autoconfirm":false
+./smtp.sh apply
+# 5. Envio real: use um e-mail seu. Cadastra uma sonda e dispara 2 e-mails (confirmação e recuperação)
+./smtp.sh test-send seu-email@exemplo.com
+# 6. Depois de conferir a caixa de entrada e o spam, remova a sonda
+./smtp.sh test-cleanup
+```
+Se algo falhar: `./smtp.sh rollback` restaura o `hml.env` do último backup, recria o Auth (volta a autoconfirmar) e remove o relé. A chave do Resend, se suspeitar de exposição, é revogada no painel do Resend (e gerada outra); apague também `state/backups/hml.env.*` antigos quando não precisar mais deles (contêm a chave).
+Conferências esperadas: passo 4 imprime `confirmação de e-mail obrigatória ativa`; passo 5 imprime `cadastro=ok confirmacao_exigida=true` e `recuperacao=ok`, e chegam dois e-mails de `Salmo23 <acesso@mail.salmo23.tech>` em português; o e-mail de recuperação abre `…/redefinir-senha?token_hash=…` no app da homologação (acessível pelo Tailscale). Se não chegar: ver spam, depois `docker logs koinon-hml-smtp-relay` (erros de conexão) e `./smtp.sh status`; no painel do Resend, **Logs** mostra a entrega.
+Validação do fluxo completo (recuperação com troca de senha, convite) fica para depois da implantação da versão integrada.
