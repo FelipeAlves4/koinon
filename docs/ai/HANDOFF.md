@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-11 · Member Experience 02 (`feature/member-experience-01`)
+
+- Base ME 01 preservada (`b63eb79`, `c6e23c3`, CI `48703314730`). Relatório e critérios em `docs/design/member-experience-02.md`; capturas em `docs/evidence/member-experience-02/` (11 de fixture dev e 14 autenticadas sintéticas). Nenhum merge, deploy, migration remota, Firebase, ME 03/04 ou alteração na branch PX 06.
+- Entregue: Shell editorial mobile-first com igreja ativa e troca autorizada, Início/Perfil como navegação progressiva, Home sem conteúdo inventado, Perfil com DTO próprio e ações de conta existentes, estados de acesso/erro/carregamento e tour contextual de quatro passos. A migration aditiva guarda progresso versionado por identidade com RLS de leitura própria e escrita por RPC que exige acesso de membro ativo.
+- [CI final `48712750299`](https://github.com/FelipeAlves4/koinon/actions/runs/48712750299) no commit `300c943`: `quality`, `isolated-sql`, `auth-stack-smoke` e `infrastructure` verdes. Vitest 194/194; typecheck, lint e build verdes; SQL ME 02 com rollback, Playwright autenticado ME 02 1/1 e regressão ME 01 2/2 passaram. O E2E valida tour, retorno de foco no Escape, troca de igreja, revogação, logout e Home/Perfil sem overflow a 320/390/768/1280/1600. Capturas autenticadas revisadas em Home/Perfil 390 e Perfil 320/1280; a primeira tentativa capturava o loading e foi corrigida com espera pelo título.
+- Local: teste visual 1/1, typecheck/lint/build passaram; Vitest 192 passaram e uma suíte de integração Flask não iniciou sem a dependência local (passou no CI). Contraste dos pares principais 13,22:1, 6,06:1 e 6,40:1. Zoom automatizado é CSS; aparelho físico, teclado virtual, leitor de tela e expiração temporal de token seguem sem prova específica.
+- **GO técnico para revisão da ME 03; NO-GO para publicação** pelos bloqueios da ME 01: política de titularidade, menores, limites do Auth e teste em dispositivo real. Na futura integração com PX 06, revisar conflitos de `ci.yml`, estilos, layout e autenticação sem mesclar as branches automaticamente.
+
 ## 2026-12-10 · Member Experience 01 (`feature/member-experience-01`)
 
 - Base aprovada `167b372`. Plano conceitual `docs/design/member-experience-roadmap.md`; implementação e matriz de evidência `docs/design/member-experience-01.md`.

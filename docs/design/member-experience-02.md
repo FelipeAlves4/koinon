@@ -1,6 +1,6 @@
 # SALMO23 · ME 02 — Community Shell e onboarding
 
-**Branch:** `feature/member-experience-01`, sobre a ME 01 aprovada (`b63eb79`, documentação `c6e23c3`, CI `48703314730`). **Estado:** implementação e validação em andamento; preencher o CI final antes do aceite. Nenhum deploy, merge ou migration remota.
+**Branch:** `feature/member-experience-01`, sobre a ME 01 aprovada (`b63eb79`, documentação `c6e23c3`, CI `48703314730`). **Estado:** GO técnico para revisão da ME 03. [CI `48712750299`](https://github.com/FelipeAlves4/koinon/actions/runs/48712750299), commit `300c943`: quatro jobs verdes. Nenhum deploy, merge ou migration remota.
 
 ## Decisões de experiência
 
@@ -24,13 +24,15 @@ Não foram iniciadas ME 03/04, PWA, notificações, RSVP, publicação de conte�
 
 ## Evidência e verificação
 
-As [capturas sintéticas](../evidence/member-experience-02/) cobrem Home a 320, 390, 768, 1280 e 1600 px; tour, múltiplas igrejas, pendência, erro, carregamento e zoom CSS de 200% a 390 px. O Playwright autenticado gera no CI capturas da Home e Perfil nos cinco tamanhos, além de tour, pendência, troca e revogação. O zoom CSS automatizado verifica reflow, mas não substitui zoom real em dispositivo. A barra usa `safe-area-inset-*`; aparelho com notch e teclado virtual ainda exigem validação física.
+As [capturas sintéticas](../evidence/member-experience-02/) cobrem Home a 320, 390, 768, 1280 e 1600 px; tour, múltiplas igrejas, pendência, erro, carregamento e zoom CSS de 200% a 390 px. As [14 capturas autenticadas](../evidence/member-experience-02/authenticated/) do CI mostram Home e Perfil nos cinco tamanhos, além de tour, pendência, troca e revogação. Home e Perfil em 390 px e Perfil em 320/1280 px foram inspecionados visualmente. O teste aguarda o título da tela antes de capturar; isso corrigiu a primeira rodada, que tinha fotografado o estado de carregamento. O zoom CSS automatizado verifica reflow, mas não substitui zoom real em dispositivo. A barra usa `safe-area-inset-*`; aparelho com notch e teclado virtual ainda exigem validação física.
+
+Contraste calculado pelos tokens usados: Deep/Ivory **13,22:1**, texto secundário/Ivory **6,06:1**, branco/verde de ação **6,40:1**. Não há uso de Emerald com texto branco normal.
 
 | Critério | Evidência / estado |
 | --- | --- |
-| Reflow, overflow, foco, teclado, alvos de toque, reduced motion | `tests/member-experience-02-visual.spec.ts`; revisão local e CI pendentes de resultado final. |
-| Tour persistente, reinício, pulo, Escape, sessão, troca e revogação | `tests/member-experience-02-auth.spec.ts` na pilha Auth descartável; resultado pendente. |
-| RLS, identidade, versões, escrita negada, outro usuário e revogação | `supabase/tests/member_experience_02.sql` com rollback; resultado pendente. |
-| Typecheck, lint, build, Vitest, regressão ME 01 e quatro jobs | Resultado final pendente. |
+| Reflow, overflow, foco, teclado, alvos de toque, reduced motion | `tests/member-experience-02-visual.spec.ts` 1/1 local; larguras 320/390/768/1280/1600 sem overflow, zoom CSS 200%, foco de skip link, alvos ≥44 px e reduced motion. |
+| Tour persistente, reinício, pulo, Escape, retorno de foco, sessão, troca e revogação | `tests/member-experience-02-auth.spec.ts` 1/1 no Auth descartável; Home/Perfil nos cinco tamanhos sem overflow. Logout confirma que rota protegida retorna ao login. Expiração temporal de token não foi simulada separadamente. |
+| RLS, identidade, versões, escrita negada, outro usuário e revogação | `supabase/tests/member_experience_02.sql` com rollback passou no banco Auth descartável; `isolated-sql` verde. O teste de FKs canônicas foi atualizado para conferir a nova FK separadamente. |
+| Typecheck, lint, build, Vitest, regressão ME 01 e quatro jobs | `quality` verde: 44 arquivos/194 testes Vitest, typecheck, lint e build. Playwright ME 01 2/2 passou. `auth-stack-smoke`, `isolated-sql` e `infrastructure` verdes no [CI final](https://github.com/FelipeAlves4/koinon/actions/runs/48712750299). Localmente, 192 Vitest passaram e a suíte Flask não iniciou neste host; ela passou no CI com dependências instaladas. |
 
-**GO técnico para revisão da ME 03** somente após os quatro jobs verdes, capturas autenticadas revisadas e critérios acima confirmados. **NO-GO para publicação** enquanto restarem os bloqueios da ME 01: política de titularidade, menores, limites de Auth e teste em aparelho físico.
+**GO técnico para revisão da ME 03:** quatro jobs verdes, captura autenticada revisada e contratos de identidade/tenant exercitados. **NO-GO para publicação** enquanto restarem os bloqueios da ME 01: política de titularidade, menores, limites de Auth e teste em aparelho físico. ME 03 não foi iniciada.
