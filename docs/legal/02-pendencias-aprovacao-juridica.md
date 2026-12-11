@@ -1,5 +1,9 @@
 # LEGAL 01 · Pendências para aprovação jurídica antes da publicação comercial
 
+## BLOQUEADOR COMERCIAL · barreira de aceite fora do Next
+
+A barreira de aceite **não pode existir só nas páginas do Next.js**. Antes de qualquer lançamento comercial é preciso impedir o bypass por Server Actions, pela API Flask e por operações protegidas diretamente pelo Supabase (token + RLS), sem enfraquecer RLS nem permissões existentes. Deve continuar acessível, mesmo sem aceite: páginas legais, `/aceite`, logout e exercício dos direitos do titular (`/meus-dados`). Testes exigidos: usuário sem aceite, com aceite desatualizado (versão material nova) e com aceite válido; autenticação por e-mail e por Google quando disponível. Estado atual: **não resolvido**; só as páginas passam pelo portão. A correção começa depois da avaliação do CI de `a8b0c72`.
+
 Nada abaixo foi inventado nem publicado como definitivo. As páginas públicas exibem "Minuta em revisão" e marcam cada ponto pendente. **A implementação técnica não declara conformidade com a LGPD.**
 
 ## 1. Dados que só a empresa pode informar

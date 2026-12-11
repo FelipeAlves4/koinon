@@ -2,6 +2,8 @@
 
 ## 2026-12-11 · LEGAL 01 · Privacidade, Termos e Consentimentos (implementado; aguarda CI e aprovação jurídica)
 
+- **BLOQUEADOR COMERCIAL**: barreira de aceite precisa valer também em Server Actions, Flask e acesso direto ao Supabase, preservando páginas legais, `/aceite`, logout e `/meus-dados`, sem enfraquecer RLS; testes: sem aceite, desatualizado, válido, e-mail e Google. Detalhe em `docs/legal/02-…`. Publicado `a8b0c72` (CI `48838686613`).
+
 - Entrega: páginas públicas `/privacidade`, `/termos-de-uso`, `/cookies`, `/exclusao-de-dados` (minutas `draft`, sem vigência), `/aceite` (duas marcações desmarcadas, exigência no servidor para qualquer login), `/meus-dados` (pedidos de titular), banner e central de cookies, migration aditiva `20261220120000_legal_01_acceptance_and_requests.sql` (**não aplicada**), teste SQL `supabase/tests/legal_01.sql` (ligado em `ci.yml`; **não executado localmente**, sem Docker), `tests/legal-01.spec.ts`, `docs/legal/01…06` e `docs/design/legal-01.md`.
 - Enquanto `public.legal_document_versions` estiver vazia, **ninguém é exigido**: publicar exige migration própria após aprovação jurídica (`docs/legal/06-…`).
 - Pendências para o jurídico/empresa (CNPJ, encarregado, canal público, retenção, bases legais, transferências): `docs/legal/02-pendencias-aprovacao-juridica.md`. **Nenhuma conformidade jurídica é declarada.**
