@@ -6,6 +6,7 @@ import { CommunityShell } from "@/components/community-shell";
 import { CommunityHomeView } from "@/components/community-home-view";
 import { MemberProductTour } from "@/components/member-product-tour";
 import { LogoutButtons } from "@/components/logout-buttons";
+import {getMemberAnnouncements,getMemberUnreadCount} from "@/lib/community-announcements";
 export const dynamic="force-dynamic";
 
 function AccessState({state,invalid}:{state:string|null;invalid:boolean}){
@@ -20,9 +21,10 @@ export default async function Community({searchParams}:{searchParams:Promise<{or
  if(context.error)return <main className="community-app"><section className="community-state" role="alert"><h1>Acesso indisponível</h1><p>Não foi possível conferir seu vínculo agora. Atualize a página ou tente novamente mais tarde.</p></section></main>;
  if(!context.current)return <AccessState state={context.accessState} invalid={context.invalidSelection}/>;
  const supabase=await createClient();
- const {data:progress,error:tourError}=await supabase.from("member_tour_progress").select("status,step").eq("tour_id",MEMBER_WELCOME_TOUR.id).eq("version",MEMBER_WELCOME_TOUR.version).maybeSingle();
  const current=context.current;
- return <CommunityShell church={current} churches={context.churches} section="home"><CommunityHomeView church={current} hasPastoralAccess={context.hasPastoralAccess}/>
+ const [tour,recent,unread]=await Promise.all([supabase.from("member_tour_progress").select("status,step").eq("tour_id",MEMBER_WELCOME_TOUR.id).eq("version",MEMBER_WELCOME_TOUR.version).maybeSingle(),getMemberAnnouncements(current.organization_id,3),getMemberUnreadCount(current.organization_id)]);
+ const {data:progress,error:tourError}=tour;
+ return <CommunityShell church={current} churches={context.churches} section="home" unreadCount={unread}><CommunityHomeView church={current} hasPastoralAccess={context.hasPastoralAccess} recent={recent.data} recentError={recent.error}/>
   {tourError&&<p role="status">O tutorial está temporariamente indisponível. A comunidade continua acessível.</p>}
   {!tourError&&<MemberProductTour progress={progress as MemberTourProgress}/>}</CommunityShell>;
 }
