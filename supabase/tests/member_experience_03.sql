@@ -78,6 +78,7 @@ select pg_temp.ensure((select public.community_announcement_read_count('11111111
  (select value from me03_values where key='announcement')))=0,'initial read count');
 select pg_temp.become('member_a');
 select pg_temp.ensure((select count(*)=1 from public.community_announcements),'audience member reads');
+select pg_temp.ensure((select count(*)=0 from public.community_notification_events),'event metadata not directly exposed');
 select pg_temp.ensure((select title='Aviso editado' from public.community_announcements),'edited content visible');
 select pg_temp.ensure((select count(*)=1 from public.list_community_notifications('11111111-1111-4111-8111-111111111111')),'one notice');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=1,'unread');

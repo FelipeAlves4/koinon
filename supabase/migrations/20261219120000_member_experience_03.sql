@@ -137,8 +137,7 @@ create policy community_own_read on public.community_announcement_reads for sele
  using (identity_id=(select koinon_private.current_identity_id()) and
   koinon_private.has_member_access(organization_id));
 create policy community_notification_event_read on public.community_notification_events for select to authenticated
- using (koinon_private.has_active_membership(organization_id,'gestor') or
-  koinon_private.can_receive_announcement(organization_id,announcement_id));
+ using (koinon_private.has_active_membership(organization_id,'gestor'));
 
 create function public.save_community_announcement(p_organization_id uuid,p_id uuid,p_title text,p_body text,
  p_audience text,p_congregation_ids uuid[],p_visible_from timestamptz,p_visible_until timestamptz,p_featured boolean)
