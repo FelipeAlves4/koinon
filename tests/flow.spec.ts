@@ -54,6 +54,7 @@ test("landing e navegação mobile sem rolagem horizontal",async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await expect(page.getByRole("heading",{name:/cuidar de pessoas/})).toBeVisible();
+  await expect(page.getByRole("img",{name:/ao cumprimentar uma senhora/})).toBeVisible();
   await page.screenshot({path:"docs/screenshots/landing-mobile.png"});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.getByRole("link",{name:"Explorar demonstração"}).first().click();

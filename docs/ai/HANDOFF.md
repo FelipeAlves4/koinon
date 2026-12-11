@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LANDING EXPERIENCE 02 · fotografia e composição editorial (branch `design/landing-experience-01`, sem deploy/merge)
+
+- Quatro fotografias ilustrativas (geradas para a marca, **não são clientes**) em `public/landing/foto-*.webp` (~80-110 KB cada; `next/image` entrega o tamanho certo). Hero: abraço em família; cuidado: aconselhamento (+ captura real do quadro de cuidado sobreposta); membro: círculo de conversa; fechamento: casal. Contorno das fotos do hero e do fechamento segue o traço dourado (`EdgePhoto`/`EdgeClips` em `src/components/landing/edge-photo.tsx`; no mobile o traço fica na borda inferior e a foto **continua visível**, acima do texto).
+- Logomarca: o símbolo aprovado (Bom Pastor) em `logo-simbolo.webp`/`logo-completo-claro.webp` é usado **só na landing** (`landing-brand.tsx`, símbolo em arquivo + nome em texto). `src/components/brand.tsx` (login, demo, app) continua com o wordmark provisório: decidir se troca no app.
+- **Substituição pendente (Área do Membro):** a demonstração só tem 3 telas de membro (visão geral, agenda, portal com formulário de primeira visita). Usada a **Agenda** (`membro-agenda.webp`, real). Não existe tela de avisos/notificações na demo: quando existir, recapturar e substituir esse arquivo (390 px, `deviceScaleFactor` 2) e revisar a copy do bloco.
+- CSS morto removido de `globals.css`/`design-system.css` (125 seletores da landing antiga, pelo postcss; só os que não aparecem em nenhum `.tsx`/`.ts`/teste; mantidos `.text-link`, `.connect-bubble`, `.journey-preview` por uso em outras telas). `care-thread.tsx` e `membro-celular.webp` removidos.
+- Verificado: `tsc` e `next build` ok; Playwright `flow.spec.ts` (landing + demo) 2/2; sem rolagem horizontal, sem imagem quebrada e sem bloco oculto em 320/390/768/1024/1440. `eslint .` só acusou um script temporário local, removido.
+- CTA final continua levando à demonstração enquanto `NEXT_PUBLIC_SALMO23_CONTACT_URL` não existir.
+
 ## 2026-12-11 · LANDING EXPERIENCE 01 · nova landing pública (branch `design/landing-experience-01`, sem deploy/merge)
 
 - Base: `launch/commercial-release-01` **não existe** neste repositório; usado o HEAD integrado mais recente (`b31ab7a`, `launch/px-06-stabilization`). Worktree irmão `../Koinon-landing`.
