@@ -14,7 +14,7 @@ grant select on public.member_tour_progress to authenticated;
 create policy member_tour_own_read on public.member_tour_progress for select to authenticated
   using (identity_id=(select koinon_private.current_identity_id()) and koinon_private.is_non_anonymous());
 
-create function public.save_member_tour_progress(p_tour_id text,p_version smallint,p_status text,p_step smallint)
+create function public.save_member_tour_progress(p_tour_id text,p_version integer,p_status text,p_step integer)
 returns text language plpgsql security definer set search_path='' as $$
 declare v_identity uuid;
 begin
@@ -34,5 +34,5 @@ begin
       set status=excluded.status,step=excluded.step,updated_at=now();
   return p_status;
 end$$;
-revoke all on function public.save_member_tour_progress(text,smallint,text,smallint) from public,anon;
-grant execute on function public.save_member_tour_progress(text,smallint,text,smallint) to authenticated;
+revoke all on function public.save_member_tour_progress(text,integer,text,integer) from public,anon;
+grant execute on function public.save_member_tour_progress(text,integer,text,integer) to authenticated;
