@@ -165,6 +165,10 @@ begin
  else
   select * into v_old from public.community_announcements where organization_id=p_organization_id and id=p_id for update;
   if not found or v_old.status='archived' then raise exception 'announcement unavailable'; end if;
+  if v_old.status='published' and p_visible_from is not null
+   and p_visible_from>now()+interval '30 days' then
+   raise exception 'announcement visibility period unavailable';
+  end if;
   update public.community_announcements set title=trim(p_title),body=trim(p_body),audience=p_audience,
    featured=p_featured,visible_from=p_visible_from,visible_until=p_visible_until,
    updated_by=v_actor,updated_at=now() where organization_id=p_organization_id and id=p_id;

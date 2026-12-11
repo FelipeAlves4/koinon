@@ -74,6 +74,9 @@ select pg_temp.ensure(public.save_community_announcement('11111111-1111-4111-811
  'congregations',array['31111111-1111-4111-8111-111111111111']::uuid[],null,null,false)=
  (select value from me03_values where key='announcement'),'edit published');
 select pg_temp.ensure((select count(*)=1 from public.community_announcement_audit where action='unfeatured'),'featured audit');
+select pg_temp.denied('select public.save_community_announcement(''11111111-1111-4111-8111-111111111111'',
+ (select value from me03_values where key=''announcement''),''Aviso distante'',''Conteúdo distante seguro.'',
+ ''all'',''{}''::uuid[],now()+interval ''31 days'',null,false)');
 select pg_temp.ensure((select public.community_announcement_read_count('11111111-1111-4111-8111-111111111111',
  (select value from me03_values where key='announcement')))=0,'initial read count');
 select pg_temp.become('member_a');
