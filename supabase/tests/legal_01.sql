@@ -114,8 +114,13 @@ begin
   perform pg_temp.assert((select count(*) from public.data_subject_requests) = 0, 'cannot read others requests');
   perform pg_temp.expect_error(format('select public.cancel_data_subject_request(%L)', req), 'request not available');
   perform pg_temp.expect_error(format('select public.platform_update_data_subject_request(%L,%L,%L)', req, 'in_review', null), '');
+  -- O administrador da plataforma também precisa ter aceito: sem aceite não vê nem atende pedidos alheios.
   perform pg_temp.become('platform_admin');
-  perform pg_temp.assert((select count(*) from public.data_subject_requests) >= 2, 'platform sees all');
+  perform pg_temp.assert((select count(*) from public.data_subject_requests) = 0, 'admin without acceptance sees no requests');
+  perform pg_temp.expect_error(format('select public.platform_update_data_subject_request(%L,%L,%L)', req, 'in_review', null), '');
+  perform public.accept_legal_document('terms', '1.0.0', repeat('a', 64), 'first_access');
+  perform public.accept_legal_document('privacy', '1.0.0', repeat('b', 64), 'first_access');
+  perform pg_temp.assert((select count(*) from public.data_subject_requests) >= 2, 'platform sees all after accepting');
   perform public.platform_update_data_subject_request(req, 'in_review', null);
   perform pg_temp.expect_error(format('select public.platform_update_data_subject_request(%L,%L,%L)', req, 'completed', ''), 'resolution note required');
   perform public.platform_update_data_subject_request(req, 'completed', 'Cópia entregue pela conta.');

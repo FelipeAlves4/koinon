@@ -40,7 +40,9 @@ select p.oid, n.nspname as sch, p.proname as name, p.prosecdef as secdef, p.pros
        (has_function_privilege('authenticated', p.oid, 'EXECUTE') and has_schema_privilege('authenticated', n.oid, 'USAGE')) as auth_x,
        p.prosrc ~* '(assert_[a-z_]+|has_active_membership|is_active_organization|is_platform_administrator|is_non_anonymous|legal_gate_ok|connect_assert_manager)' as gated
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
- where n.nspname in ('public', 'koinon_private', 'koinon_forms', 'koinon_whatsapp') and p.prokind = 'f';
+ where n.nspname in ('public', 'koinon_private', 'koinon_forms', 'koinon_whatsapp') and p.prokind = 'f'
+   -- Função de gatilho não pode ser chamada diretamente (RPC nem SQL).
+   and p.prorettype <> 'pg_catalog.trigger'::regtype;
 
 do $$
 declare n integer;
@@ -71,11 +73,16 @@ begin
          count(*) filter (where (anon_x or auth_x) and not secdef)
     into v_total, v_gated, v_exc, v_invoker from inv_fn;
   raise notice 'LEGAL 01C inventory: % exposed (anon/authenticated); % SECURITY DEFINER gated (direct or indirect); % exempt_fns; % SECURITY INVOKER', v_total, v_gated, v_exc, v_invoker;
+  -- Só o schema `public` é alcançável por RPC (PostgREST expõe apenas `public`: PGRST_DB_SCHEMAS). Nos schemas privados,
+  -- a função só roda por SQL direto de um papel de serviço: a lista vai ao log para revisão, sem reprovar.
+  select string_agg(sch || '.' || name, ', ' order by sch, name) into v_bad
+    from inv_fn where secdef and (anon_x or auth_x) and not gated and sch <> 'public' and sch || '.' || name <> all (exempt_fns);
+  raise notice 'LEGAL 01C review (private schemas, not reachable by RPC): %', coalesce(v_bad, '(none)');
   select string_agg(sch || '.' || name || case when anon_x then ' [anon]' else '' end, ', ' order by sch, name) into v_bad
     from inv_fn
-   where secdef and (anon_x or auth_x) and not gated and sch || '.' || name <> all (exempt_fns);
+   where secdef and (anon_x or auth_x) and not gated and sch = 'public' and sch || '.' || name <> all (exempt_fns);
   if v_bad is not null then
-    raise exception 'ungated SECURITY DEFINER functions executable by anon/authenticated: %', v_bad;
+    raise exception 'ungated SECURITY DEFINER functions in public executable by anon/authenticated: %', v_bad;
   end if;
   -- As exceções existem de fato (um nome errado deixaria uma função sem classificação).
   if (select count(*) from unnest(exempt_fns) e where exists (select 1 from inv_fn where sch || '.' || name = e)) <> cardinality(exempt_fns) then

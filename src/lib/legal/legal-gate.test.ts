@@ -67,7 +67,7 @@ describe("portão de aceite no banco (LEGAL 01B)", () => {
     for (const file of ["legal_01.sql", "legal_01c.sql"]) expect(read(`supabase/tests/${file}`).split("\n").filter(line => !line.trim().startsWith("--")).join("\n")).not.toMatch(/koinon_private\.assert_(people_manager|care_)/);
     const ci = read(".github/workflows/ci.yml");
     expect(ci).toContain("supabase/tests/legal_01c.sql");
-    expect(read("supabase/tests/legal_01c.sql")).toContain("ungated SECURITY DEFINER functions");
+    expect(read("supabase/tests/legal_01c.sql")).toContain("ungated SECURITY DEFINER functions in public");
   });
   it("o teste de identidade espera 33 FKs canônicas e continua barrando auth.users", () => {
     const test = read("supabase/tests/auth_01b1_identity.sql");
