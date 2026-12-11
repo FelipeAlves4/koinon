@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · WA 02 aprovada nos testes; roteiro de implantação incremental atualizado
+
+- WA 02 aprovada nos testes automatizados no SHA `36011203656dcf22d8ad1bbfa1877516a56d36d1` (8 jobs verdes nos dois workflows). Nenhuma fase nova iniciada.
+- `docs/operations/homologation-incremental-update.md` reescrito para esse alvo: base aceita `b243c41…` (4 migrations pendentes) ou `682d04e…` (1 pendente: `20261219120000_whatsapp_cloud_channel`), bundle `wa02-hml-3601120`, backup `pre-wa02` + `restore-check.sh`, `up.sh`, comparações, reversão por `restore.sh` + `up.sh --no-build`. Nada foi executado na VPS.
+- `wa02-meta-cloud-demo.md` passo 8 corrigido: a pessoa sintética usa o telefone do destinatário autorizado (celular cadastrado na Meta), não o número remetente.
+- Próximo objetivo (operador): primeiro envio real pela Central.
+
 ## 2026-12-11 · WA 02 · Meta Cloud API como provedor da Central (implementado; CI simulado)
 
 - Roteiro, segurança, ambiente `wa-meta` implementado (`deploy/homologation/wa-meta.sh`, `compose.wa-meta.yaml`, `wa-meta/`, `policy-check.py --wa-meta`, etapa de CI `wa-meta`), procedimento do 1º envio pela Central, reversão e limitações: `docs/operations/wa02-meta-cloud-demo.md`. **Nada foi enviado de verdade e nada mudou na VPS/produção/Supabase remoto.**
