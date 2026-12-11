@@ -23,6 +23,10 @@ O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-
 
 Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pessoa única, abas Acompanhamentos/Tarefas/Histórico; jornadas personalizadas como visão principal e legado selecionável; `docs/superpowers/specs/2026-12-09-care-unification-design.md`; jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
 
+## COMMERCIAL LAUNCH 01 (2026-12-11)
+
+Fluxo comercial manual na administração global: contrato/plano, Pix confirmado à mão, ativação condicionada ao Pix, convite seguro do primeiro gestor (hash, 72 h, uso único, e-mail igual), cadastro autônomo por e-mail e acompanhamento do WhatsApp oficial (Meta Cloud; Evolution indisponível). Migration `20261221120000` **não aplicada**; Google segue desligado. Sem Asaas/Stripe/checkout. Detalhes e roteiro da igreja piloto em `docs/ai/HANDOFF.md`.
+
 ## LEGAL 01 (2026-12-11)
 
 Infraestrutura legal em `launch/px-06-stabilization`: páginas públicas (minutas, sem vigência), aceite versionado com hash e RLS, `/aceite`, cookies com consentimento, pedidos de titulares. Migration aditiva `20261220120000` (**não aplicada**); sem versão publicada nada é exigido. Detalhes: `docs/design/legal-01.md`; pendências jurídicas: `docs/legal/02-pendencias-aprovacao-juridica.md`.

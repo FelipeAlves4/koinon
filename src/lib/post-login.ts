@@ -1,5 +1,5 @@
 /** Where a signed-in person lands. Only a convenience: authorization is decided on the server for every page. */
-const SAFE_NEXT = /^\/(area|platform)(\/[A-Za-z0-9/_-]*)?$/;
+const SAFE_NEXT = /^\/(area|platform)(\/[A-Za-z0-9/_-]*)?$|^\/convite\/[A-Za-z0-9_-]{43}$/;
 
 export function resolvePostLoginPath({ isPlatformAdministrator, next }: { isPlatformAdministrator: boolean; next?: unknown }): string {
   const requested = typeof next === "string" && SAFE_NEXT.test(next) ? next : null;

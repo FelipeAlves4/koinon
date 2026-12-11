@@ -70,7 +70,10 @@ declare
     'koinon_private.legal_gate_ok',
     -- Caminho de sistema do WhatsApp Cloud (webhook/worker, sem usuário): autoriza pelo hash do token de ingresso da
     -- integração, não por sessão. Executáveis só por anon, nunca por authenticated; o schema privado não é exposto por RPC.
-    'koinon_private.connect_whatsapp_record_send', 'koinon_private.connect_whatsapp_delivery_status'];
+    'koinon_private.connect_whatsapp_record_send', 'koinon_private.connect_whatsapp_delivery_status',
+    -- Aceite de convite (COMMERCIAL LAUNCH 01): vincula a própria conta à igreja antes do aceite jurídico (o vínculo não concede
+    -- dado algum; o acesso continua atrás do portão). Autoriza por token de uso único + e-mail confirmado igual ao do convite.
+    'koinon_private.accept_invite'];
   v_bad text; v_total integer; v_gated integer; v_exc integer; v_invoker integer;
 begin
   select count(*) filter (where anon_x or auth_x),

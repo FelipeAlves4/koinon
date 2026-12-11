@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requirePlatformAdministrator } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
 import { membershipOutcome } from "@/lib/platform/membership-messages";
+import { ACTIVATION_BLOCKED, INVITE_VALID_HOURS, contractMessage, invitePath, inviteMessage, newInviteToken, paymentMessage, whatsappMessage } from "@/lib/platform/commercial";
 
 /** Server actions answer with a result, never with a thrown error: a throw becomes the generic Next.js error screen. */
 export type ActionResult = { ok: boolean; message: string; values?: Record<string, string> };
@@ -36,7 +37,7 @@ export async function setOrganizationStatus(_previous: ActionResult | null, form
   const id = z.string().uuid().safeParse(text(formData, "organizationId")), status = z.enum(["active","pending","suspended"]).safeParse(text(formData,"status"));
   if (!id.success || !status.success) return fail("Escolha uma situação válida.");
   const s = await createClient(), { error } = await s.rpc("change_organization_status", { p_organization_id:id.data,p_status:status.data });
-  if (error) return fail("Não foi possível alterar a situação.");
+  if (error) return fail(error.message.includes("payment not confirmed") ? ACTIVATION_BLOCKED : "Não foi possível alterar a situação.");
   revalidatePath("/platform"); revalidatePath(`/platform/igrejas/${id.data}`);
   return done("Situação atualizada.");
 }
@@ -72,4 +73,72 @@ export async function saveMembership(_previous: ActionResult | null, formData: F
   if (!outcome.ok) return fail(outcome.message);
   revalidatePath("/platform"); revalidatePath("/platform/acessos"); revalidatePath(`/platform/igrejas/${parsed.data.organizationId}`);
   return done(outcome.message);
+}
+
+// ---- COMMERCIAL LAUNCH 01 · contrato manual (Pix), convite do primeiro gestor e acompanhamento do WhatsApp oficial ----
+const orgId = (data: FormData) => z.string().uuid().safeParse(text(data, "organizationId"));
+const refresh = (id: string) => { revalidatePath("/platform"); revalidatePath(`/platform/igrejas/${id}`); };
+
+export async function saveContract(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const id = orgId(formData), plan = z.enum(["essential", "professional", "premium"]).safeParse(text(formData, "planCode"));
+  if (!id.success || !plan.success) return fail(contractMessage("invalid_request"));
+  // Valor em reais (opcional), guardado em centavos.
+  const raw = text(formData, "amount").replace(/\./g, "").replace(",", ".");
+  const cents = raw ? Math.round(Number(raw) * 100) : null;
+  if (cents !== null && (!Number.isFinite(cents) || cents < 0 || cents > 100000000)) return fail(contractMessage("invalid_amount"));
+  const s = await createClient();
+  const { data, error } = await s.rpc("record_organization_contract", { p_organization_id: id.data, p_plan_code: plan.data, p_amount_cents: cents, p_notes: text(formData, "notes") || null });
+  if (error) return fail(contractMessage("error"));
+  refresh(id.data);
+  return data === "ok" ? done(contractMessage("ok")) : fail(contractMessage(String(data)));
+}
+
+export async function confirmPayment(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const id = orgId(formData);
+  if (!id.success) return fail(paymentMessage("error"));
+  const s = await createClient();
+  const { data, error } = await s.rpc("confirm_organization_payment", { p_organization_id: id.data, p_pix_reference: text(formData, "pixReference") });
+  if (error) return fail(paymentMessage("error"));
+  refresh(id.data);
+  return data === "ok" ? done(paymentMessage("ok")) : fail(paymentMessage(String(data)));
+}
+
+/** O link com o token só existe na resposta desta ação: o banco guarda apenas o hash. */
+export async function createInvite(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const id = orgId(formData), role = z.enum(["gestor", "lider", "colaborador"]).safeParse(text(formData, "role") || "gestor");
+  if (!id.success || !role.success) return fail(inviteMessage("invalid_request"));
+  const { token, hash } = newInviteToken();
+  const s = await createClient();
+  const { data, error } = await s.rpc("create_organization_invite", { p_organization_id: id.data, p_email: text(formData, "email"), p_role: role.data, p_token_hash: hash, p_valid_hours: INVITE_VALID_HOURS });
+  if (error) return fail(inviteMessage("error"));
+  if (data !== "ok") return fail(inviteMessage(String(data)));
+  refresh(id.data);
+  // Caminho relativo: a tela monta o endereço completo com a origem em que a administração está aberta.
+  return { ok: true, message: inviteMessage("ok"), values: { path: invitePath(token) } };
+}
+
+export async function revokeInvite(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const invite = z.string().uuid().safeParse(text(formData, "inviteId")), id = orgId(formData);
+  if (!invite.success || !id.success) return fail("Convite inválido.");
+  const s = await createClient();
+  const { data, error } = await s.rpc("revoke_organization_invite", { p_invite_id: invite.data });
+  if (error || data !== "ok") return fail("Não foi possível revogar o convite.");
+  refresh(id.data);
+  return done("Convite revogado.");
+}
+
+export async function saveWhatsappSetup(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const id = orgId(formData), status = z.enum(["not_started", "collecting_data", "waiting_meta", "ready_to_connect", "connected", "blocked"]).safeParse(text(formData, "status"));
+  if (!id.success || !status.success) return fail(whatsappMessage("invalid_request"));
+  const flag = (name: string) => formData.get(name) === "on";
+  const s = await createClient();
+  const { data, error } = await s.rpc("save_organization_whatsapp_setup", { p_organization_id: id.data, p_status: status.data, p_business_verified: flag("businessVerified"), p_number_registered: flag("numberRegistered"), p_template_approved: flag("templateApproved"), p_operator_has_credentials: flag("operatorHasCredentials"), p_notes: text(formData, "notes") || null });
+  if (error) return fail(whatsappMessage("error"));
+  refresh(id.data);
+  return data === "ok" ? done(whatsappMessage("ok")) : fail(whatsappMessage(String(data)));
 }

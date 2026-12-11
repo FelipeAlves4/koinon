@@ -7,6 +7,12 @@ const ACTIONS: Record<string, string> = {
   organization_status_changed: "Situação da igreja alterada",
   congregation_created: "Congregação cadastrada",
   congregation_updated: "Congregação atualizada",
+  commercial_contract_recorded: "Contrato registrado",
+  commercial_payment_confirmed: "Pix confirmado",
+  organization_invite_created: "Convite criado",
+  organization_invite_revoked: "Convite revogado",
+  organization_invite_accepted: "Convite aceito",
+  whatsapp_setup_updated: "WhatsApp oficial atualizado",
 };
 const ROLES: Record<string, string> = { gestor: "Gestor", lider: "Líder", colaborador: "Colaborador" };
 const STATUSES: Record<string, string> = { active: "Ativa", pending: "Pendente", suspended: "Suspensa" };
