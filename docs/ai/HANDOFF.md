@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-11 · LANDING EXPERIENCE 01 · nova landing pública (branch `design/landing-experience-01`, sem deploy/merge)
+
+- Base: `launch/commercial-release-01` **não existe** neste repositório; usado o HEAD integrado mais recente (`b31ab7a`, `launch/px-06-stabilization`). Worktree irmão `../Koinon-landing`.
+- Só landing: `src/app/page.tsx`, `src/app/landing.css` (prefixo `l-`, escopo `.l23`), `src/components/landing/*`, `public/landing/*` (capturas reais da demonstração, dados fictícios, WebP), `tests/flow.spec.ts` (heading do hero). Regras antigas da landing em `globals.css`/`design-system.css` ficaram (código morto, remover depois). Nada de auth, API, banco, RLS, área do gestor/membro.
+- **Pendências para o responsável:** (1) **fotografia humana não incluída** (sem arquivo licenciado disponível): ao colocar `public/landing/hero-comunidade.jpg` (900x1100) o hero a usa no lugar do traço da jornada; ajustar o `alt` em `page.tsx`. (2) CTA final "Quero conhecer o Salmo23" usa `NEXT_PUBLIC_SALMO23_CONTACT_URL` (`mailto:`/`https:`); sem ela, vai à demonstração. Não existe canal comercial no repositório. (3) A captura do celular mostra o portal da comunidade da demonstração (não há tela de avisos/notificações na demo).
+- Skill `unslop` (CC BY 4.0, Damir Sokolovsky) copiada só em Markdown para `.agents/skills/unslop` no commit `896748a`; scripts não instalados/revisados. Ver `NOTICE.md`.
+- Verificado: `tsc`, `eslint`, `next build` ok; sem rolagem horizontal em 320/390/768/1440; Playwright `flow.spec.ts` landing 2/2 (os 2 testes de redirecionamento de auth falharam neste ambiente sem Supabase, não relacionados). Capturas antes/depois em `docs/screenshots/landing-experience-01/`.
+
 ## 2026-12-11 · SMTP RELAY HOTFIX · `launch/smtp-relay-hotfix` (a partir de 8530b5e)
 
 - Causa de fundo dos dois erros na VPS: o contêiner do relé (101:101, rootfs RO) não conseguia ler arquivos 600/700 do checkout (umask 077) nem escrever em `/var/cache/nginx` (tmpfs de root). Correção mínima: `smtp.sh relay on` copia `nginx.conf` e modelos para `state/smtp-relay/` (0644/0755) e monta `:ro`; tmpfs `/tmp` e `/var/cache/nginx` com `uid=101,gid=101,mode=0700`; `smtp/nginx.conf` declara explicitamente os 5 `*_temp_path` em `/var/cache/nginx` e `daemon off;`; entrypoint do nginx direto (pula os scripts da imagem que supõem root); `relay on` falha se o log tiver `emerg/alert/crit`; `check` confere usuário/rootfs/cap/portas do contêiner em execução.
