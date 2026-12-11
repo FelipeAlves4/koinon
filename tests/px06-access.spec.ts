@@ -68,6 +68,9 @@ test.describe("PX 06 · acesso por papel e administração global", () => {
     await email.fill("ninguem@koinon.invalid");
     await page.getByRole("button", { name: "Salvar vínculo" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Não existe conta com esse e-mail" })).toBeVisible();
+    // Erro não apaga o que foi digitado.
+    await expect(email).toHaveValue("ninguem@koinon.invalid");
+    await expect(page.getByLabel("Igreja")).toHaveValue(/.+/);
 
     await email.fill("admin@koinon.invalid");
     await page.getByRole("button", { name: "Salvar vínculo" }).click();

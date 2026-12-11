@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { membershipOutcome } from "@/lib/platform/membership-messages";
 
 /** Server actions answer with a result, never with a thrown error: a throw becomes the generic Next.js error screen. */
-export type ActionResult = { ok: boolean; message: string };
+export type ActionResult = { ok: boolean; message: string; values?: Record<string, string> };
 const fail = (message: string): ActionResult => ({ ok: false, message });
 const done = (message: string): ActionResult => ({ ok: true, message });
 
@@ -60,6 +60,9 @@ const membershipSchema = z.object({
 /** The administrator names the account by e-mail; the database resolves it (exact match) and answers with a code. */
 export async function saveMembership(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
   await requirePlatformAdministrator();
+  // O React 19 limpa o formulário depois de cada envio; no erro devolvemos o que foi digitado para não perder o trabalho.
+  const typed = { organizationId: text(formData, "organizationId"), email: text(formData, "email"), role: text(formData, "role"), active: text(formData, "active") };
+  const fail = (message: string): ActionResult => ({ ok: false, message, values: typed });
   const parsed = membershipSchema.safeParse({ organizationId: text(formData, "organizationId"), email: text(formData, "email"), role: text(formData, "role") });
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Revise os campos do formulário.");
   const s = await createClient();
