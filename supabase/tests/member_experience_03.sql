@@ -82,6 +82,9 @@ select pg_temp.ensure((select count(*)=0 from public.community_notification_even
 select pg_temp.ensure((select title='Aviso editado' from public.community_announcements),'edited content visible');
 select pg_temp.ensure((select count(*)=1 from public.list_community_notifications('11111111-1111-4111-8111-111111111111')),'one notice');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=1,'unread');
+select public.mark_community_notification_read('11111111-1111-4111-8111-111111111111',
+ (select value from me03_values where key='notification'));
+select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=0,'individual notice read');
 select public.mark_community_announcement_read('11111111-1111-4111-8111-111111111111',
  (select value from me03_values where key='announcement'));
 select public.mark_community_announcement_read('11111111-1111-4111-8111-111111111111',
@@ -112,6 +115,12 @@ select public.publish_community_announcement('11111111-1111-4111-8111-1111111111
  (select value from me03_values where key='all'));
 select pg_temp.become('member_a');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=1,'new notice unread');
+select pg_temp.ensure((with first as (
+ select id,created_at from public.list_community_notifications('11111111-1111-4111-8111-111111111111',null,null,1)
+), second as (
+ select n.id from first f cross join lateral public.list_community_notifications(
+  '11111111-1111-4111-8111-111111111111',f.created_at,f.id,1) n
+) select count(*)=1 from second),'keyset second page');
 select public.mark_all_community_notifications_read('11111111-1111-4111-8111-111111111111');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=0,'mark all persists');
 select pg_temp.become('manager');
