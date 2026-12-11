@@ -66,6 +66,8 @@ select pg_temp.ensure(public.publish_community_announcement('11111111-1111-4111-
 select pg_temp.ensure(public.publish_community_announcement('11111111-1111-4111-8111-111111111111',
  (select value from me03_values where key='announcement'))='published','idempotent publish');
 select pg_temp.ensure((select count(*)=1 from public.community_notification_events),'one event');
+insert into me03_values select 'notification',id from public.community_notification_events
+ where announcement_id=(select value from me03_values where key='announcement');
 select pg_temp.ensure((select count(*)=1 from public.community_announcement_audit where action='published'),'one publication audit');
 select pg_temp.ensure(public.save_community_announcement('11111111-1111-4111-8111-111111111111',
  (select value from me03_values where key='announcement'),'Aviso editado','Conteúdo editado e seguro.',
@@ -93,6 +95,8 @@ select pg_temp.ensure((select count(*)=0 from public.community_announcements),'o
 select pg_temp.ensure((select count(*)=0 from public.list_community_notifications('11111111-1111-4111-8111-111111111111')),'other congregation notice hidden');
 select pg_temp.denied('select public.mark_community_announcement_read(''11111111-1111-4111-8111-111111111111'',
  (select value from me03_values where key=''announcement''))');
+select pg_temp.denied('select public.mark_community_notification_read(''11111111-1111-4111-8111-111111111111'',
+ (select value from me03_values where key=''notification''))');
 select pg_temp.become('platform_admin');
 select pg_temp.ensure((select count(*)=0 from public.community_announcements),'global admin no implicit read');
 select pg_temp.denied('select public.publish_community_announcement(''11111111-1111-4111-8111-111111111111'',
@@ -109,12 +113,26 @@ select pg_temp.become('member_a');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=1,'new notice unread');
 select public.mark_all_community_notifications_read('11111111-1111-4111-8111-111111111111');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=0,'mark all persists');
+select pg_temp.become('manager');
+insert into me03_values values('future',public.save_community_announcement(
+ '11111111-1111-4111-8111-111111111111',null,'Aviso futuro sintético','Conteúdo futuro seguro.',
+ 'all','{}'::uuid[],now()+interval '1 day',null,false));
+select public.publish_community_announcement('11111111-1111-4111-8111-111111111111',
+ (select value from me03_values where key='future'));
+select pg_temp.become('member_a');
+select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=0,'future notice not counted early');
+select pg_temp.ensure((select count(*)=2 from public.list_community_notifications('11111111-1111-4111-8111-111111111111')),'future notice hidden');
 select pg_temp.become('member_b');
 select pg_temp.ensure((select count(*)=1 from public.community_announcements),'all audience reaches second congregation');
 select pg_temp.ensure(public.community_unread_notification_count('11111111-1111-4111-8111-111111111111')=1,'other user unread unaffected');
 select pg_temp.become('manager');
 select pg_temp.ensure(public.archive_community_announcement('11111111-1111-4111-8111-111111111111',
  (select value from me03_values where key='announcement'))='archived','archive');
+insert into me03_values values('too_future',public.save_community_announcement(
+ '11111111-1111-4111-8111-111111111111',null,'Aviso distante sintético','Conteúdo distante seguro.',
+ 'all','{}'::uuid[],now()+interval '31 days',null,false));
+select pg_temp.denied('select public.publish_community_announcement(''11111111-1111-4111-8111-111111111111'',
+ (select value from me03_values where key=''too_future''))');
 select pg_temp.become('member_a');
 select pg_temp.ensure((select count(*)=1 from public.community_announcements),'archive hidden');
 select pg_temp.ensure((select count(*)=1 from public.list_community_notifications('11111111-1111-4111-8111-111111111111') where not available),'archived tombstone');

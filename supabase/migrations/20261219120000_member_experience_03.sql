@@ -196,6 +196,9 @@ begin
  select * into a from public.community_announcements where organization_id=p_organization_id and id=p_id for update;
  if not found or a.status='archived' then raise exception 'announcement unavailable'; end if;
  if a.status='published' then return 'published'; end if;
+ if (a.visible_from is not null and a.visible_from>now()+interval '30 days')
+  or (a.visible_until is not null and a.visible_until<=now())
+ then raise exception 'announcement visibility period unavailable'; end if;
  if a.audience='congregations' and not exists(select 1 from public.community_announcement_audience
   where organization_id=p_organization_id and announcement_id=p_id) then raise exception 'announcement audience required'; end if;
  update public.community_announcements set status='published',published_at=now(),published_by=v_actor,
@@ -285,6 +288,7 @@ begin
  left join public.community_notification_watermarks w on w.organization_id=n.organization_id
   and w.identity_id=koinon_private.current_identity_id()
  where n.organization_id=p_organization_id and n.created_at>now()-interval '90 days'
+  and (a.visible_from is null or a.visible_from<=now())
   and (p_before_at is null or (n.created_at,n.id)<(p_before_at,p_before_id))
   and koinon_private.can_receive_announcement(p_organization_id,n.announcement_id)
  order by n.created_at desc,n.id desc limit p_limit;
@@ -298,11 +302,13 @@ declare v_count integer;
 begin
  if not koinon_private.has_member_access(p_organization_id) then raise exception 'notification unavailable'; end if;
  select count(*) into v_count from public.community_notification_events n
+ join public.community_announcements a on (a.organization_id,a.id)=(n.organization_id,n.announcement_id)
  left join public.community_notification_reads r on r.organization_id=n.organization_id
   and r.notification_id=n.id and r.identity_id=koinon_private.current_identity_id()
  left join public.community_notification_watermarks w on w.organization_id=n.organization_id
   and w.identity_id=koinon_private.current_identity_id()
  where n.organization_id=p_organization_id and n.created_at>now()-interval '90 days'
+  and (a.visible_from is null or a.visible_from<=now())
   and r.notification_id is null and n.created_at>coalesce(w.read_through,'-infinity'::timestamptz)
   and koinon_private.can_receive_announcement(p_organization_id,n.announcement_id);
  return v_count;
