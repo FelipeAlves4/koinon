@@ -35,6 +35,7 @@
 .legal-hash{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
 @media (max-width:860px){.legal-grid{grid-template-columns:minmax(0,1fr);gap:16px}.legal-toc{position:static}.legal-body{font-size:16px}}
 
+body{padding-bottom:var(--cookie-banner-space,0)}
 .cookie-banner{position:fixed;inset:auto 16px 16px 16px;z-index:60;max-width:960px;margin-inline:auto;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0a2a2430;padding:16px 20px;display:flex;gap:16px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .cookie-banner-copy{flex:1 1 360px;line-height:1.5;font-size:15px}
 .cookie-banner-copy p{margin:4px 0 0}
