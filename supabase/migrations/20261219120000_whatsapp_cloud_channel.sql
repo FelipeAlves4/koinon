@@ -104,7 +104,7 @@ end$$;
 -- passed only to detect a short keyword and is never stored. A number nobody configured changes nothing.
 create function koinon_whatsapp.channel_cloud_inbound(
   p_phone_number_id text, p_message_id text, p_from text, p_text text, p_occurred_at timestamptz)
-returns text language plpgsql security definer set search_path = '' as $
+returns text language plpgsql security definer set search_path = '' as $$
 declare v_result text;
 begin
   if p_phone_number_id is null or p_message_id is null or p_occurred_at is null then
@@ -118,7 +118,7 @@ begin
                                            p_occurred_at);
   end if;
   return v_result;
-end$;
+end$$;
 
 revoke all on function
   koinon_whatsapp.channel_cloud_connection(uuid),
