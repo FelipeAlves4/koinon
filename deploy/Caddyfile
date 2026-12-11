@@ -17,6 +17,9 @@
 	}
 	header @production_https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
+	# Rotas opt-in (ex.: webhook oficial da Meta). Sem arquivos *.caddy nesta pasta nada muda: o app inteiro vai para o frontend.
+	import /etc/caddy/conf.d/*.caddy
+
 	reverse_proxy frontend:3000 {
 		flush_interval -1
 	}

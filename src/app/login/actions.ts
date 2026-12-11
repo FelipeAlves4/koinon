@@ -49,18 +49,6 @@ export async function signUpForCommunity(form: FormData) {
  redirect(`/convite/${slug}?status=check-email`);
 }
 
-export async function requestPasswordReset(form: FormData) {
- const email=form.get("email");
- if(typeof email==="string"&&email.length<=254&&email.includes("@")) {
-  const supabase=await createSupabaseAuthClient();
-  const origin=publicOrigin()??(process.env.NODE_ENV==="development"?"http://localhost:3000":null);
-  if(!origin)redirect("/recuperar-senha?status=unavailable");
-  const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:`${origin}/auth/callback?next=/recuperar-senha/nova`});
-  if(error) redirect("/recuperar-senha?status=unavailable");
- }
- redirect("/recuperar-senha?status=sent");
-}
-
 export async function updatePassword(form: FormData) {
  const password=form.get("password");
  if(typeof password!=="string"||password.length<10||password.length>1024)
