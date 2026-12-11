@@ -2,6 +2,7 @@ name: Homologation validation (koinon-hml)
 
 # Valida, num runner Linux DESCARTÁVEL, o Compose isolado de homologação (deploy/homologation) que a fase 2 usará na VPS.
 # Nada aqui faz deploy, publica imagem, usa registro, Supabase remoto, Tailscale, Evolution/WhatsApp reais ou serviços pagos.
+# (A etapa wa-lab usa só um DUBLÊ da Evolution, sem WhatsApp e sem internet: ci/evolution-stub.mjs.)
 # Todas as credenciais são sintéticas e geradas no próprio job (init.sh -> gen-secrets.py). Os quatro jobs de ci.yml não são tocados.
 on:
   push:
@@ -110,6 +111,16 @@ jobs:
         continue-on-error: true
         run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" ui
 
+      - name: WA-LAB optional profile (restrictive gateway, isolation, Evolution stand-in only, Mock restored on off)
+        id: walab
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" wa-lab
+
+      - name: Conventional mode after WA-LAB (infrastructure security proof again)
+        id: verify_security_after
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-security
+
       - name: Collect evidence (always)
         if: always()
         run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" --if-installed collect || true
@@ -141,7 +152,7 @@ jobs:
       - name: Gate (any failed proof fails the run)
         if: always()
         env:
-          RESULTS: "up=${{ steps.up.outcome }} db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} down=${{ steps.down.outcome }}"
+          RESULTS: "up=${{ steps.up.outcome }} db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} walab=${{ steps.walab.outcome }} security_after=${{ steps.verify_security_after.outcome }} down=${{ steps.down.outcome }}"
         run: |
           echo "$RESULTS"
           echo "## Homologation validation" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,50 @@
+# Overlay OPCIONAL do laboratório WhatsApp (WA 01): usado SOMENTE por wa-lab.sh (HML_WA_LAB=1). O compose.yaml padrão não muda e continua
+# sendo o único que up.sh/down.sh/preflight carregam: sem este arquivo a homologação é Mock-only, sem Evolution e sem rede wa-*.
+# A Evolution NÃO é um serviço deste projeto: é um contêiner do laboratório (loopback, volumes próprios) que o operador conecta à rede
+# wa-lab em tempo de execução. Aqui só existem: o portão (wa-gw), duas redes internas e o ajuste de ambiente da api.
+#   wa-api  (interna): api + wa-gw          wa-lab (interna): wa-gw + Evolution (conectada por wa-lab.sh)
+# A Evolution só enxerga o wa-gw; a api só enxerga o wa-gw. O wa-gw é o ÚNICO elo e só encaminha o que o wa-gw/Caddyfile lista.
+# Segredos: config/wa-lab.env (modo 600, fora do hml.env), referenciados por HML_WA_*.
+services:
+  wa-gw:
+    image: caddy:2.11.9-alpine
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./wa-lab/Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /data:rw,noexec,nosuid,size=16m
+      - /config:rw,noexec,nosuid,size=16m
+    networks:
+      wa-api: {}
+      wa-lab: {}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9001/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 48M, pids: 32 }
+
+  api:
+    environment:
+      KOINON_WHATSAPP_CONNECTIONS_PROVIDER: evolution
+      KOINON_EVOLUTION_ENABLED: "true"
+      KOINON_EVOLUTION_BASE_URL: http://wa-gw:9100
+      KOINON_EVOLUTION_ORIGIN: ${HML_WA_EVOLUTION_ORIGIN}
+      KOINON_EVOLUTION_API_KEY: ${HML_WA_EVOLUTION_API_KEY}
+      KOINON_EVOLUTION_WEBHOOK_SECRET: ${HML_WA_WEBHOOK_SECRET}
+      KOINON_EVOLUTION_WEBHOOK_URL: http://wa-gw:9000/api/v1/communication/whatsapp/evolution/webhook
+    networks:
+      wa-api: {}
+
+networks:
+  wa-api:
+    internal: true      # api e portão: sem rota externa
+  wa-lab:
+    internal: true      # portão e Evolution (conectada em tempo de execução): sem rota externa por esta rede

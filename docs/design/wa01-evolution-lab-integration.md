@@ -1,6 +1,19 @@
 # WA 01 · Desenho de integração com o laboratório Evolution
 
-Status: **proposta, nada implementado nem executado na VPS.** Objetivo: pareamento e envio reais em laboratório, com o menor acesso possível, **sem enfraquecer a homologação convencional** (que continua só Mock, sem Evolution, sem saída para a internet).
+Status: **aprovado e implementado no repositório (ver "Revisão aprovada" abaixo); nada foi executado na VPS.** Objetivo: pareamento e envio reais em laboratório, com o menor acesso possível, **sem enfraquecer a homologação convencional** (que continua só Mock, sem Evolution, sem saída para a internet).
+
+## Revisão aprovada (substitui o que divergir nas seções 1, 3, 5 e 6)
+
+Novas evidências da VPS e requisitos do responsável: a Evolution já tem `CORS_ORIGIN=http://127.0.0.1:18080` (a consulta autenticada a `/instance/fetchInstances` devolve 200 com essa origem); existe a instância `salmo23-piloto` (`connecting`); `/manager` dá 404.
+
+- **CORS:** não se altera. `KOINON_EVOLUTION_ORIGIN` = a origem já autorizada; `KOINON_EVOLUTION_BASE_URL` é independente (`http://wa-gw:9100`, o portão interno). A seção 1 fica como diagnóstico histórico.
+- **Rede não restringe caminhos HTTP**, então a api **não** entra na mesma rede da Evolution (a Evolution alcançaria qualquer rota da api). Em vez disso há um **portão restritivo** `wa-gw` (Caddy da mesma imagem da borda, somente leitura, sem capacidades, 48 MB), único elo entre duas redes internas: `wa-api` (api + portão) e `wa-lab` (portão + Evolution, conectada em tempo de execução por `wa-lab.sh`).
+  - Porta 9000 (lado da Evolution): só `POST /api/v1/communication/whatsapp/evolution/webhook`, corpo ≤ 1 MB, encaminhado a `api:8000`; todo o resto 404. O segredo compartilhado continua sendo conferido pelo Flask.
+  - Porta 9100 (lado da api): só as 7 operações que o adaptador usa (`/instance/create`, `connectionState`, `connect`, `fetchInstances`, `logout`, `/message/sendText`, `/webhook/set`), todas para `evolution-lab:8080`; o resto 403. Sem registro de acesso (os cabeçalhos carregam chave e segredo).
+- **Implementação:** `deploy/homologation/compose.wa-lab.yaml`, `wa-lab/Caddyfile`, `wa-lab/probe.mjs`, `wa-lab.sh` (`status|check|on|probe|off`), `env/wa-lab.env.example`, `lib.sh` (`HML_WA_LAB=1` só por comando; `guard_identity` recusa a variável herdada), `policy-check.py --wa-lab --wa-caddy`, `policy-selftest.py` (70 mutações) e a etapa de CI `wa-lab` com `ci/evolution-stub.mjs`. O `compose.yaml` e a política padrão **não mudaram**.
+- **Porta da homologação:** só lida (`HML_EDGE_PORT`), nunca alterada; `wa-lab.sh check` recusa uma Evolution que publique a mesma porta host da borda ou qualquer porta fora do loopback.
+- **Desligar:** `wa-lab.sh off` desconecta a Evolution (sem tocar no contêiner), remove portão e redes `wa-*` e recria a api só com o `compose.yaml` padrão (Mock, sem `KOINON_EVOLUTION_*`).
+- **Caveat aberto:** a Evolution pode recusar um destino de webhook interno sem ponto (`http://wa-gw:9000/...`); só o teste real confirma.
 
 ## 1. O `Not allowed by CORS` (500) é esperado e se corrige na Evolution
 

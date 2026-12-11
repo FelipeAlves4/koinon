@@ -12,6 +12,8 @@ HML_ROOT="${HML_ROOT:-/opt/koinon-hml}"
 HML_CONFIG_DIR="$HML_ROOT/config"
 HML_STATE_DIR="$HML_ROOT/state"
 HML_ENV="$HML_CONFIG_DIR/hml.env"
+# Perfil opcional WA-LAB (laboratório WhatsApp): só wa-lab.sh o liga, por comando, com HML_WA_LAB=1 antes de `dc`. Segredos próprios, fora do hml.env.
+HML_WA_LAB_ENV="$HML_CONFIG_DIR/wa-lab.env"
 # Portas que nunca podem ser usadas pela borda, além das que já estiverem ocupadas.
 HML_DENY_PORTS="22 25 53 80 443 3000 5432 5672 6379 8000 8080 15672 54321 54322 54323 54324"
 
@@ -29,7 +31,7 @@ guard_identity() {
   esac
   [ "$HML_REPO" = "$HML_ROOT/app" ] || die "o checkout deve estar em $HML_ROOT/app (está em $HML_REPO)."
   local v
-  for v in COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PATH_SEPARATOR COMPOSE_PROFILES COMPOSE_ENV_FILES; do
+  for v in COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PATH_SEPARATOR COMPOSE_PROFILES COMPOSE_ENV_FILES HML_WA_LAB; do
     if [ -n "${!v:-}" ]; then die "variável $v definida no ambiente: remova-a (o projeto é sempre $HML_PROJECT)."; fi
   done
   [ -z "${DOCKER_HOST:-}" ] || die "DOCKER_HOST definido: a homologação só opera o daemon local."
@@ -57,8 +59,14 @@ dc() {
   : "${HML_VERSION:?HML_VERSION não definido: chame set_version antes de usar o Compose}"
   local pre=()
   [ "${DOCKER[0]}" = "sudo" ] && pre=(sudo)
+  # Perfil WA-LAB: acrescenta o overlay e o env de segredos SÓ quando o chamador pede por comando (`HML_WA_LAB=1 dc ...`, apenas em wa-lab.sh
+  # e no CI). guard_identity recusa HML_WA_LAB herdado do ambiente: up.sh, down.sh e preflight nunca carregam o overlay.
+  local files=(--file "$HML_DIR/compose.yaml") envs=(--env-file "$HML_ENV")
+  if [ "${HML_WA_LAB:-}" = "1" ]; then
+    files+=(--file "$HML_DIR/compose.wa-lab.yaml"); envs+=(--env-file "$HML_WA_LAB_ENV")
+  fi
   "${pre[@]}" env HML_VERSION="$HML_VERSION" docker compose --project-name "$HML_PROJECT" --project-directory "$HML_DIR" \
-    --file "$HML_DIR/compose.yaml" --env-file "$HML_ENV" "$@"
+    "${files[@]}" "${envs[@]}" "$@"
 }
 
 # Valor de uma variável do hml.env sem executar o arquivo (nada de `source`).

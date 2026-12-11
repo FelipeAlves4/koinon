@@ -2,7 +2,7 @@
 # SOMENTE CI (homologation-validation.yml): etapas da validação da infraestrutura de homologação num runner descartável.
 # Reaproveita as funções e os scripts REAIS de deploy/homologation (lib.sh, init.sh, up.sh, status.sh, down.sh): o que roda aqui é o que a fase 2 rodará.
 # Uso (a partir de /opt/koinon-hml/app): bash deploy/homologation/ci/stage.sh <etapa>
-# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | ui-px06 | collect | down
+# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | ui-px06 | wa-lab | collect | down
 # cold-start = instalação do zero com o up.sh REAL (sem imagens nem segredos prévios), exatamente como a 1ª subida na VPS.
 source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 [ "${GITHUB_ACTIONS:-}" = "true" ] || die "este script só roda no GitHub Actions (runner descartável)."
@@ -339,6 +339,122 @@ SQL
   finish
   ;;
 
+wa-lab)
+  # Prova do perfil OPCIONAL WA-LAB (laboratório WhatsApp) com um DUBLÊ da Evolution (ci/evolution-stub.mjs): sem WhatsApp, sem internet.
+  # (1) política estática do overlay e do portão; (2) recusas do wa-lab.sh; (3) ligar; (4) isolamento (rede wa-lab, api, portão);
+  # (5) adaptador REAL da api -> portão -> dublê, e o dublê -> portão -> api com o webhook que a própria api registrou; (6) desligar restaura o Mock.
+  WA="$HML_DIR/wa-lab.sh"
+  STUB=hml-ci-evolution-stub; OPENC=hml-ci-evolution-open; EVONET=hml-ci-evo-net; NODE_IMG=node:24-alpine
+  [ ! -e "$HML_WA_LAB_ENV" ] || die "wa-lab.env já existe: esta etapa só roda numa instalação sem laboratório."
+  wa_cleanup() {
+    set +e
+    [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=wa-gw")" ] || bash "$WA" off >/dev/null 2>&1
+    docker rm -f "$STUB" "$OPENC" >/dev/null 2>&1
+    docker network rm "$EVONET" >/dev/null 2>&1
+    rm -f "$HML_WA_LAB_ENV" "$TMP/stub.env" "$TMP/evolution-stub.mjs" "$TMP/wa-rendered-plain.json" "$TMP/wa-rendered-overlay.json"
+  }
+  trap wa_cleanup EXIT
+  hml_sha="$(sha256sum "$HML_ENV" | cut -d' ' -f1)"; edge_port="$(envval HML_EDGE_PORT)"
+  echo "borda da homologação antes: 127.0.0.1:$edge_port" | tee -a "$EVID/wa-lab.txt"
+
+  # --- (2a) recusas antes de existir qualquer laboratório ------------------------------------------------------------------
+  check "wa-lab.sh check recusa sem wa-lab.env" bash -c '! bash "$1" check' _ "$WA"
+  key="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"; sec="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+  echo "::add-mask::$key"; echo "::add-mask::$sec"
+  ORIGIN="http://127.0.0.1:18080"
+  write_env() { printf 'HML_WA_LAB_CONTAINER=%s\nHML_WA_EVOLUTION_ORIGIN=%s\nHML_WA_EVOLUTION_API_KEY=%s\nHML_WA_WEBHOOK_SECRET=%s\n' "$1" "$ORIGIN" "$key" "$sec" > "$HML_WA_LAB_ENV"; chmod 600 "$HML_WA_LAB_ENV"; }
+  write_env "$STUB"
+  chmod 644 "$HML_WA_LAB_ENV"
+  check "wa-lab.sh check recusa wa-lab.env com modo 644" bash -c '! bash "$1" check' _ "$WA"
+  chmod 600 "$HML_WA_LAB_ENV"
+  check "wa-lab.sh check recusa contêiner da Evolution inexistente" bash -c '! bash "$1" check' _ "$WA"
+
+  # --- (1) política estática: Compose renderizado com o overlay, portão, selftest com mutações -----------------------------
+  dc --profile tools config --format json > "$TMP/wa-rendered-plain.json"
+  HML_WA_LAB=1 dc --profile tools config --format json > "$TMP/wa-rendered-overlay.json"
+  { python3 "$HML_DIR/policy-check.py" --wa-lab "$TMP/wa-rendered-overlay.json" --wa-caddy "$HML_DIR/wa-lab/Caddyfile" \
+      --raw "$HML_DIR/compose.wa-lab.yaml" --raw "$HML_DIR/wa-lab/Caddyfile" --env "$HML_DIR/env/wa-lab.env.example" || true
+    echo "--- a política PADRÃO deve reprovar o overlay:"; python3 "$HML_DIR/policy-check.py" "$TMP/wa-rendered-overlay.json" | head -n 3 || true; } 2>&1 | tee "$EVID/wa-lab-policy.txt"
+  check "policy-check.py --wa-lab: overlay renderizado, portão e env de exemplo cumprem a política" grep -q 'Política da homologação cumprida' "$EVID/wa-lab-policy.txt"
+  check "a política padrão REPROVA o overlay (o perfil não vaza para a homologação convencional)" grep -q 'POLÍTICA VIOLADA' "$EVID/wa-lab-policy.txt"
+  python3 "$HML_DIR/policy-selftest.py" "$TMP/wa-rendered-plain.json" "$TMP/wa-rendered-overlay.json" 2>&1 | tee "$EVID/wa-lab-policy-selftest.txt" || true
+  check "policy-selftest.py (padrão + WA-LAB): todas as mutações reprovadas" grep -q ' 0 falha(s) do verificador' "$EVID/wa-lab-policy-selftest.txt"
+  rm -f "$TMP/wa-rendered-plain.json" "$TMP/wa-rendered-overlay.json"
+
+  # --- dublê da Evolution: rede própria (interna), loopback do contêiner, nenhuma porta publicada ----------------------------
+  install -m 644 "$CI_DIR/evolution-stub.mjs" "$TMP/evolution-stub.mjs"
+  ( umask 077; printf 'STUB_ORIGIN=%s\nSTUB_KEY=%s\n' "$ORIGIN" "$key" > "$TMP/stub.env" )
+  docker network create --internal "$EVONET" >/dev/null
+  docker run -d --name "$STUB" --network "$EVONET" --read-only --cap-drop ALL --security-opt no-new-privileges:true --memory 128m --pids-limit 64 \
+    --user 1000:1000 --env-file "$TMP/stub.env" -v "$TMP/evolution-stub.mjs:/stub.mjs:ro" "$NODE_IMG" node /stub.mjs >/dev/null
+  for _ in $(seq 1 20); do docker exec "$STUB" node -e "fetch('http://127.0.0.1:8080/__seen').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null && break; sleep 1; done
+  check "dublê da Evolution no ar" docker exec "$STUB" node -e "fetch('http://127.0.0.1:8080/__seen').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  stub_started="$(docker inspect -f '{{.State.StartedAt}}' "$STUB")"
+  # recusa: contêiner que publica fora do loopback
+  docker run -d --name "$OPENC" -p 0.0.0.0:19099:8080 --read-only --cap-drop ALL --memory 64m --pids-limit 32 "$NODE_IMG" node -e "setInterval(()=>{},1e6)" >/dev/null
+  write_env "$OPENC"
+  check "wa-lab.sh check recusa Evolution que publica porta fora do loopback" bash -c '! bash "$1" check' _ "$WA"
+  docker rm -f "$OPENC" >/dev/null
+  write_env "$STUB"
+
+  # --- (3) ligar ---------------------------------------------------------------------------------------------------------------
+  bash "$WA" check 2>&1 | tee -a "$EVID/wa-lab.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 3
+  check "wa-lab.sh check aprova a configuração do laboratório" bash "$WA" check
+  bash "$WA" on 2>&1 | tee -a "$EVID/wa-lab.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 6
+  prov="$(dc exec -T api printenv KOINON_WHATSAPP_CONNECTIONS_PROVIDER | tr -d '\r')"
+  check "api com provedor evolution durante o perfil" [ "$prov" = "evolution" ]
+  check "o portão está saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=wa-gw")")" = healthy ]
+  check "borda da homologação continua na mesma porta com o perfil ligado" [ "$(envval HML_EDGE_PORT)" = "$edge_port" ]
+  check "a borda continua respondendo" curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$edge_port/healthz"
+
+  # --- (4) isolamento: a partir da rede wa-lab, a partir da api, redes internas ----------------------------------------------
+  set +e; bash "$WA" probe 2>&1 | sed -E 's/\x1b\[[0-9;]*m//g' | tee "$EVID/wa-lab-probe.txt"; probe_rc="${PIPESTATUS[0]}"; set -e
+  echo "probe: $(grep -c '^PASS' "$EVID/wa-lab-probe.txt") PASS, $(grep -c '^FAIL' "$EVID/wa-lab-probe.txt" || true) FAIL" | tee -a "$EVID/wa-lab.txt"
+  check "probe: todas as verificações de isolamento passaram (código de saída 0)" [ "$probe_rc" -eq 0 ]
+  check "probe: nenhuma linha FAIL e ao menos 40 PASS" bash -c '[ "$(grep -c "^FAIL" "$1" || true)" = 0 ] && [ "$(grep -c "^PASS" "$1")" -ge 40 ]' _ "$EVID/wa-lab-probe.txt"
+  # o dublê, já conectado como a Evolution real, enxerga SÓ o portão
+  dns_api="$(docker exec "$STUB" node -e "require('dns').lookup('api',(e)=>console.log(e?'unresolved':'resolved'))")"
+  check "a partir do dublê (já na rede wa-lab) o nome api não resolve" [ "$dns_api" = unresolved ]
+  # --- (5) caminho real, nos dois sentidos -------------------------------------------------------------------------------------
+  api_py() { docker exec -i "$(dc ps -q api)" python -; }
+  api_py > "$EVID/wa-lab-adapter.txt" 2>&1 <<'PY' || true
+import os
+from app.infrastructure.whatsapp_providers.evolution import EvolutionProvider
+p = EvolutionProvider(os.environ["KOINON_EVOLUTION_BASE_URL"], os.environ["KOINON_EVOLUTION_API_KEY"], os.environ["KOINON_EVOLUTION_ORIGIN"])
+print("health", p.health_check())
+p.configure_webhook("probe-instance", os.environ["KOINON_EVOLUTION_WEBHOOK_URL"], os.environ["KOINON_EVOLUTION_WEBHOOK_SECRET"])
+print("webhook registrado")
+PY
+  check "adaptador real da api: health_check pelo portão (Origin + apikey) = True" grep -qx 'health True' "$EVID/wa-lab-adapter.txt"
+  check "adaptador real da api: webhook registrado na Evolution pelo portão" grep -qx 'webhook registrado' "$EVID/wa-lab-adapter.txt"
+  fire() { docker exec "$STUB" node -e "fetch('http://127.0.0.1:8080/__fire$1').then(r=>r.json()).then(j=>console.log(j.status))"; }
+  check "Evolution -> portão -> api com o webhook registrado pela própria api: 200" [ "$(fire '')" = "200" ]
+  check "o mesmo evento com segredo adulterado: 401" [ "$(fire '?bad=1')" = "401" ]
+  docker exec "$STUB" node -e "fetch('http://127.0.0.1:8080/__seen').then(r=>r.json()).then(j=>console.log(j.join('\n')))" | sort | uniq -c > "$EVID/wa-lab-stub-seen.txt"
+  check "o que chegou à Evolution: só operações permitidas (nenhum /instance/delete, /chat, /settings)" [ -z "$(grep -E 'instance/delete|/chat|/settings' "$EVID/wa-lab-stub-seen.txt")" ]
+  check "o que chegou à Evolution inclui fetchInstances e webhook/set" [ "$(grep -cE 'GET /instance/fetchInstances|POST /webhook/set' "$EVID/wa-lab-stub-seen.txt")" = "2" ]
+  # segredos fora dos logs
+  for s in api wa-gw; do
+    leaks="$(HML_WA_LAB=1 dc logs --no-color "$s" 2>&1 | grep -cF -e "$key" -e "$sec" || true)"
+    check "logs de $s sem a chave da API nem o segredo do webhook" [ "${leaks:-0}" = "0" ]
+  done
+  # --- (6) desligar restaura a configuração convencional ------------------------------------------------------------------------
+  bash "$WA" off 2>&1 | tee -a "$EVID/wa-lab.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 8
+  check "off: api voltou ao Mock" [ "$(dc exec -T api printenv KOINON_WHATSAPP_CONNECTIONS_PROVIDER | tr -d '\r')" = "mock" ]
+  api_names="$(docker exec "$(dc ps -q api)" env | cut -d= -f1)"
+  check "off: api sem variáveis KOINON_EVOLUTION_*" bash -c '! printf "%s\n" "$1" | grep -q "^KOINON_EVOLUTION_"' _ "$api_names"
+  check "off: nenhum portão wa-gw" [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=wa-gw")" ]
+  check "off: nenhuma rede wa-* restou" [ -z "$(docker network ls --format '{{.Name}}' | grep -E '^koinon-hml_wa-')" ]
+  check "off: o contêiner da Evolution não foi parado nem recriado" [ "$(docker inspect -f '{{.State.Running}} {{.State.StartedAt}}' "$STUB")" = "true $stub_started" ]
+  check "off: a Evolution não está mais em nenhuma rede do projeto" [ -z "$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$STUB" | tr ' ' '\n' | grep '^koinon-hml_')" ]
+  check "off: hml.env idêntico ao de antes (porta da borda e segredos intactos)" [ "$(sha256sum "$HML_ENV" | cut -d' ' -f1)" = "$hml_sha" ]
+  dc --profile tools config --format json > "$TMP/wa-rendered-plain.json"
+  check "off: a política PADRÃO volta a ser cumprida pelo Compose convencional" python3 "$HML_DIR/policy-check.py" "$TMP/wa-rendered-plain.json"
+  rm -f "$TMP/wa-rendered-plain.json"
+  check "off: a api está saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q api)")" = healthy ]
+  check "off: o status continua utilizável" bash "$WA" status
+  finish
+  ;;
 collect)
   mkdir -p "$EVID/logs"
   dc --profile tools ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Health}}\t{{.Ports}}' > "$EVID/ps-final.txt" 2>&1 || true

@@ -55,9 +55,42 @@ $D inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' <LAB>
 
 Painel administrativo e API da Evolution **nunca** públicos. O QR Code do pareamento é gerado pela API do Salmo23 (`POST …/channels/{id}/pairing`) e mostrado só ao gestor logado na origem privada (Tailscale); a chave da Evolution fica só no servidor.
 
-## Fase 4 · Ligar a Evolution à API do Salmo23 (**aguarda desenho aprovado**)
+## Fase 4 · Ligar a Evolution à API do Salmo23 (perfil WA-LAB, implementado; **nada foi executado na VPS**)
 
-A API da homologação roda em rede `core` **sem internet** e a política do Compose recusa redes externas (`policy-check.py`). Para ligar sem enfraquecer isso, o desenho recomendado é: uma rede Docker **interna** dedicada (`koinon-wa-lab`, `--internal`) compartilhada **só** entre a API e a Evolution; a Evolution fica também na rede dela com saída à internet (necessária ao WhatsApp), e a API continua sem internet. Isso exige (a) um override opcional de Compose que a política aceite apenas quando presente, (b) variáveis `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=evolution`, `KOINON_EVOLUTION_ENABLED=true`, `KOINON_EVOLUTION_BASE_URL=http://<nome-do-lab>:8080`, `KOINON_EVOLUTION_ORIGIN`, `KOINON_EVOLUTION_API_KEY`, `KOINON_EVOLUTION_WEBHOOK_SECRET` (≥ 32 caracteres) e `KOINON_EVOLUTION_WEBHOOK_URL=http://api:8000/api/v1/communication/whatsapp/evolution/webhook`, e (c) trocar o provedor global da homologação de Mock para Evolution **durante o teste** (o Mock continua como provedor independente de testes e volta depois). Não executei nada disto: depende do layout que a Fase 0 revelar. Eu preparo o override e os testes quando você devolver as Fases 0 a 3, e peço sua aprovação antes de qualquer mudança no `compose.yaml` ou na política.
+Pré-requisito: Docker Compose 2.17 ou mais novo (`--env-file` repetido; confira com `docker compose version`); a homologação está atualizada para o SHA aprovado que contém o perfil (ver o commit da branch `launch/px-06-stabilization` informado na entrega) e **no ar** (`up.sh`). A Evolution do laboratório continua exatamente como está: `CORS_ORIGIN=http://127.0.0.1:18080` já autorizado, publicada só em loopback. **Não altere o CORS nem a porta da homologação.**
+
+1. Crie os segredos do perfil, fora do `hml.env` (modo 600; nenhum valor vai para chat, log ou Git):
+   ```bash
+   cd /opt/koinon-hml/app/deploy/homologation
+   install -m 600 env/wa-lab.env.example /opt/koinon-hml/config/wa-lab.env
+   nano /opt/koinon-hml/config/wa-lab.env
+   ```
+   - `HML_WA_LAB_CONTAINER`: nome do contêiner da Evolution (o do `docker ps`).
+   - `HML_WA_EVOLUTION_ORIGIN=http://127.0.0.1:18080` (a origem **já autorizada**; `BASE_URL` é independente: o Salmo23 fala com o portão interno, não com essa origem).
+   - `HML_WA_EVOLUTION_API_KEY`: a chave global da Evolution (cole no editor; não use `echo`/argumento de linha de comando).
+   - `HML_WA_WEBHOOK_SECRET`: gere com `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` e cole no editor.
+2. Valide sem alterar nada (política do overlay, modo/dono dos arquivos, e que a Evolution está em loopback, fora do projeto e sem coincidir com a porta da borda):
+   ```bash
+   bash wa-lab.sh check
+   ```
+3. Ligue (sobe só o portão `wa-gw` e recria só a `api` com provedor Evolution; conecta a Evolution à rede interna `koinon-hml_wa-lab`; nenhum outro serviço e nenhum dado da Evolution é tocado):
+   ```bash
+   bash wa-lab.sh on
+   ```
+4. Prove o isolamento (a partir da rede `wa-lab`, que é a posição da Evolution, e a partir da `api`):
+   ```bash
+   bash wa-lab.sh probe
+   ```
+   Esperado: tudo `PASS`. A Evolution só alcança o portão, e o portão só encaminha `POST` no caminho do webhook; a `api` não tem internet nem rota direta à Evolution.
+5. O Salmo23 registra o webhook ao **criar o canal** (`http://wa-gw:9000/api/v1/communication/whatsapp/evolution/webhook`, com o segredo no cabeçalho `x-salmo23-webhook-secret`). A instância `salmo23-piloto` que você criou direto na Evolution **não é gerenciada pelo Salmo23**: o pareamento da Fase 5 acontece numa instância criada pelo próprio Salmo23 (ou você a associa à parte, fora deste escopo). Se a Evolution recusar o destino de webhook interno (`http://wa-gw:9000/...`, nome sem ponto), o canal fica `FAILED` e nada é enviado: me mande o código de erro (sem a chave) e eu ajusto o nome/alias do portão.
+6. Estado a qualquer momento (somente leitura): `bash wa-lab.sh status`.
+7. **Desligar** (volta à configuração convencional: Mock, sem variáveis Evolution, sem portão, sem redes `wa-*`; não para nem recria a Evolution, só a desconecta da rede):
+   ```bash
+   bash wa-lab.sh off
+   ```
+   `down.sh` e `up.sh` nunca carregam o perfil; um `up.sh` posterior já devolve a api ao Mock (rode `wa-lab.sh off` depois para remover o portão e as redes que restarem).
+
+Garantias provadas no CI (etapa `wa-lab`, com um **dublê** da Evolution, sem WhatsApp nem internet): política estática do overlay e do portão (70 mutações perigosas reprovadas); a política padrão **reprova** o overlay; recusas de `wa-lab.sh` (sem env, modo errado, contêiner inexistente, porta fora do loopback); a Evolution só enxerga o portão (nomes e IPs de api, web, db, auth, rest e edge inalcançáveis; sem internet); o portão só aceita `POST` do webhook (404 nos demais caminhos/métodos, 413 acima de 1 MB, 401 com segredo errado) e, no outro sentido, só as 7 operações do adaptador (403 em `/instance/delete`, `/chat`, `/settings`); a api não tem internet nem resolve a Evolution; o adaptador real fala com o dublê pelo portão (Origin + chave) e o dublê chega à api pelo webhook que a própria api registrou; chave e segredo não aparecem nos logs; `off` restaura Mock, remove portão e redes, não altera o contêiner da Evolution e deixa o `hml.env` e a porta da borda idênticos.
 
 ## Fase 5 · Prova funcional (depois da Fase 4)
 
@@ -71,7 +104,7 @@ Com o número de teste exclusivo, conta de gestor da organização A e a organiz
 6. Isolamento: o gestor da organização B não vê o canal, o histórico nem os eventos da A.
 7. Desconectar e reconectar; confirmar o estado real.
 
-Evidência a guardar (sem QR, chave, telefone ou texto): estados por etapa, contagens do histórico, resultado do teste de isolamento, horários. Retorno ao estado anterior: desconectar o canal, remover as variáveis da Fase 4 e `up.sh` (Mock volta).
+Evidência a guardar (sem QR, chave, telefone ou texto): estados por etapa, contagens do histórico, resultado do teste de isolamento, horários. Retorno ao estado anterior: desconectar o canal e `bash wa-lab.sh off` (Mock volta).
 
 ## Limites desta etapa
 
