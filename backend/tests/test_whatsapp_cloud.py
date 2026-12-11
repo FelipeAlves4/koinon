@@ -414,3 +414,66 @@ def test_inbound_message_is_acknowledged_without_storing_its_text() -> None:
     assert client.post(PATH, data=raw, headers=sign(raw)).status_code == 200
     assert "segredo" not in json.dumps(store.channels, default=str)
     assert ("cloud", f"cloud:{NUM_A}:message_inbound:wamid.IN9") in store.events
+
+
+# -- validação real (11/12/2026): regressões ---------------------------------------------------
+def test_a_rejected_send_returns_failed_with_the_provider_code_not_a_success() -> None:
+    """Meta error 131030 (recipient not in the allowed list): the record is failed and says why."""
+    from app.presentation.whatsapp_channels import _failure
+    service, _, graph, _ = build()
+    channel = connected(service, graph)
+    graph.replies.append((400, {"error": {"code": 131030}}))
+    record = service.send_template(ctx(), channel.id, IN_WINDOW, TEMPLATE, None, "key-0000031")
+    assert record.state is MessageState.FAILED
+    assert record.failure_code == "131030"
+    text = _failure(record.failure_code)
+    assert text is not None and "lista de autorizados" in text
+    # the same intent replays the same failed result and never reaches Meta a second time
+    again = service.send_template(ctx(), channel.id, IN_WINDOW, TEMPLATE, None, "key-0000031")
+    assert again.created is False
+    assert len([r for r in graph.requests if r["path"].endswith("/messages")]) == 1
+
+
+def test_an_accepted_send_carries_no_failure() -> None:
+    service, _, graph, _ = build()
+    channel = connected(service, graph)
+    record = service.send_template(ctx(), channel.id, IN_WINDOW, TEMPLATE, None, "key-0000032")
+    assert record.state is MessageState.ACCEPTED and record.failure_code is None
+
+
+def test_a_link_of_another_provider_can_be_disconnected_without_calling_any_provider() -> None:
+    """Mock link left behind while Cloud is the active provider: closing it must not deadlock."""
+    service, store, graph, _ = build()
+    mock = MockWhatsAppProvider("test")
+    legacy = ChannelService(lambda: mock, store, Recipients(), fingerprint_secrets=(SECRET,))
+    old = legacy.create_channel(ctx())
+    requests_before = len(graph.requests)
+    closed = service.disconnect(ctx(), old.id)               # the active provider is cloud
+    assert closed.state is ConnectionState.DISCONNECTED
+    assert len(graph.requests) == requests_before            # nothing went to Meta
+    # and the church can now create its Cloud connection
+    assert connected(service, graph).state is ConnectionState.CONNECTED
+
+
+def test_disconnect_still_requires_the_owning_organization_and_the_manager_role() -> None:
+    from app.application.whatsapp_channels import ChannelAccessDenied
+    service, store, graph, _ = build()
+    mock = MockWhatsAppProvider("test")
+    legacy = ChannelService(lambda: mock, store, Recipients(), fingerprint_secrets=(SECRET,))
+    old = legacy.create_channel(ctx())
+    with pytest.raises(ChannelAccessDenied):
+        service.disconnect(ctx(ORG_B), old.id)
+    with pytest.raises(ChannelAccessDenied):
+        service.disconnect(ctx(role="colaborador"), old.id)
+    assert store.channels[old.id]["state"] is not ConnectionState.DISCONNECTED
+
+
+def test_a_link_can_be_closed_when_no_provider_is_enabled() -> None:
+    service, store, graph, _ = build()
+    channel = connected(service, graph)
+
+    def off() -> Any:
+        raise ProviderDisabled("off")
+    closed = ChannelService(off, store, Recipients(), fingerprint_secrets=(SECRET,)).disconnect(
+        ctx(), channel.id)
+    assert closed.state is ConnectionState.DISCONNECTED

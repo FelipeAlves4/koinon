@@ -4,6 +4,8 @@
 #      wa-meta.sh check      valida wa-meta.env e a política do overlay renderizado (não altera nada)
 #      wa-meta.sh on         liga: entrada (meta-in, só o webhook) + saída (meta-out, só graph.facebook.com:443) + api com provedor Cloud
 #      wa-meta.sh probe      prova o isolamento: api sem internet direta, saída só para a Meta, entrada só no webhook
+#      wa-meta.sh operator <connect|template|pause-all|resume-all> [opções]
+#                            roda o comando de operador `flask whatsapp ...` com uma credencial de banco EFÊMERA (veja abaixo)
 #      wa-meta.sh off        desliga: remove entrada, saída e redes meta-*, recria a api em Mock (configuração convencional)
 # Independente do WA-LAB (Evolution); os dois nunca ficam ligados juntos. Sem prune, sem down -v. O TOKEN da Meta não passa por aqui:
 # é digitado uma vez em `flask whatsapp connect` e guardado cifrado no banco.
@@ -209,5 +211,41 @@ off)
   ok "WA-META desligado: api em Mock, sem variáveis da Meta, sem entrada, sem saída e sem redes meta-*. wa-meta.env foi preservado (apague-o à mão se não for reusar)."
   ;;
 
-*) die "uso: wa-meta.sh status | check | on | probe | off" ;;
+operator)
+  # Credencial administrativa do operador SEM guardar segredo: o papel koinon_wa_operator (só EXECUTE nas funções operator_*, sem superusuário,
+  # sem bypass de RLS, no máximo 2 conexões) fica SEM login. Aqui ele ganha uma senha aleatória nova só para este comando e volta a nologin
+  # ao final (ou se o comando falhar). A senha nunca é impressa, não vai em argumento de processo nem em arquivo: passa por stdin do psql e
+  # por variável de ambiente do exec. O token da Meta é digitado no prompt escondido do `connect`.
+  shift
+  sub="${1:-}"
+  case "$sub" in connect|template|pause-all|resume-all) ;; *) die "uso: wa-meta.sh operator <connect|template|pause-all|resume-all> [opções do flask whatsapp]" ;; esac
+  validate_env
+  [ -n "$(svc_id meta-in)" ] || die "o ambiente WA-META não está ligado (wa-meta.sh on)."
+  [ "$(api_provider)" = "cloud" ] || die "a api não está com o provedor Cloud."
+  psql_adm() { dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
+  [ "$(psql_adm -c "select to_regprocedure('koinon_whatsapp.operator_pause_all(boolean)') is not null")" = "t" ] || die "a migration da Central WhatsApp não está aplicada."
+  # Papel mínimo (idempotente). Sem LOGIN por padrão; só membro do grupo que já tem EXECUTE nas funções operator_*.
+  psql_adm >/dev/null <<'SQL'
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'koinon_wa_operator') then
+    create role koinon_wa_operator nologin nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 2;
+  end if;
+  alter role koinon_wa_operator nologin nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 2;
+  grant koinon_whatsapp_operator to koinon_wa_operator;
+end $$;
+SQL
+  lock_operator() { psql_adm -c "alter role koinon_wa_operator nologin password null" >/dev/null 2>&1 || true; }
+  trap lock_operator EXIT
+  pw="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  printf "alter role koinon_wa_operator login password '%s';\n" "$pw" | psql_adm >/dev/null
+  export KOINON_WHATSAPP_OPERATOR_DATABASE_URL="postgresql://koinon_wa_operator:${pw}@db:5432/postgres"
+  unset pw
+  tty_flag=(); [ -t 0 ] || tty_flag=(-T)
+  dcm exec "${tty_flag[@]}" -e KOINON_WHATSAPP_OPERATOR_DATABASE_URL api flask --app app:create_app whatsapp "$@"
+  unset KOINON_WHATSAPP_OPERATOR_DATABASE_URL
+  lock_operator; trap - EXIT
+  [ "$(psql_adm -c "select rolcanlogin from pg_roles where rolname='koinon_wa_operator'")" = "f" ] && ok "credencial do operador revogada (papel sem login)" || die "o papel do operador continua com login: rode wa-meta.sh operator pause-all de novo ou revogue-o à mão."
+  ;;
+
+*) die "uso: wa-meta.sh status | check | on | probe | operator | off" ;;
 esac

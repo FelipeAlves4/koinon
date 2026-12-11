@@ -32,6 +32,17 @@ export const messageStateLabels: Record<MessageState, string> = {
   pending: "Pendente", processing: "Processando", accepted: "Aceita", sent: "Enviada", delivered: "Entregue",
   read: "Lida", failed: "Falhou", delivery_unknown: "Entrega incerta", cancelled: "Cancelada",
 };
+export type SendFeedback = { tone: "ok" | "warn" | "error"; text: string };
+/** What the screen says after the server answered a send. A 2xx only means the request was recorded: the state decides the message. */
+export function sendFeedback(state: string, failure: string | null | undefined, ok: string): SendFeedback {
+  if (state === "failed") return { tone: "error", text: `Não enviada: ${failure ?? "o provedor recusou o envio."} Nada foi entregue.` };
+  if (state === "delivery_unknown") return { tone: "warn", text: "Não sabemos se foi entregue. Confira o histórico e não reenvie sem conferir." };
+  if (state === "cancelled") return { tone: "error", text: "O envio foi cancelado. Nada foi entregue." };
+  if (state === "pending" || state === "processing") return { tone: "warn", text: "Envio em andamento. O resultado aparece no histórico." };
+  return { tone: "ok", text: ok };
+}
+/** Inbound rows are real unless the channel is simulated. */
+export const inboundLabel = (simulated: boolean) => (simulated ? "Recebida (simulada)" : "Recebida");
 export const purposeLabels: Record<Purpose, string> = { acolhimento: "Acolhimento", eventos: "Eventos", comunicados: "Comunicados" };
 export const activityKindLabels: Record<string, string> = {
   channel_created: "Conexão criada", pairing_requested: "Pareamento solicitado", state_changed: "Estado alterado",

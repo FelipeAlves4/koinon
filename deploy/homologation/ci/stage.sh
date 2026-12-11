@@ -517,6 +517,16 @@ wa-meta)
   check "probe terminou com sucesso" [ "$probe_rc" = 0 ]
   check "probe: nenhuma linha FAIL e ao menos 20 PASS" bash -c '[ "$(grep -c "^FAIL" "$1" || true)" = 0 ] && [ "$(grep -c "^PASS" "$1")" -ge 20 ]' _ "$EVID/wa-meta-probe.txt"
 
+  # --- (4b) credencial administrativa do operador: efêmera, sem segredo guardado, revogada ao final -------------------------------------
+  check "wa-meta.sh operator recusa subcomando fora da lista" bash -c '! bash "$1" operator shell' _ "$WM"
+  set +e; bash "$WM" operator pause-all > "$EVID/wa-meta-operator.txt" 2>&1; op_rc=$?
+  bash "$WM" operator resume-all >> "$EVID/wa-meta-operator.txt" 2>&1; op2_rc=$?; set -e
+  check "operator pause-all e resume-all funcionam com a credencial efêmera" bash -c '[ "$1" = 0 ] && [ "$2" = 0 ]' _ "$op_rc" "$op2_rc"
+  check "operator: a pausa global voltou a falso" [ "$(sql_val "select paused from koinon_whatsapp.settings")" = "f" ]
+  check "operator: o papel koinon_wa_operator ficou sem login e sem senha" [ "$(sql_val "select rolcanlogin::text || coalesce(rolpassword is not null, false)::text from pg_roles r left join pg_authid a using (rolname) where r.rolname='koinon_wa_operator'")" = "ffalse" ]
+  check "operator: papel sem superusuário e sem bypass de RLS" [ "$(sql_val "select not rolsuper and not rolbypassrls from pg_roles where rolname='koinon_wa_operator'")" = "t" ]
+  check "operator: a saída não imprime o DSN nem a senha" bash -c '! grep -qE "postgresql://|password" "$1"' _ "$EVID/wa-meta-operator.txt"
+
   # --- (5) adaptador REAL da api pela saída: um token FALSO é recusado pela própria Meta (prova o caminho; nenhuma mensagem) ---------
   dc exec -T api python - > "$EVID/wa-meta-adapter.txt" 2>&1 <<'PY' || true
 from app.infrastructure.whatsapp import CloudWhatsAppProvider

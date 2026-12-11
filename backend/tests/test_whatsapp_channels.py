@@ -259,14 +259,16 @@ def test_every_operation_refuses_a_channel_of_another_provider(world) -> None:
     service, spy = real_service(store)              # the active provider is now Evolution
     who = ctx(ORG_A)
     for call in (lambda: service.refresh_status(who, channel.id),
-                 lambda: service.pairing_qr(who, channel.id),
-                 lambda: service.disconnect(who, channel.id)):
+                 lambda: service.pairing_qr(who, channel.id)):
         with pytest.raises(ChannelProviderMismatch):
             call()
     with pytest.raises(SendRefused, match="provider_mismatch"):
         service.send_text(who, channel.id, "p-ok", "oi", "key-12345678")
     assert spy.calls == 0                           # nothing reached the real transport
     assert store.channels[channel.id]["state"] is ConnectionState.CONNECTED
+    # Closing the link is the one allowed exit: local only, no provider is called.
+    assert service.disconnect(who, channel.id).state is ConnectionState.DISCONNECTED
+    assert spy.calls == 0
 
 
 def test_a_real_channel_is_never_driven_through_the_mock(world) -> None:
@@ -274,10 +276,12 @@ def test_a_real_channel_is_never_driven_through_the_mock(world) -> None:
     store.channels["ch-real"] = {"org": ORG_A, "provider": "evolution", "external": "s23-real",
                                  "state": ConnectionState.CONNECTED, "at": None}
     for call in (lambda: service.refresh_status(ctx(ORG_A), "ch-real"),
-                 lambda: service.pairing_qr(ctx(ORG_A), "ch-real"),
-                 lambda: service.disconnect(ctx(ORG_A), "ch-real")):
+                 lambda: service.pairing_qr(ctx(ORG_A), "ch-real")):
         with pytest.raises(ChannelProviderMismatch):
             call()
+    assert mock.sent == []
+    # The orphan can still be closed (locally), so it never blocks a new connection.
+    assert service.disconnect(ctx(ORG_A), "ch-real").state is ConnectionState.DISCONNECTED
     assert mock.sent == []
 
 

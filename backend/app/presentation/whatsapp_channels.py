@@ -152,6 +152,7 @@ def _page(service_page: dict[str, Any], limit: int,
 _FAILURES = {
     "recipient_not_authorized": "Destinatário sem autorização de contato.",
     "stuck_processing": "O envio ficou sem confirmação.",
+    "131030": "O destinatário não está na lista de autorizados da conta de teste da Meta.",
     "131047": "Fora da janela de 24 horas: use um modelo aprovado.",
     "131026": "A mensagem não pôde ser entregue a este número.",
     "131049": "O WhatsApp não entregou a mensagem para proteger a qualidade do número.",
@@ -353,7 +354,8 @@ def send(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnVal
         record = service.send_text(
             tenant_context(), str(channel_id), body["personId"], body["text"], key,
             body.get("purpose", "comunicados"))
-        return _json({"id": record.id, "state": record.state.value, "created": record.created},
+        return _json({"id": record.id, "state": record.state.value, "created": record.created,
+                      "failure": _failure(record.failure_code)},
                      202 if record.created else 200)
     return _guarded(run)
 
@@ -395,7 +397,8 @@ def send_template(organization_id: uuid.UUID, channel_id: uuid.UUID) -> Response
             return _error("rate_limited", 429)
         record = service.send_template(
             tenant_context(), str(channel_id), body["personId"], body["templateId"], texts, key)
-        return _json({"id": record.id, "state": record.state.value, "created": record.created},
+        return _json({"id": record.id, "state": record.state.value, "created": record.created,
+                      "failure": _failure(record.failure_code)},
                      202 if record.created else 200)
     return _guarded(run)
 

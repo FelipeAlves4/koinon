@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · WA 02 · validação real e estabilização (5 correções)
+
+- Evidência real sanitizada (homologação em `3601120`, produção intacta, probe WA-META 31 PASS): 11:04 `hello_world` enviado pela Central, recebido e lido; 11:06 resposta do celular recebida pelo webhook real; 11:07 texto personalizado enviado, recebido e lido; banco com provedor `cloud`, ids externos presentes e estados `delivered`/`read`. Sem números, tokens ou nomes.
+- Corrigido: (1) rótulo “Recebida (simulada)” só em canal simulado (`inboundLabel`); (2) feedback de envio guiado pelo estado devolvido (`sendFeedback`; API passa a devolver `failure`; 131030 com texto próprio; recusa reinicia a chave de idempotência); (3) `ChannelService.disconnect` fecha localmente vínculo de outro provedor, sem chamar provedor; (4) `wa-meta.sh operator …` com papel `koinon_wa_operator` efêmero (nologin ao fim), com prova no CI; (5) nono dígito investigado: nenhum caminho do código o remove ou acrescenta; hipótese (lista da Meta/wa_id sem o 9) pendente de confirmação pelo operador, query sanitizada em `wa02-meta-cloud-demo.md`.
+- Testes de regressão: `backend/tests/test_whatsapp_cloud.py` (rejeição 131030, desconexão cruzada, org/papel, sem provedor), `test_whatsapp_channels.py` (desconexão agora local), `src/domain/whatsapp-center.test.ts`, `src/lib/phone.test.ts`. Nada alterado na VPS/produção; o CI da etapa `wa-meta` ganhou a prova do operador.
+- Pendente: confirmar o formato do número de teste (com/sem 9) com o operador; rodar o novo `wa-meta.sh operator` na VPS exige atualizar o checkout (comandos no roteiro de implantação incremental).
+
 ## 2026-12-11 · WA 02 aprovada nos testes; roteiro de implantação incremental atualizado
 
 - WA 02 aprovada nos testes automatizados no SHA `36011203656dcf22d8ad1bbfa1877516a56d36d1` (8 jobs verdes nos dois workflows). Nenhuma fase nova iniciada.

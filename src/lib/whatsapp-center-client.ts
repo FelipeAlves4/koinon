@@ -41,10 +41,10 @@ export function createCenterApi(organizationId: string, fetcher: typeof fetch = 
     summary: (id: string, signal?: AbortSignal) => call<Summary>(`/${id}/summary`, {}, signal),
     recipients: (purpose: Purpose, search: string) => call<{ items: Recipient[] }>(`/recipients${query({ purpose, q: search })}`),
     send: (id: string, key: string, body: { personId: string; text: string; purpose: Purpose }) =>
-      post<{ id: string; state: string; created: boolean }>(`/${id}/messages`, body, { "Idempotency-Key": key }),
+      post<{ id: string; state: string; created: boolean; failure?: string | null }>(`/${id}/messages`, body, { "Idempotency-Key": key }),
     templates: (signal?: AbortSignal) => call<{ items: Template[] }>("/templates", {}, signal),
     sendTemplate: (id: string, key: string, body: { personId: string; templateId: string; texts?: Record<string, string> }) =>
-      post<{ id: string; state: string; created: boolean }>(`/${id}/template-messages`, body, { "Idempotency-Key": key }),
+      post<{ id: string; state: string; created: boolean; failure?: string | null }>(`/${id}/template-messages`, body, { "Idempotency-Key": key }),
     simulate: (id: string, body: { kind: string; messageId?: string }) =>
       post<{ outcome: string }>(`/${id}/simulate`, body),
   };

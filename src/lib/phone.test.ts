@@ -43,3 +43,33 @@ describe("optionalPhone", () => {
     expect(optionalPhone("123")).toMatchObject({ ok: false });
   });
 });
+
+describe("nono dígito (investigação de 11/12/2026)", () => {
+  it("a normalização nunca remove nem acrescenta o 9: o que foi digitado é o que é guardado", () => {
+    const cases: Array<[string, string]> = [
+      ["(11) 99999-9999", "+5511999999999"],      // 9 dígitos após o DDD: mantém o 9
+      ["(11) 9999-9999", "+551199999999"],        // 8 dígitos digitados: NÃO inventa o 9
+      ["11999999999", "+5511999999999"],
+      ["1199999999", "+551199999999"],
+      ["+55 11 98888-7777", "+5511988887777"],
+      ["+55 11 8888-7777", "+551188887777"],
+      ["(55) 99999-9999", "+5555999999999"],      // DDD 55 (RS): o "55" do DDD não é confundido com o país
+      ["(55) 3333-4444", "+555533334444"],
+      ["55 11 99999-9999", "+5511999999999"],
+    ];
+    for (const [typed, stored] of cases) expect(ok(typed), typed).toBe(stored);
+  });
+  it("o mesmo número digitado com e sem máscara dá o mesmo valor", () => {
+    const forms = ["11988887777", "(11) 98888-7777", "11 98888 7777", "011 98888-7777", "+55 11 98888-7777", "5511988887777"];
+    expect(new Set(forms.map(ok)).size).toBe(1);
+  });
+  it("o valor guardado volta idêntico ao ser reaberto e salvo de novo (edição não perde dígito)", () => {
+    for (const typed of ["(11) 98888-7777", "(11) 8888-7777", "(55) 99999-9999"]) {
+      const stored = ok(typed)!;
+      expect(ok(stored)).toBe(stored);
+    }
+  });
+  it("número com o 9 e número sem o 9 são valores diferentes: a escolha entre os dois é de quem digita", () => {
+    expect(ok("(11) 98888-7777")).not.toBe(ok("(11) 8888-7777"));
+  });
+});

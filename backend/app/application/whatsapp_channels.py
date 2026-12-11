@@ -81,6 +81,7 @@ class MessageRecord:
     state: MessageState
     created: bool
     conflict: bool = False
+    failure_code: str | None = None   # set only on the result of a send that just ran
 
 
 class ChannelStore(Protocol):
@@ -294,9 +295,20 @@ class ChannelService:
 
     def disconnect(self, context: TenantContext, channel_id: str) -> Channel:
         self._require_manager(context)
-        channel, provider = self._bound(context, channel_id)
-        info = provider.disconnect(channel.external_instance_id)
-        self._store.set_state(channel_id, context.organization_id, info.state, None)
+        channel = self._channel(context, channel_id)
+        try:
+            provider: WhatsAppProvider | None = self._provider()
+        except ProviderError:
+            provider = None
+        if (provider is None or channel.provider != provider.name
+                or channel.simulated != provider.capabilities.simulated):
+            # A link left by another provider (or with none active) can never be driven by the
+            # current one: closing it must not need that provider, so it is only closed here.
+            # No provider call is made and nothing is sent anywhere.
+            state = ConnectionState.DISCONNECTED
+        else:
+            state = provider.disconnect(channel.external_instance_id).state
+        self._store.set_state(channel_id, context.organization_id, state, None)
         return self._channel(context, channel_id)
 
     # -- sending ---------------------------------------------------------------------------
@@ -378,7 +390,7 @@ class ChannelService:
             return MessageRecord(record.id, MessageState.PROCESSING, True)
         logger.info("whatsapp_channel_send", extra={
             "channel_id": channel_id, "state": state.value, "failure": failure})
-        return MessageRecord(record.id, state, True)
+        return MessageRecord(record.id, state, True, False, failure)
 
     # -- approved templates (Cloud API) -------------------------------------------------------
     def list_templates(self, context: TenantContext) -> list[dict[str, Any]]:

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isTransportFailure, messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import {
   MAX_TEMPLATE_TEXT, MAX_TEXT, canSend, createSendIntent, canSimulateReceipt, formatWhen, isOfficial, messageStateLabels,
-  purposeLabels, templatePreview, type Channel, type ChannelMessage, type Purpose, type Recipient, type Template,
+  purposeLabels, sendFeedback, templatePreview, inboundLabel, type Channel, type ChannelMessage, type Purpose, type Recipient, type Template,
 } from "@/domain/whatsapp-center";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,8 +84,11 @@ function TemplateComposer({ api, channel, onSent }: { api: CenterApi; channel: C
     const response = await api.sendTemplate(channel.id, key, { personId, templateId: template.id, texts: template.textPositions.length ? clean : undefined });
     lock.current = false; setSending(false);
     if (response.ok) {
-      intent.reset(); setReviewing(false); setTexts({});
-      setResult({ tone: "ok", text: "Modelo aceito pela Meta. A entrega será confirmada no histórico pelos recibos reais." });
+      const feedback = sendFeedback(response.data.state, response.data.failure, "Modelo aceito pela Meta. A entrega será confirmada no histórico pelos recibos reais.");
+      // A rejected send is final for this intent: the next attempt must use a new key. An uncertain one keeps it.
+      if (feedback.tone !== "warn") intent.reset();
+      setReviewing(false); if (feedback.tone === "ok") setTexts({});
+      setResult(feedback);
       onSent();
       return;
     }
@@ -173,8 +176,10 @@ function Composer({ api, channel, onSent }: { api: CenterApi; channel: Channel; 
     const response = await api.send(channel.id, key, { personId, text: trimmed, purpose });
     lock.current = false; setSending(false);
     if (response.ok) {
-      intent.reset(); setText(""); setReviewing(false);
-      setResult({ tone: "ok", text: channel.simulated ? "Envio simulado registrado. Nenhuma mensagem real foi enviada." : "Mensagem aceita para envio." });
+      const feedback = sendFeedback(response.data.state, response.data.failure, channel.simulated ? "Envio simulado registrado. Nenhuma mensagem real foi enviada." : "Mensagem aceita para envio.");
+      if (feedback.tone !== "warn") intent.reset();
+      setReviewing(false); if (feedback.tone === "ok") setText("");
+      setResult(feedback);
       onSent();
       return;
     }
@@ -266,7 +271,7 @@ function History({ api, channel, simulationEnabled, version }: { api: CenterApi;
       : items && items.length === 0 ? <p className="cc-note" role="status">Nenhuma mensagem ainda. Os envios aparecem aqui com o estado de cada um.</p>
       : <ul className="cc-messages">{items?.map(message => <li key={message.id}>
         <div className="cc-row">
-          <strong>{message.direction === "inbound" ? "Recebida (simulada)" : message.recipient ?? "Destinatário removido"}</strong>
+          <strong>{message.direction === "inbound" ? inboundLabel(message.simulated) : message.recipient ?? "Destinatário removido"}</strong>
           <span className={`cc-badge cc-msg-${message.state}`}>{messageStateLabels[message.state]}</span>
         </div>
         <p className="cc-note">{formatWhen(message.createdAt)}{message.purpose ? ` · ${purposeLabels[message.purpose]}` : ""}{message.simulated ? " · Simulada: nenhuma mensagem real foi enviada" : ""}</p>

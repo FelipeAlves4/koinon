@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canDisconnect, canPair, canSend, canSimulateReceipt, channelStateLabels, contextualAction, createSendIntent,
-  currentChannel, failureText, isLive, isOfficial, messageStateLabels, providerLabel, secondsLeft, templatePreview,
+  currentChannel, failureText, isLive, inboundLabel, isOfficial, messageStateLabels, sendFeedback, providerLabel, secondsLeft, templatePreview,
   type Channel, type ChannelState,
 } from "./whatsapp-center";
 
@@ -84,5 +84,30 @@ describe("pairing countdown", () => {
     expect(secondsLeft("2026-12-09T12:00:30Z", now)).toBe(30);
     expect(secondsLeft("2026-12-09T11:59:00Z", now)).toBe(0);
     expect(secondsLeft(null, now)).toBeNull();
+  });
+});
+
+describe("feedback de envio (validação real de 11/12/2026)", () => {
+  const okText = "Modelo aceito pela Meta.";
+  it("um envio recusado pelo provedor (ex.: erro 131030) nunca aparece como sucesso", () => {
+    const feedback = sendFeedback("failed", "O destinatário não está na lista de autorizados da conta de teste da Meta.", okText);
+    expect(feedback.tone).toBe("error");
+    expect(feedback.text).toContain("lista de autorizados");
+    expect(feedback.text).not.toContain("aceito");
+  });
+  it("falha sem motivo conhecido continua sendo erro", () => {
+    expect(sendFeedback("failed", null, okText)).toMatchObject({ tone: "error" });
+    expect(sendFeedback("cancelled", undefined, okText).tone).toBe("error");
+  });
+  it("incerto e em andamento pedem conferência, sem prometer entrega", () => {
+    expect(sendFeedback("delivery_unknown", null, okText).tone).toBe("warn");
+    expect(sendFeedback("processing", null, okText).tone).toBe("warn");
+  });
+  it("só os estados aceitos mostram o texto de sucesso", () => {
+    for (const state of ["accepted", "sent", "delivered", "read"]) expect(sendFeedback(state, null, okText)).toEqual({ tone: "ok", text: okText });
+  });
+  it("mensagem recebida é 'Recebida'; 'simulada' só em canal simulado", () => {
+    expect(inboundLabel(false)).toBe("Recebida");
+    expect(inboundLabel(true)).toBe("Recebida (simulada)");
   });
 });
