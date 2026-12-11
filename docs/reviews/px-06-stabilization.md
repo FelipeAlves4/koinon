@@ -48,6 +48,8 @@ CI verde nos 4 jobs (quality, isolated-sql, auth-stack-smoke, infrastructure) no
 
 ## 7. Atualização incremental da homologação (preserva dados sintéticos)
 
+Procedimento completo, com comandos exatos (SCP/SSH, backup, reversão e validação humana): `docs/operations/homologation-incremental-update.md`. A prova automatizada roda no job `update` do workflow de homologação. O resumo abaixo é apenas orientativo.
+
 Só com autorização explícita do responsável e fora desta branch de trabalho.
 1. Confirmar CI verde no commit alvo da branch.
 2. Backup lógico do banco `koinon-hml` e do volume de estado antes de qualquer mudança.

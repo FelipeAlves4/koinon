@@ -2,7 +2,7 @@
 # SOMENTE CI (homologation-validation.yml): etapas da validação da infraestrutura de homologação num runner descartável.
 # Reaproveita as funções e os scripts REAIS de deploy/homologation (lib.sh, init.sh, up.sh, status.sh, down.sh): o que roda aqui é o que a fase 2 rodará.
 # Uso (a partir de /opt/koinon-hml/app): bash deploy/homologation/ci/stage.sh <etapa>
-# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | collect | down
+# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | ui-px06 | collect | down
 # cold-start = instalação do zero com o up.sh REAL (sem imagens nem segredos prévios), exatamente como a 1ª subida na VPS.
 source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 [ "${GITHUB_ACTIONS:-}" = "true" ] || die "este script só roda no GitHub Actions (runner descartável)."
@@ -201,7 +201,7 @@ SQL
   : > "$EVID/sql-suites.txt"
   # As suítes do projeto usam o emissor do Supabase CLI local (mesmo seed.sql do CI). Entra só durante as suítes e sai depois.
   psql_db -q -f - < "$HML_REPO/supabase/seed.sql"
-  for t in auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options pre_launch_remediation forms_signup_links whatsapp_messaging whatsapp_channels whatsapp_communication_center; do
+  for t in auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options pre_launch_remediation forms_signup_links whatsapp_messaging whatsapp_channels whatsapp_communication_center px06_platform_membership px06_phone_connect px06_automation_remove; do
     if dc exec -T db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -v manager_a="$ma" -v manager_b="$mb" -v collaborator="$co" -v platform_admin="$pa" -f - < "$HML_REPO/supabase/tests/$t.sql" > "$EVID/sql-$t.log" 2>&1; then
       ok "suíte SQL $t"; echo "PASS $t" | tee -a "$EVID/sql-suites.txt" >> "$EVID/checks.log"
     else
@@ -289,7 +289,7 @@ except Exception as e:
   finish
   ;;
 
-ui)
+ui|ui-px06)
   cd "$HML_REPO"
   origin="$(envval HML_APP_ORIGIN)"
   # Borda HTTPS simulada (o que o `tailscale serve` fará na fase 2)
@@ -306,9 +306,9 @@ ui)
   psql_db -q <<'SQL'
 insert into public.people (id, organization_id, congregation_id, name, status, phone) values
   ('e3000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111', 'Pessoa Central Sintética', 'membro', '+5511961110001'),
-  ('e3000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111', 'Sem Consentimento Central', 'membro', '+5511961110002');
+  ('e3000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', '31111111-1111-4111-8111-111111111111', 'Sem Consentimento Central', 'membro', '+5511961110002') on conflict do nothing;
 insert into public.communication_preferences (organization_id, person_id, channel, purpose, allowed, recorded_at)
-values ('11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
+values ('11111111-1111-4111-8111-111111111111', 'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now()) on conflict do nothing;
 SQL
   # Diagnóstico informativo: o mesmo caminho do app, com o SDK oficial, e o estado do banco no momento dos testes
   { psql_db -c "select provider, issuer, audience, enabled from koinon_private.identity_issuers" 2>&1 || true
@@ -321,8 +321,11 @@ SQL
   export E2E_PASSWORD="$(envval HML_E2E_PASSWORD)" E2E_ORIGIN="$origin" NODE_EXTRA_CA_CERTS="$TMP/edge/ca.pem"
   export API_URL="$(envval HML_SUPABASE_URL)" ANON_KEY="$(envval HML_ANON_KEY)" KOINON_WHATSAPP_CENTER_UI_ENABLED=true
   st=0
+  # ui-px06 (prova de atualização): só os fluxos da PX 06, sobre os dados preservados da instalação anterior.
+  specs="tests/homologation/hml-flows.spec.ts tests/communication-center.spec.ts tests/px05-journeys-persisted.spec.ts"
+  [ "$stage" = "ui-px06" ] && specs="tests/px06-access.spec.ts tests/px06-people-connect.spec.ts"
   timed ui-tests npx playwright test -c playwright.homologation.config.ts \
-    tests/homologation/hml-flows.spec.ts tests/communication-center.spec.ts tests/px05-journeys-persisted.spec.ts 2>&1 | tee "$EVID/playwright.txt" || st=$?
+    $specs 2>&1 | tee "$EVID/playwright.txt" || st=$?
   [ "${PIPESTATUS[0]}" -eq 0 ] || st=1
   kill "$stats" 2>/dev/null || true; wait "$stats" 2>/dev/null || true
   [ -f test-results/hml-report.json ] && cp test-results/hml-report.json "$EVID/playwright-report.json"
