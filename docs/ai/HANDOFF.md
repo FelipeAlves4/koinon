@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-11 · COMMERCIAL LAUNCH 02 · preparação operacional (somente documentação)
+
+- Guia: `docs/operations/commercial-launch-02-runbook.md` (domínio/HTTPS, SMTP, Auth, migrations, backup, webhook e WhatsApp por igreja, roteiro de 10 passos da primeira igreja, monitoramento, bloqueadores). Nada foi executado, contratado ou alterado em VPS/produção/DNS/Supabase remoto; nenhum código mudou.
+- CI `48864315071` (f65e0e8): quality, isolated-sql e infrastructure verdes; `auth-stack-smoke` ainda em andamento na única consulta feita (sem correção a aplicar).
+- Achados que bloqueiam: homologação usa `GOTRUE_MAILER_AUTOCONFIRM=true` e não é pública (não valida confirmação de e-mail); **não existe recuperação de senha no app**; `deploy/Caddyfile` não expõe o webhook Cloud e a api fica em loopback; `wa-meta.sh operator` só existe para `koinon-hml`; `KOINON_APP_ORIGIN` precisa ser `https://salmo23.tech`; colisão de migration `20261217120000` (PX 06 × ME 01) bloqueia integração com o Codex.
+
 ## 2026-12-11 · COMMERCIAL LAUNCH 01 · estabilização (CI 48857384648 → nova execução aguarda)
 
 - **Falha `commercial_launch_01.sql:105` ("linked as manager") era do teste, não da implementação.** `accept_organization_invite` retornou `ok` (asserção anterior passou); a leitura seguinte era feita como o colaborador, e a política `own_membership` só mostra vínculo de igreja com `status='active'` — a igreja do teste estava suspensa. RLS inalterada; a prova do vínculo agora é feita como dono da tabela (`reset role`). Teste novo: e-mail **não confirmado** nunca vincula (a confirmação segue obrigatória no aceite: `email_confirmed_at is not null`; o `enable_confirmations=false` do `config.toml` é só local).
