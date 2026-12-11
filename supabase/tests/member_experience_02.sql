@@ -53,7 +53,7 @@ select pg_temp.ensure(public.save_manager_tour_progress('11111111-1111-4111-8111
 select pg_temp.ensure(public.save_manager_tour_progress('11111111-1111-4111-8111-111111111111',1,'completed',4)='completed','manager completion');
 select pg_temp.ensure((select status='completed' and step=4 from public.member_tour_progress
  where tour_id='manager-11111111-1111-4111-8111-111111111111' and version=1),'manager own progress');
-select pg_temp.denied('select public.save_manager_tour_progress(''22222222-2222-4222-8222-222222222222'',1,''active'',0)');
+select pg_temp.denied('select public.save_manager_tour_progress(''33333333-3333-4333-8333-333333333333'',1,''active'',0)');
 select pg_temp.become('member_a');
 select pg_temp.ensure((select count(*) from public.member_tour_progress where tour_id like 'manager-%')=0,'manager progress isolated');
 reset role;
