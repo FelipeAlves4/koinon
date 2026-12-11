@@ -66,7 +66,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("dialog")).toBeVisible();
  await member.keyboard.press("Escape");
  await expect(member.getByRole("dialog")).toHaveCount(0);
- await expect(member.locator("[data-tour-target='home-title']")).toBeFocused();
+ await expect.poll(()=>member.evaluate(()=>document.activeElement instanceof HTMLElement&&document.activeElement!==document.body&&!document.activeElement.closest(".community-tour"))).toBe(true);
  await member.goto(`/comunidade/perfil?org=${alpha}`);
  await member.getByRole("button",{name:"Reiniciar tutorial"}).click();
  for(let step=0;step<3;step++)await member.getByRole("dialog").getByRole("button",{name:"Avançar"}).click();

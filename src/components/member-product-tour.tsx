@@ -19,10 +19,13 @@ export function MemberProductTour({progress}:{progress:MemberTourProgress}){
    if(!result.ok){setError(true);return;}
    if(status==="active")setStep(nextStep);
    else{
+    const fallback=document.querySelector<HTMLElement>("[data-tour-target='home-title']");
+    const previous=returnFocus.current;
+    const restore=previous?.isConnected&&!previous.closest(".community-tour")?previous:fallback;
     setOpen(false);
+    restore?.focus();
     requestAnimationFrame(()=>{
-     const fallback=document.querySelector<HTMLElement>("[data-tour-target='home-title']");
-     (returnFocus.current?.isConnected?returnFocus.current:fallback)?.focus();
+     if(document.activeElement===document.body)restore?.focus();
     });
    }
   }catch{setError(true);}finally{setBusy(false);}
