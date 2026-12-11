@@ -6,6 +6,7 @@ do $$
 declare
   canonical_fks integer;
   member_fks integer;
+  member_tour_fks integer;
 begin
   select count(*) into canonical_fks
   from pg_constraint c
@@ -14,7 +15,7 @@ begin
     and c.convalidated
     and c.conrelid not in ('public.member_invites'::regclass,
       'public.member_access_requests'::regclass,'public.member_access'::regclass,
-      'public.member_access_audit'::regclass);
+      'public.member_access_audit'::regclass,'public.member_tour_progress'::regclass);
   -- 21 migrated by AUTH-01B.1, 4 from the journey builder, 4 from signup links
   -- and 2 from WhatsApp campaigns.
   if canonical_fks <> 31 then
@@ -28,6 +29,13 @@ begin
       'public.member_access_audit'::regclass);
   if member_fks <> 8 then
     raise exception 'expected 8 validated ME01 identity FKs, got %', member_fks;
+  end if;
+  select count(*) into member_tour_fks from pg_constraint c
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+    and c.confrelid = 'koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid = 'public.member_tour_progress'::regclass;
+  if member_tour_fks <> 1 then
+    raise exception 'expected 1 validated ME02 tour identity FK, got %', member_tour_fks;
   end if;
   if exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace
