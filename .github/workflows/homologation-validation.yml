@@ -117,7 +117,7 @@ jobs:
         continue-on-error: true
         run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" wa-lab
 
-      - name: WA-META optional profile (Meta Cloud API: one-route entry, egress only to graph.facebook.com:443, fake token, Mock restored on off)
+      - name: WA-META optional profile (Meta Cloud API, one-route entry, egress only to graph.facebook.com, fake token, Mock restored on off)
         id: wameta
         continue-on-error: true
         run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" wa-meta
