@@ -13,6 +13,7 @@ test.describe("PX 06 · acesso por papel e administração global", () => {
     await page.getByRole("textbox", { name: "E-mail" }).fill(email);
     await page.getByLabel("Senha").fill(password!);
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
+    await page.waitForURL(/\/(area|platform)/);
   }
 
   test("o administrador global, sem vínculo pastoral, entra em /platform", async ({ page }) => {

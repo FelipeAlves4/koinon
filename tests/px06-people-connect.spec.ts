@@ -30,10 +30,10 @@ test.describe("PX 06 · telefone, Connect e aptidão para mensagens", () => {
     await expect(page.locator(".connect-turn.assistant .connect-who").last()).toHaveText("Secretária virtual");
     await expect(page.locator(".connect-turn.user .connect-who").last()).toHaveText("Você");
     await semTelefone.click();
-    await expect(page.locator(".connect-confirm")).toContainText("Sem telefone: esta pessoa não receberá mensagens");
-    await expect(page.locator(".connect-confirm")).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+    await expect(page.locator("div.connect-confirm")).toContainText("Sem telefone: esta pessoa não receberá mensagens");
+    await expect(page.locator("div.connect-confirm")).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/);
     await page.screenshot({ path: info.outputPath("px06-connect-sem-telefone.png"), fullPage: true });
-    await page.locator(".connect-confirm").getByRole("button", { name: "Cancelar" }).click();
+    await page.locator("div.connect-confirm").getByRole("button", { name: "Cancelar" }).click();
     await expect(page.locator(".connect-bubble.assistant").last()).toContainText("cancelado");
     await page.goto(`/area/pessoas?org=${alpha}&q=Ana+Provis%C3%B3ria`);
     await expect(page.getByText("Ana Provisória")).toHaveCount(0);
