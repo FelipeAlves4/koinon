@@ -10,11 +10,12 @@ label="${1:?uso: restore.sh <rótulo>}"
 [[ "$label" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "rótulo inválido."
 dir="$HML_ROOT/backups/$label"
 [ -f "$dir/db.dump" ] || die "backup $label não encontrado."
-"$HML_DIR/restore-check.sh" "$label"
+# </dev/null: o "docker compose exec" herda a entrada padrão e consumiria a confirmação digitada/enviada por pipe.
+"$HML_DIR/restore-check.sh" "$label" </dev/null
 printf '%sIsto troca o banco da homologação pelo backup %s. O banco atual é guardado, não apagado.%s\nDigite %s para continuar: ' "$c_ylw" "$label" "$c_off" "$HML_PROJECT"
 read -r answer
 [ "$answer" = "$HML_PROJECT" ] || die "confirmação não confere; nada foi alterado."
-admin() { dc exec -T db psql -h 127.0.0.1 -U postgres -d template1 -v ON_ERROR_STOP=1 "$@"; }
+admin() { dc exec -T db psql -h 127.0.0.1 -U postgres -d template1 -v ON_ERROR_STOP=1 "$@" </dev/null; }
 new="postgres_restored_$$"; old="postgres_before_restore_$(printf '%s' "$label" | tr -c 'A-Za-z0-9_' '_')"
 admin -qAt -c "select 1 from pg_database where datname = '$old'" | grep -q 1 && die "já existe o banco $old; renomeie ou remova-o manualmente antes."
 log "== parando os serviços que usam o banco (o banco continua no ar)"

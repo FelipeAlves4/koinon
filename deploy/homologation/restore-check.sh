@@ -12,7 +12,7 @@ dir="$HML_ROOT/backups/$label"
 (cd "$dir" && sha256sum -c --quiet <(sed -n '/^sha256:/,$p' manifest.txt | tail -n +2 | sed 's/^  //')) || die "soma de verificação do backup não confere: o backup foi alterado ou está corrompido."
 ok "somas de verificação do backup conferem"
 scratch="hml_restore_check_$$"
-admin() { dc exec -T db psql -h 127.0.0.1 -U postgres -d template1 -v ON_ERROR_STOP=1 "$@"; }
+admin() { dc exec -T db psql -h 127.0.0.1 -U postgres -d template1 -v ON_ERROR_STOP=1 "$@" </dev/null; }
 cleanup() { admin -qAt -c "drop database if exists $scratch" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 admin -q -c "create database $scratch"
