@@ -1,5 +1,10 @@
 # Handoff entre agentes
 
+## 2026-12-11 · ME 03B, checkpoint visual pendente de aprovação
+
+- Shell e Home do membro redesenhados nos componentes compartilhados `CommunityShell` e `CommunityHomeView`; a fixture ME 03 renderiza ambos. Detalhes e limites em `docs/design/member-experience-03b-checkpoint.md`; capturas 390/1440 em `docs/evidence/member-experience-03b/`.
+- Typecheck, ESLint e verificação Playwright local em 320/390/1440 passaram sem overflow; navegação mobile para Avisos funcionou. CI do redesign e aparelho real pendentes. Preview em `/visual-test/member-experience-03?view=home` no servidor `next dev` local. Parar para avaliação antes de alterar Avisos, Notificações, Perfil ou Product Tour.
+
 ## 2026-12-11 · Member Experience 03 (`feature/member-experience-01`)
 
 - Relatório e aceite em `docs/design/member-experience-03.md`; 28 capturas autenticadas sintéticas em `docs/evidence/member-experience-03/authenticated/`. Entregues editor e prévia pastoral, publicação/arquivo auditados, audiência por igreja/congregação, Home e lista de avisos, detalhe, central interna com contador, leitura individual/geral, paginação e estados de indisponibilidade. Sem envio externo ou fan-out.
