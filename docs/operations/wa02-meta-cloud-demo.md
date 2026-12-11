@@ -31,35 +31,52 @@ Novo:
 - Pausa: `flask whatsapp pause-all` e a pausa por número bloqueiam o canal Cloud (a função de credencial retorna nulo).
 - Classificação: `accepted` → Aceita; Meta recusou/limite → Falhou; token/conta (blocking) → Falhou com aviso ao operador; resposta incerta/timeout → **Entrega incerta**, nunca reenviada sozinha.
 
-## Procedimento da primeira demonstração real
+## Evidência do envio real pela API oficial (sem a Central)
 
-Pré-requisitos (fora do Claude): app de desenvolvimento na Meta com número de teste, token temporário ou de usuário do sistema, destinatário **cadastrado como número de teste** da própria conta de desenvolvimento, e modelo aprovado (`hello_world`/en_US serve; um modelo próprio `pt_BR` é melhor).
+Antes da Central, o envio real foi validado pela ferramenta mínima `backend/tools/cloud_send_once.py --text` (WA 01), com número de teste da Meta:
 
-1. **Ambiente isolado.** Não use a homologação convencional (continua em Mock). Use uma instância separada (ver “Ambiente `wa-meta`”).
-2. **Variáveis** (sem commitar valores): `KOINON_WHATSAPP_CONNECTIONS_ENABLED=true`, `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=cloud`, `KOINON_WHATSAPP_CLOUD_ENABLED=true`, `KOINON_WHATSAPP_CREDENTIAL_KEY` (32 bytes em base64), `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `KOINON_WHATSAPP_DATABASE_URL`, `KOINON_WHATSAPP_CENTER_UI_ENABLED=true`. `KOINON_WHATSAPP_MOCK_ENABLED=false`.
-3. **Cadastrar o número** (token digitado, nunca como argumento): `flask whatsapp connect --organization <uuid> --waba <waba_id> --phone-number-id <id>`.
-4. **Cadastrar o modelo** como a Meta aprovou: `flask whatsapp template --organization <uuid> --name hello_world --language en_US --category utility --purpose comunicados --body "Hello World" --status approved`.
-5. **Assinar o webhook** no painel da Meta: URL pública `https://<host>/api/v1/communication/whatsapp/cloud/webhook`, token de verificação igual a `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, campo `messages`. A Meta chama o `GET` de desafio; deve retornar 200.
-6. **Central → Conexões → Criar conexão.** Deve ficar “Conectado” (a Meta confirmou que o número pertence à conta). Se ficar “Falha”, confira token, WABA e id do número.
-7. **Pessoa de teste** com telefone = o número de teste da Meta, consentimento de “comunicados” registrado e dado sintético.
-8. **Mensagens → Modelo aprovado → Revisar → Confirmar.** O histórico mostra “Aceita”; os recibos reais da Meta movem para “Enviada”, “Entregue”, “Lida”.
-9. **Janela de 24 h:** responda do celular de teste ao número da Meta; a mensagem recebida abre a janela e “Texto livre” passa a funcionar para essa pessoa durante 24 h. Antes disso, texto livre devolve “Esta pessoa não escreveu nas últimas 24 horas”.
-10. **Descadastro:** responda `PARAR`; novos envios para a pessoa são recusados.
+- Número validado: **Test Number**, qualidade **GREEN**.
+- Resultado: **accepted**, com id de mensagem terminado em `…RENCNwA=`.
+- A mensagem personalizada **chegou ao celular** do operador.
 
-Evidência a guardar (sem tokens, QR ou telefones): capturas do histórico e do `GET` de verificação, contagens de estados.
+Isso comprova token, WABA, número, destinatário de teste e a rota até a Meta. O que falta provar é o mesmo envio **feito pela Central do Salmo23** (procedimento abaixo). Token e telefone não são registrados aqui nem no histórico do Git.
 
-## Ambiente `wa-meta` (desenho; não implementado)
+## Ambiente `wa-meta` (implementado)
 
-Separado do WA-LAB (Evolution) e da homologação convencional, perfil opcional como o `wa-lab.sh`:
+Perfil opcional, separado do WA-LAB (Evolution) e da homologação convencional (que continua em Mock). Os dois perfis nunca ficam ligados juntos.
 
-- `compose.wa-meta.yaml` aplicado só por script próprio (`HML_WA_META=1`), recusado se herdado do ambiente, igual ao WA-LAB.
-- Saída da `api`: somente HTTPS para `graph.facebook.com`, por um proxy de saída com allowlist (CONNECT só para esse host:443); sem outras saídas.
-- Entrada pública: **uma** rota, `GET/POST /api/v1/communication/whatsapp/cloud/webhook`, por um portão (Caddy) que nega todo o resto, limita corpo a 1 MB e método; túnel temporário (por exemplo, o do próprio Cloudflare/ngrok do operador) apontando só para esse portão, nunca para a web ou o Supabase.
-- `policy-check.py --wa-meta` com mutações próprias e etapa de CI com um Graph simulado, como no `wa-lab`.
-- Só entra depois da primeira demonstração manual, se for preciso repeti-la com frequência.
+- `deploy/homologation/compose.wa-meta.yaml`, aplicado só por `wa-meta.sh` e pelo CI (`HML_WA_META=1`); `up.sh`, `down.sh` e o preflight o recusam se herdado do ambiente.
+- **Entrada** (`meta-in`, Caddy): publica só `127.0.0.1:<HML_META_PORT>`; aceita **GET/POST** em `/api/v1/communication/whatsapp/cloud/webhook`, corpo ≤ 1 MB, o resto responde 404, sem registro de acesso. O túnel do operador aponta só para essa porta.
+- **Saída** (`meta-out`, nginx stream): repasse TLS por SNI **somente para `graph.facebook.com:443`**; qualquer outro nome vai para um destino que recusa. A `api` fica na rede interna `meta-api` (sem rota para a internet) e resolve `graph.facebook.com` para `meta-out`; o certificado validado é o real da Meta.
+- `api` em `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=cloud` com `KOINON_WHATSAPP_CLOUD_ENABLED=true`; segredos em `wa-meta.env` (modo 600, só chaves `HML_META_*`): chave de credenciais (32 bytes base64), App Secret e token de verificação. O **token da Meta não passa por esse arquivo**: é digitado em `flask whatsapp connect` e guardado cifrado no banco.
+- `policy-check.py --wa-meta` (+ `--meta-caddy`, `--meta-egress`) e 95 mutações no `policy-selftest.py`; a política padrão reprova o overlay.
+- Comandos: `wa-meta.sh status | check | on | probe | off`. `probe` prova: api sem internet direta, saída só para a Meta, entrada só no webhook (desafio, assinatura inválida/ausente/válida, outros caminhos 404). `off` recria a api em Mock e remove entrada, saída e redes `meta-*`.
+- CI (etapa `wa-meta`): sem WhatsApp e sem mensagem; faz **uma** verificação de número com token **falso**, recusada pela Meta, só para provar o caminho `api → meta-out → graph.facebook.com`.
+
+## Procedimento da primeira demonstração real pela Central
+
+Não executar nada na VPS ou produção a partir do Claude: os comandos abaixo são do operador, numa instância de homologação própria (ou na máquina local), com **número de teste da Meta** e **destinatário cadastrado como número de teste** na própria conta de desenvolvimento. Sem envio em massa; um provedor ativo, sem fallback.
+
+Pré-requisitos: app de desenvolvimento na Meta; token temporário ou de usuário do sistema (não vai em argumento nem em arquivo); WABA id e phone number id; modelo aprovado (`hello_world`/en_US serve; um `pt_BR` próprio é melhor); homologação convencional no ar em Mock.
+
+1. **Configurar o ambiente** (uma vez): copie `deploy/homologation/env/wa-meta.env.example` para `<config>/wa-meta.env`, `chmod 600`, e preencha `HML_META_CREDENTIAL_KEY` (`openssl rand -base64 32`), `HML_META_APP_SECRET` (App Secret do app na Meta) e `HML_META_VERIFY_TOKEN` (texto aleatório de 16+ caracteres, diferente do App Secret). Não cole esses valores em chat.
+2. `bash deploy/homologation/wa-meta.sh check` → deve terminar sem erro (nada é alterado).
+3. `bash deploy/homologation/wa-meta.sh on` e depois `bash deploy/homologation/wa-meta.sh probe` → todos PASS. O provedor ativo passa a ser `cloud`.
+4. **Cadastrar o número** (o token é pedido no terminal, escondido): `flask whatsapp connect --organization <uuid> --waba <waba_id> --phone-number-id <id>` dentro da api (`docker compose exec api flask …` com o overlay, ou `HML_WA_META=1` pelo `dc` do projeto). A saída deve ser “número validado”.
+5. **Cadastrar o modelo** como a Meta aprovou: `flask whatsapp template --organization <uuid> --name hello_world --language en_US --category utility --purpose comunicados --body "Hello World" --status approved`.
+6. **Expor só o webhook**: túnel temporário do operador para `127.0.0.1:<HML_META_PORT>`; no painel da Meta, em WhatsApp → Configuração, URL `https://<túnel>/api/v1/communication/whatsapp/cloud/webhook`, token de verificação = `HML_META_VERIFY_TOKEN`, assinar o campo `messages`. A Meta chama o GET de desafio e deve aceitar.
+7. **Central → Conexões → Criar conexão.** Deve ficar “Conectado” e mostrar “WhatsApp oficial (Meta Cloud API)”. “Falha” = confira token, WABA e id.
+8. **Pessoa de teste** com telefone = o número de teste da Meta e consentimento de “comunicados” registrado (dado sintético).
+9. **Mensagens → Modelo aprovado → Revisar → Confirmar.** O histórico mostra “Aceita” e, pelos recibos reais, “Enviada”, “Entregue”, “Lida”. Confirme que chegou ao celular.
+10. **Janela de 24 h:** antes de responder, “Texto livre” deve recusar (“Esta pessoa não escreveu nas últimas 24 horas”). Responda do celular ao número da Meta; a Central registra o evento (sem guardar o texto) e “Texto livre” passa a funcionar por 24 h.
+11. **Descadastro:** responda `PARAR`; um novo envio para a pessoa deve ser recusado.
+12. **Evidência a guardar** (sem token, telefone ou QR): capturas do histórico e do GET de verificação e a saída do `probe`.
+
+Se algo falhar: `flask whatsapp pause-all` interrompe de imediato; `bash deploy/homologation/wa-meta.sh off` devolve a homologação ao Mock.
 
 ## Reversão
 
+0. Ambiente `wa-meta`: `bash deploy/homologation/wa-meta.sh off` (api em Mock, remove entrada, saída e redes).
 1. Interromper o envio imediatamente: `flask whatsapp pause-all` (efeito imediato no canal Cloud) ou desconectar o canal na Central.
 2. Voltar ao Mock: `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=mock`, `KOINON_WHATSAPP_CLOUD_ENABLED=false`, reiniciar a `api`. Os canais `cloud` ficam sem uso (`provider_mismatch`), o histórico é mantido.
 3. Meta: remover a assinatura do webhook e revogar o token no painel.

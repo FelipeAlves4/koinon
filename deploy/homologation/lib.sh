@@ -14,6 +14,8 @@ HML_STATE_DIR="$HML_ROOT/state"
 HML_ENV="$HML_CONFIG_DIR/hml.env"
 # Perfil opcional WA-LAB (laboratório WhatsApp): só wa-lab.sh o liga, por comando, com HML_WA_LAB=1 antes de `dc`. Segredos próprios, fora do hml.env.
 HML_WA_LAB_ENV="$HML_CONFIG_DIR/wa-lab.env"
+# Perfil opcional WA-META (Meta Cloud API, WA 02): mesmo mecanismo (HML_WA_META=1 só por comando em wa-meta.sh e no CI); nunca junto do WA-LAB.
+HML_WA_META_ENV="$HML_CONFIG_DIR/wa-meta.env"
 # Portas que nunca podem ser usadas pela borda, além das que já estiverem ocupadas.
 HML_DENY_PORTS="22 25 53 80 443 3000 5432 5672 6379 8000 8080 15672 54321 54322 54323 54324"
 
@@ -31,7 +33,7 @@ guard_identity() {
   esac
   [ "$HML_REPO" = "$HML_ROOT/app" ] || die "o checkout deve estar em $HML_ROOT/app (está em $HML_REPO)."
   local v
-  for v in COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PATH_SEPARATOR COMPOSE_PROFILES COMPOSE_ENV_FILES HML_WA_LAB; do
+  for v in COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PATH_SEPARATOR COMPOSE_PROFILES COMPOSE_ENV_FILES HML_WA_LAB HML_WA_META; do
     if [ -n "${!v:-}" ]; then die "variável $v definida no ambiente: remova-a (o projeto é sempre $HML_PROJECT)."; fi
   done
   [ -z "${DOCKER_HOST:-}" ] || die "DOCKER_HOST definido: a homologação só opera o daemon local."
@@ -64,6 +66,10 @@ dc() {
   local files=(--file "$HML_DIR/compose.yaml") envs=(--env-file "$HML_ENV")
   if [ "${HML_WA_LAB:-}" = "1" ]; then
     files+=(--file "$HML_DIR/compose.wa-lab.yaml"); envs+=(--env-file "$HML_WA_LAB_ENV")
+  fi
+  if [ "${HML_WA_META:-}" = "1" ]; then
+    [ "${HML_WA_LAB:-}" != "1" ] || die "WA-LAB e WA-META não podem estar ligados juntos (ambos trocam o provedor da api)."
+    files+=(--file "$HML_DIR/compose.wa-meta.yaml"); envs+=(--env-file "$HML_WA_META_ENV")
   fi
   "${pre[@]}" env HML_VERSION="$HML_VERSION" docker compose --project-name "$HML_PROJECT" --project-directory "$HML_DIR" \
     "${files[@]}" "${envs[@]}" "$@"

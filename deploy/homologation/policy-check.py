@@ -6,6 +6,8 @@ Entrada: o Compose já em JSON, em arquivo ou no stdin.
   Localmente:          node -e "..js-yaml.." compose.yaml | python policy-check.py -   (ver tests no documento da fase 1)
 Modo WA-LAB:  --wa-lab  valida o Compose renderizado COM o overlay compose.wa-lab.yaml (laboratório WhatsApp opcional); sem a flag, o overlay
               é REPROVADO (a política padrão continua Mock-only). --wa-caddy wa-lab/Caddyfile confere o portão (um webhook, sete operações).
+Modo WA-META: --wa-meta  valida o Compose COM o overlay compose.wa-meta.yaml (Meta Cloud API opcional; entrada de uma rota, saída só para graph.facebook.com:443);
+              --meta-caddy wa-meta/Caddyfile e --meta-egress wa-meta/egress.conf conferem o portão de entrada e o de saída. Sem a flag, o overlay é REPROVADO.
 Opcional: --raw compose.yaml  confere as referências ${VAR} do texto (só HML_*) e caminhos de produção.
           --env hml.env.example confere que o modelo de env só tem HML_* e nada de produção.
 Código de saída 0 = política cumprida; 1 = violação (lista impressa).
@@ -31,6 +33,12 @@ WA_GATEWAY = "wa-gw"
 WA_WEBHOOK_PATH = "/api/v1/communication/whatsapp/evolution/webhook"
 WA_BASE_URL = "http://wa-gw:9100"
 WA_WEBHOOK_URL = "http://wa-gw:9000" + WA_WEBHOOK_PATH
+WA_META = False  # True só com --wa-meta: aceita exatamente o overlay da Meta Cloud API e nada além dele
+META_IN, META_OUT = "meta-in", "meta-out"
+META_WEBHOOK_PATH = "/api/v1/communication/whatsapp/cloud/webhook"
+META_API_KEYS = {"WHATSAPP_APP_SECRET", "WHATSAPP_WEBHOOK_VERIFY_TOKEN"}   # as únicas WHATSAPP_* aceitas, só na api e só no perfil
+META_SYSCTL = {"net.ipv4.ip_unprivileged_port_start": "0"}
+PROD_TEXT_META = re.compile(PROD_TEXT.pattern.replace("graph\\.facebook|", ""))   # graph.facebook.com é o ÚNICO destino do perfil WA-META
 problems: list[str] = []
 
 
@@ -54,11 +62,13 @@ def check_compose(doc: dict) -> None:
     for name in services:
         if name.lower() in FORBIDDEN_SERVICES:
             fail(f"serviço proibido na homologação: {name}")
+        if name in (META_IN, META_OUT) and not WA_META:
+            fail(f"serviço {name}: só existe no perfil WA-META (overlay) e a política padrão não o aceita")
         if name == WA_GATEWAY and not WA_LAB:
             fail(f"serviço {WA_GATEWAY}: só existe no perfil WA-LAB (overlay) e a política padrão não o aceita")
     for name, svc in services.items():
         where = f"serviço {name}"
-        for key in ("container_name", "network_mode", "privileged", "pid", "ipc", "env_file", "devices", "extra_hosts"):
+        for key in ("container_name", "network_mode", "privileged", "pid", "ipc", "env_file", "devices", "extra_hosts", "dns", "dns_search", "cgroup_parent"):
             if key in svc:
                 fail(f"{where}: '{key}' não é permitido (nomes automáticos do projeto; configuração só em environment)")
         if svc.get("restart", "no") != "no":
@@ -96,8 +106,10 @@ def check_compose(doc: dict) -> None:
             if not is_bind and source and source not in volumes:
                 fail(f"{where}: volume {source!r} não declarado neste projeto")
         publishes = svc.get("ports") or []
-        if publishes and name != ALLOWED_PUBLISHER:
+        if publishes and name != ALLOWED_PUBLISHER and not (WA_META and name == META_IN):
             fail(f"{where}: só '{ALLOWED_PUBLISHER}' pode publicar porta")
+        if svc.get("sysctls") and not (WA_META and name == META_OUT and svc.get("sysctls") == META_SYSCTL):
+            fail(f"{where}: sysctls não permitido")
         for port in publishes:
             if isinstance(port, dict):
                 host_ip = str(port.get("host_ip", ""))
@@ -114,17 +126,19 @@ def check_compose(doc: dict) -> None:
         for key in env:
             if WA_LAB and name == "api" and key in WA_EVOLUTION_KEYS:
                 continue            # as únicas variáveis Evolution do perfil WA-LAB, e só na api (conferidas em check_wa_lab)
+            if WA_META and name == "api" and key in META_API_KEYS:
+                continue            # segredos do perfil WA-META, só na api (valores conferidos em check_wa_meta)
             if FORBIDDEN_ENV_KEYS.match(key):
                 fail(f"{where}: variável proibida na homologação: {key}")
         if name in ("web", "api"):
             if env.get("KOINON_ENV") != "test":
                 fail(f"{where}: KOINON_ENV deve ser 'test'")
         if name == "api":
-            provider = "evolution" if WA_LAB else "mock"
+            provider = "evolution" if WA_LAB else "cloud" if WA_META else "mock"
             expected = {"KOINON_WHATSAPP_CONNECTIONS_PROVIDER": provider, "KOINON_WHATSAPP_MOCK_ENABLED": "true"}
             for key, value in expected.items():
                 if env.get(key) != value:
-                    fail(f"{where}: {key} deve ser {value!r} ({'perfil WA-LAB: Evolution do laboratório' if WA_LAB else 'WhatsApp somente Mock'})")
+                    fail(f"{where}: {key} deve ser {value!r} ({'perfil WA-LAB: Evolution do laboratório' if WA_LAB else 'perfil WA-META: Meta Cloud API' if WA_META else 'WhatsApp somente Mock'})")
             if not WA_LAB and env.get("KOINON_WHATSAPP_CONNECTIONS_PROVIDER") in ("evolution",):
                 fail(f"{where}: provedor evolution é proibido")
         if name in ("web", "api") and "hml-supabase.internal" not in json.dumps(env) and "HML_SUPABASE_URL" not in json.dumps(env):
@@ -139,7 +153,11 @@ def check_compose(doc: dict) -> None:
     for name in ("data", "core") + (("wa-api", "wa-lab") if WA_LAB else ()):
         if not (networks.get(name) or {}).get("internal"):
             fail(f"rede {name} deve ser internal: true")
+    if WA_META and not (networks.get("meta-api") or {}).get("internal"):
+        fail("rede meta-api deve ser internal: true")
     for name in networks:
+        if name.startswith("meta-") and not WA_META:
+            fail(f"rede {name}: só existe no perfil WA-META")
         if name.startswith("wa-") and not WA_LAB:
             fail(f"rede {name}: só existe no perfil WA-LAB")
     for name, vol in volumes.items():
@@ -151,11 +169,15 @@ def check_compose(doc: dict) -> None:
     ingress_users = [n for n, s in services.items() if "ingress" in (s.get("networks") or {})]
     if ingress_users != [ALLOWED_PUBLISHER]:
         fail(f"só {ALLOWED_PUBLISHER!r} pode estar na rede ingress; encontrado: {ingress_users}")
-    for must in ("db", "auth", "rest", "edge", "web", "api") + ((WA_GATEWAY,) if WA_LAB else ()):
+    for must in ("db", "auth", "rest", "edge", "web", "api") + ((WA_GATEWAY,) if WA_LAB else ()) + ((META_IN, META_OUT) if WA_META else ()):
         if must not in services:
             fail(f"serviço obrigatório ausente: {must}")
+    if WA_LAB and WA_META:
+        fail("WA-LAB e WA-META não podem estar ligados juntos")
     if WA_LAB:
         check_wa_lab(services, networks)
+    if WA_META:
+        check_wa_meta(services, networks)
 
 
 def members(services: dict, network: str) -> list[str]:
@@ -208,6 +230,123 @@ def check_wa_lab(services: dict, networks: dict) -> None:
             fail(f"serviço {name}: variáveis Evolution só na api")
 
 
+def _mounts(svc: dict) -> list[tuple[str, bool]]:
+    result = []
+    for vol in svc.get("volumes") or []:
+        source = str(vol.get("source", "")) if isinstance(vol, dict) else str(vol).split(":", 1)[0]
+        ro = bool(vol.get("read_only")) if isinstance(vol, dict) else str(vol).endswith(":ro")
+        result.append((source, ro))
+    return result
+
+
+def check_wa_meta(services: dict, networks: dict) -> None:
+    """Topologia do overlay: internet <- meta-out <- (meta-api, interna) -> api <- meta-in <- túnel do operador, e nada mais."""
+    if members(services, "meta-api") != sorted(["api", META_IN, META_OUT]):
+        fail(f"rede meta-api deve ter exatamente api, {META_IN} e {META_OUT}; tem {members(services, 'meta-api')}")
+    if members(services, "meta-edge") != [META_IN]:
+        fail(f"rede meta-edge deve ter SÓ {META_IN}; tem {members(services, 'meta-edge')}")
+    if members(services, "meta-out") != [META_OUT]:
+        fail(f"rede meta-out deve ter SÓ {META_OUT}; tem {members(services, 'meta-out')}")
+    if (networks.get("meta-edge") or {}).get("internal") or (networks.get("meta-out") or {}).get("internal"):
+        pass    # internas seriam mais restritivas (e inúteis); a política não as exige abertas
+    for name, expected in ((META_IN, ["meta-api", "meta-edge"]), (META_OUT, ["meta-api", "meta-out"])):
+        svc = services.get(name) or {}
+        if sorted(svc.get("networks") or {}) != expected:
+            fail(f"{name}: deve estar SÓ em {expected} (nunca core, data, ingress ou wa-*); está em {sorted(svc.get('networks') or {})}")
+        if svc.get("cap_add") or svc.get("environment") or svc.get("depends_on"):
+            fail(f"{name}: sem cap_add, ambiente ou depends_on")
+        if svc.get("read_only") is not True:
+            fail(f"{name}: read_only deve ser true")
+    for name, svc in services.items():
+        aliases = [a for net_name, net in (svc.get("networks") or {}).items() if net_name == "meta-api" for a in ((net or {}).get("aliases") or [])]
+        extra = [a for a in aliases if not (name == META_OUT and a == "graph.facebook.com")]
+        if extra:
+            fail(f"{name}: aliases de rede não permitidos: {extra}")
+    out = services.get(META_OUT) or {}
+    if ((out.get("networks") or {}).get("meta-api") or {}).get("aliases") != ["graph.facebook.com"]:
+        fail(f"{META_OUT}: deve ter exatamente o alias graph.facebook.com na rede meta-api")
+    if out.get("ports"):
+        fail(f"{META_OUT}: não pode publicar porta")
+    if str(out.get("user", "")) != "101:101":
+        fail(f"{META_OUT}: deve rodar como 101:101 (sem root)")
+    if not str(out.get("image", "")).startswith("nginx:"):
+        fail(f"{META_OUT}: imagem deve ser nginx:<tag>")
+    if [(s.endswith("wa-meta/egress.conf"), ro) for s, ro in _mounts(out)] != [(True, True)]:
+        fail(f"{META_OUT}: só pode montar wa-meta/egress.conf somente leitura; montagens: {[m[0] for m in _mounts(out)]}")
+    gate = services.get(META_IN) or {}
+    if not str(gate.get("image", "")).startswith("caddy:"):
+        fail(f"{META_IN}: imagem deve ser a mesma do Caddy da borda (caddy:<tag>)")
+    if [(s.endswith("wa-meta/Caddyfile"), ro) for s, ro in _mounts(gate)] != [(True, True)]:
+        fail(f"{META_IN}: só pode montar wa-meta/Caddyfile somente leitura; montagens: {[m[0] for m in _mounts(gate)]}")
+    ports = gate.get("ports") or []
+    if len(ports) != 1 or not isinstance(ports[0], dict) or str(ports[0].get("host_ip")) != "127.0.0.1" \
+            or str(ports[0].get("target")) != "9000" or str(ports[0].get("protocol", "tcp")) != "tcp":
+        fail(f"{META_IN}: deve publicar exatamente 127.0.0.1:<porta>->9000/tcp; publica {ports}")
+    env = env_of(services.get("api") or {})
+    if env.get("KOINON_WHATSAPP_CLOUD_ENABLED") != "true":
+        fail("api: KOINON_WHATSAPP_CLOUD_ENABLED deve ser 'true' no perfil WA-META")
+    if not re.fullmatch(r"[A-Za-z0-9+/]{43}=", env.get("KOINON_WHATSAPP_CREDENTIAL_KEY", "")):
+        fail("api: KOINON_WHATSAPP_CREDENTIAL_KEY deve ser uma chave de 32 bytes em base64")
+    if len(env.get("WHATSAPP_APP_SECRET", "")) < 16:
+        fail("api: WHATSAPP_APP_SECRET ausente ou curto (16+)")
+    if len(env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "")) < 16:
+        fail("api: WHATSAPP_WEBHOOK_VERIFY_TOKEN ausente ou curto (16+)")
+    if env.get("WHATSAPP_APP_SECRET") == env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN"):
+        fail("api: App Secret e token de verificação devem ser diferentes")
+    for key in ("KOINON_WHATSAPP_PROVIDER", "WHATSAPP_OUTBOUND_ENABLED"):
+        if key in env:
+            fail(f"api: {key} não é permitido")
+    for name, svc in services.items():
+        if name != "api" and any(k in META_API_KEYS or k == "KOINON_WHATSAPP_CREDENTIAL_KEY" for k in env_of(svc)):
+            fail(f"serviço {name}: segredos da Meta só na api")
+
+
+def check_meta_caddy(path: str) -> None:
+    """Portão de entrada: GET/POST exatos do webhook, corpo limitado, o resto 404, sem registro de acesso."""
+    text = open(path, encoding="utf-8").read()
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    targets = set(re.findall(r"reverse_proxy\s+(\S+)", code))
+    if targets != {"api:8000"}:
+        fail(f"{path}: reverse_proxy só para api:8000; encontrado: {sorted(targets)}")
+    for banned in ("file_server", "forward_proxy", "\n\tlog", "log {", "php_fastcgi", "{http.request.header", "redir "):
+        if banned in code:
+            fail(f"{path}: diretiva não permitida no portão: {banned.strip()!r}")
+    if "admin off" not in code or "auto_https off" not in code:
+        fail(f"{path}: precisa de 'admin off' e 'auto_https off'")
+    if not re.search(r"method GET POST\s+path " + re.escape(META_WEBHOOK_PATH) + r"\s*\n", code):
+        fail(f"{path}: o webhook deve ser exatamente GET e POST em {META_WEBHOOK_PATH}")
+    paths = re.findall(r"^\s*path\s+(.+)$", code, flags=re.M)
+    if paths != [META_WEBHOOK_PATH]:
+        fail(f"{path}: deve haver um único caminho ({META_WEBHOOK_PATH}); encontrado {paths}")
+    sites = re.findall(r"^(\S+)\s*\{\s*$", code, flags=re.M)
+    if sorted(s for s in sites if s.startswith(":") or s.startswith("http")) != [":9000", "http://127.0.0.1:9001"]:
+        fail(f"{path}: blocos de site esperados :9000 e http://127.0.0.1:9001; encontrado: {sites}")
+    for needle in ('respond "not found" 404', "max_size 1MB"):
+        if needle not in code:
+            fail(f"{path}: falta {needle!r}")
+
+
+def check_meta_egress(path: str) -> None:
+    """Saída: repasse TCP/TLS só para graph.facebook.com:443; qualquer outro nome vai para um destino que recusa."""
+    text = open(path, encoding="utf-8").read()
+    code = "\n".join(line.split("#", 1)[0].rstrip() for line in text.splitlines() if not line.lstrip().startswith("#"))
+    code = "\n".join(line for line in code.splitlines() if line.strip())
+    if re.search(r"^\s*http\s*\{", code, flags=re.M) or "access_log" in code:
+        fail(f"{path}: sem bloco http e sem registro de acesso")
+    if re.findall(r"proxy_pass\s+([^;]+);", code) != ["$meta_upstream"]:
+        fail(f"{path}: o único proxy_pass deve ser $meta_upstream")
+    block = re.search(r"map\s+\$ssl_preread_server_name\s+\$meta_upstream\s*\{([^}]*)\}", code)
+    entries = re.findall(r"^\s*(\S+)\s+([^;\s]+);", block.group(1), flags=re.M) if block else None
+    if entries != [("graph.facebook.com", "graph.facebook.com:443"), ("default", "127.0.0.1:9")]:
+        fail(f"{path}: o mapa deve ter só graph.facebook.com -> graph.facebook.com:443 e default -> 127.0.0.1:9")
+    if re.findall(r"^\s*listen\s+([^;]+);", code, flags=re.M) != ["443"]:
+        fail(f"{path}: deve escutar somente na porta 443")
+    if "ssl_preread on;" not in code:
+        fail(f"{path}: precisa de ssl_preread on (decisão pelo SNI)")
+    if re.findall(r"^\s*resolver\s+(\S+)", code, flags=re.M) != ["127.0.0.11"]:
+        fail(f"{path}: o resolvedor deve ser só o DNS interno do Docker (127.0.0.11)")
+
+
 def check_caddy(path: str) -> None:
     """Portão: um método/caminho para o webhook, sete operações para a Evolution, o resto negado, sem registro de acesso."""
     text = open(path, encoding="utf-8").read()
@@ -243,7 +382,7 @@ def check_raw(path: str) -> None:
         if not match.group(1).startswith("HML_"):
             fail(f"{path}: variável de interpolação fora do prefixo HML_: {match.group(1)}")
     code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-    hit = PROD_TEXT.search(code)
+    hit = (PROD_TEXT_META if "wa-meta" in path else PROD_TEXT).search(code)
     if hit:
         fail(f"{path}: referência a produção/outros labs: {hit.group(0)!r}")
 
@@ -264,11 +403,13 @@ def check_env(path: str) -> None:
 
 
 def main(argv: list[str]) -> int:
-    global WA_LAB
+    global WA_LAB, WA_META
     source = None
     raws: list[str] = []
     env = None
     caddy = None
+    meta_caddy = None
+    meta_egress = None
     args = list(argv)
     while args:
         arg = args.pop(0)
@@ -276,6 +417,12 @@ def main(argv: list[str]) -> int:
             raws.append(args.pop(0))
         elif arg == "--wa-lab":
             WA_LAB = True
+        elif arg == "--wa-meta":
+            WA_META = True
+        elif arg == "--meta-caddy":
+            meta_caddy = args.pop(0)
+        elif arg == "--meta-egress":
+            meta_egress = args.pop(0)
         elif arg == "--wa-caddy":
             caddy = args.pop(0)
         elif arg == "--env":
@@ -291,6 +438,10 @@ def main(argv: list[str]) -> int:
         check_env(env)
     if caddy:
         check_caddy(caddy)
+    if meta_caddy:
+        check_meta_caddy(meta_caddy)
+    if meta_egress:
+        check_meta_egress(meta_egress)
     if problems:
         print(f"POLÍTICA VIOLADA ({len(problems)}):")
         for item in problems:

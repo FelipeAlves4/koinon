@@ -2,7 +2,7 @@
 # SOMENTE CI (homologation-validation.yml): etapas da validação da infraestrutura de homologação num runner descartável.
 # Reaproveita as funções e os scripts REAIS de deploy/homologation (lib.sh, init.sh, up.sh, status.sh, down.sh): o que roda aqui é o que a fase 2 rodará.
 # Uso (a partir de /opt/koinon-hml/app): bash deploy/homologation/ci/stage.sh <etapa>
-# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | ui-px06 | wa-lab | collect | down
+# Etapas: cold-start | static | bundle | db-checks | auth-checks | verify-db | verify-auth-tls | verify-security | ui | ui-px06 | wa-lab | wa-meta | collect | down
 # cold-start = instalação do zero com o up.sh REAL (sem imagens nem segredos prévios), exatamente como a 1ª subida na VPS.
 source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 [ "${GITHUB_ACTIONS:-}" = "true" ] || die "este script só roda no GitHub Actions (runner descartável)."
@@ -453,6 +453,98 @@ PY
   rm -f "$TMP/wa-rendered-plain.json"
   check "off: a api está saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q api)")" = healthy ]
   check "off: o status continua utilizável" bash "$WA" status
+  finish
+  ;;
+wa-meta)
+  # Prova do ambiente OPCIONAL WA-META (Meta Cloud API na Central): sem WhatsApp e sem mensagem real. A única chamada externa é UMA verificação de
+  # número com um token FALSO (a Meta o recusa), só para provar que o caminho api -> meta-out -> graph.facebook.com existe e que nada mais sai.
+  # (1) política estática e selftest; (2) recusas do wa-meta.sh; (3) ligar; (4) isolamento (probe); (5) adaptador REAL da api pela saída;
+  # (6) segredos fora dos logs; (7) desligar restaura o Mock.
+  WM="$HML_DIR/wa-meta.sh"
+  [ ! -e "$HML_WA_META_ENV" ] || die "wa-meta.env já existe: esta etapa só roda numa instalação sem o ambiente WA-META."
+  meta_cleanup() {
+    set +e
+    [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=meta-in")" ] || bash "$WM" off >/dev/null 2>&1
+    rm -f "$HML_WA_META_ENV" "$TMP/meta-rendered-plain.json" "$TMP/meta-rendered-overlay.json"
+  }
+  trap meta_cleanup EXIT
+  hml_sha="$(sha256sum "$HML_ENV" | cut -d' ' -f1)"; edge_port="$(envval HML_EDGE_PORT)"
+  echo "borda da homologação antes: 127.0.0.1:$edge_port" | tee -a "$EVID/wa-meta.txt"
+  check "wa-meta.sh check recusa sem wa-meta.env" bash -c '! bash "$1" check' _ "$WM"
+  ckey="$(python3 -c 'import os,base64; print(base64.b64encode(os.urandom(32)).decode())')"
+  asec="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"; vtok="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  echo "::add-mask::$ckey"; echo "::add-mask::$asec"; echo "::add-mask::$vtok"
+  mport=18090
+  write_menv() { printf 'HML_META_PORT=%s\nHML_META_CREDENTIAL_KEY=%s\nHML_META_APP_SECRET=%s\nHML_META_VERIFY_TOKEN=%s\n' "${1:-$mport}" "${2:-$ckey}" "${3:-$asec}" "${4:-$vtok}" > "$HML_WA_META_ENV"; chmod 600 "$HML_WA_META_ENV"; }
+  write_menv
+  chmod 644 "$HML_WA_META_ENV"
+  check "wa-meta.sh check recusa wa-meta.env com modo 644" bash -c '! bash "$1" check' _ "$WM"
+  chmod 600 "$HML_WA_META_ENV"
+  write_menv "$mport" "nao-e-base64"
+  check "wa-meta.sh check recusa chave de credenciais inválida" bash -c '! bash "$1" check' _ "$WM"
+  write_menv "$mport" "$ckey" "curto"
+  check "wa-meta.sh check recusa App Secret curto" bash -c '! bash "$1" check' _ "$WM"
+  write_menv "$mport" "$ckey" "$asec" "$asec"
+  check "wa-meta.sh check recusa App Secret igual ao token de verificação" bash -c '! bash "$1" check' _ "$WM"
+  write_menv "$edge_port"
+  check "wa-meta.sh check recusa a porta da borda da homologação" bash -c '! bash "$1" check' _ "$WM"
+  write_menv
+
+  # --- (1) política estática: Compose renderizado com o overlay, portões, selftest com mutações -----------------------------------
+  dc --profile tools config --format json > "$TMP/meta-rendered-plain.json"
+  HML_WA_META=1 dc --profile tools config --format json > "$TMP/meta-rendered-overlay.json"
+  { python3 "$HML_DIR/policy-check.py" --wa-meta "$TMP/meta-rendered-overlay.json" --meta-caddy "$HML_DIR/wa-meta/Caddyfile" --meta-egress "$HML_DIR/wa-meta/egress.conf" \
+      --raw "$HML_DIR/compose.wa-meta.yaml" --raw "$HML_DIR/wa-meta/Caddyfile" --raw "$HML_DIR/wa-meta/egress.conf" --env "$HML_DIR/env/wa-meta.env.example" || true
+    echo "--- a política PADRÃO deve reprovar o overlay:"; python3 "$HML_DIR/policy-check.py" "$TMP/meta-rendered-overlay.json" | head -n 3 || true; } 2>&1 | tee "$EVID/wa-meta-policy.txt"
+  check "policy-check.py --wa-meta: overlay renderizado, portões e env de exemplo cumprem a política" grep -q 'Política da homologação cumprida' "$EVID/wa-meta-policy.txt"
+  check "a política padrão REPROVA o overlay (o perfil não vaza para a homologação convencional)" grep -q 'POLÍTICA VIOLADA' "$EVID/wa-meta-policy.txt"
+  python3 "$HML_DIR/policy-selftest.py" "$TMP/meta-rendered-plain.json" - "$TMP/meta-rendered-overlay.json" 2>&1 | tee "$EVID/wa-meta-policy-selftest.txt" || true
+  check "policy-selftest.py (padrão + WA-META): todas as mutações reprovadas" grep -q ' 0 falha(s) do verificador' "$EVID/wa-meta-policy-selftest.txt"
+  rm -f "$TMP/meta-rendered-plain.json" "$TMP/meta-rendered-overlay.json"
+
+  # --- (3) ligar -------------------------------------------------------------------------------------------------------------------
+  bash "$WM" check 2>&1 | tee -a "$EVID/wa-meta.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 3
+  check "wa-meta.sh check aprova a configuração" bash "$WM" check
+  bash "$WM" on 2>&1 | tee -a "$EVID/wa-meta.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 6
+  check "api com provedor Cloud" [ "$(dc exec -T api printenv KOINON_WHATSAPP_CONNECTIONS_PROVIDER | tr -d '\r')" = "cloud" ]
+  check "meta-in saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker ps -q --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=meta-in")")" = healthy ]
+  check "meta-out saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker ps -q --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=meta-out")")" = healthy ]
+  check "a borda da homologação continua em 127.0.0.1:$edge_port" bash -c 'curl -sk -o /dev/null --max-time 8 "https://127.0.0.1:$1/" || curl -s -o /dev/null --max-time 8 "http://127.0.0.1:$1/"' _ "$edge_port"
+
+  # --- (4) isolamento -------------------------------------------------------------------------------------------------------------
+  set +e; bash "$WM" probe 2>&1 | sed -E 's/\x1b\[[0-9;]*m//g' | tee "$EVID/wa-meta-probe.txt"; probe_rc="${PIPESTATUS[0]}"; set -e
+  echo "probe: $(grep -c '^PASS' "$EVID/wa-meta-probe.txt") PASS, $(grep -c '^FAIL' "$EVID/wa-meta-probe.txt" || true) FAIL" | tee -a "$EVID/wa-meta.txt"
+  check "probe terminou com sucesso" [ "$probe_rc" = 0 ]
+  check "probe: nenhuma linha FAIL e ao menos 20 PASS" bash -c '[ "$(grep -c "^FAIL" "$1" || true)" = 0 ] && [ "$(grep -c "^PASS" "$1")" -ge 20 ]' _ "$EVID/wa-meta-probe.txt"
+
+  # --- (5) adaptador REAL da api pela saída: um token FALSO é recusado pela própria Meta (prova o caminho; nenhuma mensagem) ---------
+  dc exec -T api python - > "$EVID/wa-meta-adapter.txt" 2>&1 <<'PY' || true
+from app.infrastructure.whatsapp import CloudWhatsAppProvider
+info = CloudWhatsAppProvider("v27.0", timeout_seconds=15).check("token-falso-de-teste", "100000000000001", "200000000000002")
+print("ok", info.ok)
+print("code", info.error_code)
+PY
+  check "adaptador real: a Meta respondeu (token falso recusado), não houve falha de rede" bash -c 'grep -qx "ok False" "$1" && grep -qE "^code [0-9]+$" "$1"' _ "$EVID/wa-meta-adapter.txt"
+
+  # --- (6) segredos fora dos logs ---------------------------------------------------------------------------------------------------
+  for s in api meta-in meta-out; do
+    leaks="$(HML_WA_META=1 dc logs --no-color "$s" 2>&1 | grep -cF -e "$ckey" -e "$asec" -e "$vtok" || true)"
+    check "logs de $s sem a chave de credenciais, o App Secret nem o token de verificação" [ "${leaks:-0}" = "0" ]
+  done
+
+  # --- (7) desligar restaura a configuração convencional ----------------------------------------------------------------------------
+  bash "$WM" off 2>&1 | tee -a "$EVID/wa-meta.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 8
+  check "off: api voltou ao Mock" [ "$(dc exec -T api printenv KOINON_WHATSAPP_CONNECTIONS_PROVIDER | tr -d '\r')" = "mock" ]
+  api_names="$(docker exec "$(dc ps -q api)" env | cut -d= -f1)"
+  check "off: api sem variáveis da Meta" bash -c '! printf "%s\n" "$1" | grep -qE "^(WHATSAPP_APP_SECRET|WHATSAPP_WEBHOOK_VERIFY_TOKEN|KOINON_WHATSAPP_CLOUD_ENABLED|KOINON_WHATSAPP_CREDENTIAL_KEY)$"' _ "$api_names"
+  check "off: nenhuma entrada nem saída" [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=meta-in" --filter "label=com.docker.compose.service=meta-out")" ]
+  check "off: nenhuma rede meta-* restou" [ -z "$(docker network ls --format '{{.Name}}' | grep -E '^koinon-hml_meta-')" ]
+  check "off: hml.env idêntico ao de antes" [ "$(sha256sum "$HML_ENV" | cut -d' ' -f1)" = "$hml_sha" ]
+  dc --profile tools config --format json > "$TMP/meta-rendered-plain.json"
+  check "off: a política PADRÃO volta a ser cumprida pelo Compose convencional" python3 "$HML_DIR/policy-check.py" "$TMP/meta-rendered-plain.json"
+  rm -f "$TMP/meta-rendered-plain.json"
+  check "off: a api está saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q api)")" = healthy ]
+  check "off: o status continua utilizável" bash "$WM" status
   finish
   ;;
 collect)
