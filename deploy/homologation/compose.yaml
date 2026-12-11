@@ -249,6 +249,7 @@ services:
     volumes:
       - ./create-users.mjs:/scripts/create-users.mjs:ro
       - ./smtp-probe.mjs:/scripts/smtp-probe.mjs:ro
+      - ./smtp-tls-check.mjs:/scripts/smtp-tls-check.mjs:ro
     environment:
       AUTH_URL: http://auth:9999
       HML_SERVICE_KEY: ${HML_SERVICE_KEY}
