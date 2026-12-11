@@ -66,6 +66,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("dialog")).toBeVisible();
  await member.keyboard.press("Escape");
  await expect(member.getByRole("dialog")).toHaveCount(0);
+ await expect(member.locator("[data-tour-target='home-title']")).toBeFocused();
  await member.goto(`/comunidade/perfil?org=${alpha}`);
  await member.getByRole("button",{name:"Reiniciar tutorial"}).click();
  for(let step=0;step<3;step++)await member.getByRole("dialog").getByRole("button",{name:"Avançar"}).click();
@@ -75,9 +76,11 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("dialog")).toHaveCount(0);
  for(const width of [320,390,768,1280,1600]){
   await member.setViewportSize({width,height:900});
+  await expect(member.getByRole("heading",{name:"Olá, Visitante."})).toBeVisible();
   await expect.poll(()=>member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await member.screenshot({path:info.outputPath(`me02-home-${width}.png`),fullPage:true});
   await member.goto(`/comunidade/perfil?org=${alpha}`);
+  await expect(member.getByRole("heading",{name:"Meu perfil"})).toBeVisible();
   await expect.poll(()=>member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await member.screenshot({path:info.outputPath(`me02-profile-${width}.png`),fullPage:true});
   await member.goto(`/comunidade?org=${alpha}`);
