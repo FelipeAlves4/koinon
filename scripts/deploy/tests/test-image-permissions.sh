@@ -79,7 +79,8 @@ assert create_app() is not None and wsgi.app is not None
 print("imports ok as uid", os.getuid())
 PY
   # Gunicorn with the image CMD and the health endpoints.
-  container="$(docker run -d -e KOINON_ENV=test -e KOINON_CORS_ALLOWED_ORIGINS=http://localhost:3000 "$tag-backend")"
+  # Read-only root filesystem, as in the hardened homologation: gunicorn must start without trying to write to /app.
+  container="$(docker run -d --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m -e KOINON_ENV=test -e KOINON_CORS_ALLOWED_ORIGINS=http://localhost:3000 "$tag-backend")"
   local ok=false
   for _ in $(seq 1 30); do
     if docker exec "$container" python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live', timeout=3)" 2>/dev/null; then ok=true; break; fi
@@ -88,6 +89,7 @@ PY
   done
   if [[ "$ok" != true ]]; then docker logs "$container" >&2 || true; fail "gunicorn /health/live did not answer as the default user"; fi
   [[ "$(docker exec "$container" id -u)" != 0 ]] || fail "container runs as root"
+  if docker logs "$container" 2>&1 | grep -q "Control server error"; then docker logs "$container" >&2 || true; fail "gunicorn control socket tried to write to a read-only filesystem"; fi
   docker exec "$container" python -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/api/v1/status', timeout=3).status)" >/dev/null \
     || fail "/api/v1/status failed"
   docker rm -f "$container" >/dev/null; container=""
