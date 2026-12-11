@@ -198,6 +198,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_01.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_02.sql > /dev/null
+            psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/member_experience_03.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
@@ -263,6 +264,9 @@ jobs:
           npx playwright test tests/member-experience-02-auth.spec.ts
           mkdir -p px-audit/member-experience-02
           find test-results -type f -name 'me02-*.png' -exec cp {} px-audit/member-experience-02/ \;
+            npx playwright test tests/member-experience-03-auth.spec.ts
+            mkdir -p px-audit/member-experience-03
+            find test-results -type f -name 'me03-*.png' -exec cp {} px-audit/member-experience-03/ \;
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.
           psql -v ON_ERROR_STOP=1 "$DB_URL" > /dev/null <<'SQL'
           insert into public.people (id, organization_id, congregation_id, name, status, phone)
@@ -337,6 +341,7 @@ jobs:
           bash supabase/tests/forms_signup_concurrency.sh
           bash supabase/tests/manual_person_concurrency.sh
           bash supabase/tests/member_experience_concurrency.sh
+          bash supabase/tests/member_experience_03_concurrency.sh
           bash supabase/tests/whatsapp_concurrency.sh
       - name: Run the mock dispatch with the least-privilege WhatsApp logins
         run: |
