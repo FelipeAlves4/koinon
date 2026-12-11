@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-11 · WA 01 · Diagnóstico do pareamento Evolution e roteiro Meta (doc + ferramenta manual)
+
+- `docs/operations/wa01-first-real-demo.md`: pesquisa pública sobre Evolution 2.3.8/Baileys rc.9 (sem correção documentada; 2.4.0-rc exige licença e é só validação; hipótese `companion_reg_refresh` de baixa confiança; fork de terceiro e import de sessão rejeitados), verificação somente leitura, procedimento isolado com backup/rollback se surgir versão legítima.
+- Meta: o adaptador `CloudWhatsAppProvider` existe, mas é da Sprint 03 (outbox + worker + RabbitMQ) e **não é provedor da Central** (`whatsapp_providers/` só tem Evolution e Mock). Nova ferramenta manual `backend/tools/cloud_send_once.py` (+ 2 testes) para um envio único com o número de teste oficial; nunca executada contra a Meta.
+- Prova CI do perfil WA-LAB (commit `0d01b02`, run 48770058617): validate direct/sudo verdes; update sudo verde (resultado final dos demais no run).
+
 ## 2026-12-11 · WA 01 · Perfil WA-LAB (laboratório Evolution) implementado, aguardando prova no CI
 
 - Aprovado pelo usuário: overlay opcional + modo `--wa-lab` da política + etapa de CI. **Nada foi executado na VPS.** Evolution do laboratório já tem `CORS_ORIGIN=http://127.0.0.1:18080` (não alterar); `KOINON_EVOLUTION_ORIGIN` usa essa origem e `BASE_URL` é independente (`http://wa-gw:9100`).
