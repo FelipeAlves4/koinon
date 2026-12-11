@@ -1,0 +1,2 @@
+"use client";
+export default function CommunityError({reset}:{reset:()=>void}){return <main className="community-app"><section className="community-state" role="alert"><h1>Não foi possível abrir a comunidade</h1><p>Tente novamente. Se o problema continuar, fale com a equipe da igreja.</p><button className="community-button" type="button" onClick={reset}>Tentar novamente</button></section></main>;}
