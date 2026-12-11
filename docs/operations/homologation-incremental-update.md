@@ -11,7 +11,7 @@ Versão instalada: `b243c41`. Alvo: o commit da branch `launch/px-06-stabilizati
 | Migrations | `up.sh` registra cada migration em `hml_ops.state` (`migration:<arquivo>`) e aplica **somente as que ainda não constam**: `20261217120000_px06_platform_membership_by_email`, `20261217130000_px06_people_phone_connect`, `20261217140000_px06_automation_remove` (aditivas, cada uma em transação única) |
 | Seed | `seed:base` e `seed:church` já constam: **não** são repetidos |
 | Segredos | `init.sh` só roda se `HML_DB_PASSWORD` estiver vazio: **não** roda. `hml.env` e `contas-de-teste.txt` ficam intactos |
-| Volumes / banco | Nada é recriado; `down.sh` não é usado |
+| Volumes / banco | Os volumes não são recriados nem apagados. `down.sh` **sem** `--purge` é usado só para parar a pilha antes do build |
 | Imagens | Só `koinon-hml/backend` (api) e `koinon-hml/frontend` (web) da nova versão são construídas; `db`, `auth`, `rest` e `edge` não mudam. As imagens da versão `b243c41` continuam no Docker (reversão sem build) |
 | Produção | `up.sh` confere a saúde antes e depois; esta rotina registra também antes/depois por conta própria |
 
@@ -90,8 +90,11 @@ O backup fica em `/opt/koinon-hml/backups/pre-px06` (700/600; contém segredos d
 
 ### 2.4 Atualizar
 
+O preflight de build da VPS exige a pilha parada (o build não pode disputar memória com ela). `down.sh` **sem** `--purge` remove só contêineres e redes: os **volumes (dados) ficam**. A homologação fica fora do ar durante o build (alguns minutos); a produção não é afetada.
+
 ```bash
 cd $APP
+bash deploy/homologation/down.sh
 bash deploy/homologation/up.sh 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tee ~/hml-update/up.txt
 ```
 

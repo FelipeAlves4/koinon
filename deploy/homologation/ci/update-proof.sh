@@ -83,6 +83,8 @@ update)
   bash "$HML_DIR/backup.sh" "$LABEL"
   log "== prova de restauração do backup (banco temporário)"
   bash "$HML_DIR/restore-check.sh" "$LABEL" | tee "$EVID/restore-check.txt"
+  log "== down.sh (sem --purge): para e remove só contêineres e redes; os volumes com os dados ficam. O preflight exige a pilha parada para construir."
+  echo "$HML_PROJECT" | bash "$HML_DIR/down.sh" 2>&1 | tee "$EVID/update-down.log"
   log "== up.sh REAL do commit alvo (constrói só api e web, aplica só migrations pendentes, não repete seed)"
   set +e; bash "$HML_DIR/up.sh" 2>&1 | tee "$EVID/update-target-up.log"; st="${PIPESTATUS[0]}"; set -e
   [ "$st" -eq 0 ] || die "up.sh do commit alvo falhou"

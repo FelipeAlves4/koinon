@@ -55,7 +55,8 @@ begin
 end$$;
 
 insert into public.congregations (id, organization_id, name)
-values ('31111111-1111-4111-8111-111111111112', '11111111-1111-4111-8111-111111111111', 'Alfa Norte');
+values ('31111111-1111-4111-8111-111111111112', '11111111-1111-4111-8111-111111111111', 'Alfa Norte')
+on conflict (id) do nothing;
 
 grant execute on function pg_temp.become(text), pg_temp.assert(boolean, text), pg_temp.expect_error(text, text) to authenticated;
 
