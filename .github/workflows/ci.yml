@@ -199,6 +199,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/px06_platform_membership.sql > /dev/null
           echo "MANAGER_A_ID=$MANAGER_A_ID" >> "$GITHUB_ENV"
           {
             echo "API_URL=$API_URL"
@@ -256,7 +257,7 @@ jobs:
           export KOINON_APP_ORIGIN=http://localhost:3000
           PYTHONPATH=backend python -m flask --app app:create_app run             --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1             --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
-          npx playwright test tests/phase03b3-auth.spec.ts
+          npx playwright test tests/phase03b3-auth.spec.ts tests/px06-access.spec.ts
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.
           psql -v ON_ERROR_STOP=1 "$DB_URL" > /dev/null <<'SQL'
           insert into public.people (id, organization_id, congregation_id, name, status, phone)

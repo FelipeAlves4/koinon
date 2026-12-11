@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { callIdentity, FIREBASE_COOKIE, firebaseCookieOptions, firebaseSessionEnabled, SIGNED_OUT_COOKIE, SIGNED_OUT_MAX_AGE } from "@/lib/auth/firebase-session";
 import { createSupabaseAuthClient } from "@/lib/supabase/server";
+import { resolvePostLoginPath } from "@/lib/post-login";
 
 async function dropFirebaseCookie() {
   const store = await cookies();
@@ -14,11 +15,13 @@ export async function signIn(form:FormData){
  const email=form.get("email"),password=form.get("password");
  if(typeof email!=="string"||typeof password!=="string"||email.length>254||password.length>1024||!email.includes("@")||!password)redirect("/login?error=credentials");
  const supabase=await createSupabaseAuthClient();
- const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
- if(error)redirect("/login?error=credentials");
+ const {data:signedIn,error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+ if(error||!signedIn.user)redirect("/login?error=credentials");
  // One provider at a time: a previous Firebase session never survives this login.
  await dropFirebaseCookie();
- redirect("/area");
+ // Only the landing page depends on this lookup (RLS lets a person read just their own row); every page still authorizes on the server.
+ const {data:admin}=await supabase.from("platform_administrators").select("user_id").eq("user_id",signedIn.user.id).eq("active",true).maybeSingle();
+ redirect(resolvePostLoginPath({isPlatformAdministrator:Boolean(admin),next:form.get("next")}));
 }
 
 async function endSession(scope: "local" | "global"): Promise<never> {

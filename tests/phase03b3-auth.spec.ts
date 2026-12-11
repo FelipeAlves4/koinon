@@ -15,7 +15,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.getByRole("textbox", { name: "E-mail" }).fill(email);
     await page.getByLabel("Senha").fill(password!);
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
-    await expect(page).toHaveURL(/\/area/);
+    await expect(page).toHaveURL(expectWorkspace ? /\/area/ : /\/(area|platform)/);
     if (expectWorkspace) await expect(page.locator(".area-user-copy small")).toHaveText(email);
   }
 
