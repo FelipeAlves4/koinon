@@ -343,8 +343,8 @@ def check_meta_egress(path: str) -> None:
         fail(f"{path}: deve escutar somente na porta 443")
     if "ssl_preread on;" not in code:
         fail(f"{path}: precisa de ssl_preread on (decisão pelo SNI)")
-    if re.findall(r"^\s*resolver\s+(\S+)", code, flags=re.M) != ["127.0.0.11"]:
-        fail(f"{path}: o resolvedor deve ser só o DNS interno do Docker (127.0.0.11)")
+    if re.findall(r"^\s*resolver\s+([0-9. ]+?)\s+valid=", code, flags=re.M) != ["1.1.1.1 9.9.9.9"]:
+        fail(f"{path}: o resolvedor deve ser só 1.1.1.1 e 9.9.9.9 (o DNS do Docker devolveria o alias da própria saída)")
 
 
 def check_caddy(path: str) -> None:

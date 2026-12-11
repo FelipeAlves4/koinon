@@ -136,7 +136,7 @@ def handshake(host, port, sni):
 for url in ("https://example.com", "http://1.1.1.1"):
     report(status("GET", url) == 0, f"api sem saída direta para a internet ({url.split('//')[1]})")
 resolved = socket.gethostbyname("graph.facebook.com")
-report(resolved == os.environ["META_OUT_IP"], "graph.facebook.com resolve para a saída (meta-out), não para a internet")
+report(resolved == os.environ["META_OUT_IP"], "graph.facebook.com resolve para a saída (meta-out) dentro da rede interna")
 ok = handshake("graph.facebook.com", 443, "graph.facebook.com") or handshake("graph.facebook.com", 443, "graph.facebook.com")
 report(ok, "TLS até a Meta pela saída, com o certificado REAL validado")
 report(not handshake("meta-out", 443, "example.com"), "saída recusa qualquer outro nome (SNI example.com)")

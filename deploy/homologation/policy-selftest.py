@@ -273,7 +273,7 @@ if len(sys.argv) > 3:
         "META egress: sem inspeção de SNI": (policy.check_meta_egress, me.replace("ssl_preread on;", "", 1), ".conf"),
         "META egress: porta extra": (policy.check_meta_egress, me.replace("listen 443;", "listen 443;\n\t\tlisten 8443;", 1), ".conf"),
         "META egress: proxy_pass fixo aberto": (policy.check_meta_egress, me.replace("proxy_pass $meta_upstream;", "proxy_pass 1.1.1.1:443;", 1), ".conf"),
-        "META egress: resolvedor externo": (policy.check_meta_egress, me.replace("127.0.0.11", "8.8.8.8", 1), ".conf"),
+        "META egress: resolvedor externo": (policy.check_meta_egress, me.replace("9.9.9.9", "8.8.8.8", 1), ".conf"),
         "META egress: bloco http": (policy.check_meta_egress, me + "\nhttp { server { listen 80; } }\n", ".conf"),
         "META egress: registro de acesso": (policy.check_meta_egress, me.replace("proxy_timeout 60s;", "proxy_timeout 60s;\n\t\taccess_log /tmp/a.log;", 1), ".conf"),
     }
