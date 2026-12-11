@@ -31,6 +31,22 @@ test.describe("PX 06 · acesso por papel e administração global", () => {
     }
   });
 
+  test("a navegação do colaborador só mostra o que ele consegue abrir; o gestor vê tudo", async ({ page }, info) => {
+    await login(page, "colleague-alpha@koinon.invalid");
+    await expect(page).toHaveURL(/\/area/);
+    const nav = page.getByRole("navigation", { name: "Navegação operacional" });
+    await expect(nav.getByRole("link", { name: "Cuidado Pastoral" })).toBeVisible();
+    for (const hidden of ["Pessoas", "Jornadas", "Automações", "Comunicação"]) await expect(nav.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("px06-colaborador-navegacao.png"), fullPage: true });
+    // Mesmo digitando o endereço, a proteção do servidor continua valendo.
+    await page.goto("/area/pessoas");
+    await expect(page.getByText("Pessoas com acesso restrito")).toBeVisible();
+    await page.context().clearCookies();
+    await login(page, "manager-alpha@koinon.invalid");
+    const managerNav = page.getByRole("navigation", { name: "Navegação operacional" });
+    for (const shown of ["Pessoas", "Jornadas", "Automações", "Comunicação"]) await expect(managerNav.getByRole("link", { name: shown, exact: true })).toBeVisible();
+  });
+
   test("uma conta pendente de administração global não fica presa em 'acesso pendente'", async ({ page }) => {
     await login(page, "admin@koinon.invalid");
     await page.goto("/area");
