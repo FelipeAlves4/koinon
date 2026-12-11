@@ -10,7 +10,7 @@
 ## Decisões de integração
 
 - Histórico remoto lido em 11/12/2026 no projeto Supabase Koinon `hnqxjoqqvngfsacebvgp`: a última migration aplicada era `20261213120000_care_journey_step_options`. Os prefixos concorrentes `20261217120000` e `20261219120000` não constavam. Somente nesta branch, ME 01 passou a `20261217150000_member_experience_01.sql` e ME 03 a `20261219130000_member_experience_03.sql`; conteúdo SQL preservado. Nenhuma migration remota foi renumerada ou aplicada.
-- O login conserva o encaminhamento da administração comercial e resolve conta pastoral ou de membro após autenticação. Uma única rota `/convite/[token]` distingue o token comercial de 43 caracteres do slug de membro de 22 caracteres e reutiliza as respectivas ações.
+- O login conserva o encaminhamento da administração comercial e resolve conta pastoral ou de membro após autenticação. Após o aceite legal, o acesso inicial a `/area` encaminha quem tem apenas vínculo de membro para `/comunidade`. Uma única rota `/convite/[token]` distingue o token comercial de 43 caracteres do slug de membro de 22 caracteres e reutiliza as respectivas ações.
 - `/comunidade` exige `requireLegalAcceptance()` antes de consultar dados. O shell preserva links de privacidade e preferências de cookies junto com a navegação e o reinício do tour para gestores autorizados.
 - A animação de splash só grava a preferência na sessão com consentimento; a revogação limpa a chave. Nenhum sistema paralelo de identidade ou tutorial foi criado.
 - Os testes SQL de identidade contam separadamente as FKs de ME 01/02/03 e incluem LEGAL 01C na base canônica. O workflow contém os testes de ME e LEGAL 01C, com indentação corrigida.

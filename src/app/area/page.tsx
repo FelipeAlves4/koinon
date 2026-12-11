@@ -7,6 +7,8 @@ import {MemberProductTour} from "@/components/member-product-tour";
 import {managerTourDefinition,managerTourId,MANAGER_TOUR_VERSION} from "@/lib/manager-tours";
 import type {MemberTourProgress} from "@/lib/member-tours";
 import {createClient} from "@/lib/supabase/server";
+import {redirect} from "next/navigation";
+import {authConfigured} from "@/lib/pilot-auth";
 import "./dashboard.css";
 import "../comunidade/community-app.css";
 import "../comunidade/community-experience.css";
@@ -16,7 +18,13 @@ export const dynamic = "force-dynamic";
 export default async function AreaPage({ searchParams }: { searchParams: Promise<{ org?: string }> }) {
   const { org } = await searchParams;
   const context = await getAreaContext(org);
-  if (!context) return <PendingAccess/>;
+  if (!context) {
+    if(authConfigured()){
+      const {data:churches}=await (await createClient()).rpc("my_member_churches");
+      if(Array.isArray(churches)&&churches.length)redirect("/comunidade");
+    }
+    return <PendingAccess/>;
+  }
 
   const work = await getDashboardWork(context);
   const connectEnabled = Boolean(work && process.env.KOINON_AI_CONNECT_ENABLED === "true");
