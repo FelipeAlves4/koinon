@@ -1,0 +1,24 @@
+# Webhook oficial da Meta (WhatsApp Cloud) para salmo23.tech. OPT-IN: só vale depois de copiar para
+#   deploy/conf.d/whatsapp-webhook.caddy
+# e recarregar o Caddy (ver docs/operations/commercial-launch-03-runbook.md §4).
+#
+# Expõe EXATAMENTE dois verbos (GET = desafio de inscrição, POST = eventos assinados) em UM caminho, corpo até 1 MB, para a api.
+# Todo o resto de /api/* continua indo ao frontend (o Flask não é exposto). A assinatura X-Hub-Signature-256 e o token de verificação
+# são conferidos pela própria api. Sem registro de acesso: o desafio carrega o token na URL (este Caddyfile não define `log`).
+@wa_cloud_webhook {
+	method GET POST
+	path /api/v1/communication/whatsapp/cloud/webhook
+}
+handle @wa_cloud_webhook {
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy api:8000 {
+		header_up Host {upstream_hostport}
+	}
+}
+# Qualquer outro verbo no mesmo caminho: recusado aqui, sem chegar ao frontend nem à api.
+@wa_cloud_webhook_other path /api/v1/communication/whatsapp/cloud/webhook
+handle @wa_cloud_webhook_other {
+	respond "method not allowed" 405
+}

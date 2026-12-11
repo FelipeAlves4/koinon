@@ -1,0 +1,92 @@
+# COMMERCIAL LAUNCH 03 · Prontidão operacional (salmo23.tech)
+
+Escrito em 11/12/2026. **Nenhum comando abaixo foi executado**: nada foi feito na VPS, no DNS, no Supabase remoto, na Meta nem em serviço pago. Cada bloco precisa de autorização explícita do responsável antes de rodar. Complementa `commercial-launch-02-runbook.md` (roteiro da primeira igreja, SMTP, monitoramento). Nunca cole segredos em chat, issue ou commit.
+
+## 1. O que o repositório passou a trazer (sem efeito até alguém aplicar)
+
+| Peça | Arquivo | Efeito por padrão |
+|---|---|---|
+| Recuperação de senha | `src/app/recuperar-senha`, `src/app/redefinir-senha`, link em `/login` | Ativa no app; só funciona de ponta a ponta com SMTP + template (§3) |
+| Template do e-mail de recuperação | `supabase/templates/recovery.html` (+ `config.toml` local) | Só o Supabase **local**. O hospedado precisa colar o texto no Dashboard (§3) |
+| Rota do webhook da Meta | `deploy/conf.d/whatsapp-webhook.caddy.example` | **Nenhum**: só vale depois de copiar para `deploy/conf.d/whatsapp-webhook.caddy` (§4) |
+| Caddy importa `conf.d/*.caddy` (glob sem arquivos = nada) | `deploy/Caddyfile` | Comportamento idêntico ao anterior: app inteiro → frontend; a api continua sem porta pública |
+| Override opt-in: Caddy na rede interna `frontend_api` + pasta `conf.d` | `deploy/compose.whatsapp-webhook.yml` | **Nenhum** até ser usado com `-f` (o compose de produção e o check de isolamento ficam intocados) |
+| Backup / prova de restauração | `deploy/production/backup-db.sh` | Só roda quando chamado |
+| Operação do canal por igreja | `deploy/production/wa-operator.sh` | Só roda quando chamado |
+
+Limitações honestas: os dois scripts passaram em `bash -n`, mas **não foram executados** (sem Docker/psql neste computador); o Caddyfile **não foi validado** com o binário (sem Caddy aqui): rode `caddy validate` (§4, passo 3) antes de recarregar.
+
+## 2. Isolamento produção × homologação
+
+- Homologação (`deploy/homologation`, projeto Compose `koinon-hml`, borda Tailscale, `GOTRUE_MAILER_AUTOCONFIRM=true`) **não é tocada** e **não serve** para validar confirmação de e-mail nem o webhook comercial.
+- Produção: projeto Supabase **separado** (ou instância própria), arquivo de ambiente próprio (`chmod 600`, fora do git), segredos gerados de novo (`openssl rand -hex 32`), `KOINON_APP_ORIGIN=https://salmo23.tech`, `KOINON_CORS_ALLOWED_ORIGINS=https://salmo23.tech`, `SITE_ADDRESS=salmo23.tech`, `CADDY_BIND_IP=0.0.0.0`. Nunca reutilizar chave, token da Meta ou URL de banco da homologação.
+- A api (`docker-compose.production.yml`) fica nas redes internas `frontend_api` e `services`; **nenhuma porta publicada**. O Caddy só a alcança pela rota allowlist do §4.
+
+## 3. Autenticação: Site URL, Redirects, SMTP, confirmação, recuperação (Supabase hospedado, Dashboard)
+
+Precisa de autorização. Ordem:
+1. **SMTP** (Authentication > SMTP Settings): host/porta/usuário/senha do provedor escolhido, remetente `no-reply@salmo23.tech`; antes, SPF/DKIM/DMARC no DNS (runbook 02 §2). Sem SMTP próprio o limite do Supabase barra clientes reais.
+2. **URL Configuration**: Site URL `https://salmo23.tech`; Redirect URLs **somente** `https://salmo23.tech/**` (remover `localhost` e curingas de terceiros). A recuperação pede o redirecionamento `https://salmo23.tech/redefinir-senha`, montado só a partir de `KOINON_APP_ORIGIN` (nunca do cabeçalho da requisição) e sem parâmetro `next`: não há redirecionamento aberto.
+3. **Confirm email = LIGADO**, Anonymous sign-ins desligado, Google e demais provedores desligados, senha mínima 10.
+4. **Email Templates > Reset password**: assunto `Salmo23: crie uma nova senha` e o corpo de `supabase/templates/recovery.html` (o link usa `{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}`). Por quê: o token só é consumido quando a pessoa **envia o formulário** de nova senha, então leitores automáticos de e-mail que abrem o link não o gastam, e funciona se a pessoa abrir o e-mail em outro aparelho. (O link padrão `{{ .ConfirmationURL }}` também funciona neste mesmo aparelho; o app aceita `?code=`.) Traduzir também **Confirm signup**.
+5. **Rate Limits**: manter padrões ou reduzir (e-mails por hora, tentativas de login).
+Verificação (caixa sua): pedir recuperação para um e-mail existente e para um inexistente: a tela é a mesma ("Se o e-mail puder ser usado…"); só o existente recebe e-mail; abrir o link, definir senha de 10+ caracteres, ser levado a `/login` com "Senha alterada"; o link usado de novo mostra "não é válido ou já foi usado"; as outras sessões foram encerradas.
+
+## 4. Webhook oficial da Meta (rota Caddy restrita)
+
+Precisa de autorização (altera o Caddy em produção). Na VPS, na pasta do projeto:
+```bash
+# 1. Backup da configuração atual (rollback)
+mkdir -p ~/rollback/$(date -u +%Y%m%d) && cp -a deploy/Caddyfile deploy/conf.d ~/rollback/$(date -u +%Y%m%d)/
+# 2. Ativar a rota (cópia, não edição)
+cp deploy/conf.d/whatsapp-webhook.caddy.example deploy/conf.d/whatsapp-webhook.caddy
+# 3. Validar ANTES de recarregar (imagem fixada no compose)
+docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/deploy/conf.d:/etc/caddy/conf.d:ro" -e SITE_ADDRESS=salmo23.tech caddy:2.11.9-alpine caddy validate --config /etc/caddy/Caddyfile
+# 4. Recriar o Caddy (muda rede e volume) e conferir
+docker compose -f docker-compose.production.yml -f deploy/compose.whatsapp-webhook.yml up -d caddy
+docker compose -f docker-compose.production.yml -f deploy/compose.whatsapp-webhook.yml ps caddy
+# Atualize em scripts/deploy/check-network-isolation.sh: assert_networks caddy 'koinon_ingress koinon_frontend_api'
+```
+Provas (de qualquer máquina; o token abaixo é só o **teste negativo**, não é o real):
+```bash
+U=https://salmo23.tech/api/v1/communication/whatsapp/cloud/webhook
+curl -s -o /dev/null -w "%{http_code}\n" -X GET "$U?hub.mode=subscribe&hub.verify_token=errado&hub.challenge=abc"   # 403 (ou 404 se o provedor Cloud ainda está desligado)
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "$U" -d '{}'                                                    # 401 (sem assinatura) ou 404 (Cloud desligado)
+curl -s -o /dev/null -w "%{http_code}\n" -X PUT "$U"                                                             # 405 (recusado no Caddy)
+curl -s -o /dev/null -w "%{http_code}\n" https://salmo23.tech/api/v1/status                                        # resposta do FRONTEND, não da api
+curl -s -o /dev/null -w "%{http_code}\n" https://salmo23.tech/api/v1/communication/whatsapp/cloud/webhook/x     # frontend (404 dele), nunca a api
+```
+Variáveis da api para o provedor Cloud (arquivo de ambiente de produção, `chmod 600`; nomes e geração em `docs/operations/wa02-meta-cloud-demo.md` e `deploy/env/api.env.example`): `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=cloud`, `KOINON_WHATSAPP_CLOUD_ENABLED=true`, token de verificação (≥ 16 caracteres, diferente do App Secret), App Secret, chave de cifra das credenciais. Depois `docker compose -f docker-compose.production.yml up -d api`. Na Meta (conta do dono): URL do webhook = a de cima, token de verificação, assinar `messages`. **Evolution e Google seguem desligados.**
+**Rollback:** `rm deploy/conf.d/whatsapp-webhook.caddy && docker compose -f docker-compose.production.yml up -d caddy` (sem o override o Caddy sai de `frontend_api`; o endpoint volta ao frontend, que responde 404); desligar o provedor: `KOINON_WHATSAPP_CLOUD_ENABLED=false` e `up -d api`.
+
+## 5. Canal WhatsApp por igreja (operação assistida e segura)
+
+Pré-requisitos: migrations aplicadas (§6), provedor Cloud ligado (§4), igreja **Ativa** com contrato e Pix confirmados. A igreja entrega WABA id, phone number id e modelo aprovado; o **token permanente da Meta nunca passa por chat**: é digitado no prompt escondido.
+```bash
+export KOINON_ADMIN_DB_URL_FILE=/etc/koinon/admin-db.url            # chmod 600; URL administrativa do banco de produção
+export KOINON_OPERATOR_DSN_BASE='host-do-banco:5432/postgres?sslmode=require'   # sem usuário nem senha
+./deploy/production/wa-operator.sh connect --organization <uuid-da-igreja> --waba <waba-id> --phone-number-id <id>
+./deploy/production/wa-operator.sh template --organization <uuid> …   # opções: flask whatsapp template --help
+./deploy/production/wa-operator.sh pause-all                          # emergência: pausa todos os envios; resume-all retoma
+```
+O papel `koinon_wa_operator` fica **sem login**, ganha senha efêmera só durante o comando e volta a `nologin` ao final. Conferência: a página `/platform/igrejas/<id>` mostra o estado **real** do canal (só vale "Conectado" em canal não simulado). Se o script não puder rodar (host de banco restrito), o plano B é executar manualmente as funções `koinon_whatsapp.operator_*` por psql com esse mesmo papel.
+
+## 6. Migrations, backup e rollback
+
+Antes de qualquer `db push` (Codex é dono da colisão `20261217120000`; esta branch não renumera nada):
+```bash
+ls supabase/migrations | cut -c1-14 | sort | uniq -d     # deve sair vazio
+export KOINON_DB_URL_FILE=/etc/koinon/db.url KOINON_BACKUP_DIR=/srv/backups/salmo23   # URL do banco em arquivo chmod 600
+./deploy/production/backup-db.sh                                  # gera .dump + .sha256, retém 14
+./deploy/production/backup-db.sh --verify /srv/backups/salmo23/<arquivo>.dump    # restaura num Postgres descartável e conta linhas
+supabase db push --dry-run                                        # só as migrations esperadas (…219…, …220…, …221…)
+```
+Depois do `db push` real: rodar os passos 1 a 5 do roteiro (runbook 02 §7). **Rollback de banco = restaurar o backup** (as migrations são aditivas, sem `down`). **Rollback do app** = voltar a tag/imagem anterior do `frontend` e `api` (`docker compose … up -d`). **Rollback de borda** = §4. Copie o `.dump` para fora da VPS e agende `cron` diário (`0 3 * * * …/backup-db.sh`); o plano gratuito do Supabase não garante backup diário.
+
+## 7. Autorizações pedidas (nada abaixo foi feito)
+
+1. DNS `A`/`AAAA` de `salmo23.tech` para a VPS e abrir 80/443; `CADDY_BIND_IP=0.0.0.0`, `SITE_ADDRESS=salmo23.tech`, `KOINON_APP_ORIGIN`/`KOINON_CORS_ALLOWED_ORIGINS` (§2).
+2. Dashboard do Supabase de produção: SMTP, Site URL, Redirect URLs, Confirm email, template de recuperação (§3). Escolha e criação da conta do provedor de SMTP (gratuito).
+3. Ativar a rota do webhook e recriar o Caddy (§4); ligar o provedor Cloud na api; cadastro do app/webhook na conta Meta do dono.
+4. Backup e `supabase db push` das migrations pendentes, **após** o Codex resolver a colisão (§6).
+5. Primeira execução do `wa-operator.sh` por igreja (§5) e do roteiro da primeira igreja (runbook 02 §7).

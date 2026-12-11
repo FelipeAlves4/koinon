@@ -1,0 +1,9 @@
+# OPT-IN: só ao ativar o webhook oficial da Meta (docs/operations/commercial-launch-03-runbook.md §4).
+# Une o Caddy à rede interna frontend_api (sem internet) para alcançar a api SOMENTE pela rota allowlist de deploy/conf.d, e monta essa pasta.
+# Sem este arquivo o Caddy fica só em `ingress` (o que scripts/deploy/check-network-isolation.sh exige) e a api não é alcançável de fora.
+# Ao usá-lo, atualize a asserção `assert_networks caddy …` do check de isolamento para 'koinon_ingress koinon_frontend_api' (decisão do operador).
+services:
+  caddy:
+    networks: [ingress, frontend_api]
+    volumes:
+      - ./deploy/conf.d:/etc/caddy/conf.d:ro
