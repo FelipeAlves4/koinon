@@ -25,6 +25,11 @@ test.describe("PX 06 · telefone, Connect e aptidão para mensagens", () => {
     await expect(input).toBeEnabled();
     await input.fill("Registre Ana Provisória como visitante");
     await page.getByRole("button", { name: "Enviar", exact: true }).click();
+    // Com mais de uma congregação (homologação), o Connect pergunta a congregação por opções antes do telefone.
+    const options = page.getByRole("group", { name: "Opções de resposta" });
+    await expect(options).toBeVisible();
+    const centro = options.getByRole("button", { name: "Alfa Centro" });
+    if (await centro.count()) await centro.click();
     const semTelefone = page.getByRole("group", { name: "Opções de resposta" }).getByRole("button", { name: "Sem telefone" });
     await expect(semTelefone).toBeVisible();
     await expect(page.locator(".connect-turn.assistant .connect-who").last()).toHaveText("Secretária virtual");

@@ -30,12 +30,18 @@ checkout_ref() {  # troca o checkout como um operador faria na VPS (git checkout
   # No caminho direto o workspace do Actions tem umask 022; reproduz o checkout com umask 077 nos arquivos montados.
   if [ "$ACCESS" = "direct" ]; then bind_mount_files | while read -r rel _; do chmod 600 "$HML_DIR/$rel"; done; fi
 }
+# O up.sh registra de novo o emissor de identidade (upsert), o que ACRESCENTA uma linha de auditoria própria: é esperado.
+# A tabela sai da comparação exata e ganha uma verificação à parte (só pode crescer).
+AUDIT_T="koinon_private.identity_issuer_audit"
+fp_same() { diff -q <(grep -v "^$AUDIT_T|" "$1") <(grep -v "^$AUDIT_T|" "$2"); }
+audit_not_shrunk() { [ "$(awk -F'|' -v t="$AUDIT_T" '$1==t {print $2}' "$2")" -ge "$(awk -F'|' -v t="$AUDIT_T" '$1==t {print $2}' "$1")" ]; }
 volume_ids() { docker volume ls --filter "label=com.docker.compose.project=$HML_PROJECT" -q | sort | while read -r v; do echo "$v $(docker volume inspect -f '{{.CreatedAt}}' "$v")"; done; }
 others() { docker image ls --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep -v '^koinon-hml/' | sort; }
 
 case "$phase" in
 base-install)
   checkout_ref "$BASE_FULL" "$BASE_FULL"
+  echo 1 > "$EVID/update-mode"   # sinaliza ao stage.sh que há dados de uso: suítes que exigem seed intocado ficam para o job validate
   { echo "# instalação base (cold start) no commit ${BASE_FULL:0:12}"; echo "acesso Docker: $ACCESS"; } | tee "$EVID/update-proof.txt"
   set +e; bash "$HML_DIR/up.sh" 2>&1 | tee "$EVID/update-base-up.log"; st="${PIPESTATUS[0]}"; set -e
   for k in HML_DB_PASSWORD HML_JWT_SECRET HML_ANON_KEY HML_SERVICE_KEY HML_E2E_PASSWORD HML_CENTER_DB_PASSWORD HML_MEMORY_SECRET HML_TELEMETRY_SECRET HML_IDEMPOTENCY_SECRET; do v="$(envval "$k")"; [ -z "$v" ] || echo "::add-mask::$v"; done
@@ -111,8 +117,9 @@ verify-update)
   check "todas as chaves de estado anteriores continuam com o mesmo registro (inclui seed:base e seed:church)" bash -c "grep -vxFf '$EVID/state-after.txt' '$EVID/state-before.txt' | wc -l | grep -qx 0"
   # 3. Dados: impressão digital idêntica à tirada no backup (antes da atualização).
   psql_db -qAt -f - < "$HML_DIR/fingerprint.sql" > "$EVID/fingerprint.after"
-  check "dados idênticos depois da atualização (pessoas, contas, consentimentos, Mock, histórico, auditoria, automações)" diff -q "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.after"
-  diff "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.after" | head -n 10 || true
+  check "dados idênticos depois da atualização (pessoas, contas, consentimentos, Mock, histórico, auditoria, automações)" fp_same "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.after"
+  check "auditoria do emissor só acrescentou registros (re-registro do emissor pelo up.sh)" audit_not_shrunk "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.after"
+  diff <(grep -v "^$AUDIT_T|" "$HML_ROOT/backups/$LABEL/fingerprint.before") <(grep -v "^$AUDIT_T|" "$EVID/fingerprint.after") | head -n 10 || true
   echo "tabelas comparadas: $(wc -l < "$EVID/fingerprint.after")" | tee -a "$EVID/update-proof.txt"
   echo "linhas em tabelas do WhatsApp (Mock/histórico): $(awk -F'|' '$1 ~ /^koinon_whatsapp\./ {s+=$2} END {print s+0}' "$EVID/fingerprint.after")" | tee -a "$EVID/update-proof.txt"
   check "marcador de atualização preservado" sql_true "select exists(select 1 from hml_ops.update_sentinel where id = 'base')"
@@ -136,7 +143,7 @@ rollback-proof)
   set +e; bash "$HML_DIR/up.sh" --no-build 2>&1 | tee "$EVID/rollback-up.log"; st="${PIPESTATUS[0]}"; set -e
   [ "$st" -eq 0 ] || die "up.sh --no-build do commit base falhou depois da restauração"
   psql_db -qAt -f - < "$HML_DIR/fingerprint.sql" > "$EVID/fingerprint.rollback"
-  check "depois da reversão os dados são idênticos aos de antes da atualização" diff -q "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.rollback"
+  check "depois da reversão os dados são idênticos aos de antes da atualização" fp_same "$HML_ROOT/backups/$LABEL/fingerprint.before" "$EVID/fingerprint.rollback"
   psql_db -qAt -c "select key || ' ' || at from hml_ops.state order by at, key" > "$EVID/state-rollback.txt"
   check "estado de migrations voltou ao anterior (as 3 migrations da PX 06 deixam de constar)" diff -q "$EVID/state-before.txt" "$EVID/state-rollback.txt"
   check "a função da PX 06 não existe mais no banco revertido" sql_true "select to_regprocedure('public.person_contact_readiness(uuid,uuid)') is null"
