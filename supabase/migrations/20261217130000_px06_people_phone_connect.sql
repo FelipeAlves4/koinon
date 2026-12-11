@@ -14,21 +14,21 @@ $$;
 -- Normaliza o que a pessoa digitou (mesma regra de src/lib/phone.ts); null quando inutilizável.
 create function koinon_private.connect_normalize_phone(p_text text) returns text
 language plpgsql immutable set search_path = '' as $$
-declare t text := trim(coalesce(p_text, '')); digits text; national text; full text;
+declare t text := trim(coalesce(p_text, '')); digits text; national text; intl text;
 begin
   if t = '' or t !~ '^[+]?[0-9[:space:]().-]+$' then return null; end if;
   digits := regexp_replace(t, '[^0-9]', '', 'g');
   if left(t, 1) = '+' then
-    full := digits;
+    intl := digits;
   else
     national := regexp_replace(digits, '^0([1-9])', '\1');
-    if national ~ '^55[1-9][0-9][0-9]{8,9}$' then full := national;
-    elsif char_length(national) in (10, 11) then full := '55' || national;
+    if national ~ '^55[1-9][0-9][0-9]{8,9}$' then intl := national;
+    elsif char_length(national) in (10, 11) then intl := '55' || national;
     else return null; end if;
   end if;
-  if full !~ '^[1-9][0-9]{7,14}$' then return null; end if;
-  if full like '55%' and full !~ '^55[1-9][0-9][0-9]{8,9}$' then return null; end if;
-  return '+' || full;
+  if intl !~ '^[1-9][0-9]{7,14}$' then return null; end if;
+  if intl like '55%' and intl !~ '^55[1-9][0-9][0-9]{8,9}$' then return null; end if;
+  return '+' || intl;
 end$$;
 
 -- 2. Interpretação determinística de "cadastrar pessoa" (sem efeitos colaterais; só devolve candidatos).

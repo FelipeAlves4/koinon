@@ -121,3 +121,8 @@
 .connect-examples{margin:10px 0 0}
 .connect-warning{color:#7c3229;font-weight:600}
 .connect-archive{display:grid;gap:6px}
+
+/* PX 06 · automações: confirmação de remoção */
+.flow-remove-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;grid-column:1/-1;padding:10px 12px;border:1px solid #e4c2b8;background:#fff3ee;border-radius:8px;color:#7c3229;font-size:13px}
+.flow-remove-confirm p{flex:1 1 100%;margin:0}
+.flow-remove-feedback{grid-column:1/-1;margin:6px 0 0;font-size:13px;color:#0f3d2e}

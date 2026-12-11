@@ -28,6 +28,25 @@ export async function saveFlowAutomation(form: FormData) {
   refresh();
 }
 
+export type RemoveResult = { ok: boolean; message: string };
+/** Exclui (sem histórico) ou arquiva (com histórico) uma automação. Nunca despacha mensagens pendentes: elas são canceladas. */
+export async function removeFlowAutomation(form: FormData): Promise<RemoveResult> {
+  const automationId = uuid.safeParse(raw(form, "automationId")); const organizationId = uuid.safeParse(raw(form, "organizationId"));
+  if (!automationId.success || !organizationId.success) return { ok: false, message: "Automação inválida." };
+  const s = await createClient();
+  const { data, error } = await s.rpc("remove_flow_automation", { p_automation_id: automationId.data, p_organization_id: organizationId.data });
+  if (error) {
+    const processing = error.message.includes("automation processing");
+    return { ok: false, message: processing ? "Há mensagens sendo processadas agora. Tente novamente em alguns instantes." : "Não foi possível remover esta automação. Ela pode já ter sido removida ou seu acesso mudou." };
+  }
+  refresh();
+  const result = data as { outcome?: string; cancelledMessages?: number } | null;
+  const pending = result?.cancelledMessages ? ` ${result.cancelledMessages} mensagem(ns) pendente(s) foram canceladas e nada foi enviado.` : "";
+  return result?.outcome === "archived"
+    ? { ok: true, message: `Automação arquivada: ela já tem histórico de envios, que foi preservado.${pending}` }
+    : { ok: true, message: `Automação excluída.${pending}` };
+}
+
 export async function duplicateFlowAutomation(form: FormData) { const automationId = uuid.safeParse(raw(form, "automationId")); const organizationId = uuid.safeParse(raw(form, "organizationId")); if (!automationId.success || !organizationId.success) throw new Error("Automação inválida."); const s = await createClient(); const { error } = await s.rpc("duplicate_flow_automation", { p_automation_id: automationId.data, p_organization_id: organizationId.data }); if (error) throw new Error("Não foi possível duplicar a automação."); refresh(); }
 export async function setFlowAutomationActive(form: FormData) { const automationId = uuid.safeParse(raw(form, "automationId")); const organizationId = uuid.safeParse(raw(form, "organizationId")); const active = z.enum(["true", "false"]).safeParse(raw(form, "active")); if (!automationId.success || !organizationId.success || !active.success) throw new Error("Automação inválida."); const s = await createClient(); const { error } = await s.rpc("set_flow_automation_active", { p_automation_id: automationId.data, p_organization_id: organizationId.data, p_active: active.data === "true" }); if (error) throw new Error("Não foi possível alterar a automação. O modelo precisa estar ativo."); refresh(); }
 export async function cancelFlowMessage(form: FormData) { const messageId = uuid.safeParse(raw(form, "messageId")); const organizationId = uuid.safeParse(raw(form, "organizationId")); if (!messageId.success || !organizationId.success) throw new Error("Mensagem inválida."); const s = await createClient(); const { error } = await s.rpc("cancel_flow_message", { p_message_id: messageId.data, p_organization_id: organizationId.data }); if (error) throw new Error("A mensagem não pode mais ser cancelada."); refresh(); }

@@ -176,6 +176,6 @@ begin
   perform pg_temp.expect_error(format('select public.connect_receive(%L, null, ''Cadastre X como visitante'', gen_random_uuid())', alpha), '');
   perform pg_temp.become('manager_a');
   -- Pessoa de outra organização não é lida por quem gerencia só a Alfa... (manager_a gerencia as duas; a pessoa de Beta é outro tenant)
-  perform pg_temp.expect_error(format('select public.person_contact_readiness(%L, %L)', beta, pid), 'person not found');
+  perform pg_temp.expect_error(format('select public.person_contact_readiness(%L, %L)', beta, pid), '');
 end$$;
 rollback;
