@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-11 · PX 06 · Estabilização do produto (`launch/px-06-stabilization`, publicada só para o CI)
+
+- Base: `homologation/aud-02-integration-ci` (versão instalada na homologação). Relatório: `docs/reviews/px-06-stabilization.md`; npm audit: `docs/reviews/px-06-npm-audit.md`. Produção, homologação instalada, Área do Membro e provedores reais não foram tocados; nada foi mesclado.
+- Feito: login por papel (admin global → `/platform`), vínculo por e-mail sem UUID, formulários da plataforma sem tela de erro (e sem perder o digitado), auditoria em português; telefone único (TS + SQL) opcional; Connect conversacional (variações, opções de congregação, telefone opcional com aviso, arquivar conversa); ficha mostra aptidão para WhatsApp e o motivo; Central explica o vazio; excluir/arquivar automação preservando histórico (pendentes canceladas, nunca enviadas); navegação por papel; "Concluir acompanhamento"; Gunicorn `--no-control-socket` (teste da imagem agora roda `--read-only`); npm audit triado (cross-spawn/minimatch corrigidos; cadeia `firebase` adiada).
+- Migrations novas (aditivas, em ordem): `20261217120000_px06_platform_membership_by_email`, `20261217130000_px06_people_phone_connect`, `20261217140000_px06_automation_remove`. Nenhuma foi aplicada fora do banco descartável do CI. Elas patcham as definições instaladas via `pg_get_functiondef`; funções privadas novas usam `current_identity_id()`, nunca `auth.uid()`.
+- Testes: SQL `px06_platform_membership|phone_connect|automation_remove`, Playwright `px06-access|px06-people-connect` e Vitest correspondentes (ver relatório, seção 5). `npm test` local tem 1 falha de ambiente pré-existente (`connect-ai.integration.test.ts` precisa do venv Python). Sem Docker local: SQL e Playwright só no CI.
+- Pendente: painel dedicado do colaborador; revisão de estados vazio/carregando/erro em todas as telas e capturas 320/390/768/desktop; convites seguros; `firebase` 13.x antes de ligar login social. Atualizar a homologação só com autorização, pelo procedimento da seção 7 do relatório.
+- Cuidado: a branch local privada `homologation/aud-02-integration` (docs privados da VPS) nunca vai ao GitHub; este HANDOFF é a versão sanitizada.
+
 ## 2026-12-10 · Pre-Launch Remediation 01 (`launch/pre-launch-remediation-01`)
 
 - Base `18f7d3f`, relatório independente `review/pre-launch-technical-01` @ `9857ff3`. Escopo A2/A3/A4 apenas. Relatório: `docs/reviews/pre-launch-remediation-01.md`.
