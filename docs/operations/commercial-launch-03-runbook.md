@@ -259,6 +259,8 @@ bash deploy/homologation/wa-meta.sh status | diff ~/before-wa-meta.txt - || true
 
 Premissas: HEAD da VPS = `8ea56689aa367feb806ff053c1196e9881568c9b`; SMTP Resend e WA-META operando, com disparos **pausados** (continuam pausados: nenhum passo abaixo executa `resume-all`). O backend **não muda** neste alvo (`git diff BASE ALVO -- backend` é vazio): a imagem é reaproveitada por nova tag, e só o frontend é reconstruído. Muda: 1 migration nova (`20261222120000_manager_congregations`), o frontend (UI, `SubmitButton`, Dockerfile com `/app/.next/cache` do usuário `node`) e scripts do SMTP.
 
+**Release Candidate 01 (`launch/commercial-rc1`):** o alvo deste §10 é a release integrada = linha funcional (`launch/smtp-relay-hotfix`, `be68f5a`) + os 4 commits aprovados da landing (`design/landing-final`, `28baa4e`), sem conflitos. O design só traz a página inicial (`src/app/page.tsx`, `landing.css`, componentes `landing/*`, imagens em `public/landing`, o texto do teste `flow.spec.ts` e a skill `unslop`): **nenhuma migration, backend, workflow ou fluxo de autenticação foi alterado**. Migrations pendentes na homologação: apenas `20261222120000_manager_congregations`. O frontend é reconstruído (landing + UI do gestor); o backend reaproveita a imagem. Portanto: use o SHA, a tag e o SHA-256 do RC1 informados na entrega, e as imagens da landing (`public/landing`, cerca de 1,5 MB) vão junto no build do frontend.
+
 ### 10.1 No seu computador (PowerShell): valores do bundle
 Use o SHA, a tag, o caminho e o SHA-256 informados na entrega.
 ```powershell
