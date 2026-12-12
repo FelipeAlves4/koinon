@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-12 · GO-LIVE RC2 · auditoria da main e roteiro de produção (documentação, sem deploy/merge)
+
+- **Agente anterior:** Claude Code (Sonnet 5.5). **Commit de referência:** `3cb6d33` (tag `hml-commercial-rc2-3cb6d33`, CI 48932876731 verde).
+- **Última entrega:** `docs/operations/production-rc2-go-live.md` (blocos de VPS, backup, 15 migrations, Auth, deploy, admin do líder, validação, rollback, requisitos para clientes reais).
+- **Auditoria:** os 5 commits só da `main` são merges dos PRs 15-19 sem conteúdo próprio; `merge-tree` main+RC2 = árvore da RC2. `salmo23.tech` já responde com HTTPS numa versão antiga; `www` sem TLS.
+- **Testes aprovados:** nenhum executado (CI do SHA já verde). Só leituras de git, DNS e HTTP público.
+- **Pendências/bloqueios:** nada rodado na VPS, no Supabase ou no GitHub; estado real do banco de produção não verificado; `deploy/production/backup-db.sh` omite `koinon_private` e usa URL em `PGDATABASE` (não corrigido; o roteiro usa `pg_dump` próprio).
+- **Próxima ação:** o responsável executa o bloco 2 (somente leitura) e envia a saída, sem segredos.
+
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
 
 - `design/landing-final` = `launch/smtp-relay-hotfix` (f9b785a) + 3 commits da landing (cherry-pick de fcc98f5, e6832db, fa15627) + 1 commit final que **troca a marca própria da landing pelo `Brand` da branch funcional**. Único conflito real: `docs/ai/HANDOFF.md` (resolvido mantendo as duas histórias). Nenhum arquivo de código em comum; `merge-tree` da branch original com a hotfix também só conflita em HANDOFF.
