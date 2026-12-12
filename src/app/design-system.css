@@ -77,8 +77,7 @@
 
 /* 2. Base --------------------------------------------------------------------------------- */
 :focus-visible { outline: var(--k-focus-width) solid var(--k-focus); outline-offset: var(--k-focus-offset); }
-.area-sidebar :focus-visible, .sidebar :focus-visible, .area-mobile-nav :focus-visible, .demo-mobile-nav :focus-visible,
-.login-page :focus-visible, .site-footer :focus-visible, .final-cta :focus-visible { outline-color: var(--k-focus-on-dark); }
+.area-sidebar :focus-visible, .sidebar :focus-visible, .area-mobile-nav :focus-visible, .demo-mobile-nav :focus-visible, .login-page :focus-visible { outline-color: var(--k-focus-on-dark); }
 .field-help, .field-error { display: block; margin-top: var(--k-space-1); font-size: var(--k-fs-help); line-height: var(--k-lh-tight); }
 .field-help { color: var(--k-text-subtle); }
 .field-error { color: var(--k-danger); min-height: 0; font-weight: 600; }
