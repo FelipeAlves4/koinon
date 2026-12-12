@@ -83,6 +83,31 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.getByLabel("Senha").fill(password);
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
  await expect(member.getByRole("heading",{name:"Acesso revogado"})).toBeVisible();
+ // RC1 hotfix: an old invitation never reactivates a revoked member; only the manager does, on the same account.
+ await member.goto(`/convite/${slug}`);
+ await member.getByLabel("Seu nome").fill("Membro Sintético ME01");
+ await member.getByRole("button",{name:"Solicitar acesso"}).click();
+ await expect(member.getByRole("heading",{name:"Acesso revogado"})).toBeVisible();
+ await manager.reload();
+ const activeCard=manager.locator(".platform-card").filter({hasText:"Acessos ativos"});
+ const revokedCard=manager.locator(".platform-card").filter({hasText:"Acessos revogados"});
+ await expect(activeCard.getByRole("button",{name:"Revogar acesso"})).toHaveCount(0);
+ await expect(revokedCard.getByRole("button",{name:"Reativar acesso"})).toHaveCount(1);
+ await revokedCard.getByRole("button",{name:"Reativar acesso"}).click();
+ await expect(manager.getByRole("status")).toContainText("Alteração confirmada");
+ await expect(revokedCard.getByRole("button",{name:"Reativar acesso"})).toHaveCount(0);
+ await expect(activeCard.getByRole("button",{name:"Revogar acesso"})).toHaveCount(1);
+ // Open session recovers access without a new login, and the original profile is intact.
+ await member.goto("/comunidade");
+ await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
+ // A brand new login with the original account also works.
+ await member.getByRole("button",{name:"Sair deste dispositivo"}).click();
+ await expect(member).toHaveURL(/\/login/);
+ await member.goto("/login?next=/comunidade");
+ await member.getByRole("textbox",{name:"E-mail"}).fill(email);
+ await member.getByLabel("Senha").fill(password);
+ await member.getByRole("button",{name:"Entrar com segurança"}).click();
+ await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
  await manager.close();await member.close();
 });
 

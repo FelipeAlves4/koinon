@@ -201,6 +201,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/pre_launch_remediation.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_01.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/rc1_member_reactivation.sql | tee "$RUNNER_TEMP/rc1_member_reactivation.out"
+          grep -q "rc1_member_reactivation: all checks passed" "$RUNNER_TEMP/rc1_member_reactivation.out"
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v member_a="$MEMBER_A_ID" -f supabase/tests/manager_congregations.sql | tee "$RUNNER_TEMP/manager_congregations.out"
           grep -qx "manager_congregations: all checks passed" "$RUNNER_TEMP/manager_congregations.out"
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_02.sql > /dev/null

@@ -30,4 +30,10 @@ describe("member reactivation hotfix", () => {
     expect(actions).toContain('call("reactivate_member_access"');
     for (const step of ["login authorized", "open session loses access", "same session regains access", "audit trail"]) expect(sqlTest).toContain(step);
   });
+  it("runs the SQL lifecycle for real in CI (not only statically) and requires its pass marker", () => {
+    const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    expect(ci).toContain("-f supabase/tests/rc1_member_reactivation.sql");
+    expect(ci).toContain("rc1_member_reactivation: all checks passed");
+    expect(sqlTest).toContain("rc1_member_reactivation: all checks passed");
+  });
 });
