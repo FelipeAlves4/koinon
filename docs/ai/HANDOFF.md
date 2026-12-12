@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
+
+- `design/landing-final` = `launch/smtp-relay-hotfix` (f9b785a) + 3 commits da landing (cherry-pick de fcc98f5, e6832db, fa15627) + 1 commit final que **troca a marca própria da landing pelo `Brand` da branch funcional**. Único conflito real: `docs/ai/HANDOFF.md` (resolvido mantendo as duas histórias). Nenhum arquivo de código em comum; `merge-tree` da branch original com a hotfix também só conflita em HANDOFF.
+- A hotfix já havia padronizado o Bom Pastor em todo o app (login, cadastro, recuperação, convite, área, demo, favicon, proxy). Nada mais a padronizar; removidos `landing-brand.*` e os logos duplicados de `public/landing/`. `legal-document-page.tsx` volta ao `Brand` original. Proxy, auth, SMTP, congregações e Área do Membro não foram tocados.
+- Validado na integração: `tsc`, `eslint .`, `next build`, Playwright landing+demo 2/2, vitest `user-copy`; 7 rotas (landing, login, cadastro, recuperar-senha, privacidade, demo gestor e comunidade) sem rolagem horizontal em 320/390/768/1024/1440 e com o símbolo novo. Capturas em `docs/screenshots/landing-final/`.
+- Integração recomendada: levar `design/landing-final` (4 commits sobre a hotfix) por fast-forward/merge para a branch comercial **depois** de a hotfix fechar; se a hotfix avançar, `git rebase launch/smtp-relay-hotfix` (só HANDOFF conflita). Defina `NEXT_PUBLIC_SALMO23_CONTACT_URL` quando houver canal comercial; sem ela o CTA final vai à demonstração.
+
 ## 2026-12-11 · LANDING EXPERIENCE 03 · refinamento comercial e marca (branch `design/landing-experience-01`, sem deploy/merge)
 
 - Hero: identificação "Plataforma de gestão e cuidado pastoral", espaços menores e uma captura real móvel ("Acompanhar hoje") sobre a costura foto/traço (só ≥ 900 px; escondida no mobile, onde nem carrega). Mobile: foto de 230-300 px, login ("Entrar") sempre visível, "Demonstração" some só abaixo de 480 px.

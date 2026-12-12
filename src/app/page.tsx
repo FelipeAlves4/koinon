@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { EdgeClips, EdgePhoto } from "@/components/landing/edge-photo";
-import { LandingBrand } from "@/components/landing/landing-brand";
+import { Brand } from "@/components/brand";
 import { LandingMotion } from "@/components/landing/landing-motion";
 import { WelcomeJourney } from "@/components/landing/welcome-journey";
 import "./landing.css";
@@ -31,7 +31,7 @@ export default function Home() {
       <EdgeClips />
 
       <header className="l-header l-wrap">
-        <Link href="/" aria-label="Salmo23, página inicial"><LandingBrand /></Link>
+        <Link href="/" aria-label="Salmo23, página inicial"><Brand /></Link>
         <nav aria-label="Navegação principal">
           <a href="#solucao">Plataforma</a><a href="#membro">Área do membro</a><a href="#implantacao">Implantação</a><a href="#confianca">Confiança</a>
         </nav>
@@ -213,7 +213,7 @@ export default function Home() {
       </section>
 
       <footer className="l-footer l-wrap">
-        <LandingBrand />
+        <Brand />
         <p>Tecnologia que conecta vidas.</p>
         <span className="l-footer-note">© 2026 Salmo23 · Fotografias ilustrativas, sem relação com clientes</span>
         <LegalLinks className="legal-links footer-legal" />
