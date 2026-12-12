@@ -61,6 +61,8 @@ jobs:
         run: docker compose config --quiet
       - name: Verify the homologation SMTP relay hardening (static, no Docker)
         run: python3 deploy/homologation/smtp-relay-check.py
+      - name: Verify the hml.env backup keeps a fresh mtime (regression)
+        run: bash deploy/homologation/smtp-backup-test.sh
       - name: Verify Firebase deploy override with synthetic values
         run: bash scripts/deploy/tests/test-firebase-compose.sh
       - name: Verify the WhatsApp deploy and rollback wiring with synthetic values

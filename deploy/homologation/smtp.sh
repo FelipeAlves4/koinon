@@ -25,6 +25,7 @@ BACKUPS="$HML_STATE_DIR/backups"; PROBE_ID="$HML_STATE_DIR/smtp-probe.id"; PRE_C
 SMTP_HOST="smtp.resend.com"; SMTP_PORT="587"; SMTP_USER="resend"
 SMTP_FROM="acesso@mail.salmo23.tech"; SMTP_NAME="Salmo23"
 TPL_BASE="http://hml-mail:8081"
+. "$HML_DIR/smtp-backup-lib.sh"
 docker_() { "${DOCKER[@]}" "$@"; }
 relay_up() { [ "$(docker_ inspect -f '{{.State.Running}}' "$RELAY" 2>/dev/null || true)" = "true" ]; }
 
@@ -56,10 +57,8 @@ status)
   ;;
 
 backup)
-  mkdir -p "$BACKUPS"; chmod 700 "$BACKUPS"
-  out="$BACKUPS/hml.env.$(date -u +%Y%m%dT%H%M%SZ)"
-  cp -p "$HML_ENV" "$out"; chmod 600 "$out"
-  ( cd "$BACKUPS" && sha256sum "$(basename "$out")" | tee "$(basename "$out").sha256" )
+  out="$(backup_create "$HML_ENV" "$BACKUPS")" || die "não consegui criar um backup íntegro do hml.env."
+  ( cd "$BACKUPS" && cat "$(basename "$out").sha256" )
   ok "backup do hml.env: $out (modo 600; contém segredos, nunca copie para o Git nem para chat)"
   ;;
 
@@ -110,8 +109,8 @@ relay)
 
 configure)
   env_mode_ok || die "$HML_ENV deve ter modo 600 e dono $(id -un)."
-  latest="$(ls -1t "$BACKUPS"/hml.env.2* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
-  [ -n "$latest" ] && [ -n "$(find "$latest" -mmin -60 2>/dev/null)" ] || die "faça 'smtp.sh backup' antes (backup com menos de 60 min)."
+  latest="$(backup_latest "$BACKUPS")"
+  backup_fresh_ok "$latest" || die "faça 'smtp.sh backup' antes (backup íntegro com menos de 60 min)."
   relay_up || die "ligue o relé antes: smtp.sh relay on"
   templates_ok || die "os modelos de e-mail não estão acessíveis em http://hml-mail:8081 (confira: o checkout atual tem supabase/templates e o relé está na rede core)."
   [ -n "$(envval HML_APP_ORIGIN)" ] || die "HML_APP_ORIGIN vazio no hml.env."
