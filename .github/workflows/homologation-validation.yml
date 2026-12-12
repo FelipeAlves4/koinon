@@ -1,0 +1,313 @@
+name: Homologation validation (koinon-hml)
+
+# Valida, num runner Linux DESCARTÁVEL, o Compose isolado de homologação (deploy/homologation) que a fase 2 usará na VPS.
+# Nada aqui faz deploy, publica imagem, usa registro, Supabase remoto, Tailscale, Evolution/WhatsApp reais ou serviços pagos.
+# (A etapa wa-lab usa só um DUBLÊ da Evolution, sem WhatsApp e sem internet: ci/evolution-stub.mjs.
+#  A etapa wa-meta não envia mensagem: faz UMA verificação de número com um token falso, recusada pela Meta, para provar a saída restrita.)
+# Todas as credenciais são sintéticas e geradas no próprio job (init.sh -> gen-secrets.py). Os quatro jobs de ci.yml não são tocados.
+on:
+  push:
+    branches: ["homologation/**"]
+    paths:
+      - ".github/workflows/homologation-validation.yml"
+      - "deploy/homologation/**"
+      - "scripts/homologation/**"
+      - "tests/homologation/**"
+      - "tests/communication-center.spec.ts"
+      - "playwright.homologation.config.ts"
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homologation-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    # direct: Docker com acesso direto. sudo: como a VPS (operador fora do grupo docker, Docker só por sudo com env_reset,
+    # checkout real dentro de /opt/koinon-hml). Os dois caminhos instalam do zero com o up.sh real.
+    name: validate (${{ matrix.access }})
+    strategy:
+      fail-fast: false
+      matrix:
+        access: [direct, sudo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      HML_ROOT: /opt/koinon-hml
+      HML_CI_ACCESS: ${{ matrix.access }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Paths (the runner context is not available in job-level env)
+        run: |
+          # No caminho sudo o operador (hmlop) não entra em /home/runner: evidências e temporários ficam em /var/tmp.
+          base="$RUNNER_TEMP"; [ "$HML_CI_ACCESS" = "sudo" ] && base=/var/tmp
+          echo "HML_EVIDENCE_DIR=$base/hml-evidence" >> "$GITHUB_ENV"
+          echo "HML_CI_TMP=$base/hml-ci" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Prepare the disposable host (paths, simulated HTTPS origin, operator-only hml.env)
+        run: bash deploy/homologation/ci/prepare.sh
+
+      - name: Static check of the shipped files (no Docker needed)
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          for f in deploy/homologation/*.sh deploy/homologation/ci/*.sh; do bash -n "$f"; done
+          python3 deploy/homologation/policy-check.py --raw deploy/homologation/compose.yaml --raw deploy/homologation/Caddyfile --env deploy/homologation/env/hml.env.example
+          python3 deploy/homologation/smtp-relay-check.py
+          bash deploy/homologation/smtp-backup-test.sh
+
+      - name: Cold start with the real up.sh (no images, no secrets; build backend, init.sh, build frontend, preflight build+run, migrations, seed, services, smoke)
+        id: up
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" cold-start
+
+      - name: Compose config, policy-check.py and policy-selftest.py
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" static
+
+      - name: Browser bundle (anon key and URLs are baked in at build time; nothing internal in .next/static)
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" bundle
+
+      - name: PostgreSQL checks (roles, init scripts, no published port)
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" db-checks
+
+      - name: GoTrue checks (health, public JWKS only)
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" auth-checks
+
+      - name: Database proof (migrations, remediation, seed, least privilege, RLS isolation, SQL suites)
+        id: verify_db
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-db
+
+      - name: Auth and TLS proof (ES256, JWKS, PostgREST, Flask, internal CA, negative controls)
+        id: verify_auth
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-auth-tls
+
+      - name: Infrastructure security proof (networks, ports, limits, read-only, egress, Mock only)
+        id: verify_security
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-security
+
+      - name: Install browser and dependencies for the functional run
+        if: matrix.access == 'direct'
+        run: |
+          cd /opt/koinon-hml/app
+          npm ci
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 && break
+            echo "::warning::playwright install attempt $attempt failed"; tail -n 5 "$RUNNER_TEMP/playwright-install.log"; sleep 15
+            [ "$attempt" = 3 ] && exit 1
+          done
+
+      - name: Functional flows through the simulated HTTPS edge (manager, people, journeys, Central Mock, isolation)
+        id: ui
+        if: matrix.access == 'direct'
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" ui
+
+      - name: WA-LAB optional profile (restrictive gateway, isolation, Evolution stand-in only, Mock restored on off)
+        id: walab
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" wa-lab
+
+      - name: WA-META optional profile (Meta Cloud API, one-route entry, egress only to graph.facebook.com, fake token, Mock restored on off)
+        id: wameta
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" wa-meta
+
+      - name: Conventional mode after WA-LAB (infrastructure security proof again)
+        id: verify_security_after
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" verify-security
+
+      - name: Collect evidence (always)
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" --if-installed collect || true
+
+      - name: Tear down with the real down.sh --purge --images (always)
+        id: down
+        if: always()
+        continue-on-error: true
+        run: bash "$GITHUB_WORKSPACE/deploy/homologation/ci/run-stage.sh" --if-installed down
+
+      - name: Sanitize evidence (secrets and JWTs removed; fails if any remains)
+        if: always()
+        run: |
+          if [ -d "$HML_EVIDENCE_DIR" ]; then
+            [ -d "$GITHUB_WORKSPACE/test-results/hml-artifacts" ] && mkdir -p "$HML_EVIDENCE_DIR/playwright-artifacts" && cp -r "$GITHUB_WORKSPACE/test-results/hml-artifacts/." "$HML_EVIDENCE_DIR/playwright-artifacts/" || true
+            sudo python3 "$GITHUB_WORKSPACE/deploy/homologation/ci/sanitize.py" /opt/koinon-hml/config/hml.env "$HML_EVIDENCE_DIR"
+            sudo chmod -R a+rX "$HML_EVIDENCE_DIR"
+          fi
+
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homologation-evidence-${{ matrix.access }}
+          path: ${{ env.HML_EVIDENCE_DIR }}
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Gate (any failed proof fails the run)
+        if: always()
+        env:
+          RESULTS: "up=${{ steps.up.outcome }} db=${{ steps.verify_db.outcome }} auth=${{ steps.verify_auth.outcome }} security=${{ steps.verify_security.outcome }} ui=${{ steps.ui.outcome }} walab=${{ steps.walab.outcome }} wameta=${{ steps.wameta.outcome }} security_after=${{ steps.verify_security_after.outcome }} down=${{ steps.down.outcome }}"
+        run: |
+          echo "$RESULTS"
+          echo "## Homologation validation" >> "$GITHUB_STEP_SUMMARY"
+          echo "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+          [ -f "$HML_EVIDENCE_DIR/resources.txt" ] && { echo '```'; cat "$HML_EVIDENCE_DIR/resources.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          [ -f "$HML_EVIDENCE_DIR/checks.log" ] && { echo '```'; cat "$HML_EVIDENCE_DIR/checks.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          case "$RESULTS" in *failure*) echo "::error::Há provas reprovadas"; exit 1 ;; esac
+
+  update:
+    # Prova da ATUALIZAÇÃO INCREMENTAL da homologação: instala o commit base (o que está na VPS), cria dados, e atualiza para este commit
+    # com os scripts reais (backup, restore-check, up.sh). Verifica que dados, contas, consentimentos, Mock e histórico foram preservados,
+    # que só as migrations pendentes rodaram, que o seed e os segredos não foram repetidos, e que a reversão pelo backup funciona.
+    name: update (${{ matrix.access }})
+    strategy:
+      fail-fast: false
+      matrix:
+        access: [direct, sudo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    env:
+      HML_ROOT: /opt/koinon-hml
+      HML_CI_ACCESS: ${{ matrix.access }}
+      HML_UPDATE_BASE: b243c41292ca609c5ad800ed1b54e4c2e55aa4ee
+      HML_UPDATE_TARGET: ${{ github.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Paths (the runner context is not available in job-level env)
+        run: |
+          base="$RUNNER_TEMP"; [ "$HML_CI_ACCESS" = "sudo" ] && base=/var/tmp
+          echo "HML_EVIDENCE_DIR=$base/hml-evidence" >> "$GITHUB_ENV"
+          echo "HML_CI_TMP=$base/hml-ci" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Prepare the disposable host (same as the validate job)
+        run: bash deploy/homologation/ci/prepare.sh
+
+      - name: Static check of the shipped files
+        run: |
+          for f in deploy/homologation/*.sh deploy/homologation/ci/*.sh; do bash -n "$f"; done
+          python3 deploy/homologation/policy-check.py --raw deploy/homologation/compose.yaml --raw deploy/homologation/Caddyfile --env deploy/homologation/env/hml.env.example
+
+      - name: Copy the proof scripts out of the checkout (the checkout changes commit during the proof)
+        run: |
+          install -m 755 deploy/homologation/ci/update-proof.sh "$HML_CI_TMP/update-proof.sh"
+          install -m 755 deploy/homologation/ci/run-stage.sh "$HML_CI_TMP/run-stage.sh"
+          [ "$HML_CI_ACCESS" = "sudo" ] && chmod -R a+rX "$HML_CI_TMP" || true
+          echo "base:   $HML_UPDATE_BASE"
+          echo "alvo:   $HML_UPDATE_TARGET"
+          git merge-base --is-ancestor "$HML_UPDATE_BASE" "$HML_UPDATE_TARGET"
+
+      - name: 1. Install the BASE commit with its own up.sh (cold start, as the VPS did)
+        id: base
+        run: HML_CI_SCRIPT="$HML_CI_TMP/update-proof.sh" bash "$HML_CI_TMP/run-stage.sh" base-install
+
+      - name: 1b. Base commit functional flows (creates Mock connection and history through the UI)
+        id: base_ui
+        if: matrix.access == 'direct'
+        continue-on-error: true
+        run: |
+          cd /opt/koinon-hml/app
+          npm ci
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 && break
+            sleep 15; [ "$attempt" = 3 ] && exit 1
+          done
+          bash "$HML_CI_TMP/run-stage.sh" ui
+
+      - name: 2. Create synthetic markers (people, consents, template, automation) and record the "before" state
+        id: markers
+        run: HML_CI_SCRIPT="$HML_CI_TMP/update-proof.sh" bash "$HML_CI_TMP/run-stage.sh" markers
+
+      - name: 3. Backup, restore-check and UPDATE to the target commit (real up.sh)
+        id: update
+        run: HML_CI_SCRIPT="$HML_CI_TMP/update-proof.sh" bash "$HML_CI_TMP/run-stage.sh" update
+
+      - name: 4. Verify the update (pending migrations only, no seed, no new secrets, same volumes, same data)
+        id: verify_update
+        continue-on-error: true
+        run: HML_CI_SCRIPT="$HML_CI_TMP/update-proof.sh" bash "$HML_CI_TMP/run-stage.sh" verify-update
+
+      - name: 5. Target-version proofs on the updated installation (compose policy, bundle, DB, Auth/TLS, security)
+        id: target
+        continue-on-error: true
+        run: |
+          for st in static bundle db-checks auth-checks verify-db verify-auth-tls verify-security; do
+            bash "$HML_CI_TMP/run-stage.sh" "$st" || { echo "::error::etapa $st reprovada"; fail=1; }
+          done
+          [ -z "${fail:-}" ]
+
+      - name: 6. PX 06 flows through the simulated HTTPS edge on the preserved data
+        id: ui_px06
+        if: matrix.access == 'direct'
+        continue-on-error: true
+        run: |
+          cd /opt/koinon-hml/app
+          npm ci
+          bash "$HML_CI_TMP/run-stage.sh" ui-px06
+
+      - name: 7. Rollback proof (restore.sh from the backup, base commit, no rebuild)
+        id: rollback
+        continue-on-error: true
+        run: HML_CI_SCRIPT="$HML_CI_TMP/update-proof.sh" bash "$HML_CI_TMP/run-stage.sh" rollback-proof
+
+      - name: Collect evidence (always)
+        if: always()
+        run: bash "$HML_CI_TMP/run-stage.sh" --if-installed collect || true
+
+      - name: Tear down with the real down.sh --purge --images (always)
+        id: down
+        if: always()
+        continue-on-error: true
+        run: bash "$HML_CI_TMP/run-stage.sh" --if-installed down
+
+      - name: Sanitize evidence (secrets and JWTs removed; fails if any remains)
+        if: always()
+        run: |
+          if [ -d "$HML_EVIDENCE_DIR" ]; then
+            [ -d "$GITHUB_WORKSPACE/test-results/hml-artifacts" ] && mkdir -p "$HML_EVIDENCE_DIR/playwright-artifacts" && cp -r "$GITHUB_WORKSPACE/test-results/hml-artifacts/." "$HML_EVIDENCE_DIR/playwright-artifacts/" || true
+            sudo python3 "$GITHUB_WORKSPACE/deploy/homologation/ci/sanitize.py" /opt/koinon-hml/config/hml.env "$HML_EVIDENCE_DIR"
+            sudo chmod -R a+rX "$HML_EVIDENCE_DIR"
+          fi
+
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homologation-update-evidence-${{ matrix.access }}
+          path: ${{ env.HML_EVIDENCE_DIR }}
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Gate (any failed proof fails the run)
+        if: always()
+        env:
+          RESULTS: "base=${{ steps.base.outcome }} base_ui=${{ steps.base_ui.outcome }} markers=${{ steps.markers.outcome }} update=${{ steps.update.outcome }} verify_update=${{ steps.verify_update.outcome }} target=${{ steps.target.outcome }} ui_px06=${{ steps.ui_px06.outcome }} rollback=${{ steps.rollback.outcome }} down=${{ steps.down.outcome }}"
+        run: |
+          echo "$RESULTS"
+          echo "## Incremental update proof (${{ matrix.access }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+          [ -f "$HML_EVIDENCE_DIR/update-proof.txt" ] && { echo '```'; cat "$HML_EVIDENCE_DIR/update-proof.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          [ -f "$HML_EVIDENCE_DIR/checks.log" ] && { echo '```'; cat "$HML_EVIDENCE_DIR/checks.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          case "$RESULTS" in *failure*) echo "::error::Há provas reprovadas"; exit 1 ;; esac

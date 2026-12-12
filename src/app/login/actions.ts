@@ -3,6 +3,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { callIdentity, FIREBASE_COOKIE, firebaseCookieOptions, firebaseSessionEnabled, SIGNED_OUT_COOKIE, SIGNED_OUT_MAX_AGE } from "@/lib/auth/firebase-session";
 import { createSupabaseAuthClient } from "@/lib/supabase/server";
+import { resolvePostLoginPath } from "@/lib/post-login";
+import { publicOrigin } from "@/lib/signup-links";
+import { isAuthRateLimit } from "@/lib/auth/rate-limit";
+import { AFTER_CONFIRM_COOKIE, AFTER_CONFIRM_MAX_AGE } from "@/lib/auth/email-confirmation";
 
 async function dropFirebaseCookie() {
   const store = await cookies();
@@ -14,11 +18,51 @@ export async function signIn(form:FormData){
  const email=form.get("email"),password=form.get("password");
  if(typeof email!=="string"||typeof password!=="string"||email.length>254||password.length>1024||!email.includes("@")||!password)redirect("/login?error=credentials");
  const supabase=await createSupabaseAuthClient();
- const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
- if(error)redirect("/login?error=credentials");
+ const {data:signedIn,error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+ if(error||!signedIn.user)redirect("/login?error=credentials");
  // One provider at a time: a previous Firebase session never survives this login.
  await dropFirebaseCookie();
- redirect("/area");
+ // Landing lookup only; every destination still authorizes on the server.
+ const {data:admin}=await supabase.from("platform_administrators").select("user_id").eq("user_id",signedIn.user.id).eq("active",true).maybeSingle();
+ const next=form.get("next");
+ const destination=resolvePostLoginPath({isPlatformAdministrator:Boolean(admin),next});
+ if(destination!=="/area") redirect(destination);
+ const {data:pastoral}=await supabase.from("organization_memberships").select("organization_id").eq("active",true).limit(1);
+ if(pastoral?.length)redirect("/area");
+ const {data:churches}=await supabase.rpc("my_member_churches");
+ redirect(churches?.length?"/comunidade":"/area");
+}
+
+export async function signUpForCommunity(form: FormData) {
+ const email=form.get("email"),password=form.get("password"),slug=form.get("slug");
+ if(typeof email!=="string"||typeof password!=="string"||typeof slug!=="string"
+  ||email.length>254||!email.includes("@")||password.length<10||password.length>1024
+  ||!/^[A-Za-z0-9_-]{22}$/.test(slug)) redirect("/login?error=credentials");
+ const supabase=await createSupabaseAuthClient();
+ const {data:preview,error:previewError}=await supabase.rpc("member_invite_preview",{p_slug:slug});
+ if(previewError||!Array.isArray(preview)||!preview.length)redirect(`/convite/${slug}?status=unavailable`);
+ const origin=publicOrigin()??(process.env.NODE_ENV==="development"?"http://localhost:3000":null);
+ if(!origin)redirect(`/convite/${slug}?status=signup-error`);
+ const {data,error}=await supabase.auth.signUp({email:email.trim(),password,
+  options:{emailRedirectTo:`${origin}/auth/callback?next=/convite/${slug}`}});
+ if(error && error.code!=="user_already_exists" && !/already registered/i.test(error.message) && !isAuthRateLimit(error))
+  redirect(`/convite/${slug}?status=signup-error`);
+ if(data.session) { await supabase.auth.signOut({scope:"local"}); await dropFirebaseCookie(); }
+ // O e-mail de confirmação abre /auth/confirm (token_hash); este cookie leva a pessoa de volta ao convite neste navegador. Só caminho interno validado.
+ (await cookies()).set(AFTER_CONFIRM_COOKIE,`/convite/${slug}`,{path:"/",httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",maxAge:AFTER_CONFIRM_MAX_AGE});
+ redirect(`/convite/${slug}?status=check-email`);
+}
+
+export async function updatePassword(form: FormData) {
+ const password=form.get("password");
+ if(typeof password!=="string"||password.length<10||password.length>1024)
+  redirect("/recuperar-senha/nova?status=invalid");
+ const supabase=await createSupabaseAuthClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user) redirect("/login?error=session");
+ const {error}=await supabase.auth.updateUser({password});
+ if(error) redirect("/recuperar-senha/nova?status=error");
+ redirect("/login?password=changed");
 }
 
 async function endSession(scope: "local" | "global"): Promise<never> {

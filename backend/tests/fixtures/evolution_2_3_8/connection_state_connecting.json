@@ -1,0 +1,10 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 instance.controller.ts connectionState",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "instance": {
+      "instanceName": "s23-fixture",
+      "state": "connecting"
+    }
+  }
+}

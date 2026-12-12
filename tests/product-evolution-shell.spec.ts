@@ -20,14 +20,14 @@ test("shell visual com dados fictícios, foco, colapso e drawer", async ({ page 
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: join(evidenceDir, `workspace-${viewport.name}.png`) });
   }
-  await page.getByRole("button", { name: "Abrir navegação" }).click();
+  await page.getByRole("button", { name: "Mais" }).click();
   await expect(page.getByRole("dialog", { name: "Navegação" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Comunicação" }).last()).toBeVisible();
   await page.screenshot({ path: join(evidenceDir, "workspace-mobile-drawer.png") });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Navegação" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Abrir navegação" })).toBeFocused();
-  await expect.poll(() => page.getByRole("button", { name: "Abrir navegação" }).evaluate(element => getComputedStyle(element).outlineWidth)).not.toBe("0px");
+  await expect(page.getByRole("button", { name: "Mais" })).toBeFocused();
+  await expect.poll(() => page.getByRole("button", { name: "Mais" }).evaluate(element => getComputedStyle(element).outlineWidth)).not.toBe("0px");
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.getByRole("button", { name: "Recolher barra lateral" }).click();
   await expect(page.locator(".area-shell")).toHaveAttribute("data-collapsed", "true");

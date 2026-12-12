@@ -115,3 +115,22 @@ def test_supabase_validator_checks_signature_expiration_issuer_and_audience():
 def _b64(value: int) -> str:
     length = (value.bit_length() + 7) // 8
     return base64.urlsafe_b64encode(value.to_bytes(length, "big")).rstrip(b"=").decode()
+
+
+def test_membership_hidden_by_the_legal_acceptance_gate_denies_every_role():
+    # LEGAL 01B: without a valid acceptance the database stops returning the caller's membership
+    # (is_non_anonymous() closes the RLS policy). Flask reads it with the user's own token, so the
+    # tenant routes answer 403 for any role, with no Flask-side copy of the acceptance rule.
+    organization_id = "11111111-1111-4111-8111-111111111111"
+    for role in ("gestor", "colaborador", "membro"):
+        fixture = TenantFixture(None, Organization(organization_id, "active"))
+        try:
+            AuthorizationService(fixture).resolve(
+                "validated-token",
+                AuthenticatedPrincipal("user-a"),
+                organization_id,
+                frozenset({role}),
+            )
+        except AuthorizationError:
+            continue
+        raise AssertionError("expected denial when the membership is not visible")

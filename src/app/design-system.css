@@ -1,0 +1,280 @@
+/*
+ * Salmo23 Design System · PX 02
+ *
+ * Evolves the semantic layer that workspace.css started (--k-*): it does NOT replace the brand
+ * primitives in globals.css (--deep, --emerald, --mint, --ivory, --gold) and it is not a second system.
+ * Loaded after workspace.css, so these shared rules win over the older per-page ones without !important.
+ *
+ * Reading guide
+ *   1. Tokens        roles, scale, control sizes, type, focus
+ *   2. Base          focus ring, helper text sizes
+ *   3. Buttons       sizes by pointer, loading
+ *   4. Fields        input / select / textarea, validation, help, checkbox and radio rows
+ *   5. Dialog        height limit, icon button
+ *   6. Tabs          scrollable tab list and section navigation
+ *   7. Feedback      loading / success / warning / error / empty / unavailable
+ *
+ * "Touch" below means (max-width: 760px) or (pointer: coarse). Desktop with a mouse keeps the compact
+ * 40 px controls; nothing here widens desktop layouts.
+ */
+
+/* 1. Tokens ------------------------------------------------------------------------------- */
+:root {
+  /* Surfaces and text (aliases keep one name per role; values come from the existing --k-* layer) */
+  --k-bg-main: var(--k-bg-canvas);
+  --k-surface-2: var(--k-bg-subtle);
+  --k-text-subtle: #5d6e68;          /* auxiliary text: 5.1:1 on white, 4.7:1 on --k-bg-canvas */
+  --k-border-control: #7b8d85;       /* field and checkbox borders: >= 3:1 on white (WCAG 1.4.11) */
+
+  /* Actions */
+  --k-action-secondary: var(--k-action);   /* outline buttons: text and border */
+  --k-action-secondary-hover: #e6f1ea;
+  --k-action-active: #0d4638;
+  --k-disabled-bg: #e6ebe6;
+  --k-disabled-text: #5f6f69;
+  --k-action-secondary-active: #d4e8dc;
+  --k-skeleton: #e4eae3;
+  /* Translucent white on the dark sidebar and drawer */
+  --k-on-dark-border: #ffffff29;
+  --k-on-dark-hover: #ffffff16;
+
+  /* States: the text color pairs with its own background (>= 4.5:1 for each pair) */
+  --k-success-bg: #e5f2eb;
+  --k-warning-bg: #fbf1da;
+  --k-danger-bg: #f9e8e6;
+  --k-info-bg: #e6edfb;
+
+  /* Focus: gold (brand) is only 2:1 on light surfaces, so the ring uses --k-focus (4.2:1+) */
+  --k-focus-on-dark: var(--mint);
+  --k-focus-width: 3px;
+  --k-focus-offset: 2px;
+
+  /* Space: 4 px scale (extends --k-space-1..12 from workspace.css) */
+  --k-space-5: 20px;
+  --k-space-10: 40px;
+  --k-space-16: 64px;
+
+  /* Control sizes */
+  --k-control-h: 40px;               /* mouse */
+  --k-control-h-touch: 44px;         /* touch and narrow screens */
+  --k-radius-sm: 6px;
+  --k-radius-pill: 999px;
+
+  /* Type scale (Georgia titles, Arial text stay: no new families) */
+  --k-fs-page-title: clamp(1.75rem, 4vw, 2.5rem);
+  --k-fs-section-title: 1.25rem;
+  --k-fs-subtitle: 1rem;
+  --k-fs-body: 1rem;                 /* reading text */
+  --k-fs-ui: 0.875rem;               /* operational text: buttons, rows, tables (14 px) */
+  --k-fs-label: 0.875rem;
+  --k-fs-help: 0.875rem;             /* helper, instruction and error text (14 px since PX 05) */
+  --k-fs-meta: 0.75rem;              /* badges, timestamps (12 px): metadata only */
+  --k-fs-metric: 2rem;
+  --k-fs-field-touch: 1rem;          /* >= 16 px avoids the automatic zoom on iOS (not yet tested on a device) */
+  --k-lh-body: 1.55;
+  --k-lh-tight: 1.25;
+}
+
+/* 2. Base --------------------------------------------------------------------------------- */
+:focus-visible { outline: var(--k-focus-width) solid var(--k-focus); outline-offset: var(--k-focus-offset); }
+.area-sidebar :focus-visible, .sidebar :focus-visible, .area-mobile-nav :focus-visible, .demo-mobile-nav :focus-visible, .login-page :focus-visible { outline-color: var(--k-focus-on-dark); }
+.field-help, .field-error { display: block; margin-top: var(--k-space-1); font-size: var(--k-fs-help); line-height: var(--k-lh-tight); }
+.field-help { color: var(--k-text-subtle); }
+.field-error { color: var(--k-danger); min-height: 0; font-weight: 600; }
+.field-error:not(:empty)::before { content: "Erro: "; font-weight: 700; } /* not color alone */
+
+/* Text floor: nothing below 12 px. Auxiliary text 13 px, operational 14 px, metadata (badges, eyebrows) 12 px.
+   `:root:root` raises specificity on purpose: page-level CSS is loaded after this file and would otherwise win. */
+:root:root :is(small, .journey-meta, .care-metric-detail, .area-row small) { font-size: var(--k-fs-help); }
+:root:root :is(th, dt, .people-v2-status) { font-size: var(--k-fs-meta); }
+:root:root :is(.badge, .journey-badge, .journey-label, .work-eyebrow, .work-priority, .work-status, .area-nav-label, .signup-privacy, .area-org-copy small, .area-user-copy small) { font-size: var(--k-fs-meta); }
+:root:root :is(.work-metric-top, .work-item-main span, .work-quick-actions, .area-metrics article span, .care-metric span) { font-size: var(--k-fs-help); }
+:root:root :is(.area-mobile-nav a, .area-mobile-nav button, .area-mobile-nav a span, .area-mobile-nav button span, .demo-mobile-nav a span, .area-intro > div > span, .area-intro span) { font-size: var(--k-fs-meta); }
+:root:root :is(.work-panel-link, .people-v2-muted, .people-v2-context-link, .signup-church) { font-size: var(--k-fs-ui); }
+
+/* 3. Buttons ------------------------------------------------------------------------------ */
+.button-md { min-height: var(--k-control-h-touch); }
+.button-sm { min-height: var(--k-control-h); font-size: var(--k-fs-ui); }
+.button-icon { width: var(--k-control-h); height: var(--k-control-h); }
+.icon-button { min-width: var(--k-control-h); min-height: var(--k-control-h); }
+.button-secondary { color: var(--k-action-secondary); border-color: var(--k-action-secondary); }
+.button-secondary:hover { background: var(--k-action-secondary-hover); }
+.button-primary:active { background: var(--k-action-active); transform: none; }
+.button-secondary:active { background: var(--k-action-secondary-active); transform: none; }
+.button:disabled, .button[aria-disabled="true"] { background: var(--k-disabled-bg); color: var(--k-disabled-text); border-color: transparent; opacity: 1; }
+.button-secondary:disabled { background: transparent; border-color: var(--k-border); }
+.button[data-loading="true"] { position: relative; color: transparent; pointer-events: none; } /* text keeps its width */
+.button[data-loading="true"]::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--k-disabled-text); border-right-color: transparent; animation: ds-spin 0.8s linear infinite; }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+
+/* 4. Fields ------------------------------------------------------------------------------- */
+.field, .select, .textarea { min-height: var(--k-control-h); border-color: var(--k-border-control); font-size: var(--k-fs-ui); max-width: 100%; }
+.field:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: var(--k-focus-width) solid var(--k-focus); outline-offset: 1px; box-shadow: none; }
+.field[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--k-danger); box-shadow: inset 3px 0 0 var(--k-danger); }
+.field:disabled, .select:disabled, .textarea:disabled { background: var(--k-disabled-bg); color: var(--k-disabled-text); cursor: not-allowed; }
+.field[readonly], .textarea[readonly] { background: var(--k-surface-2); }
+label { font-size: var(--k-fs-label); }
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: flex; align-items: center; gap: var(--k-space-3); }
+input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 20px; accent-color: var(--k-action); }
+/* Whole row (the label) is the click area: measured, not the 20 px box */
+.wa-inline, .journey-check, .signup-check, .signup-inline { min-height: var(--k-control-h); padding-block: var(--k-space-1); }
+
+/* 5. Dialog ------------------------------------------------------------------------------- */
+.dialog-content { max-height: min(90vh, 90dvh); overflow-y: auto; overscroll-behavior: contain; }
+.dialog-head { gap: var(--k-space-3); }
+
+/* 6. Tabs: see src/components/ui/tabs.tsx ------------------------------------------------- */
+.ds-tabs-wrap { position: relative; border-bottom: 1px solid var(--k-border); }
+.ds-tabs { display: flex; gap: var(--k-space-1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; }
+.ds-tabs::-webkit-scrollbar { display: none; }
+.ds-tab { flex: none; min-height: var(--k-control-h-touch); padding: 0 var(--k-space-4); border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--k-text-muted); font: inherit; font-size: var(--k-fs-ui); font-weight: 700; white-space: nowrap;
+  display: inline-flex; align-items: center; scroll-snap-align: center; cursor: pointer; text-decoration: none; }
+.ds-tab:hover { background: var(--k-surface-hover); color: var(--k-text); }
+.ds-tab[aria-selected="true"], .ds-tab[aria-current="true"], .ds-tab[aria-current="location"] { color: var(--k-text); border-bottom-color: var(--ds-tab-accent, var(--emerald)); }
+.ds-tab:focus-visible { outline-offset: -3px; border-radius: var(--k-radius-sm); }
+/* Edge fades say "there is more": shown only while content is hidden on that side */
+.ds-tabs-wrap::before, .ds-tabs-wrap::after { content: ""; position: absolute; top: 0; bottom: 1px; width: 28px; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 1; }
+.ds-tabs-wrap::before { left: 0; background: linear-gradient(to right, var(--ds-tab-fade, var(--k-bg-main)), transparent); }
+.ds-tabs-wrap::after { right: 0; background: linear-gradient(to left, var(--ds-tab-fade, var(--k-bg-main)), transparent); }
+.ds-tabs-wrap[data-more-start="true"]::before, .ds-tabs-wrap[data-more-end="true"]::after { opacity: 1; }
+
+/* 7. Feedback ----------------------------------------------------------------------------- */
+.ds-state { display: flex; gap: var(--k-space-3); align-items: flex-start; padding: var(--k-space-4); border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-card); background: var(--k-surface); color: var(--k-text); font-size: var(--k-fs-ui); line-height: var(--k-lh-body); }
+.ds-state svg { flex: none; margin-top: 2px; }
+.ds-state strong { display: block; font-size: var(--k-fs-subtitle); }
+.ds-state p { margin: var(--k-space-1) 0 0; color: var(--k-text-muted); }
+.ds-state[data-kind="success"] { background: var(--k-success-bg); border-color: var(--k-success); color: var(--k-success); }
+.ds-state[data-kind="warning"] { background: var(--k-warning-bg); border-color: var(--k-warning); color: var(--k-warning); }
+.ds-state[data-kind="error"] { background: var(--k-danger-bg); border-color: var(--k-danger); color: var(--k-danger); }
+.ds-state[data-kind="info"] { background: var(--k-info-bg); border-color: var(--k-info); color: var(--k-info); }
+.ds-state[data-kind="empty"], .ds-state[data-kind="unavailable"] { border-style: dashed; background: var(--k-surface-2); }
+.ds-state[data-kind="success"] p, .ds-state[data-kind="warning"] p, .ds-state[data-kind="error"] p, .ds-state[data-kind="info"] p { color: inherit; }
+
+/* Touch: bigger targets and 16 px fields (does not touch desktop density) ------------------- */
+@media (max-width: 760px), (pointer: coarse) {
+  .button-sm { min-height: var(--k-control-h-touch); }
+  .button-icon { width: var(--k-control-h-touch); height: var(--k-control-h-touch); }
+  .icon-button { min-width: var(--k-control-h-touch); min-height: var(--k-control-h-touch); }
+  .field, .select, .textarea, .care-assignee .field, .demo-topbar .select, .demo-main .select, .demo-main .field {
+    min-height: var(--k-control-h-touch); font-size: var(--k-fs-field-touch); }
+  .wa-inline, .journey-check, .signup-check, .signup-inline { min-height: var(--k-control-h-touch); }
+  .dialog-content { max-height: 92dvh; }
+  .area-mobile-trigger, .area-drawer-top button { width: var(--k-control-h-touch); height: var(--k-control-h-touch); }
+  /* Text links outside running text get a full-height tap area */
+  .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child, .work-panel-link, .people-v2-back, .people-v2-name,
+  .people-v2-profile-link, .people-v2-context-link { display: inline-flex; align-items: center; min-height: var(--k-control-h-touch); }
+  .people-v2-page-disabled { min-height: var(--k-control-h-touch); }
+  .journey-card-actions .button, .journey-check, .journey-views button, .area-sidebar .area-nav-link, .area-drawer .area-nav-link { min-height: var(--k-control-h-touch); }
+  /* Breadcrumb: tap area grows with padding, cancelled by margin so the header does not grow */
+  .area-breadcrumbs a { display: inline-flex; align-items: center; padding-block: 14px; margin-block: -14px; }
+}
+.area-breadcrumbs { font-size: var(--k-fs-help); }
+
+@media (prefers-reduced-motion: reduce) {
+  .button[data-loading="true"]::after { animation: none; border-right-color: var(--k-disabled-text); }
+  .ds-tabs { scroll-behavior: auto; }
+  .ds-tabs-wrap::before, .ds-tabs-wrap::after { transition: none; }
+}
+
+/* Demo shell and wide search fields must shrink instead of widening the page (PX-001) */
+@media (max-width: 760px) {
+  .demo-topbar-left, .demo-topbar-right { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .demo-topbar select { max-width: 100%; min-width: 0; }
+  .search-field, .search-field .field { min-width: 0; max-width: 100%; }
+}
+.demo-main, .demo-content, .demo-content .panel { min-width: 0; }
+.dashboard-grid > * { min-width: 0; }
+
+/* PX 03 · barra inferior do celular: 3 destinos + Mais (abre o menu completo). */
+.area-mobile-nav { overflow: visible; justify-content: stretch; gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+.area-mobile-nav :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border: 0; border-radius: var(--k-radius-control); background: transparent; color: #d5e4dc; font: inherit; font-weight: 600; cursor: pointer; }
+.area-mobile-nav :is(a, button).active { color: var(--mint); background: var(--k-on-dark-hover); }
+.area-mobile-nav :is(a, button) span { white-space: nowrap; }
+.area-content { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+@media (min-width: 801px) { .area-content { padding-bottom: clamp(24px, 2.7vw, 44px); } }
+@media (max-width: 800px) {
+  .area-mobile-trigger { display: none; }
+  .area-drawer { inset: auto 0 0 0; width: 100%; height: auto; max-height: min(86dvh, 640px); border-radius: 16px 16px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  .area-drawer .area-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .area-drawer .area-nav-group { display: contents; }
+  .area-drawer .area-nav-label { grid-column: 1 / -1; margin-top: 8px; }
+}
+
+/* PX 03 · demo: 4 destinos + Mais, para nenhuma seção ficar inalcançável no celular. */
+.demo-mobile-nav { gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+.demo-mobile-nav :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border: 0; border-radius: var(--k-radius-control); background: transparent; color: #d4e5db; font: inherit; font-size: var(--k-fs-meta); font-weight: 600; cursor: pointer; }
+.demo-mobile-nav :is(a, button).active { color: var(--gold); background: var(--k-on-dark-hover); }
+.demo-mobile-nav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-more { position: fixed; z-index: 21; left: 8px; right: 8px; bottom: calc(68px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 12px; background: var(--deep); box-shadow: var(--k-elevation-menu); max-height: 50dvh; overflow-y: auto; }
+.demo-more a { display: flex; align-items: center; gap: 10px; min-height: var(--k-control-h-touch); padding: 0 12px; border-radius: var(--k-radius-control); color: #d4e5db; font-size: var(--k-fs-ui); font-weight: 600; }
+.demo-more a.active { color: var(--gold); background: var(--k-on-dark-hover); }
+.demo-more :focus-visible { outline-color: var(--mint); }
+@media (max-width: 760px) {
+  /* PX 03 · cabeçalho do demo compacto: seletores lado a lado, tag e restaurar sem quebrar linha. */
+  .demo-topbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px 12px; }
+  .demo-topbar-left, .demo-topbar-right { display: contents; }
+  .demo-topbar .demo-tag { grid-column: 1 / -1; }
+  .demo-topbar select { width: 100%; }
+  .demo-topbar .demo-topbar-right .button { display: inline-flex; grid-column: 1 / -1; justify-self: start; }
+}
+
+/* PX 03 · Cuidado no celular: etapa escolhida nos botões, lista vertical, sem rolagem lateral. No desktop o quadro continua igual. */
+.care-stage-chips, .care-empty-mobile { display: none; }
+@media (max-width: 800px) {
+  .care-page { display: flex; flex-direction: column; }
+  .care-page .care-metrics { order: 5; margin-top: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .care-page .care-metric { padding: 12px; }
+  .care-page .care-heading { margin-bottom: 12px; }
+  .care-legacy .care-rate-line { order: 3; margin: 12px 0 0; }
+  .care-legacy { display: flex; flex-direction: column; }
+  .care-legacy .care-stage-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+  .care-stage-chips button { min-height: var(--k-control-h-touch); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 4px; border: 1px solid var(--k-border-control); border-radius: var(--k-radius-control); background: var(--k-surface); color: var(--k-text); font: inherit; font-size: var(--k-fs-help); font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+  .care-stage-chips button b { font-size: var(--k-fs-ui); }
+  .care-stage-chips button[aria-pressed="true"] { background: var(--care); border-color: var(--care); color: #fff; }
+  .care-legacy .care-filterbar { order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 0 12px; }
+  .care-legacy .care-filterbar .select[aria-label="Etapa"] { display: none; }
+  .care-legacy .care-filterbar small { grid-column: 1 / -1; margin: 0; }
+  .care-legacy .care-kanban { order: 1; display: block; overflow: visible; padding: 0; }
+  .care-column { min-height: 0; border: 0; background: transparent; }
+  .care-column[data-mobile-active="false"] { display: none; }
+  .care-column > header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .care-column-drop { padding: 0; min-height: 0; }
+  .care-card { margin-bottom: 8px; }
+  .care-card-name > svg { display: none; }
+  .care-card dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 10px 0 8px; }
+  .care-card dl > div { grid-template-columns: 1fr; gap: 2px; }
+  .care-card dd { white-space: normal; overflow-wrap: anywhere; }
+  .care-card-name b { white-space: normal; overflow-wrap: anywhere; }
+  .care-column-drop > p .care-empty-desktop { display: none; }
+  .care-column-drop > p .care-empty-mobile { display: inline; }
+  .care-column-drop > p { padding: 20px 8px; font-size: var(--k-fs-help); }
+}
+
+/* PX 03 · Administração: nada na página pode ser mais largo que a tela; tabelas rolam dentro da própria região. */
+.platform-main, .platform-card, .platform-detail-grid > *, .platform-grid > *, .platform-header > div { min-width: 0; }
+.platform-header h1 { overflow-wrap: anywhere; }
+.platform-form :is(.field, .select) { min-width: 0; max-width: 100%; }
+.platform-card .table-wrap { max-width: 100%; overflow-x: auto; }
+
+/* PX 04 · texto operacional de 14 px nos componentes tocados (antes 11–13 px). Metadado (selo, eyebrow) continua em 12 px. */
+:root:root :is(.people-v2-table td, .people-v2-details dt, .people-v2-details dd, .people-v2-rows span, .people-v2-muted, .people-v2-overview span, .people-v2-overview small, .work-item-main span, .work-metric small, .work-metric-top, .care-card dt, .care-card dd, .care-card-name small, .care-metric span, .care-rate-line, .journey-meta, .journey-summary, .cc-note) { font-size: var(--k-fs-ui); }
+.chart-loading{width:100%;height:100%;border-radius:var(--k-radius-sm,6px);background:linear-gradient(90deg,var(--k-surface-hover),var(--k-bg-main),var(--k-surface-hover));}@media (prefers-reduced-motion:no-preference){.chart-loading{background-size:200% 100%;animation:chart-pulse 1.4s ease-in-out infinite}}@keyframes chart-pulse{from{background-position:100% 0}to{background-position:-100% 0}}
+
+/* PX 05 · piso de legibilidade: texto operacional, rótulos e instruções em 14 px. Metadado (eyebrow, selo, rótulo de seção) fica em 12 px, nunca abaixo disso. */
+:root:root :is(
+  .work-metric-top, .work-metric small, .work-quick-actions > span, .work-quick-actions a, .work-panel-head p, .work-panel-link, .work-item-main span, .work-empty p, .work-unavailable, .work-partial,
+  .area-org-copy small, .area-user-copy small, .area-org-copy strong, .area-org-menu a, .area-account-link, .area-sidebar .area-nav-link, .area-drawer .area-nav-link, .area-user-copy, .area-account-email, .area-breadcrumbs, .area-header-context span, .area-header-context strong, .area-mobile-nav a,
+  .journey-step-head > span, .journey-hint, .journey-count, .journey-column > p, .journey-label,
+  .people-v2-metrics span, .people-v2-metrics small, .people-v2-list-head p, .people-v2-filters label, .people-v2-clear, .people-v2-table th, .people-v2-table td, .people-v2-table td::before, .people-v2-pages, .people-v2-form-note, .people-v2-form-error, .people-v2-duplicate, .people-v2-back, .people-v2-overview span, .people-v2-overview small, .people-v2-details dt, .people-v2-rows strong, .people-v2-rows span, .people-v2-muted, .people-v2-context-link, .people-v2-consent span, .people-v2-consent p,
+  .wa-note, .wa-facts dt, .wa-card figcaption, .wa-form label, .wa-form legend, .stat small, .breadcrumb, .demo-banner
+) { font-size: var(--k-fs-ui); }
+:root:root :is(.work-eyebrow, .people-v2-eyebrow, .work-priority, .work-status, .people-v2-status, .area-nav-label, .journey-badge) { font-size: var(--k-fs-meta); }
+:root:root :is(.area-mobile-nav a span, .area-panel-heading p, .signup-privacy, .stat-label) { font-size: var(--k-fs-ui); }
+
+/* PX 05 · alvo mínimo de 24 px (WCAG 2.5.8) também no desktop para links soltos (fora de texto corrido) */
+@media (min-width: 801px) and (pointer: fine) {
+  .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child { display: inline-flex; align-items: center; min-height: 24px; }
+}

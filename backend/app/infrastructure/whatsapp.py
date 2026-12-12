@@ -184,6 +184,9 @@ from pg_catalog.pg_roles r where r.rolname = current_user
 class WhatsAppUnavailable(RuntimeError):
     """The gateway database is unreachable or misconfigured."""
 
+    # SQLSTATE only: the driver message can quote phone numbers or ciphertexts.
+    sqlstate: str | None = None
+
 
 class PostgresWhatsAppStore:
     def __init__(self, dsn: str, connect_timeout_seconds: int = 5,
@@ -211,7 +214,9 @@ class PostgresWhatsAppStore:
                 connection.commit()
         except psycopg.Error as error:
             # No driver detail: it can quote phone numbers or ciphertexts.
-            raise WhatsAppUnavailable("whatsapp gateway is unavailable") from error
+            unavailable = WhatsAppUnavailable("whatsapp gateway is unavailable")
+            unavailable.sqlstate = error.sqlstate
+            raise unavailable from error
         return row[0] if row else None
 
     def claim_check(self, mock: bool) -> dict[str, Any] | None:

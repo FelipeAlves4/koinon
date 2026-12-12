@@ -68,8 +68,18 @@ export async function duplicateJourney(organizationId: string, definitionId: str
 export async function setJourneyArchived(organizationId: string, definitionId: string, archived: boolean) {
   return call("set_care_journey_archived", { p_organization_id: organizationId, p_definition_id: definitionId, p_archived: archived === true }, all(organizationId, definitionId));
 }
-export async function enrollPerson(organizationId: string, personId: string, versionId: string) {
-  return call("enroll_care_journey", { p_organization_id: organizationId, p_person_id: personId, p_version_id: versionId }, all(organizationId, personId, versionId), personId);
+export async function enrollPerson(organizationId: string, personId: string, versionId: string, requestId: string): Promise<ActionResult<{ id: string; outcome: "created" | "already_enrolled" | "idempotent_retry" }>> {
+  if (!all(organizationId, personId, versionId, requestId)) return invalid;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("enroll_care_journey_result", {
+    p_organization_id: organizationId, p_person_id: personId,
+    p_version_id: versionId, p_request_id: requestId,
+  });
+  if (error) return failure(error);
+  const parsed = z.object({ id: uuid, outcome: z.enum(["created", "already_enrolled", "idempotent_retry"]) }).safeParse(data);
+  if (!parsed.success) return { ok: false, message: "Não foi possível confirmar a inserção. Recarregue a página." };
+  refresh(personId);
+  return { ok: true, ...parsed.data };
 }
 export async function completeJourneyStep(organizationId: string, journeyId: string, stepId: string, personId: string) {
   return call("complete_care_journey_step", { p_organization_id: organizationId, p_journey_id: journeyId, p_step_id: stepId }, all(organizationId, journeyId, stepId, personId), personId);

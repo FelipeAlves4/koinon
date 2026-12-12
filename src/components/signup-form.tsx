@@ -84,7 +84,7 @@ export function SignupForm({ slug, link, preview = false }: { slug: string; link
       {fields.firstVisit !== "off" && <label className="signup-check"><input type="checkbox" name="firstVisit"/>Esta é minha primeira visita.</label>}
       {fields.wantsContact !== "off" && <label className="signup-check"><input type="checkbox" name="wantsContact"/>Autorizo {link.churchName} a entrar em contato pelo WhatsApp para me acolher. Posso retirar a autorização quando quiser.</label>}
       <div className="signup-trap" aria-hidden="true"><label>Não preencha<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-      <p className="signup-privacy">Seus dados serão usados por {link.churchName} para registrar este cadastro. Contato pelo WhatsApp só com sua autorização. Para consultar, corrigir ou excluir seus dados, procure a secretaria da igreja.</p>
+      <p className="signup-privacy">Seus dados serão usados por {link.churchName} para registrar este cadastro. Contato pelo WhatsApp só com sua autorização. Para consultar, corrigir ou excluir seus dados, procure a secretaria da igreja. Leia a <a className="text-link" href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
       {failure && <p className="signup-failure" role="alert">{failure}</p>}
       <button type={preview ? "button" : "submit"} className="signup-submit" disabled={state === "sending" || preview}>{preview ? "Enviar (prévia)" : state === "sending" ? "Enviando…" : "Enviar"}</button>
     </Body>}

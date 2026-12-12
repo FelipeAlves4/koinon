@@ -38,4 +38,6 @@ USER koinon
 RUN python -c "import os,sys; roots=('/app/app','/app/rulebook'); bad=[os.path.join(d,f) for r in roots for d,_,fs in os.walk(r) for f in fs if not os.access(os.path.join(d,f), os.R_OK)]; bad+=[p for p in ('/app/wsgi.py',) if not os.access(p, os.R_OK)]; print('unreadable:', bad); sys.exit(1 if bad else 0)"
 
 EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--error-logfile", "-", "wsgi:app"]
+# --no-control-socket: gunicorn 25.1+ would create gunicorn.ctl in /app (root-owned, and read-only in hardened deployments),
+# logging "Control server error: [Errno 30]". Nothing uses the gunicornc admin socket, so it stays off.
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--no-control-socket", "--error-logfile", "-", "wsgi:app"]

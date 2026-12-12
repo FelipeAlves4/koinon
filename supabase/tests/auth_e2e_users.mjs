@@ -14,6 +14,8 @@ for (const [name, email] of [
   ["MANAGER_B_ID", "manager-beta@koinon.invalid"],
   ["COLLABORATOR_ID", "colleague-alpha@koinon.invalid"],
   ["PLATFORM_ADMIN_ID", "admin@koinon.invalid"],
+  ["MEMBER_A_ID", "member-alpha@koinon.invalid"],
+  ["MEMBER_B_ID", "member-beta@koinon.invalid"],
 ]) {
   const { data, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true,

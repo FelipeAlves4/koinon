@@ -24,3 +24,7 @@ Evitar body operacional abaixo de 14 px; caption abaixo de 12 px apenas por nece
 ## Validação antes da troca
 
 Comparar a mesma página de landing, workspace e login com Georgia/Arial e Fraunces/Geist, nos tamanhos móveis e desktop, a 100% e 200% de zoom. Verificar acentos pt-BR, quebras, largura de tabela, fallback, bytes transferidos, pré-carregamento necessário e CLS medido. Manter stack atual até revisão e medidas aprovarem a mudança.
+
+## Escala PX 02 (implementada como tokens)
+
+Georgia (títulos) e Arial (texto) permanecem; sem nova família. Tokens `--k-fs-*` em `design-system.css`: título de página `clamp(28px,4vw,40px)`, título de seção 20 px, subtítulo/leitura 16 px, operacional/rótulo 14 px, ajuda e erro 13 px, metadado 12 px (só selos e carimbos), indicador 32 px; altura de linha 1,55 (leitura) e 1,25 (títulos). **Campos a 16 px** em tela de toque (`max-width:760px` ou `pointer:coarse`); a 14 px no desktop com mouse. O zoom automático do iOS **não foi testado em aparelho**. O zoom do navegador não é bloqueado.

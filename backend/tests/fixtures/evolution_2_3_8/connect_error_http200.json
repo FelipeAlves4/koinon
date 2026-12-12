@@ -1,0 +1,8 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 instance.controller.ts connectToWhatsapp catch block",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "error": true,
+    "message": "BadRequestException: The \"s23-fixture\" instance does not exist"
+  }
+}

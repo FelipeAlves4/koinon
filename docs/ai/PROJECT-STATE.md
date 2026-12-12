@@ -23,6 +23,38 @@ O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-
 
 Workspace com Pessoas 2.0, Care unificado (cabeçalho único, indicadores por pessoa única, abas Acompanhamentos/Tarefas/Histórico; jornadas personalizadas como visão principal e legado selecionável; `docs/superpowers/specs/2026-12-09-care-unification-design.md`; jornadas personalizadas em lista e quadro; inclui o construtor 06B, `docs/design/product-evolution-06b-implementation.md`), Links de cadastro com QR em Pessoas (`docs/design/launch-sprint-02-forms-qr.md`), Flow, Central de disparos WhatsApp em Comunicação (`docs/design/launch-sprint-03-whatsapp.md`, sobre o mesmo outbox), Connect (WhatsApp Cloud, memória de IA, telemetria) e os ambientes de demonstração (`DemoProvider`/LocalStorage, só para demo). A evidência de cada fase fica em `docs/evidence/`.
 
+## COMMERCIAL LAUNCH 01 (2026-12-11)
+
+Fluxo comercial manual na administração global: contrato/plano, Pix confirmado à mão, ativação condicionada ao Pix, convite seguro do primeiro gestor (hash, 72 h, uso único, e-mail igual), cadastro autônomo por e-mail e acompanhamento do WhatsApp oficial (Meta Cloud; Evolution indisponível). Migration `20261221120000` **não aplicada**; Google segue desligado. Sem Asaas/Stripe/checkout. Detalhes e roteiro da igreja piloto em `docs/ai/HANDOFF.md`.
+
+## LEGAL 01 (2026-12-11)
+
+Infraestrutura legal em `launch/px-06-stabilization`: páginas públicas (minutas, sem vigência), aceite versionado com hash e RLS, `/aceite`, cookies com consentimento, pedidos de titulares. Migration aditiva `20261220120000` (**não aplicada**); sem versão publicada nada é exigido. Detalhes: `docs/design/legal-01.md`; pendências jurídicas: `docs/legal/02-pendencias-aprovacao-juridica.md`.
+
+## Product Experience 05 (2026-12-10)
+
+Desempenho medido em build de produção autenticado (lab, não campo), CLS corrigido na Central e no Connect, texto operacional 14 px, axe autenticado com portão de crítico/sério no CI, testes determinísticos de pareamento/polling, módulo desligado, jornadas persistidas e teclado, em `launch/product-experience-05` (só interface e testes). Detalhes e pendências em `docs/design/product-experience-05.md`. PX 06 não iniciada.
+
+## Product Experience 04 (2026-12-10)
+
+Cadastro rápido de visitante, Perfil por seção no celular (844 px), jornadas personalizadas por etapa, feedback de destinatários e texto operacional 14 px, em `launch/product-experience-04` (só interface). CI `48554277569` verde. Detalhes e pendências em `docs/design/product-experience-04.md`; GO condicional para PX 05 (não iniciada).
+
+## Product Experience 03 (2026-12-10)
+
+Navegação mobile (barra 3+Mais com menu completo), Cuidado legado por etapa no celular, Perfil com seções fixas, pareamento em folha inferior e correção de overflow em `platform-acessos`, em `launch/product-experience-03` (CI `48540541247` verde). Pendentes: aparelho real, jornadas personalizadas no celular, texto operacional ≥ 14 px. Ver `docs/design/product-experience-03.md`.
+
+## Product Experience 02 (2026-12-10)
+
+Camada de Design System em `src/app/design-system.css` e componentes `ui/{tabs,field,feedback}` + `Button loading` + `Dialog` com foco devolvido, em `launch/product-experience-02`. Alvos ≥ 44 px em `/area` a 390 px: 33% → 100% (CI `48468378836`). Texto operacional ≥ 14 px e migração do `globals.css` seguem pendentes. Detalhes: `docs/design/product-experience-02.md`.
+
+## Product Experience (2026-12-09)
+
+Auditoria UX/UI concluída em `launch/product-experience-01` (diagnóstico, sem redesign). Matriz de 20 problemas e roteiro AUD-01, PX 02 a PX 06 em `docs/design/product-experience-*.md`. Telas autenticadas e desempenho ainda **não** medidos.
+
+## Central de Comunicação do WhatsApp (2026-12-09, simulada)
+
+Branch `launch/whatsapp-communication-center-02` (de `d02cb22`). Central em `/area/comunicacao/central` sobre `ChannelService` e Mock persistente em PostgreSQL; API Flask `/api/v1/communication/organizations/{org}/channels`, BFF Next, migration aditiva `20261215120000`. Idempotência por fingerprint (409), política de destinatário sobre a regra única de consentimento, reconciliação agendada só no banco. **Sem tráfego real**: Evolution não homologada, sem webhook público, campanhas ou créditos. Detalhes e limites: `docs/design/whatsapp-communication-center-02.md`.
+
 ## Cuidado unificado (2026-12-09)
 
 Código validado em `b760d3a` na branch publicada `launch/ux-signup-modal-journeys`; CI com os quatro jobs verdes (run 48302888773), incluindo a cobertura autenticada de indicadores, tarefas vinculadas, permissões e isolamento entre organizações. Sem migration nova. Limitação: tarefa liga à jornada, não à etapa, e a tela não edita tarefa criada. A prova de RLS e isolamento é o `auth-stack-smoke`; detalhes e GO em `docs/ai/HANDOFF.md`.
@@ -42,6 +74,10 @@ A VPS executa `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `2026
 ## Imagens Docker: permissões (hotfix P0)
 
 As imagens não dependem do umask do checkout: o backend normaliza o código para root:root, diretórios 755 e arquivos 644 (executáveis 755) e roda como `koinon` sem poder gravar em `/app`; o frontend normaliza `.next` e `public` no build. `update.sh` faz o checkout com `umask 022`. Regressão em `scripts/deploy/tests/test-image-permissions.sh` (CI, job `infrastructure`). Causa do incidente: checkout sob `umask 077` na VPS (`5384aad` voltou para `aa14f3e`).
+
+## WhatsApp: fundação de provedores (2026-12-09)
+
+Camada neutra de provedores em `backend/app` (contrato, Mock, Evolution 2.3.8, `ChannelService`), migration local `20261214120000` (26ª, **não aplicada**) e flags `KOINON_WHATSAPP_CONNECTIONS_*` / `KOINON_EVOLUTION_*`, todas `false`. Sem rota, worker ou UI; Cloud API intacta. Ver `docs/design/whatsapp-foundation-01.md` e `-01b.md` (endurecimento, contratos Evolution estáticos, plano da Fase 02). Provada no CI contra PostgreSQL descartável; sem homologação real. Fase 02 não iniciada.
 
 ## Pendências de produto
 

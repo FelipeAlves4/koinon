@@ -20,3 +20,7 @@ Altura de linha confortável de 44–52 px; cabeçalhos identificam coluna; núm
 ## Marketing e administração
 
 Marketing usa wrapper editorial e mais espaço entre seções, sem comprometer leitura móvel. Administração global mantém mesma base de conteúdo/controles do Workspace, com rótulos de escopo explícitos e layouts densos apenas em tabelas operacionais. Evitar empilhar cartões para cada dado: agrupar por tarefa e usar divisórias quando bastarem.
+
+## PX 03: composição responsiva
+
+Regra usada: no celular o layout muda por **organização do conteúdo**, não por redução de fonte ou de área de toque. A mesma árvore de DOM serve desktop e celular (sem renderizar duas versões); o que muda é CSS e, quando necessário, um controle extra escondido no desktop (botões de etapa do Cuidado). Ordem visual diferente da ordem do DOM só foi usada em blocos não interativos (indicadores do Cuidado). Ver `docs/design/product-experience-03.md`.

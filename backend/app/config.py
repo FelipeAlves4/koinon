@@ -68,6 +68,23 @@ class Settings:
     whatsapp_app_secret: str | None = None
     whatsapp_outbound_enabled: bool = False
     whatsapp_graph_api_version: str = "v27.0"
+    # Provider-neutral connection layer (Foundation 01). Everything real is off by default.
+    wa_connections_enabled: bool = False
+    wa_connections_provider: str = "disabled"
+    wa_mock_enabled: bool = False
+    wa_cloud_enabled: bool = False
+    whatsapp_verify_token: str | None = None
+    evolution_enabled: bool = False
+    evolution_base_url: str | None = None
+    evolution_api_key: str | None = None
+    evolution_origin: str | None = None
+    evolution_timeout_seconds: float = 10.0
+    evolution_webhook_secret: str | None = None
+    evolution_webhook_url: str | None = None
+    # Communication Center (Foundation 02). Simulation is only ever honored in dev/test.
+    wa_simulation_enabled: bool = False
+    wa_idempotency_secret: str | None = None
+    wa_idempotency_secret_previous: str | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -103,6 +120,25 @@ class Settings:
         whatsapp_provider = os.getenv("KOINON_WHATSAPP_PROVIDER", "mock").strip().lower()
         if whatsapp_provider not in {"mock", "cloud"}:
             raise RuntimeError("KOINON_WHATSAPP_PROVIDER must be mock or cloud")
+        connections_provider = os.getenv(
+            "KOINON_WHATSAPP_CONNECTIONS_PROVIDER", "disabled").strip().lower()
+        if connections_provider not in {"disabled", "mock", "evolution", "cloud"}:
+            raise RuntimeError(
+                "KOINON_WHATSAPP_CONNECTIONS_PROVIDER must be disabled, mock, evolution or cloud")
+        evolution_timeout = float(os.getenv("KOINON_EVOLUTION_TIMEOUT_SECONDS", "10"))
+        if not 0 < evolution_timeout <= 60:
+            raise RuntimeError("KOINON_EVOLUTION_TIMEOUT_SECONDS is out of range")
+        evolution_secret = _optional("KOINON_EVOLUTION_WEBHOOK_SECRET")
+        if evolution_secret and len(evolution_secret) < 32:
+            raise RuntimeError("KOINON_EVOLUTION_WEBHOOK_SECRET must have at least 32 characters")
+        idempotency_secret = _optional("KOINON_WHATSAPP_IDEMPOTENCY_SECRET")
+        idempotency_previous = _optional("KOINON_WHATSAPP_IDEMPOTENCY_SECRET_PREVIOUS")
+        for secret in (idempotency_secret, idempotency_previous):
+            if secret and len(secret) < 32:
+                raise RuntimeError("WhatsApp idempotency secrets must have at least 32 characters")
+        # Never honored outside development and test, whatever the variable says.
+        simulation = (os.getenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "false").lower() == "true"
+                      and environment in {"development", "test"})
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -158,6 +194,22 @@ class Settings:
             whatsapp_outbound_enabled=os.getenv(
                 "WHATSAPP_OUTBOUND_ENABLED", "false").lower() == "true",
             whatsapp_graph_api_version=os.getenv("WHATSAPP_GRAPH_API_VERSION", "v27.0").strip(),
+            wa_connections_enabled=os.getenv(
+                "KOINON_WHATSAPP_CONNECTIONS_ENABLED", "false").lower() == "true",
+            wa_connections_provider=connections_provider,
+            wa_mock_enabled=os.getenv("KOINON_WHATSAPP_MOCK_ENABLED", "false").lower() == "true",
+            wa_cloud_enabled=os.getenv("KOINON_WHATSAPP_CLOUD_ENABLED", "false").lower() == "true",
+            whatsapp_verify_token=_optional("WHATSAPP_WEBHOOK_VERIFY_TOKEN"),
+            evolution_enabled=os.getenv("KOINON_EVOLUTION_ENABLED", "false").lower() == "true",
+            evolution_base_url=_optional("KOINON_EVOLUTION_BASE_URL"),
+            evolution_api_key=_optional("KOINON_EVOLUTION_API_KEY"),
+            evolution_origin=_optional("KOINON_EVOLUTION_ORIGIN"),
+            evolution_timeout_seconds=evolution_timeout,
+            evolution_webhook_secret=evolution_secret,
+            evolution_webhook_url=_optional("KOINON_EVOLUTION_WEBHOOK_URL"),
+            wa_simulation_enabled=simulation,
+            wa_idempotency_secret=idempotency_secret,
+            wa_idempotency_secret_previous=idempotency_previous,
         )
 
 

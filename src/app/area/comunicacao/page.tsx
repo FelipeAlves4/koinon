@@ -4,7 +4,9 @@ import { getAreaContext } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
 import { WhatsAppCenter, type WhatsAppPerson } from "@/components/whatsapp-center";
 import type { WhatsAppCampaign, WhatsAppConnection, WhatsAppTemplate } from "@/domain/whatsapp";
+import Link from "next/link";
 import "./whatsapp.css";
+import "./central/central.css";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,7 @@ export default async function CommunicationPage({ searchParams }: { searchParams
   }
   const whatsapp = process.env.KOINON_WHATSAPP_MESSAGING_ENABLED === "true" ? await getWhatsAppCenter(context.organization.id) : null;
   return <AreaShell context={context} module="comunicacao">
+    {process.env.KOINON_WHATSAPP_CENTER_UI_ENABLED === "true" && <div className="cc-entry"><div><strong>Central de Comunicação</strong><p className="muted">Conexões, mensagens e atividade do WhatsApp em um só lugar.</p></div><Link className="button button-secondary button-md" href={`/area/comunicacao/central?org=${context.organization.id}`}>Abrir a Central</Link></div>}
     {whatsapp && <WhatsAppCenter organizationId={context.organization.id} {...whatsapp} />}
     <MessageTemplatesPanel organizationId={context.organization.id} templates={result.data as MessageTemplate[]} />
   </AreaShell>;

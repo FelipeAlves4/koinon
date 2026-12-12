@@ -20,7 +20,7 @@ import { getSignupAdmin } from "@/lib/signup-links";
 export const dynamic = "force-dynamic";
 const CARE_TASK_LIMIT = 300, CARE_CLOSED_TASK_LIMIT = 100;
 
-export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string; aba?: string; visao?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<PeopleSearchParams & { org?: string; aba?: string; visao?: string; novo?: string }> }) {
   const { module } = await params, q = await searchParams, context = await getAreaContext(q.org);
   if (!context) return <main className="access-state"><EmptyState title="Acesso pendente" body="Sua conta não possui vínculo ativo para este ambiente." /></main>;
   if (module === "pessoas") {
@@ -41,7 +41,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "arquivado"),
     ]);
     if (people.error || people.count === null) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="Não foi possível consultar esta lista. Revise os filtros ou tente novamente." /></AreaShell>;
-    return <AreaShell context={context} module={module}><PeoplePanel signup={<SignupLinksButton organizationId={organizationId} organizationName={context.organization.name} congregations={allowed} admin={signupAdmin}/>} organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
+    return <AreaShell context={context} module={module}><PeoplePanel startNew={q.novo === "visitante"} signup={<SignupLinksButton organizationId={organizationId} organizationName={context.organization.name} congregations={allowed} admin={signupAdmin}/>} organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
   }
   if (module === "cuidado") {
     const s = await createClient(), organizationId = context.organization.id, today = businessToday();
@@ -102,7 +102,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (module === "automacoes") {
     const s = await createClient();
     const [automations, templates, messages, attempts] = await Promise.all([
-      s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
+      s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at").eq("organization_id", context.organization.id).is("archived_at", null).order("updated_at", { ascending: false }),
       s.from("communication_templates").select("id,name,purpose,body,active").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
       s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,attempts,last_error,created_at").eq("organization_id", context.organization.id).not("automation_id", "is", null).order("scheduled_at", { ascending: true }).limit(80),
       s.from("communication_delivery_attempts").select("id,outbox_id,outcome,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false }).limit(200),

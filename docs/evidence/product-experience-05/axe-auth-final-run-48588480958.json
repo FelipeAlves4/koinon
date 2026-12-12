@@ -1,0 +1,52 @@
+{
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa",
+  "best-practice"
+ ],
+ "scans": 69,
+ "scenarios": [
+  "gestor:visao-geral",
+  "gestor:pessoas",
+  "gestor:cuidado",
+  "gestor:central",
+  "gestor:cadastro-rapido-aberto",
+  "gestor:cadastro-rapido-mais-dados",
+  "gestor:cadastro-completo-aberto",
+  "gestor:perfil-visao",
+  "gestor:perfil-cadastro",
+  "gestor:perfil-acompanhamento",
+  "gestor:perfil-jornadas",
+  "gestor:perfil-tarefas",
+  "gestor:perfil-comunicacao",
+  "gestor:perfil-consentimentos",
+  "gestor:perfil-historico",
+  "gestor:menu-mais-aberto",
+  "gestor:jornadas",
+  "gestor:comunicacao",
+  "gestor:conectividade",
+  "gestor:conta",
+  "gestor:relatorios",
+  "gestor:cuidado-Acompanhamento legado",
+  "gestor:cuidado-Jornadas personalizadas",
+  "colaborador:visao-geral",
+  "colaborador:pessoas",
+  "colaborador:cuidado",
+  "colaborador:jornadas-restrito",
+  "plataforma:plataforma",
+  "plataforma:acessos",
+  "plataforma:igrejas",
+  "plataforma:planos",
+  "gestor-beta:pessoas"
+ ],
+ "violations": [],
+ "summary": {
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0
+ }
+}

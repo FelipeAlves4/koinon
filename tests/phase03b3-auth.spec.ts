@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { clearSession } from "./support-consent";
 
 const alpha = "11111111-1111-4111-8111-111111111111";
 const beta = "22222222-2222-4222-8222-222222222222";
@@ -15,7 +16,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.getByRole("textbox", { name: "E-mail" }).fill(email);
     await page.getByLabel("Senha").fill(password!);
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
-    await expect(page).toHaveURL(/\/area/);
+    await expect(page).toHaveURL(expectWorkspace ? /\/area/ : /\/(area|platform)/);
     if (expectWorkspace) await expect(page.locator(".area-user-copy small")).toHaveText(email);
   }
 
@@ -110,7 +111,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
     await expect(page.getByText("Sem tarefas atribuídas")).toBeVisible();
 
-    await page.getByRole("button", { name: "Abrir navegação" }).click();
+    await page.getByRole("button", { name: "Mais" }).click();
     await page.getByRole("button", { name: "Sair deste dispositivo" }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/area");
@@ -124,7 +125,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Acompanhamento sintético Alfa")).toHaveCount(0);
     await expect(page.locator(".work-panel-priorities")).toContainText("Acompanhamento sintético Beta");
 
-    await page.context().clearCookies();
+    await clearSession(page);
     await login(page, "colleague-alpha@koinon.invalid");
     await page.goto(`/area?org=${alpha}`);
     await expect(page.getByText("Dados operacionais restritos")).toBeVisible();
@@ -237,7 +238,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator(".people-v2-profile")).toHaveCount(0);
     await expect(page.getByText("Visitante Alfa Um")).toHaveCount(0);
     await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
-    await page.context().clearCookies();
+    await clearSession(page);
     await login(page, "colleague-alpha@koinon.invalid");
     await page.goto(`/area/pessoas?org=${alpha}`);
     await expect(page.getByText("Pessoas com acesso restrito")).toBeVisible();
@@ -304,11 +305,11 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator("#acompanhamento")).toContainText("contato pendente");
     await page.screenshot({ path: info.outputPath("journeys-profile.png"), fullPage: true });
 
-    await page.context().clearCookies();
+    await clearSession(page);
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/jornadas/editor?org=${alpha}&id=${definitionId}`);
     await expect(page.getByText("Jornada não encontrada")).toBeVisible();
-    await page.context().clearCookies();
+    await clearSession(page);
     await login(page, "colleague-alpha@koinon.invalid");
     await page.goto(`/area/jornadas?org=${beta}`);
     await expect(page.getByText("Jornadas com acesso restrito")).toBeVisible();
@@ -350,7 +351,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     expect(address).toMatch(/\/f\/[A-Za-z0-9_-]{22}$/);
     await page.screenshot({ path: info.outputPath("signup-panel.png") });
 
-    await page.context().clearCookies();
+    await clearSession(page);
     await page.goto(address);
     await expect(page.getByRole("heading", { level: 1, name: "Visitantes Beta" })).toBeVisible();
     await page.getByRole("textbox", { name: "Nome completo" }).fill("Cadastro Publico Sintetico");
@@ -368,7 +369,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(dialog.getByText("1 envio aceito")).toBeVisible();
     await dialog.getByRole("button", { name: "Desativar: Visitantes Beta" }).click();
     await expect(dialog.getByText("Link desativado.")).toBeVisible();
-    await page.context().clearCookies();
+    await clearSession(page);
     await page.goto(address);
     await expect(page.getByRole("heading", { name: "Formulário indisponível" })).toBeVisible();
   });
@@ -500,7 +501,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Acolhimento Beta")).toHaveCount(0);
 
     // Alfa has only a legacy follow-up: one person, no custom journeys, none of Beta's data.
-    await page.context().clearCookies();
+    await clearSession(page);
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/cuidado?org=${alpha}`);
     await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");

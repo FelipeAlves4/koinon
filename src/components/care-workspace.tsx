@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Tabs } from "@/components/ui/tabs";
 import { CalendarDays, HeartHandshake, Timer, UserRoundPlus } from "lucide-react";
 import { formatCount, type CareOverview, type Count } from "@/domain/care-overview";
 import type { JourneyInstance } from "@/lib/care-journeys";
@@ -43,12 +44,6 @@ export function CareWorkspace(props: CareWorkspaceProps) {
   const [view, setViewState] = useState<View>(props.initialView ?? (customAvailable && (hasCustom || hasPublished || !hasLegacy) ? "custom" : "legacy"));
   const setTab = (next: Tab) => { setTabState(next); remember("aba", next); };
   const setView = (next: View) => { setViewState(next); remember("visao", viewParam[next]); };
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const onKey = (event: KeyboardEvent, index: number) => {
-    const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
-    if (next < 0) return;
-    event.preventDefault(); setTab(tabs[next][0]); refs.current[tabs[next][0]]?.focus();
-  };
   return <div className="care-page">
     <header className="care-heading"><div><span>CUIDADO PASTORAL</span><h2>Cuidado pastoral</h2><p>Quem está sendo acompanhado, o que precisa ser feito e o que já foi concluído.</p></div><NewTaskButton organizationId={organizationId} people={people} journeyOptions={journeyOptions} /></header>
     <section className="care-metrics" aria-label="Indicadores de cuidado">
@@ -57,7 +52,7 @@ export function CareWorkspace(props: CareWorkspaceProps) {
       <Metric icon={<Timer />} count={overview.pendingTasks} label="Tarefas pendentes" unit="tarefas em aberto" />
       <Metric icon={<CalendarDays />} count={overview.overdueTasks} label="Tarefas atrasadas" unit="tarefas pendentes com prazo vencido" alert />
     </section>
-    <div className="care-tabs" role="tablist" aria-label="Seções do cuidado">{tabs.map(([id, name], index) => <button key={id} ref={node => { refs.current[id] = node; }} id={`care-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls={tab === id ? `care-panel-${id}` : undefined} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={event => onKey(event, index)}>{name}</button>)}</div>
+    <Tabs idPrefix="care" label="Seções do cuidado" accent="var(--care)" value={tab} onChange={id => setTab(id as Tab)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`care-panel-${tab}`} aria-labelledby={`care-tab-${tab}`} className="care-tabpanel">
       {tab === "acompanhamentos" && <>
         {customAvailable && <div className="care-views" role="group" aria-label="Visualização"><button type="button" aria-pressed={view === "custom"} onClick={() => setView("custom")}>Jornadas personalizadas</button><button type="button" aria-pressed={view === "legacy"} onClick={() => setView("legacy")}>Acompanhamento legado</button></div>}

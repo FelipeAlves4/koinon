@@ -79,3 +79,26 @@
 /* The version is part of the journey's identity, so its selector must not clip it. */
 .journey-toolbar .form-field:first-child { flex: 2 1 300px; }
 @media (max-width: 760px) { .journey-toolbar .form-field:first-child { flex-basis: 100%; } }
+
+@media (max-width: 800px), (pointer: coarse) {
+  /* PX 03 · alvos de 44 px nas jornadas personalizadas (visão do Cuidado e do Perfil): botões de exibição e nome da pessoa. */
+  .journey-views button { min-height: var(--k-control-h-touch); }
+  .journey-card :is(h3, h4, h5) a { display: block; padding: 11px 0; margin: -11px 0; }
+}
+
+/* PX 04 · jornadas personalizadas no celular: etapa por botão, filtros em grade, sem rolagem lateral. Desktop: quadro igual. */
+.journey-stage-chips { display: none; }
+@media (max-width: 800px) {
+  .journey-stage-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: var(--k-space-3); }
+  .journey-stage-chips button { min-height: var(--k-control-h-touch); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border: 1px solid var(--k-border-control); border-radius: var(--k-radius-control); background: var(--k-surface); color: var(--k-text); font: inherit; font-size: var(--k-fs-help); font-weight: 600; text-align: left; line-height: 1.25; cursor: pointer; }
+  .journey-stage-chips button b { flex: none; font-size: var(--k-fs-ui); }
+  .journey-stage-chips button[aria-pressed="true"] { background: var(--k-action); border-color: var(--k-action); color: var(--k-text-inverse); }
+  .journey-column[data-mobile-active="false"] { display: none; }
+  .journey-column > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+  .journey-board { margin-top: var(--k-space-2); padding-bottom: 0; }
+  .journey-column { padding: 0; border: 0; background: transparent; }
+  .journey-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-space-2); margin-top: var(--k-space-3); padding-top: var(--k-space-3); }
+  .journey-toolbar .form-field:first-child, .journey-toolbar .journey-views { grid-column: 1 / -1; }
+  .journey-views { width: 100%; }
+  .journey-views button { flex: 1; justify-content: center; }
+}

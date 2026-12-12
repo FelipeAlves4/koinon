@@ -1,0 +1,81 @@
+# Overlay OPCIONAL do ambiente WA-META (WA 02: Meta Cloud API na Central): usado SOMENTE por wa-meta.sh (HML_WA_META=1). O compose.yaml padrão
+# não muda e continua sendo o único que up.sh/down.sh/preflight carregam: sem este arquivo a homologação é Mock-only, sem rota para a Meta.
+# É independente do WA-LAB (Evolution): os dois nunca ficam ligados ao mesmo tempo (ambos trocam o provedor da api).
+#   meta-api  (interna): api + meta-in + meta-out     meta-edge (bridge): meta-in (só para publicar a porta de loopback)
+#   meta-out  (bridge):  meta-out (única saída para a internet)
+# Entrada: meta-in publica 127.0.0.1:${HML_META_PORT} e encaminha EXATAMENTE GET|POST do webhook da Meta para a api (nada mais).
+#          O operador aponta o túnel público dele SÓ para essa porta; a homologação inteira nunca é exposta.
+# Saída:   a api não tem internet. O nome graph.facebook.com é um alias de meta-out na rede interna; meta-out repassa TCP/TLS (sem terminar
+#          TLS: a api valida o certificado real) SOMENTE para graph.facebook.com:443 e recusa qualquer outro nome (SNI) ou destino.
+# Segredos: config/wa-meta.env (modo 600, fora do hml.env), referenciados por HML_META_*.
+services:
+  meta-in:
+    image: caddy:2.11.9-alpine
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./wa-meta/Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /data:rw,noexec,nosuid,size=16m
+      - /config:rw,noexec,nosuid,size=16m
+    ports:
+      - "127.0.0.1:${HML_META_PORT}:9000"
+    networks:
+      meta-api: {}
+      meta-edge: {}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9001/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 48M, pids: 32 }
+
+  meta-out:
+    image: nginx:1.27.5-alpine
+    restart: "no"
+    read_only: true
+    user: "101:101"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    volumes:
+      - ./wa-meta/egress.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+      - /var/cache/nginx:rw,noexec,nosuid,size=4m
+    networks:
+      meta-api:
+        aliases: [graph.facebook.com]
+      meta-out: {}
+    healthcheck:
+      test: ["CMD", "pidof", "nginx"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 48M, pids: 32 }
+
+  api:
+    environment:
+      KOINON_WHATSAPP_CONNECTIONS_PROVIDER: cloud
+      KOINON_WHATSAPP_CLOUD_ENABLED: "true"
+      KOINON_WHATSAPP_CREDENTIAL_KEY: ${HML_META_CREDENTIAL_KEY}
+      WHATSAPP_APP_SECRET: ${HML_META_APP_SECRET}
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${HML_META_VERIFY_TOKEN}
+    networks:
+      meta-api: {}
+
+networks:
+  meta-api:
+    internal: true      # api, entrada e saída: sem rota externa por esta rede
+  meta-edge: {}         # só para publicar a porta de loopback do meta-in
+  meta-out: {}          # única rede com saída para a internet (só o meta-out)

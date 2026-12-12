@@ -14,3 +14,13 @@
 ## Revisão
 
 Usar screenshots existentes como evidência de linha de base somente após conferir sua proveniência e alterações locais. Medir `scrollWidth` versus `innerWidth`, validar teclado virtual, zoom, orientação e dispositivos reais quando disponíveis. Não substituir screenshots modificados sem revisar a alteração em andamento.
+
+## PX 03 (2026-12-10): navegação e composição no celular
+
+- **Barra inferior:** Início, Pessoas, Cuidado e **Mais** (4 destinos). Comunicação, Jornadas, Automações, Connect (quando habilitado), conta e organização ficam no Mais, que abre o menu completo como folha inferior (mesmo `Dialog` do Radix, sem segundo sistema). Cinco destinos não cabem a 320 px com rótulos legíveis de 12 px ("Comunicação" não cabe em 64 px). Módulos prioritários: até dois toques.
+- **Foco:** o Mais devolve o foco ao botão ao fechar; o botão do cabeçalho some no celular para não duplicar o menu.
+- **Conteúdo e barra:** `.area-content` reserva `88px + safe-area-inset-bottom` embaixo; a barra usa `safe-area-inset-bottom`.
+- **Cuidado:** no celular o quadro vira "uma etapa por vez": seis botões de etapa com contagem, lista vertical de cartões, seletor de etapa no próprio cartão (alternativa ao arrastar). Mesmos dados e mesma operação do quadro do desktop, que não mudou.
+- **Perfil:** a barra de seções fica fixa no topo (um toque para qualquer seção); todas as seções e âncoras continuam. Não se adotou "uma seção por vez" (ver `product-experience-03.md`).
+- **Pareamento:** folha inferior com a ação principal fixa no rodapé; QR menor.
+- **Roteiro em aparelho real:** [mobile-device-test-script.md](mobile-device-test-script.md) (**pendente**).

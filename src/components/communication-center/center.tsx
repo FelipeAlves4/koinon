@@ -1,0 +1,129 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createCenterApi, messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
+import {
+  channelStateLabels, contextualAction, currentChannel, failureText, formatWhen, isOfficial, providerLabel,
+  type ActivityItem, type Channel, type Summary,
+} from "@/domain/whatsapp-center";
+import { Button } from "@/components/ui/button";
+import { Tabs } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Connections } from "./connections";
+import { Messages } from "./messages";
+import { Activity } from "./activity";
+import { EmptyConnection, type TabId } from "./shared";
+
+export const tabs: [TabId, string][] = [["overview", "Visão geral"], ["connections", "Conexões"], ["messages", "Mensagens"], ["activity", "Atividade"]];
+
+type Props = { organizationId: string; simulationEnabled: boolean; api?: CenterApi; initialTab?: TabId };
+
+export function CommunicationCenter({ organizationId, simulationEnabled, api: injected, initialTab = "overview" }: Props) {
+  const api = useMemo(() => injected ?? createCenterApi(organizationId), [injected, organizationId]);
+  const [tab, setTab] = useState<TabId>(initialTab);
+  const [channels, setChannels] = useState<Channel[] | null>(null);
+  const [problem, setProblem] = useState<{ error: string; status: number } | null>(null);
+
+  const apply = useCallback((result: Awaited<ReturnType<CenterApi["list"]>>) => {
+    if (!result.ok) {
+      if (result.error !== "aborted") setProblem({ error: result.error, status: result.status });
+      return;
+    }
+    setProblem(null);
+    setChannels(result.data.items);
+  }, []);
+  const reload = useCallback(async () => { apply(await api.list()); }, [api, apply]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.list(controller.signal).then(result => { if (!controller.signal.aborted) apply(result); });
+    return () => controller.abort();
+  }, [api, apply]);
+
+  const channel = channels ? currentChannel(channels) : null;
+
+
+  if (problem && !channels) return <Unavailable problem={problem} onRetry={() => { setProblem(null); void reload(); }} />;
+  return <div className="cc">
+    <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
+    <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
+      {channels === null ? <LoadingState /> : <>
+        {channel && isOfficial(channel) && <p className="cc-banner" role="note"><strong>API oficial da Meta.</strong> Os envios são reais. Texto livre só é possível dentro de 24 horas após a pessoa escrever; fora disso, use um modelo aprovado. “Aceita” não é “entregue”: o estado real vem dos recibos da Meta.</p>}
+        {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
+        {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}
+        {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
+        {tab === "messages" && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
+        {tab === "activity" && <Activity api={api} channel={channel} onGo={setTab} />}
+      </>}
+    </div>
+  </div>;
+}
+
+function LoadingState() {
+  return <div className="cc-loading" role="status" aria-label="Carregando"><Skeleton className="cc-sk-line"/><Skeleton className="cc-sk-block"/><Skeleton className="cc-sk-block"/></div>;
+}
+
+function Unavailable({ problem, onRetry }: { problem: { error: string; status: number }; onRetry: () => void }) {
+  const disabled = problem.status === 404 || problem.error === "module_unavailable";
+  return <section className="cc-card" role="status">
+    <h2>{disabled ? "Central de Comunicação indisponível" : "Não foi possível carregar a Central"}</h2>
+    <p>{disabled ? "Este recurso ainda não está habilitado para a sua igreja neste ambiente. Nenhuma ação é necessária." : messageFor(problem.error)}</p>
+    {!disabled && <Button variant="secondary" onClick={onRetry}>Tentar novamente</Button>}
+  </section>;
+}
+
+function Overview({ api, channel, onGo }: { api: CenterApi; channel: Channel | null; onGo: (tab: TabId) => void }) {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [recent, setRecent] = useState<ActivityItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const id = channel?.id;
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    void Promise.all([api.summary(id, controller.signal), api.events(id, null, null, 5, controller.signal)]).then(([s, e]) => {
+      if (controller.signal.aborted) return;
+      if (!s.ok || !e.ok) { setFailed(true); return; }
+      setFailed(false); setSummary(s.data); setRecent(e.data.items);
+    });
+    return () => controller.abort();
+  }, [api, id]);
+
+  if (!channel) return <EmptyConnection onGo={onGo} />;
+  const next = contextualAction(channel);
+  const goal: TabId = next.action === "send" ? "messages" : "connections";
+  const note = failureText(channel);
+  return <div className="cc-stack">
+    <section className="cc-card">
+      <div className="cc-row">
+        <div>
+          <h2>Conexão de WhatsApp</h2>
+          <p className="cc-note">Provedor: {providerLabel(channel)} · Atualizada em {formatWhen(channel.lastChangeAt)}</p>
+        </div>
+        <span className={`cc-badge cc-state-${channel.state}`}>{channelStateLabels[channel.state]}</span>
+      </div>
+      {note && <p className="cc-alert" role="status">{note}</p>}
+      <div className="cc-actions"><Button onClick={() => onGo(goal)}>{next.label}</Button></div>
+    </section>
+    <section className="cc-card" aria-labelledby="cc-indicators">
+      <h2 id="cc-indicators">Indicadores</h2>
+      {failed ? <p className="cc-alert" role="alert">Não foi possível carregar os indicadores agora.</p>
+        : !summary ? <Skeleton className="cc-sk-block"/>
+        : summary.processed === 0 && summary.received === 0 ? <p className="cc-note">Ainda não há envios. Os indicadores aparecem aqui assim que você enviar a primeira mensagem{channel.simulated ? " simulada" : ""}.</p>
+        : <dl className="cc-tiles">
+          {([["Processadas", summary.processed], ["Entregues", summary.delivered], ["Pendentes", summary.pending], ["Falhas", summary.failed], ["Entrega incerta", summary.uncertain]] as const)
+            .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>}
+      {summary?.simulated && <p className="cc-note">Números de demonstração, calculados apenas sobre registros simulados.</p>}
+    </section>
+    <section className="cc-card" aria-labelledby="cc-recent">
+      <div className="cc-row"><h2 id="cc-recent">Atividade recente</h2><Button variant="ghost" size="sm" onClick={() => onGo("activity")}>Ver tudo</Button></div>
+      {recent === null && !failed ? <Skeleton className="cc-sk-block"/> : recent && recent.length === 0 ? <p className="cc-note">Nada por aqui ainda.</p>
+        : <ul className="cc-list">{recent?.map(item => <li key={item.id}><span>{item.description}</span><time dateTime={item.createdAt}>{formatWhen(item.createdAt)}</time></li>)}</ul>}
+    </section>
+    <section className="cc-card cc-tips">
+      <h2>Primeiros passos</h2>
+      <ol><li>Crie a conexão e faça o pareamento.</li><li>Escolha uma pessoa que autorizou receber mensagens.</li><li>Escreva, revise e confirme o envio.</li></ol>
+      <p className="cc-note">Só é possível escrever para pessoas com consentimento para a finalidade escolhida. Não há importação de contatos nem créditos nesta fase.</p>
+    </section>
+  </div>;
+}

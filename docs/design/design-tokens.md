@@ -45,3 +45,22 @@ Contraste é relação de pares, não propriedade isolada de uma cor. Valores me
 ## Dark mode futuro
 
 Consumir roles semânticos (`bg`, `surface`, `text`, `border`, `action`, `state`) em vez de cores literais. Registrar pares em temas separados quando dark mode for projetado. Não ativar seletor, `color-scheme` global nem tema escuro nesta etapa.
+
+## Adoção PX 02 (implementado)
+
+A camada semântica `--k-*` (`src/app/workspace.css`) foi estendida em `src/app/design-system.css` (carregado depois; não é um segundo sistema). Primitivas de marca (`--deep`, `--emerald`, `--mint`, `--ivory`, `--gold`) continuam em `globals.css`.
+
+| Papel | Token | Valor | Observação |
+|---|---|---|---|
+| Fundo principal / superfície / superfície 2 | `--k-bg-main`, `--k-surface`, `--k-surface-2` | `#f5f6f2`, `#fff`, `#fafaf7` | aliases dos existentes |
+| Texto principal / secundário / auxiliar | `--k-text`, `--k-text-muted`, `--k-text-subtle` | `#182522`, `#52645d`, `#5d6e68` | auxiliar 5,1:1 em branco |
+| Borda / borda de controle | `--k-border`, `--k-border-control` | `#dce3dc`, `#7b8d85` | controles ≥ 3:1 (WCAG 1.4.11) |
+| Ação primária / hover / active | `--k-action`, `--k-action-hover`, `--k-action-active` | `#176b59`, `#105644`, `#0d4638` | branco sobre `--k-action` = 6,40:1 |
+| Ação secundária | `--k-action-secondary`, `-hover`, `-active` | `#176b59`, `#e6f1ea`, `#d4e8dc` | |
+| Foco | `--k-focus`, `--k-focus-on-dark` | `#916a27`, mint | o dourado da marca tem ~2:1 e não serve como anel |
+| Desabilitado | `--k-disabled-bg`, `--k-disabled-text` | `#e6ebe6`, `#5f6f69` | |
+| Sucesso / atenção / erro / informação | `--k-success`, `--k-warning`, `--k-danger`, `--k-info` + `-bg` | ver CSS | cada texto pareia com o próprio fundo |
+| Espaço | `--k-space-1…16` | 4, 8, 12, 16, 20, 24, 32, 40, 48, 64 | escala de 4 px |
+| Controle | `--k-control-h` 40, `--k-control-h-touch` 44 | | toque = `max-width:760px` ou `pointer:coarse` |
+
+Regra: hex só nas definições de token. Contagem reproduzível: `node scripts/ux/hardcoded-colors.mjs <revisão|WORKTREE> <arquivos…>`. PX 02: `central.css` 8 → 0; `workspace.css` 32 → 19 (fora de definições); `globals.css` não migrado (213 em regras), continua na dívida de PX 05/06.

@@ -1,0 +1,10 @@
+{
+  "_derived_from": "evolution-foundation/evolution-api@2.3.8 instance.controller.ts connectToWhatsapp: state 'connecting' returns instance.qrCode (wa.QrCode)",
+  "_note": "built from reading the source, not captured from a real instance; synthetic values",
+  "body": {
+    "pairingCode": null,
+    "code": "2@synthetic-qr-fixture",
+    "base64": "data:image/png;base64,AAAA",
+    "count": 1
+  }
+}

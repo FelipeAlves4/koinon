@@ -4,6 +4,7 @@ import { supabaseConfig } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { getFirebaseSession } from "@/lib/auth/principal";
 import { getSessionUser } from "@/lib/auth/session";
+import { requireLegalAcceptance } from "@/lib/legal/acceptance";
 import { validMemberships, type Membership } from "@/lib/auth-policy";
 export { canAccessOrganization, validMemberships, type Membership, type Role } from "@/lib/auth-policy";
 type PilotSession = { state: "active"; memberships: Membership[] } | { state: "unauthenticated" | "pending" | "unavailable"; memberships: [] };
@@ -24,5 +25,7 @@ export async function getPilotSession(): Promise<PilotSession> {
 export async function requirePilotSession() {
   const session = await getPilotSession();
   if (session.state === "unauthenticated") redirect("/login?error=session");
+  // Termos e ciência da Política: exigidos no servidor para qualquer provedor de login, antes de qualquer dado.
+  if (session.state !== "unavailable") await requireLegalAcceptance();
   return session;
 }

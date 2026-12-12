@@ -1,0 +1,277 @@
+# Homologação isolada · projeto Compose "koinon-hml" (AUD-02, fase 1: arquivos preparados, NADA foi executado).
+# Nada aqui pode tocar a produção: nomes, redes, volumes, imagens e credenciais são exclusivos (prefixo koinon-hml / HML_).
+# Sem Redis, RabbitMQ nem Celery: o fluxo autenticado e a Central em Mock não os usam (readiness do Flask só exige o que está configurado).
+# Supabase descartável: as MESMAS imagens do CLI usadas pelo CI, mas dentro deste Compose e SEM portas publicadas
+# (o CLI publica 54321/54322 em 0.0.0.0; aqui o banco, o Auth e o REST só existem em redes internas).
+# Verificador estático: deploy/homologation/policy-check.py (roda sem Docker). Operação: up.sh, status.sh, down.sh.
+name: koinon-hml
+
+x-hardened: &hardened
+  restart: "no"            # ciclo de vida explícito: um reboot da VPS não ressuscita a homologação
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.11.0.018
+    restart: "no"
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: "5432"
+      POSTGRES_PORT: "5432"
+      PGPASSWORD: ${HML_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${HML_DB_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${HML_JWT_SECRET}
+      JWT_EXP: "3600"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 512M, pids: 256 }
+
+  auth:
+    <<: *hardened
+    image: public.ecr.aws/supabase/gotrue:v2.197.0
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: ${HML_SUPABASE_URL}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${HML_DB_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: ${HML_APP_ORIGIN}
+      GOTRUE_URI_ALLOW_LIST: ${HML_APP_ORIGIN},${HML_APP_ORIGIN}/**
+      GOTRUE_DISABLE_SIGNUP: ${HML_AUTH_DISABLE_SIGNUP:-false}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      # Sem isto o token sai SEM 'iss': o banco (identity_issuers) e o Flask (SUPABASE_JWT_ISSUER) não reconhecem ninguém ("Acesso pendente").
+      GOTRUE_JWT_ISSUER: ${HML_SUPABASE_URL}/auth/v1
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_SECRET: ${HML_JWT_SECRET}
+      GOTRUE_JWT_KEYS: ${HML_JWT_KEYS}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      # E-mail: sem HML_SMTP_* no hml.env o comportamento antigo se mantém (autoconfirmação, sem envio). Com smtp.sh configure, a confirmação passa a ser
+      # obrigatória e o envio sai pelo relé fixo smtp-relay (smtp.sh relay on), nunca direto: esta rede não tem internet.
+      GOTRUE_MAILER_AUTOCONFIRM: ${HML_AUTH_AUTOCONFIRM:-true}
+      GOTRUE_SMTP_HOST: ${HML_SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${HML_SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${HML_SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${HML_SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${HML_SMTP_ADMIN_EMAIL:-}
+      GOTRUE_SMTP_SENDER_NAME: ${HML_SMTP_SENDER_NAME:-}
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Salmo23 - confirme seu e-mail
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Salmo23 - crie uma nova senha
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: ${HML_MAIL_TEMPLATE_CONFIRMATION:-}
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: ${HML_MAIL_TEMPLATE_RECOVERY:-}
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+    networks: [data, core]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 192M, pids: 128 }
+
+  rest:
+    <<: *hardened
+    image: public.ecr.aws/supabase/postgrest:v16.5
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${HML_DB_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${HML_JWKS}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${HML_JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: "3600"
+      PGRST_ADMIN_SERVER_PORT: "3001"
+    networks: [data, core]
+    # Sem healthcheck do Compose: o `postgrest --ready` ficou "unhealthy" no CI mesmo com a API respondendo (a imagem só tem o binário).
+    # A prontidão é provada por uma requisição HTTP real de dentro da rede interna (up.sh e a sonda de autenticação).
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M, pids: 64 }
+
+  edge:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    cap_add: [NET_BIND_SERVICE]
+    # Única porta publicada do projeto: HTTP em loopback para o `tailscale serve` (fase 2) terminar o HTTPS.
+    # HML_EDGE_PORT não tem valor padrão de propósito: o preflight só o aceita livre no host E no Docker.
+    ports:
+      - "${HML_BIND_ADDR}:${HML_EDGE_PORT}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - edge-data:/data
+      - edge-config:/config
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    networks:
+      ingress: {}
+      core:
+        aliases: [hml-supabase.internal]   # o app fala com o Supabase por HTTPS interno (CA local do Caddy)
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /data/caddy/pki/authorities/local/root.crt && wget -q --spider http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 96M, pids: 64 }
+
+  web:
+    <<: *hardened
+    image: koinon-hml/frontend:${HML_VERSION}
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        KOINON_VERSION: ${HML_VERSION}
+        NEXT_PUBLIC_SUPABASE_URL: ${HML_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
+    depends_on:
+      edge: { condition: service_healthy }
+      api: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      KOINON_ENV: test
+      BACKEND_API_BASE_URL: http://api:8000
+      KOINON_TRUSTED_PROXY_COUNT: ${HML_TRUSTED_PROXY_COUNT:-1}
+      KOINON_APP_ORIGIN: ${HML_APP_ORIGIN}
+      NEXT_PUBLIC_SUPABASE_URL: ${HML_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
+      NODE_EXTRA_CA_CERTS: /pki/root.crt
+      KOINON_AI_CONNECT_ENABLED: "true"
+      KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
+      KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
+      KOINON_WHATSAPP_CENTER_UI_ENABLED: "true"
+      KOINON_WHATSAPP_SIMULATION_ENABLED: "true"   # o BFF só repassa /simulate se isto estiver ligado (igual ao CI)
+    volumes:
+      - next-cache:/app/.next/cache
+      - pki-public:/pki:ro
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 512M, pids: 128 }
+
+  api:
+    <<: *hardened
+    image: koinon-hml/backend:${HML_VERSION}
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+      args:
+        KOINON_VERSION: ${HML_VERSION}
+    depends_on:
+      edge: { condition: service_healthy }
+      db: { condition: service_healthy }
+    environment:
+      KOINON_ENV: test                     # o Mock só funciona em development/test; por isso NUNCA há segredo de produção aqui
+      KOINON_CORS_ALLOWED_ORIGINS: ${HML_APP_ORIGIN}
+      SUPABASE_URL: ${HML_SUPABASE_URL}
+      SUPABASE_PUBLISHABLE_KEY: ${HML_ANON_KEY}
+      SUPABASE_JWT_ISSUER: ${HML_SUPABASE_URL}/auth/v1
+      SUPABASE_JWT_AUDIENCE: authenticated
+      SSL_CERT_FILE: /pki/root.crt
+      KOINON_AI_CONNECT_ENABLED: "true"
+      KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
+      KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
+      KOINON_WHATSAPP_CONNECTIONS_ENABLED: "true"
+      KOINON_WHATSAPP_CONNECTIONS_PROVIDER: mock
+      KOINON_WHATSAPP_MOCK_ENABLED: "true"
+      KOINON_WHATSAPP_SIMULATION_ENABLED: "true"
+      KOINON_WHATSAPP_IDEMPOTENCY_SECRET: ${HML_IDEMPOTENCY_SECRET}
+      KOINON_WHATSAPP_DATABASE_URL: postgresql://koinon_center_local:${HML_CENTER_DB_PASSWORD}@db:5432/postgres
+    volumes:
+      - pki-public:/pki:ro
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    networks: [core, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; r=urlopen('http://127.0.0.1:8000/health/ready', timeout=3); exit(0 if r.status == 200 else 1)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 512M, pids: 128 }
+
+  # Uso único (perfil "tools", chamado pelo up.sh depois que a borda emitiu a CA): copia SOMENTE o certificado público da CA interna para
+  # um volume que web e api montam somente-leitura. O volume do Caddy (com a chave privada da CA, diretório 0700 de root) nunca é montado no app.
+  pki-export:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    profiles: ["tools"]
+    command: ["sh", "-c", "cp /src/caddy/pki/authorities/local/root.crt /dst/root.crt && chmod 0644 /dst/root.crt"]
+    volumes:
+      - edge-data:/src:ro
+      - pki-public:/dst
+    networks: [core]
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 32M, pids: 16 }
+
+  # Utilitário de uso único (perfil "tools"): cria as contas sintéticas pela API de administração do Auth, dentro da rede interna.
+  tools:
+    <<: *hardened
+    image: node:24-alpine
+    profiles: ["tools"]
+    working_dir: /scripts
+    volumes:
+      - ./create-users.mjs:/scripts/create-users.mjs:ro
+      - ./smtp-probe.mjs:/scripts/smtp-probe.mjs:ro
+      - ./smtp-tls-check.mjs:/scripts/smtp-tls-check.mjs:ro
+    environment:
+      AUTH_URL: http://auth:9999
+      HML_SERVICE_KEY: ${HML_SERVICE_KEY}
+      HML_ANON_KEY: ${HML_ANON_KEY}
+      HML_E2E_PASSWORD: ${HML_E2E_PASSWORD}
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    networks: [core]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M, pids: 64 }
+
+networks:
+  data:
+    internal: true      # banco: nunca alcançável de fora
+  core:
+    internal: true      # app, API, Auth, REST e borda: sem saída para a internet
+  ingress:              # a única rede com rota externa, só para o Docker poder publicar a porta da borda em loopback
+    driver: bridge
+
+volumes:
+  db-data: {}
+  edge-data: {}
+  edge-config: {}
+  next-cache: {}
+  pki-public: {}

@@ -1,0 +1,33 @@
+# Portão de ENTRADA do ambiente opcional WA-META (overlay compose.wa-meta.yaml). Só existe com HML_WA_META=1 (wa-meta.sh on).
+# UMA rota: o webhook da Meta. A assinatura (X-Hub-Signature-256) e o token de verificação são conferidos pela api; o portão só limita
+# método, caminho e tamanho. Sem registro de acesso (a consulta de verificação carrega o token na URL).
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Prontidão local do próprio portão.
+http://127.0.0.1:9001 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}
+
+# Internet (túnel do operador) -> Salmo23: EXATAMENTE GET (desafio) e POST (eventos) neste caminho.
+:9000 {
+	@webhook {
+		method GET POST
+		path /api/v1/communication/whatsapp/cloud/webhook
+	}
+	handle @webhook {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000 {
+			header_up Host {upstream_hostport}
+		}
+	}
+	handle {
+		respond "not found" 404
+	}
+}

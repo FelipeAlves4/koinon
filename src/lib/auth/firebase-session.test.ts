@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   jar: new Map<string, string>(), options: new Map<string, unknown>(),
   rpc: vi.fn(), accessToken: vi.fn(), getUser: vi.fn(), signOut: vi.fn(),
-  request: {} as object, signInWithPassword: vi.fn(),
+  request: {} as object, signInWithPassword: vi.fn(), administrator: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async original => ({ ...await original<object>(), connection: async () => undefined }));
@@ -22,7 +22,14 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: (_url: string, _key: str
   mocks.accessToken.mockImplementation(options.accessToken);
   return { rpc: mocks.rpc };
 } }));
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: mocks.getUser, signOut: mocks.signOut, getSession: vi.fn(), signInWithPassword: mocks.signInWithPassword } }) }));
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({
+  auth: { getUser: mocks.getUser, signOut: mocks.signOut, getSession: vi.fn(), signInWithPassword: mocks.signInWithPassword },
+  from: () => {
+    const query = { eq: () => query, limit: async () => ({ data: [], error: null }), maybeSingle: async () => ({ data: mocks.administrator ? { user_id: "u" } : null }) };
+    return { select: () => query };
+  },
+  rpc: async () => ({ data: [], error: null }),
+}) }));
 
 import { DELETE, POST } from "@/app/api/auth/firebase/session/route";
 import { signIn, signOut, signOutEverywhere } from "@/app/login/actions";
@@ -47,7 +54,7 @@ function request(body: unknown, headers: Record<string, string> = {}, method = "
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.jar.clear(); mocks.options.clear(); calls = []; mocks.request = {};
+  mocks.jar.clear(); mocks.options.clear(); calls = []; mocks.request = {}; mocks.administrator = false;
   mocks.signOut.mockResolvedValue({ error: null });
   vi.stubEnv("FIREBASE_AUTH_ENABLED", "true");
   vi.stubEnv("NEXT_PUBLIC_FIREBASE_AUTH_ENABLED", "true");
@@ -211,12 +218,24 @@ describe("logout", () => {
   });
 
   it("a Supabase login drops the Firebase session and blocks its renewal", async () => {
-    const auth = { signInWithPassword: vi.fn(async () => ({ error: null })) };
+    const auth = { signInWithPassword: vi.fn(async () => ({ data: { user: { id: "u" } }, error: null })) };
     mocks.jar.set(FIREBASE_COOKIE, token(3600));
     mocks.signInWithPassword.mockImplementation(auth.signInWithPassword);
     const form = new FormData();
     form.set("email", "a@example.invalid"); form.set("password", "synthetic");
     await expect(signIn(form)).rejects.toThrow("redirect:/area");
+    expect(mocks.jar.has(FIREBASE_COOKIE)).toBe(false);
+    expect((await POST(request({ idToken: token(3600), renew: true }))).status).toBe(409);
+  });
+
+  it("a global administrator lands on /platform after a Supabase login", async () => {
+    const auth = { signInWithPassword: vi.fn(async () => ({ data: { user: { id: "u" } }, error: null })) };
+    mocks.administrator = true;
+    mocks.jar.set(FIREBASE_COOKIE, token(3600));
+    mocks.signInWithPassword.mockImplementation(auth.signInWithPassword);
+    const form = new FormData();
+    form.set("email", "a@example.invalid"); form.set("password", "synthetic");
+    await expect(signIn(form)).rejects.toThrow("redirect:/platform");
     expect(mocks.jar.has(FIREBASE_COOKIE)).toBe(false);
     expect((await POST(request({ idToken: token(3600), renew: true }))).status).toBe(409);
   });

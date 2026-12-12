@@ -1,0 +1,16 @@
+{
+ "initial": "sem-conexao",
+ "pairingPrimary": {
+  "bottom": 552,
+  "height": 44,
+  "viewportH": 640
+ },
+ "focusReturnedToPair": true,
+ "connectedShown": true,
+ "send": 202,
+ "probe": {
+  "pct44": 100,
+  "hOverflow": false,
+  "failing": []
+ }
+}

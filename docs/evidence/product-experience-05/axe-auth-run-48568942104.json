@@ -1,0 +1,734 @@
+{
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa",
+  "best-practice"
+ ],
+ "scans": 67,
+ "scenarios": [
+  "gestor:visao-geral",
+  "gestor:pessoas",
+  "gestor:cuidado",
+  "gestor:central",
+  "gestor:cadastro-rapido-aberto",
+  "gestor:cadastro-rapido-mais-dados",
+  "gestor:cadastro-completo-aberto",
+  "gestor:perfil-visao",
+  "gestor:perfil-cadastro",
+  "gestor:perfil-acompanhamento",
+  "gestor:perfil-jornadas",
+  "gestor:perfil-tarefas",
+  "gestor:perfil-comunicacao",
+  "gestor:perfil-consentimentos",
+  "gestor:perfil-historico",
+  "gestor:menu-mais-aberto",
+  "gestor:jornadas",
+  "gestor:comunicacao",
+  "gestor:conectividade",
+  "gestor:conta",
+  "gestor:relatorios",
+  "colaborador:visao-geral",
+  "colaborador:pessoas",
+  "colaborador:cuidado",
+  "colaborador:jornadas-restrito",
+  "plataforma:plataforma",
+  "plataforma:acessos",
+  "plataforma:igrejas",
+  "plataforma:planos",
+  "gestor-beta:pessoas"
+ ],
+ "violations": [
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 6,
+   "targets": [
+    ".work-metric:nth-child(1)",
+    ".work-metric:nth-child(2)",
+    ".work-metric:nth-child(3)",
+    ".work-metric:nth-child(4)"
+   ],
+   "role": "gestor",
+   "scenario": "visao-geral",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "pessoas",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "cuidado",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "central",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-visao",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-cadastro",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-acompanhamento",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-jornadas",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-tarefas",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-comunicacao",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-consentimentos",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-historico",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    "#radix-_R_lslrl5rlb_ > .area-org-switcher > summary"
+   ],
+   "role": "gestor",
+   "scenario": "menu-mais-aberto",
+   "width": 320
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 6,
+   "targets": [
+    ".work-metric:nth-child(1)",
+    ".work-metric:nth-child(2)",
+    ".work-metric:nth-child(3)",
+    ".work-metric:nth-child(4)"
+   ],
+   "role": "gestor",
+   "scenario": "visao-geral",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "pessoas",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "cuidado",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "central",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "jornadas",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "comunicacao",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "conectividade",
+   "width": 390
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "help": "Document should have one main landmark",
+   "nodes": 1,
+   "targets": [
+    "html"
+   ],
+   "role": "gestor",
+   "scenario": "conta",
+   "width": 390
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "help": "All page content should be contained by landmarks",
+   "nodes": 2,
+   "targets": [
+    "h1",
+    "div:nth-child(8) > div > div"
+   ],
+   "role": "gestor",
+   "scenario": "conta",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "relatorios",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-visao",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-cadastro",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-acompanhamento",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-jornadas",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-tarefas",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-comunicacao",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-consentimentos",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-historico",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    "#radix-_R_lslrl5rlb_ > .area-org-switcher > summary"
+   ],
+   "role": "gestor",
+   "scenario": "menu-mais-aberto",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 7,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]",
+    ".work-metric:nth-child(1)",
+    ".work-metric:nth-child(2)"
+   ],
+   "role": "gestor",
+   "scenario": "visao-geral",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "pessoas",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "cuidado",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "central",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "jornadas",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "comunicacao",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "conectividade",
+   "width": 1440
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "help": "Document should have one main landmark",
+   "nodes": 1,
+   "targets": [
+    "html"
+   ],
+   "role": "gestor",
+   "scenario": "conta",
+   "width": 1440
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "help": "All page content should be contained by landmarks",
+   "nodes": 2,
+   "targets": [
+    "h1",
+    "div:nth-child(8) > div > div"
+   ],
+   "role": "gestor",
+   "scenario": "conta",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "relatorios",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "gestor",
+   "scenario": "perfil-visao",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > .active[aria-label=\"Visão geral\"][aria-current=\"page\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "visao-geral",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "pessoas",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "cuidado",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "jornadas-restrito",
+   "width": 390
+  },
+  {
+   "id": "empty-table-header",
+   "impact": "minor",
+   "help": "Table header text should not be empty",
+   "nodes": 1,
+   "targets": [
+    "th:nth-child(6)"
+   ],
+   "role": "plataforma",
+   "scenario": "igrejas",
+   "width": 390
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "visao-geral",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "pessoas",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "cuidado",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "targets": [
+    ".area-org-switcher > summary",
+    "summary[aria-label=\"Abrir menu da conta\"]"
+   ],
+   "role": "colaborador",
+   "scenario": "jornadas-restrito",
+   "width": 1440
+  },
+  {
+   "id": "target-size",
+   "impact": "serious",
+   "help": "All touch targets must be 24px large, or leave sufficient space",
+   "nodes": 1,
+   "targets": [
+    ".text-link"
+   ],
+   "role": "plataforma",
+   "scenario": "plataforma",
+   "width": 1440
+  },
+  {
+   "id": "empty-table-header",
+   "impact": "minor",
+   "help": "Table header text should not be empty",
+   "nodes": 1,
+   "targets": [
+    "th:nth-child(6)"
+   ],
+   "role": "plataforma",
+   "scenario": "igrejas",
+   "width": 1440
+  },
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "targets": [
+    ".area-mobile-nav > a[aria-label=\"Visão geral\"]"
+   ],
+   "role": "gestor-beta",
+   "scenario": "pessoas",
+   "width": 390
+  }
+ ],
+ "summary": {
+  "critical": 0,
+  "serious": 49,
+  "moderate": 4,
+  "minor": 2
+ }
+}

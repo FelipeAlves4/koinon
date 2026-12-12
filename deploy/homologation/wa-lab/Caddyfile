@@ -1,0 +1,79 @@
+# Portão do perfil opcional WA-LAB (overlay compose.wa-lab.yaml). Só existe com HML_WA_LAB=1 (wa-lab.sh on).
+# Duas portas, dois sentidos, nenhum caminho além dos listados. Sem registro de acesso (cabeçalhos carregam apikey e segredo de webhook).
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Prontidão local do próprio portão (loopback do contêiner; não depende da Evolution).
+http://127.0.0.1:9001 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}
+
+# Evolution -> Salmo23: EXATAMENTE um método e um caminho (o webhook). O segredo compartilhado é conferido pelo Flask.
+:9000 {
+	@webhook {
+		method POST
+		path /api/v1/communication/whatsapp/evolution/webhook
+	}
+	handle @webhook {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000 {
+			header_up Host {upstream_hostport}
+		}
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+# Salmo23 -> Evolution: só as 7 operações que o adaptador usa (nada de /instance/delete, /chat/*, /group/*, /settings/*).
+(evolution) {
+	reverse_proxy evolution-lab:8080 {
+		header_up Host {upstream_hostport}
+	}
+}
+:9100 {
+	@create {
+		method POST
+		path /instance/create
+	}
+	@read {
+		method GET
+		path /instance/connectionState/* /instance/connect/* /instance/fetchInstances
+	}
+	@logout {
+		method DELETE
+		path /instance/logout/*
+	}
+	@send {
+		method POST
+		path /message/sendText/*
+	}
+	@hook {
+		method POST
+		path /webhook/set/*
+	}
+	handle @create {
+		import evolution
+	}
+	handle @read {
+		import evolution
+	}
+	handle @logout {
+		import evolution
+	}
+	handle @send {
+		import evolution
+	}
+	handle @hook {
+		import evolution
+	}
+	handle {
+		respond "forbidden" 403
+	}
+}

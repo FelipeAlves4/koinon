@@ -4,6 +4,7 @@ import { firebaseSessionEnabled } from "@/lib/auth/firebase-session";
 import { configuredFirebaseProviders } from "@/lib/firebase/client";
 import type { AreaContext } from "@/lib/area-data";
 import { AreaShellClient } from "@/components/area-shell-client";
+import { canManagePeople } from "@/lib/people-list";
 
 export async function AreaShell({ context, module, children }: { context: AreaContext; module: string; children: React.ReactNode }) {
   const user = await getSessionUser();
@@ -11,7 +12,7 @@ export async function AreaShell({ context, module, children }: { context: AreaCo
   const { data: administrator } = user
     ? await supabase.from("platform_administrators").select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle()
     : { data: null };
-  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)} canLinkAccount={user?.provider === "supabase" && firebaseSessionEnabled() && configuredFirebaseProviders().length > 0}>{children}</AreaShellClient>;
+  return <AreaShellClient module={module} organization={context.organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={Boolean(administrator)} canManage={canManagePeople(context)} canManageMembers={context.memberships.some(m=>m.organization_id===context.organization.id&&m.role==="gestor"&&m.active)} connectEnabled={process.env.KOINON_AI_CONNECT_ENABLED === "true"} canLinkAccount={user?.provider === "supabase" && firebaseSessionEnabled() && configuredFirebaseProviders().length > 0}>{children}</AreaShellClient>;
 }
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
