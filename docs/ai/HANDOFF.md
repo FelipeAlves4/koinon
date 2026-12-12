@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-12 · EVOLUTION PILOT · fast track isolado (branch `feature/whatsapp-evolution-pilot`, base RC1 `9dc056a`, worktree próprio, sem merge/deploy)
+
+- Auditoria: adaptador, webhook, Central, QR (`PairingDialog`), isolamento e portão WA-LAB já existem; nenhum código de produto alterado. 87 testes pytest de WhatsApp (contrato, canal, webhook) passam localmente.
+- Novo: `deploy/evolution-pilot/` (compose isolado, loopback 18081, Postgres/Redis internos, limites) e `docs/operations/evolution-pilot-fast-track.md` (diagnóstico, licença/versão, consumo, roteiro local e de VPS).
+- **Prova real NÃO feita:** sem Docker nesta máquina e o QR exige celular de teste; risco upstream de pareamento (Evolution #2437) segue. 2.4.0 exige licença: não usar. Compose validado só como YAML.
+- Não tocado: main, commercial-rc1/rc2, VPS, Supabase, migrations, Meta oficial.
+
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
 
 - `design/landing-final` = `launch/smtp-relay-hotfix` (f9b785a) + 3 commits da landing (cherry-pick de fcc98f5, e6832db, fa15627) + 1 commit final que **troca a marca própria da landing pelo `Brand` da branch funcional**. Único conflito real: `docs/ai/HANDOFF.md` (resolvido mantendo as duas histórias). Nenhum arquivo de código em comum; `merge-tree` da branch original com a hotfix também só conflita em HANDOFF.

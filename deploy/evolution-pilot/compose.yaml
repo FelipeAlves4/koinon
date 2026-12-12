@@ -1,0 +1,77 @@
+# PILOTO Evolution (isolado). NÃO faz parte do compose.yaml da homologação nem da produção.
+# Projeto próprio: docker compose -p koinon-evo-pilot --env-file evolution-pilot.env up -d
+# Nada aqui é publicado fora do loopback. Evolution é integração NÃO oficial: só com número de teste exclusivo.
+# A imagem DEVE ser fixada por digest antes do primeiro uso (docker pull + docker inspect); a tag abaixo é só o ponto de partida.
+services:
+  evo-db:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVO_PILOT_DB_PASSWORD:?defina em evolution-pilot.env}
+      POSTGRES_DB: evolution
+    volumes: [evo_pg:/var/lib/postgresql/data]
+    networks: [evo-internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 5s
+      retries: 12
+    deploy: { resources: { limits: { cpus: "0.50", memory: 256M } } }
+
+  evo-redis:
+    image: redis:7-alpine
+    restart: "no"
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb"]
+    networks: [evo-internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 12
+    deploy: { resources: { limits: { cpus: "0.25", memory: 96M } } }
+
+  evolution:
+    image: ${EVO_PILOT_IMAGE:-evoapicloud/evolution-api:v2.3.8}
+    restart: "no"
+    depends_on:
+      evo-db: { condition: service_healthy }
+      evo-redis: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${EVO_PILOT_PORT:-18081}:8080"   # só loopback; nunca 0.0.0.0
+    environment:
+      SERVER_URL: http://127.0.0.1:${EVO_PILOT_PORT:-18081}
+      CORS_ORIGIN: http://127.0.0.1:${EVO_PILOT_PORT:-18081}
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: ${EVO_PILOT_API_KEY:?16+ caracteres}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVO_PILOT_DB_PASSWORD}@evo-db:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: koinon_evo_pilot
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evo-redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: koinon_evo_pilot
+      CACHE_LOCAL_ENABLED: "false"
+      DEL_INSTANCE: "false"
+      LOG_LEVEL: ERROR,WARN
+      TELEMETRY_ENABLED: "false"
+      # Webhook global DESLIGADO: o Salmo23 registra o webhook por instância (segredo próprio).
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      # Sem integrações de terceiros nem armazenamento de mídia/mensagens além do necessário.
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+    volumes: [evo_instances:/evolution/instances]
+    networks: [evo-internal, evo-egress]
+    read_only: false           # a imagem grava em /evolution; endurecer só depois de provar no piloto
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    deploy: { resources: { limits: { cpus: "1.00", memory: 768M, pids: 256 } } }
+
+volumes:
+  evo_pg: {}
+  evo_instances: {}
+
+networks:
+  evo-internal:
+    internal: true     # banco e Redis sem rota externa
+  evo-egress: {}       # a Evolution precisa de saída para o WhatsApp; nenhum serviço do Salmo23 entra nesta rede

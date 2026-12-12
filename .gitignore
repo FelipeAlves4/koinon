@@ -22,3 +22,6 @@ secrets/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
 px-audit/
+
+# Piloto Evolution: segredos locais
+deploy/evolution-pilot/evolution-pilot.env
