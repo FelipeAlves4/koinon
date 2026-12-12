@@ -44,3 +44,73 @@ Rollback: apagar o projeto do piloto; nada mais foi alterado.
 
 ## 6. Implantação isolada na VPS (só com autorização expressa; não executar sem ela)
 Usar o perfil WA-LAB já provado no CI (`wa-lab.sh check|on|probe|off`, `docs/operations/wa01-evolution-lab.md`), apontando `HML_WA_LAB_CONTAINER` ao contêiner do piloto (conectado à rede `wa-lab` em tempo de execução). A Evolution nunca na mesma rede da api; o portão só deixa passar 7 operações e 1 webhook. Produção continua Mock/Meta; Evolution jamais em produção sem termo de riscos.
+
+
+---
+# Parte 2 · Validação isolada na VPS (`/opt/koinon-evolution-pilot`)
+
+Nada abaixo foi executado por mim: não tenho acesso à VPS (regra do projeto). Os comandos são para você rodar.
+
+## 7. Auditoria: reaproveitar o WA-LAB para uma segunda instância do Salmo23?
+**Não, sem alterar a homologação.** `deploy/homologation/lib.sh` fixa `HML_PROJECT="koinon-hml"` e o `compose.yaml` fixa `name: koinon-hml` (56 ocorrências de `koinon-hml` nos scripts e na política). Apontar `HML_ROOT=/opt/koinon-evolution-pilot` criaria um **segundo checkout operando o MESMO projeto Compose** e os mesmos volumes/redes da homologação viva: `up.sh`/`wa-lab.sh off` poderiam recriar a api e o banco dela. Foi descartado. Parametrizar o nome do projeto é possível, mas mexe nos scripts e na política da homologação e **não pode ser provado sem Docker**: fica como decisão sua (seção 9).
+
+Consequência: este piloto prova a **Evolution real + o adaptador real do Salmo23** (`EvolutionProvider`: criar instância, QR, estado, envio individual, logout) com a sonda `backend/tools/evolution_pilot_probe.py`, sem tocar em nenhum serviço existente. A **interface da Central, o webhook recebido pelo Flask e o isolamento entre organizações** continuam provados pelo CI (Mock/stub) e só ficam provados com Evolution real na etapa 9. Não declaro o contrário.
+
+## 8. Comandos (VPS, usuário `koinon` ou outro não-root com acesso ao Docker)
+### 8.1 Publicar/transferir o código (do Windows)
+Branch publicada em `origin/feature/whatsapp-evolution-pilot`. Bundle incremental (RC1 → piloto): ver SHA-256 na entrega. Na VPS:
+```bash
+sudo install -d -m 755 -o "$USER" /opt/koinon-evolution-pilot/{app,config,state}
+scp feature-whatsapp-evolution-pilot.bundle <usuario>@<vps>:/tmp/evo-pilot.bundle        # do Windows
+cd /opt/koinon-evolution-pilot
+sha256sum /tmp/evo-pilot.bundle                                                          # confira com o valor da entrega
+git clone -q https://github.com/FelipeAlves4/koinon.git app 2>/dev/null || true          # ou, sem GitHub:
+git -C app fetch /tmp/evo-pilot.bundle feature/whatsapp-evolution-pilot:feature/whatsapp-evolution-pilot
+git -C app checkout feature/whatsapp-evolution-pilot && git -C app rev-parse HEAD        # = SHA completo da entrega
+```
+(Se o diretório `app` ainda não for um clone: `git init app && git -C app fetch /tmp/evo-pilot.bundle <ref>`; o bundle exige que a RC1 `9dc056a` exista no repositório; com clone do GitHub isso já vale.)
+### 8.2 Preflight (somente leitura) e segredos
+```bash
+cd /opt/koinon-evolution-pilot/app/deploy/evolution-pilot
+./pilot.sh preflight        # memória/CPU/disco/porta + snapshot dos outros projetos
+./pilot.sh init             # config/pilot.env modo 600; valores NÃO são impressos
+./pilot.sh pin              # baixa a imagem, mostra digest e grava no pilot.env
+```
+Registre o digest impresso e **leia a licença** do `v2.3.8` (link impresso). Recuse se a imagem for 2.4.x.
+### 8.3 Subir e verificar isolamento
+```bash
+./pilot.sh up               # sobe SÓ koinon-evo-pilot; chama verify
+./pilot.sh status           # recursos reais (preencha a estimativa da seção 3 com estes números)
+```
+`verify` precisa terminar com todos OK: sem 0.0.0.0, admin em 127.0.0.1:18081, rede interna, outros projetos idênticos ao snapshot, `/instance/fetchInstances` sem chave = 401.
+### 8.4 Acesso privado (túnel SSH, do Windows; porta só no loopback da VPS)
+```powershell
+ssh -N -L 18081:127.0.0.1:18081 <usuario>@<vps>
+```
+Depois, no Windows, `http://127.0.0.1:18081/` (a API exige a chave; ela fica em `config/pilot.env`, não copie para chat).
+### 8.5 Sonda real (adaptador do Salmo23 contra a Evolution)
+```bash
+cd /opt/koinon-evolution-pilot/app/backend && python3 -m venv /opt/koinon-evolution-pilot/venv && . /opt/koinon-evolution-pilot/venv/bin/activate
+pip install -q -r requirements.txt && sudo apt-get install -y qrencode
+grep ^EVO_PILOT_API_KEY= ../../config/pilot.env | cut -d= -f2- > /opt/koinon-evolution-pilot/state/key && chmod 600 /opt/koinon-evolution-pilot/state/key
+P="python tools/evolution_pilot_probe.py --base-url http://127.0.0.1:18081 --key-file /opt/koinon-evolution-pilot/state/key --instance pilot-a"
+$P health
+$P qr          # escaneie no WhatsApp do número de TESTE exclusivo (Aparelhos conectados). No máximo 2-3 tentativas, espaçadas por horas.
+$P state       # esperado: connected (open)
+$P send        # destinatário de teste, sem eco; digite ENVIAR; UMA mensagem
+```
+**Se ficar em `connecting`:** registre `docker logs koinon-evo-pilot-evolution-1 2>&1 | sed -E 's/[0-9]{8,}/<n>/g' | grep -ciE 'companion_reg_refresh|pair-success|stream errored|device_removed|401|515'` (só contagens), o que apareceu no celular, a data e **pare**; `$P logout`, `./pilot.sh down`. Não insista.
+### 8.6 Encerramento
+```bash
+$P logout; shred -u /tmp/evo-qr-* 2>/dev/null; shred -u /opt/koinon-evolution-pilot/state/key
+cd /opt/koinon-evolution-pilot/app/deploy/evolution-pilot
+./pilot.sh down --purge     # remove SÓ contêineres, redes e volumes koinon-evo-pilot; depois verifique:
+./pilot.sh verify || true   # (sem pilot, apenas confirma que os outros projetos seguem idênticos ao snapshot)
+```
+No celular: Aparelhos conectados → desconectar. O diretório `/opt/koinon-evolution-pilot` pode ser removido por você quando quiser (não removo nada).
+
+## 9. Decisão pendente para provar a Central com Evolution real
+(a) parametrizar o nome do projeto da homologação (`HML_PROJECT`, `name:`, política, selftest) e instalar uma **segunda cópia completa** do stack em `/opt/koinon-evolution-pilot` — custo: ~mais 2-3 GB de RAM e mudança nos scripts da homologação, sem prova possível aqui; ou (b) usar o WA-LAB da homologação **existente** num horário combinado, ligando só o piloto à rede `wa-lab` (`HML_WA_LAB_CONTAINER=koinon-evo-pilot-evolution-1`), o que **altera a flag da homologação** e foi proibido neste pedido. Recomendação: depois que a sonda provar pareamento e envio, decidir (b) com janela e rollback (`wa-lab.sh off`), porque (a) altera código da RC. Não executar sem sua ordem.
+
+## 10. Limites desta preparação
+Digest da imagem, licença final, `docker compose config`, `cap_drop: [ALL]` na Evolution (se não subir, remova essa linha e anote: endurecimento posterior) e as imagens `postgres:16-alpine`/`redis:7-alpine` (tags, sem digest) **não foram verificados**. O consumo real vem de `pilot.sh status`.

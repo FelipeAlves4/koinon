@@ -2,6 +2,7 @@
 # Projeto próprio: docker compose -p koinon-evo-pilot --env-file evolution-pilot.env up -d
 # Nada aqui é publicado fora do loopback. Evolution é integração NÃO oficial: só com número de teste exclusivo.
 # A imagem DEVE ser fixada por digest antes do primeiro uso (docker pull + docker inspect); a tag abaixo é só o ponto de partida.
+name: koinon-evo-pilot
 services:
   evo-db:
     image: postgres:16-alpine
