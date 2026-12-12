@@ -37,3 +37,8 @@ export async function revokeAccess(form:FormData){
  if(typeof org!=="string"||typeof identity!=="string"||!id.safeParse(org).success||!id.safeParse(identity).success)redirect("/area/membros?status=invalid");
  await call("revoke_member_access",{p_organization_id:org,p_identity_id:identity},org);
 }
+export async function reactivateAccess(form:FormData){
+ const org=form.get("org"),identity=form.get("identity");
+ if(typeof org!=="string"||typeof identity!=="string"||!id.safeParse(org).success||!id.safeParse(identity).success)redirect("/area/membros?status=invalid");
+ await call("reactivate_member_access",{p_organization_id:org,p_identity_id:identity},org);
+}

@@ -12,5 +12,5 @@ export async function requestAccess(slug:string,form:FormData){
  const supabase=await createClient();
  const {data,error}=await supabase.rpc("request_member_access",{p_slug:slug,p_name:name.trim()});
  if(error||data==="unavailable") redirect(`/convite/${slug}?status=unavailable`);
- redirect(data==="active"?"/comunidade":`/comunidade?status=${data==="rejected"?"rejected":"pending"}`);
+ redirect(data==="active"||data==="revoked"?"/comunidade":`/comunidade?status=${data==="rejected"?"rejected":"pending"}`);
 }

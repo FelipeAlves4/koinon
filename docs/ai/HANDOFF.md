@@ -471,3 +471,9 @@ VPS em `ca77c65`. O Supabase remoto tem as 25 migrations, incluindo `20261213120
 ## Bloqueios
 
 Número de teste, credenciais da Meta e homologação Firebase dependem do operador.
+
+## RC1 hotfix: member reactivation (branch fix/rc1-member-reactivation, from 9dc056a)
+- Root cause: `revoke_member_access` only stamps `member_access.revoked_at`; the request stays `approved`, so `review_member_access` returned early and `request_member_access` returned the stale status. Nothing could clear `revoked_at`; the manager panel listed only pending requests and non-revoked access.
+- Fix: migration `20261223120000_rc1_member_reactivation.sql` (new gestor-only, audited `reactivate_member_access`; audit action `reactivated`; `request_member_access` returns `revoked`, no self-reactivation). Panel section "Acessos revogados" + `reactivateAccess` action. Same identity/person/history; RLS and grants unchanged. Authorization is evaluated live in SQL (`has_member_access`), so no session cache exists.
+- Tests: `src/lib/member-reactivation-migration.test.ts` (static, ran); `supabase/tests/rc1_member_reactivation.sql` (full lifecycle) NOT run: no Docker/Postgres on the dev machine. Run on a disposable local Supabase before deploy. Migration is not applied anywhere.
+- `connect-ai.integration.test.ts` fails on the base too (no Flask in this environment).
