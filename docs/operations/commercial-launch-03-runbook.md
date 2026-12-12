@@ -156,6 +156,8 @@ Falhou ou quer voltar: `./smtp.sh rollback`. Chave exposta: revogue no painel do
 
 **Cache de imagens do Next (EACCES `/app/.next/cache/images`):** a imagem do frontend agora cria `/app/.next/cache` como `node:node` 0755. Um volume nomeado já existente continua dono root e não herda isso; como é só cache (regenerável), recrie-o uma vez, depois do rebuild do frontend: `dc stop web && docker volume rm koinon-hml_next-cache && dc up -d web` (a saída de `docker volume ls` confirma o nome). Sem root, sem `chmod 777`.
 
+**Congregações pelo gestor (migration `20261222120000_manager_congregations.sql`):** é uma migration nova e ainda NÃO aplicada na homologação; aplique-a pelo mesmo procedimento das seis anteriores (§9), antes de testar `/area/congregacoes`. Aceite: (1) gestor sem congregação vê a orientação e cadastra a primeira; (2) aprovar um novo membro sem congregação mostra a mensagem específica; (3) desativar mantém pessoas e histórico; (4) colaborador não vê o item nem consegue chamar as funções.
+
 ### 8.4 Aceite com e-mail real (a entrega do e-mail NÃO basta)
 Use um navegador no aparelho que acessa a homologação pelo Tailscale (`HML_APP_ORIGIN`), com duas caixas suas (ex.: `voce+gestor@…` e `voce+recupera@…`). Marque cada item com o que você viu; me envie só os resultados (nunca senhas, links nem a chave). Prova de estado, somente leitura, a qualquer momento: `./smtp.sh evidence voce+gestor@…`.
 | # | Ação | Esperado |

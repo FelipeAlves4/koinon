@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { NEEDS_CONGREGATION } from "@/lib/congregations";
 
 const id=z.uuid();
 async function call(name:string,args:Record<string,unknown>,org:string){
  if(!await getSessionUser())redirect("/login?error=session");
  const s=await createClient();const {error}=await s.rpc(name,args);
- if(error)redirect(`/area/membros?org=${org}&status=error`);
+ if(error)redirect(`/area/membros?org=${org}&status=${/active congregation required/i.test(error.message)?NEEDS_CONGREGATION:"error"}`);
  redirect(`/area/membros?org=${org}&status=ok`);
 }
 export async function createInvite(form:FormData){
@@ -28,6 +29,7 @@ export async function reviewRequest(form:FormData){
    ||(typeof person==="string"&&person!==""&&!id.safeParse(person).success)
    ||(typeof congregation==="string"&&congregation!==""&&!id.safeParse(congregation).success))))
   redirect("/area/membros?status=invalid");
+ if(decision==="approved"&&!(typeof person==="string"&&person)&&!(typeof congregation==="string"&&congregation))redirect(`/area/membros?org=${org}&status=${NEEDS_CONGREGATION}`);
  await call("review_member_access",{p_request_id:request,p_decision:decision,p_verification_method:decision==="approved"?method:null,p_person_id:decision==="approved"&&person?person:null,p_congregation_id:decision==="approved"&&congregation?congregation:null},org);
 }
 export async function revokeAccess(form:FormData){
