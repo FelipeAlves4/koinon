@@ -5,7 +5,8 @@
 set -euo pipefail
 umask 077
 
-IMAGE=public.ecr.aws/supabase/postgres:17.11.0.018
+# A cópia precisa ser do mesmo minor do servidor ou mais novo: o 17.12 grava a opção de coluna pg_attver, que o 17.11 recusa.
+IMAGE=public.ecr.aws/supabase/postgres:17.12.0.006
 BASE=cb462460d66cd960797053febf2e05d6b2f34694
 TARGET=3cb6d330b6e2ba1e14f3feae1a3bc29118a37461
 APP=/opt/koinon/app
@@ -17,6 +18,7 @@ CI_MODE=0
 # Só o teste automatizado (banco sintético local) pode trocar origem e caminhos.
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${S23_CI_ENVFILE:-}" ] && grep -qx 'PGHOST=127.0.0.1' "$S23_CI_ENVFILE"; then
   CI_MODE=1; APP="$S23_CI_APP"; ENVFILE="$S23_CI_ENVFILE"; BACKUPS="$S23_CI_BACKUPS"; NET=host
+  IMAGE="${S23_CI_IMAGE:-$IMAGE}"
 fi
 OUT="$BACKUPS/pre-rc2-$(date -u +%Y%m%dT%H%M%SZ)"
 NAME="s23-ensaio-$$"
@@ -101,6 +103,12 @@ ok="$(src psql -v ON_ERROR_STOP=1 -qAt -c "select count(*) from koinon_private.i
 src psql -v ON_ERROR_STOP=1 -c "select current_setting('server_version') as postgres" \
   -c "select (select count(*) from auth.users) as usuarios, (select count(*) from public.organizations) as igrejas, (select count(*) from public.platform_administrators where active) as admins_globais" \
   -c "select count(*) as migrations, max(version) as ultima from supabase_migrations.schema_migrations"
+
+origem_num="$(src psql -v ON_ERROR_STOP=1 -qAt -c "show server_version_num")"
+copia_ver="$(docker run --rm "$IMAGE" postgres --version | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
+copia_num=$(( ${copia_ver%.*} * 10000 + ${copia_ver#*.} ))
+[[ "$origem_num" =~ ^[0-9]+$ ]] && (( origem_num / 10000 == copia_num / 10000 && copia_num >= origem_num )) \
+  || die "a imagem de ensaio ($copia_ver) é mais antiga ou de outra versão que o servidor ($origem_num). Nenhum dump foi feito."
 
 echo "== 2/5 backup"
 src psql -v ON_ERROR_STOP=1 -qAt -f - < "$OUT/fingerprint.sql" > "$OUT/origem.txt"

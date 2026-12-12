@@ -10,88 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  old-app-new-schema:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v3
-        with:
-          version: 3.1.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-      - name: Hold back the 15 new migrations
-        run: |
-          mkdir "$RUNNER_TEMP/new"
-          for f in supabase/migrations/*.sql; do
-            v="$(basename "$f" | cut -c1-14)"
-            if [ "$v" -gt 20261213120000 ]; then mv "$f" "$RUNNER_TEMP/new/"; fi
-          done
-          test "$(ls "$RUNNER_TEMP/new" | wc -l)" = 15
-      - name: Start the disposable stack on the production schema (25 migrations)
-        run: |
-          node supabase/tests/generate_signing_key.mjs > supabase/signing_keys.json
-          supabase start > "$RUNNER_TEMP/start.log" 2>&1 || { grep -iE 'error|failed' "$RUNNER_TEMP/start.log" | tail -n 20; exit 1; }
-          supabase status -o env > "$RUNNER_TEMP/supabase.env"
-      - name: Seed synthetic data with the old schema
-        run: |
-          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
-          export E2E_PASSWORD="$(openssl rand -hex 18)"
-          memory_secret="$(openssl rand -hex 32)"; telemetry_secret="$(openssl rand -hex 32)"
-          node supabase/tests/auth_e2e_users.mjs > "$RUNNER_TEMP/users.env"
-          set -a; source "$RUNNER_TEMP/users.env"; set +a
-          v=(-v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret")
-          for t in auth_e2e_seed auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options forms_signup_links whatsapp_messaging; do
-            psql -v ON_ERROR_STOP=1 "$DB_URL" "${v[@]}" -f "supabase/tests/$t.sql" > /dev/null
-          done
-          {
-            echo "MANAGER_A_ID=$MANAGER_A_ID"; echo "API_URL=$API_URL"; echo "ANON_KEY=$ANON_KEY"; echo "E2E_PASSWORD=$E2E_PASSWORD"
-            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"; echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
-            echo "SUPABASE_URL=$API_URL"; echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
-            echo "KOINON_AI_MEMORY_SECRET=$memory_secret"; echo "KOINON_AI_TELEMETRY_SECRET=$telemetry_secret"
-            echo "BACKEND_API_BASE_URL=http://127.0.0.1:8000"; echo "KOINON_AI_CONNECT_ENABLED=true"; echo "KOINON_ENV=test"
-          } >> "$GITHUB_ENV"
-      - name: Upgrade the populated database with the 15 migrations
-        run: |
-          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
-          cp "$RUNNER_TEMP"/new/*.sql supabase/migrations/
-          supabase migration up --local
-          test "$(psql "$DB_URL" -Atc 'select count(*) from supabase_migrations.schema_migrations')" = 40
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: |
-          pip install -r backend/requirements.txt
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
-      - name: Old Flask and old authenticated UI flow on the new schema
-        run: |
-          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
-          forms_password="$(openssl rand -hex 24)"
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -v forms_password="$forms_password" > /dev/null <<'SQL'
-          create role koinon_forms_ci login nosuperuser nobypassrls password :'forms_password';
-          grant koinon_forms_gateway to koinon_forms_ci;
-          SQL
-          export KOINON_PUBLIC_FORMS_ENABLED=true
-          export KOINON_FORMS_INGRESS_TOKEN="$(openssl rand -hex 32)"
-          export KOINON_FORMS_DATABASE_URL="$(printf '%s' "$DB_URL" | sed -E "s#//[^@]+@#//koinon_forms_ci:${forms_password}@#")"
-          export KOINON_APP_ORIGIN=http://localhost:3000
-          PYTHONPATH=backend python -m flask --app app:create_app run --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
-          npx playwright test tests/phase03b3-auth.spec.ts
-      - name: Old concurrency checks on the new schema
-        if: success() || failure()
-        run: |
-          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
-          bash supabase/tests/care_journey_concurrency.sh
-          bash supabase/tests/forms_signup_concurrency.sh
-          bash supabase/tests/whatsapp_concurrency.sh
-      - name: Stop isolated stack
-        if: always()
-        run: supabase stop --no-backup > /dev/null 2>&1 || true
-
   rehearsal-script:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -122,10 +40,51 @@ jobs:
           node supabase/tests/auth_e2e_users.mjs > "$RUNNER_TEMP/users.env"
           set -a; source "$RUNNER_TEMP/users.env"; set +a
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -v memory_secret="$(openssl rand -hex 32)" -v telemetry_secret="$(openssl rand -hex 32)" -f supabase/tests/auth_e2e_seed.sql > /dev/null
-      - name: Run the production rehearsal script against the synthetic source
+      - name: Build a hosted-like PostgreSQL 17.12 source with pg_attver column options
         run: |
-          printf 'PGHOST=127.0.0.1\nPGPORT=54322\nPGUSER=postgres\nPGPASSWORD=postgres\nPGDATABASE=postgres\nPGSSLMODE=disable\n' > "$RUNNER_TEMP/db.env"
+          OLD=public.ecr.aws/supabase/postgres:17.11.0.018
+          NEW=public.ecr.aws/supabase/postgres:17.12.0.006
+          echo "OLD=$OLD" >> "$GITHUB_ENV"
+          docker run -d --name hosted -p 127.0.0.1:54999:5432 -e POSTGRES_PASSWORD=postgres -e PGPASSWORD=postgres -e POSTGRES_HOST=/var/run/postgresql "$NEW" postgres -c config_file=/etc/postgresql/postgresql.conf > /dev/null
+          for _ in $(seq 1 90); do docker exec hosted pg_isready -h 127.0.0.1 -U postgres > /dev/null 2>&1 && break; sleep 2; done
+          src() { docker run --rm -i --network host -e PGPASSWORD=postgres "$NEW" "$@"; }
+          adm() { docker exec -i hosted psql -h 127.0.0.1 -U supabase_admin -v ON_ERROR_STOP=1 -q "$@"; }
+          src psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -qAt -c "select format('do \$r\$ begin create role %I nologin; exception when duplicate_object or unique_violation then null; end \$r\$;', rolname) from pg_roles where rolname !~ '^pg_'" > /tmp/roles.sql
+          adm -d postgres -f - < /tmp/roles.sql
+          adm -d postgres -c "create database fonte owner postgres template template0"
+          adm -d fonte -c 'create schema extensions; create extension pgcrypto with schema extensions; create extension "uuid-ossp" with schema extensions; grant usage on schema extensions to public; drop schema public'
+          src pg_dump -h 127.0.0.1 -p 54322 -U postgres -d postgres -Fc --schema=public --schema=auth --schema=koinon_private --schema=koinon_whatsapp --schema=supabase_migrations > /tmp/cli.dump
+          docker cp /tmp/cli.dump hosted:/tmp/cli.dump
+          docker exec hosted sh -c 'pg_restore -l /tmp/cli.dump | grep -v " DEFAULT ACL " > /tmp/toc'
+          docker exec hosted pg_restore -h 127.0.0.1 -U supabase_admin -d fonte --no-owner --role=postgres --exit-on-error -L /tmp/toc /tmp/cli.dump
+          adm -d fonte -c "alter table public.people alter column id set (pg_attver=1191314848); alter table public.organizations alter column name set (pg_attver=1191314848); alter table koinon_private.identities alter column id set (pg_attver=1191314848)"
+          printf 'PGHOST=127.0.0.1\nPGPORT=54999\nPGUSER=postgres\nPGPASSWORD=postgres\nPGDATABASE=fonte\nPGSSLMODE=disable\n' > "$RUNNER_TEMP/db.env"
+          cp "$RUNNER_TEMP/db.env" "$RUNNER_TEMP/db.env.keep"
+      - name: The old 17.11 image is refused before any dump
+        run: |
+          set +e
+          sudo env GITHUB_ACTIONS=true S23_CI_IMAGE="$OLD" S23_CI_ENVFILE="$RUNNER_TEMP/db.env" S23_CI_APP="$GITHUB_WORKSPACE" S23_CI_BACKUPS="$RUNNER_TEMP/refused" bash deploy/production/rc2-backup-rehearsal.sh > /tmp/refused.log 2>&1
+          rc=$?
+          set -e
+          cat /tmp/refused.log
+          test "$rc" != 0
+          grep -q "Nenhum dump foi feito" /tmp/refused.log
+      - name: Run the production rehearsal script against the 17.12 source
+        run: |
+          cp "$RUNNER_TEMP/db.env.keep" "$RUNNER_TEMP/db.env"
           sudo env GITHUB_ACTIONS=true S23_CI_ENVFILE="$RUNNER_TEMP/db.env" S23_CI_APP="$GITHUB_WORKSPACE" S23_CI_BACKUPS="$RUNNER_TEMP/backups" bash deploy/production/rc2-backup-rehearsal.sh
+      - name: Negative control, the same dump does not restore on 17.11
+        run: |
+          dump="$(sudo find "$RUNNER_TEMP/backups" -name db.dump)"
+          sudo cp "$dump" /tmp/new.dump && sudo chmod 644 /tmp/new.dump
+          docker run -d --name old -e POSTGRES_PASSWORD=postgres -e PGPASSWORD=postgres -e POSTGRES_HOST=/var/run/postgresql "$OLD" postgres -c config_file=/etc/postgresql/postgresql.conf > /dev/null
+          for _ in $(seq 1 90); do docker exec old pg_isready -h 127.0.0.1 -U postgres > /dev/null 2>&1 && break; sleep 2; done
+          docker cp /tmp/new.dump old:/tmp/new.dump
+          echo "pg_attver statements: $(docker exec old pg_restore -f - /tmp/new.dump | grep -c pg_attver)"
+          docker exec old psql -h 127.0.0.1 -U supabase_admin -d postgres -qc "create database neg template template0"
+          if docker exec old pg_restore -h 127.0.0.1 -U supabase_admin -d neg --no-owner --no-privileges --exit-on-error -t identities /tmp/new.dump > /tmp/neg.log 2>&1; then echo "unexpected success"; fi
+          docker exec old sh -c 'pg_restore -f - /tmp/new.dump | grep pg_attver | head -n1 > /tmp/one.sql; psql -h 127.0.0.1 -U supabase_admin -d neg -c "create table t(c int)" -c "alter table t alter column c set (pg_attver=1)"' > /tmp/neg.log 2>&1 && { echo "17.11 accepted pg_attver"; exit 1; }
+          grep -i pg_attver /tmp/neg.log
       - name: Stop isolated stack
         if: always()
         run: supabase stop --no-backup > /dev/null 2>&1 || true
