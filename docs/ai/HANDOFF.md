@@ -6,8 +6,9 @@
 - **Última entrega:** `docs/operations/production-rc2-go-live.md` (blocos de VPS, backup, 15 migrations, Auth, deploy, admin do líder, validação, rollback, requisitos para clientes reais).
 - **Auditoria:** os 5 commits só da `main` são merges dos PRs 15-19 sem conteúdo próprio; `merge-tree` main+RC2 = árvore da RC2. `salmo23.tech` já responde com HTTPS numa versão antiga; `www` sem TLS.
 - **Testes aprovados:** nenhum executado (CI do SHA já verde). Só leituras de git, DNS e HTTP público.
-- **Pendências/bloqueios:** nada rodado na VPS, no Supabase ou no GitHub; estado real do banco de produção não verificado; `deploy/production/backup-db.sh` omite `koinon_private` e usa URL em `PGDATABASE` (não corrigido; o roteiro usa `pg_dump` próprio).
-- **Próxima ação:** o responsável executa o bloco 2 (somente leitura) e envia a saída, sem segredos.
+- **Atualização:** produção confirmada em `cb46246` (inspeção do responsável); PR #21 aberto (`launch/commercial-rc2` → `main`, sem merge); `deploy/production/rc2-backup-rehearsal.sh` faz dump, prova de restauração e ensaio das 15 migrations numa cópia (só `bash -n`, nunca executado).
+- **Pendências/bloqueios:** nada alterado na VPS ou no Supabase; `cb46246` sobre o schema novo não foi testada; `backup-db.sh` omite `koinon_private` e usa URL em `PGDATABASE` (não corrigido).
+- **Próxima ação:** o responsável roda o bloco 4 do roteiro e envia a saída, sem segredos.
 
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
 

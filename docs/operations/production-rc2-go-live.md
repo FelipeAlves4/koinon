@@ -6,16 +6,22 @@ Escrito em 12/12/2026. **Nenhum comando deste documento foi executado.** Alvo: `
 
 **Commits exclusivos da `main`** (`c0aeb81`, `26bddff`, `366e98f`, `e637ea1`, `b0f2e63`): são os merges dos PRs 15 a 19. Em todos, a árvore é idêntica à do segundo pai, que já está na RC2; o diff combinado é vazio. A árvore da `main` é igual à da base comum (`1e6497c`). A simulação `git merge-tree` de `main` + RC2 termina sem conflito e produz **exatamente a árvore da RC2** (`f96d8405`). Nada a portar, nada se perde.
 
-**Domínio:** `salmo23.tech` já resolve para `189.12.105.188`, com HTTPS (Let's Encrypt, até 09/03/2027), HSTS, Caddy e Next.js. A versão no ar é antiga (`/cadastro`, `/recuperar-senha`, `/privacidade` e `/auth/confirm` dão 404), coerente com o `ca77c65` informado em 09/12. É uma **atualização**, não uma instalação. `www` resolve, mas não tem TLS: divulgue só `https://salmo23.tech`.
+**Domínio:** `salmo23.tech` já resolve para `189.12.105.188`, com HTTPS (Let's Encrypt, até 09/03/2027), HSTS, Caddy e Next.js. A inspeção da VPS (12/12) confirmou a produção em `cb462460d66cd960797053febf2e05d6b2f34694` (ancestral da RC2), checkout limpo, 5,3 GB de RAM e 53 GB de disco livres, Supabase hospedado, chaves distintas da homologação e `SITE_ADDRESS`, CORS e `KOINON_APP_ORIGIN` já corretos. É uma **atualização**, não uma instalação. `www` resolve, mas não tem TLS: divulgue só `https://salmo23.tech`.
 
-**Banco:** de `ca77c65` para a RC2 entram **15 migrations** (`20261214120000` a `20261223120000`), nenhuma antiga alterada, sem `drop table/column` nem `truncate`. Não verificado: o que o Supabase de produção tem de fato (o bloco 5 confere).
+**Banco:** de `cb46246` para a RC2 entram **15 migrations** (`20261214120000` a `20261223120000`), nenhuma antiga alterada, sem `drop table/column` nem `truncate`. Não verificado: o que o Supabase de produção tem de fato (o bloco 5 confere).
 
 ## 1. Consolidação da release (PC; independente do deploy)
+
+O PR já está aberto: https://github.com/FelipeAlves4/koinon/pull/21 (head = SHA aprovado).
 
 A produção é instalada pelo SHA, então o merge pode ficar para depois. Só execute com decisão explícita. Antes, confira no painel se algum serviço publica a `main` automaticamente.
 
 ```powershell
-gh pr create --base main --head launch/commercial-rc2 --title "Release RC2 (Salmo23)" --body "Consolida a RC2 homologada (3cb6d33). A arvore resultante e identica a da RC2."
+gh pr checks 21
+```
+
+```powershell
+gh pr merge 21 --merge --match-head-commit 3cb6d330b6e2ba1e14f3feae1a3bc29118a37461
 ```
 
 Depois do CI verde, usar **merge commit** (sem squash nem rebase) e conferir que as árvores batem (saída vazia):
@@ -24,24 +30,15 @@ Depois do CI verde, usar **merge commit** (sem squash nem rebase) e conferir que
 git fetch origin; git diff --stat origin/main 3cb6d330b6e2ba1e14f3feae1a3bc29118a37461
 ```
 
-## 2. VPS: inspeção (somente leitura)
+## 2. VPS: inspeção (aprovada em 12/12)
+
+Antes do deploy, confirme só que a imagem da versão atual existe, pois o rollback depende dela:
 
 ```bash
-cd /opt/koinon/app
-git status --porcelain            # deve sair vazio
-git log -1 --format='%H %s'       # esperado: ca77c65…
-free -h; df -h / ; sudo docker compose ls
-grep -E '^(SITE_ADDRESS|CADDY_BIND_IP|KOINON_CORS_ALLOWED_ORIGINS|NEXT_PUBLIC_SUPABASE_URL)=' /opt/koinon/config/production.env
-grep -E '^KOINON_APP_ORIGIN=' /opt/koinon/config/frontend.env || echo "KOINON_APP_ORIGIN ausente"
-# Isolamento: compara as chaves públicas sem imprimi-las
-p=$(grep '^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=' /opt/koinon/config/production.env | cut -d= -f2- | sha256sum)
-h=$(sudo grep '^HML_ANON_KEY=' /opt/koinon-hml/config/hml.env | cut -d= -f2- | sha256sum)
-[ "$p" = "$h" ] && echo "PARE: chaves IGUAIS" || echo "chaves distintas: ok"
+sudo docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -E '^koinon/(frontend|backend):cb462460d66c$'
 ```
 
-Pare se: o checkout tiver alterações, o commit não for o esperado, `NEXT_PUBLIC_SUPABASE_URL` não for o projeto `https://<ref>.supabase.co` de produção, ou houver pouco disco (o build é feito na VPS, ao lado da homologação).
-
-Isolamento já garantido pelo repositório: projetos Compose (`koinon` × `koinon-hml`), imagens (`koinon/*` × `koinon-hml/*`), checkouts, arquivos de ambiente e bancos são distintos. Nada abaixo toca `/opt/koinon-hml`.
+Devem sair **duas** linhas. Se não saírem, pare.
 
 ## 3. VPS: trazer o código
 
@@ -52,7 +49,7 @@ cd /opt/koinon/app && git fetch origin launch/commercial-rc2 && git cat-file -t 
 Deve responder `commit`. Se a VPS não tiver acesso ao GitHub, gere um bundle no PC e envie (troque `usuario@vps`):
 
 ```powershell
-git bundle create "$env:TEMP\salmo23-rc2.bundle" ca77c65..refs/tags/hml-commercial-rc2-3cb6d33
+git bundle create "$env:TEMP\salmo23-rc2.bundle" cb462460d66cd960797053febf2e05d6b2f34694..refs/tags/hml-commercial-rc2-3cb6d33
 ```
 
 ```powershell
@@ -63,34 +60,25 @@ scp "$env:TEMP\salmo23-rc2.bundle" usuario@vps:/tmp/
 cd /opt/koinon/app && git fetch /tmp/salmo23-rc2.bundle refs/tags/hml-commercial-rc2-3cb6d33 && git cat-file -t 3cb6d330b6e2ba1e14f3feae1a3bc29118a37461
 ```
 
-## 4. VPS: backup do banco e da configuração
+## 4. VPS: backup, prova de restauração e ensaio das migrations
 
-Não use `deploy/production/backup-db.sh` nesta rodada: ele não inclui o schema `koinon_private` (identidades) e passa a URL em `PGDATABASE`, que o `libpq` não interpreta como URL. Os dados de conexão vêm do painel do Supabase de produção, botão **Connect**, opção **Session pooler** (IPv4).
-
-```bash
-sudo install -d -m 700 /etc/koinon /srv/backups/salmo23
-sudo bash -c 'umask 077; read -rp "Host do session pooler: " h; read -rp "Usuario (postgres.<ref>): " u; read -rsp "Senha do banco: " s; echo; printf "PGHOST=%s\nPGPORT=5432\nPGUSER=%s\nPGPASSWORD=%s\nPGDATABASE=postgres\nPGSSLMODE=require\n" "$h" "$u" "$s" > /etc/koinon/db.env'
-```
+`deploy/production/rc2-backup-rehearsal.sh` pede host, usuário e senha do **Session pooler** e então: mostra o estado atual, gera o dump (`public`, `auth`, `koinon_private`, `koinon_whatsapp`, `supabase_migrations`), restaura numa cópia descartável sem rede, compara a contagem de linhas de todas as tabelas e aplica as 15 migrations **na cópia**. Na produção ele só lê. **Passou apenas em `bash -n`: nunca foi executado.** Se parar, envie a saída (não há senha nela).
 
 ```bash
-sudo docker run --rm --env-file /etc/koinon/db.env -v /srv/backups/salmo23:/backup postgres:17 bash -ec '
-umask 077; f=/backup/pre-rc2-$(date -u +%Y%m%dT%H%M%SZ).dump
-pg_dump -Fc --no-owner --schema=public --schema=auth --schema=koinon_private --schema=koinon_whatsapp --schema=supabase_migrations -f "$f"
-cd /backup; sha256sum "$(basename "$f")" > "$f.sha256"
-echo "tabelas com dados no dump: $(pg_restore -l "$f" | grep -c "TABLE DATA")"
-psql -Atc "select (select count(*) from auth.users) as usuarios, (select count(*) from public.organizations) as igrejas"
-ls -lh "$f"'
+cd /opt/koinon/app && git fetch origin docs/rc2-go-live && git show FETCH_HEAD:deploy/production/rc2-backup-rehearsal.sh > /tmp/rc2-backup.sh && sudo bash /tmp/rc2-backup.sh
 ```
+
+Só siga com `ENSAIO APROVADO`. Na saída do passo 1/5 precisa haver o emissor `supabase` / `https://<ref>.supabase.co/auth/v1` habilitado, e `igrejas` não pode representar clientes reais.
+
+**Fora do dump:** arquivos do Storage (o app não usa), configurações do painel (Auth, SMTP, templates, chaves) e senhas de papéis. Antes da migration, confira também em Database > Backups se o plano tem backup do próprio Supabase.
 
 ```bash
 cp -a /opt/koinon/config "/opt/koinon/config.bak-$(date -u +%Y%m%d%H%M)" && chmod 700 /opt/koinon/config.bak-*
 ```
 
-Copie o `.dump` para fora da VPS. Se a contagem de igrejas mostrar dados reais de clientes, **pare**: o escopo deste roteiro muda.
-
 ## 5. Migrations no Supabase de produção
 
-**5.1 SQL Editor do projeto de produção (somente leitura):**
+**5.1 SQL Editor do projeto de produção** (o script do bloco 4 já mostra o emissor):
 
 ```sql
 select provider, issuer, audience, enabled from koinon_private.identity_issuers;
@@ -136,29 +124,18 @@ npx --yes supabase@3.1.0 db push
 3. **Email:** Confirm email ligado, senha mínima 10, anonymous sign-ins desligado, Google e demais provedores desligados.
 4. **Email Templates:** *Reset password* = conteúdo de `supabase/templates/recovery.html`; *Confirm signup* = `supabase/templates/confirmation.html`. Assuntos em português.
 
-## 7. VPS: configuração e deploy
+## 7. VPS: deploy
 
-```bash
-cd /opt/koinon/config
-set_kv() { if grep -q "^$2=" "$1"; then sed -i "s|^$2=.*|$2=$3|" "$1"; else printf '\n%s=%s\n' "$2" "$3" >> "$1"; fi; }
-set_kv frontend.env   KOINON_APP_ORIGIN           https://salmo23.tech
-set_kv production.env KOINON_CORS_ALLOWED_ORIGINS https://salmo23.tech
-set_kv production.env SITE_ADDRESS                salmo23.tech
-set_kv production.env CADDY_BIND_IP               0.0.0.0
-stat -c '%a %n' *.env      # todos 600
-```
-
-O `umask 022` é obrigatório: o `update.sh` da versão instalada ainda não o define.
+A configuração já está correta (inspeção de 12/12).
 
 ```bash
 cd /opt/koinon/app && (umask 022; ./scripts/deploy/update.sh 3cb6d330b6e2ba1e14f3feae1a3bc29118a37461)
 ```
 
-O script valida a configuração, constrói, verifica segredos nas imagens, sobe, testa a saúde e volta sozinho à revisão anterior se falhar.
+O script valida a configuração, constrói, verifica segredos nas imagens, sobe, testa a saúde e volta sozinho à imagem anterior se falhar.
 
 ```bash
-cd /opt/koinon/app && ./scripts/deploy/status.sh && ./scripts/deploy/check-network-isolation.sh
-sudo docker compose ls      # koinon e koinon-hml, ambos em execução
+cd /opt/koinon/app && ./scripts/deploy/status.sh && ./scripts/deploy/check-network-isolation.sh && sudo docker compose ls
 ```
 
 ## 8. Conta administrativa do líder
@@ -200,18 +177,26 @@ No navegador (janela anônima, computador e celular):
 
 ## 10. Rollback
 
+**App** (volta às imagens `cb462460d66c`):
+
 ```bash
-cd /opt/koinon/app && (umask 022; ./scripts/deploy/rollback.sh)
+cd /opt/koinon/app && ./scripts/deploy/rollback.sh cb462460d66cd960797053febf2e05d6b2f34694
 ```
 
-Volta a imagem anterior. O banco **não** volta: as migrations são aditivas e não têm `down`. A versão antiga sobre o schema novo **não foi testada**. Restaurar o backup num Supabase hospedado é operação manual e separada; não a improvise.
+**Banco: não volta junto.** Não há `down`.
+
+- **O que a leitura das 15 migrations mostra:** não removem nem renomeiam tabela, coluna ou função que já existia; as colunas novas em tabelas existentes aceitam nulo; não há carga nem reescrita de dados na aplicação; as restrições trocadas só ampliam os valores aceitos.
+- **Mudanças de comportamento que afetam a versão antiga:** ativar uma igreja passa a exigir Pix confirmado (a tela antiga não registra Pix); automações removidas na versão nova não podem ser editadas; publicar uma versão legal bloqueia quem não aceitou, e a versão antiga não tem a tela de aceite (**não publique** antes de encerrar a janela de rollback).
+- **Não validado:** a versão `cb46246` rodando sobre o banco atualizado nunca foi testada.
+- **Falha no meio do `db push`:** cada arquivo é uma transação; os anteriores ficam aplicados. Não repita às cegas: envie o erro e `supabase migration list`. O app antigo continua no ar.
+- **Restaurar o backup** no Supabase hospedado é operação manual, perde o que foi escrito depois e não foi ensaiada contra o projeto real (só na cópia descartável). Último recurso.
 
 ## 11. Antes de operar com clientes reais (não bloqueia a demonstração)
 
 | Requisito | Situação |
 |---|---|
 | Termos e privacidade revisados e publicados | Hoje são minutas sem vigência (`docs/legal/02-pendencias-aprovacao-juridica.md`); sem versão publicada nenhum aceite é exigido |
-| Backup diário, cópia externa e restauração ensaiada | Falta; corrigir `backup-db.sh` (motivos no bloco 4) e agendar |
+| Backup diário, cópia externa e restauração ensaiada | Falta: `backup-db.sh` omite `koinon_private` e passa a URL em `PGDATABASE`; corrigir e agendar |
 | Ensaio de rollback com o banco | Não feito |
 | MFA para administradores | O app não tem |
 | Monitoramento e alerta de queda | Falta |
