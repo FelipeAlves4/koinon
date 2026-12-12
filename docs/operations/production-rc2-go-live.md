@@ -72,11 +72,19 @@ cd /opt/koinon/app && git fetch /tmp/salmo23-rc2.bundle refs/tags/hml-commercial
 
 Na produção ele só lê. Os arquivos ficam em pasta `700` de root; a senha e a cópia são apagadas ao sair.
 
-**Provado no CI `48963511059`** contra um banco sintético no schema de produção (84 tabelas, 180 funções, 41 políticas iguais; 15 migrations aplicadas). Não exercitado: as perguntas de identidade do modo produção e um Supabase hospedado real, onde uma diferença pode parar o script (envie a saída; não há senha nela).
+**Provado no CI `48966066672`** (inclui origem 17.12 com `pg_attver`, retomada e recusa de dump adulterado; a primeira versão no CI `48963511059`) contra um banco sintético no schema de produção (84 tabelas, 180 funções, 41 políticas iguais; 15 migrations aplicadas). Não exercitado: as perguntas de identidade do modo produção e um Supabase hospedado real, onde uma diferença pode parar o script (envie a saída; não há senha nela).
 
 ```bash
 cd /opt/koinon/app && git fetch origin docs/rc2-go-live && git show FETCH_HEAD:deploy/production/rc2-backup-rehearsal.sh > /tmp/rc2-backup.sh && sudo bash /tmp/rc2-backup.sh
 ```
+
+**Retomar um ensaio que parou depois do dump** (valida o checksum, não conecta à produção, não altera a pasta original):
+
+```bash
+sudo bash /tmp/rc2-backup.sh --retomar /srv/backups/salmo23/pre-rc2-<data>
+```
+
+A cópia usa `supabase/postgres:17.12.0.006`: o PostgreSQL 17.12 grava a opção de coluna `pg_attver`, que o 17.11 recusa (falha vista na produção em 12/12).
 
 Só siga com `ENSAIO APROVADO`. Na saída do passo 1/5, `igrejas` não pode representar clientes reais.
 

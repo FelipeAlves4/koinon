@@ -9,7 +9,8 @@
 - **Atualização:** produção confirmada em `cb46246` (inspeção do responsável); PR #21 aberto (`launch/commercial-rc2` → `main`, sem merge); `deploy/production/rc2-backup-rehearsal.sh` faz dump, prova de restauração e ensaio das 15 migrations numa cópia (só `bash -n`, nunca executado).
 - **Testes aprovados:** CI `48963511059` (branch `launch/rollback-compat-cb46246`, não fazer merge): `cb46246` sobre as 40 migrations com dados sintéticos, 15 Playwright + 3 provas de concorrência; script de ensaio completo contra banco sintético. Nenhum deployment da Vercel nessa branch.
 - **Pendências/bloqueios:** nada alterado na VPS ou no Supabase; modo produção do script (identidade do projeto) e Supabase hospedado não exercitados; previews Vercel de outras branches usam variáveis não verificadas; `backup-db.sh` não corrigido.
-- **Próxima ação:** o responsável roda o bloco 4 do roteiro e envia a saída, sem segredos.
+- **Correção pg_attver:** ensaio real parou no `pg_restore` (origem 17.12, cópia 17.11). Imagem agora `17.12.0.006`, guarda de versão antes do dump e modo `--retomar <pasta>`. CI `48966066672`: recusa do 17.11, ensaio completo com `pg_attver`, retomada e recusa de dump adulterado passaram; o job ficou vermelho no último passo (controle negativo, erro do próprio teste).
+- **Próxima ação:** o responsável retoma o ensaio na VPS com `--retomar /srv/backups/salmo23/pre-rc2-20261212T104654Z` e envia a saída.
 
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
 
