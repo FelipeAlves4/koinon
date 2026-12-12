@@ -73,6 +73,18 @@ jobs:
         run: |
           cp "$RUNNER_TEMP/db.env.keep" "$RUNNER_TEMP/db.env"
           sudo env GITHUB_ACTIONS=true S23_CI_ENVFILE="$RUNNER_TEMP/db.env" S23_CI_APP="$GITHUB_WORKSPACE" S23_CI_BACKUPS="$RUNNER_TEMP/backups" bash deploy/production/rc2-backup-rehearsal.sh
+      - name: Resume from the existing dump without touching it or the source
+        run: |
+          docker rm -f hosted > /dev/null
+          dir="$(sudo find "$RUNNER_TEMP/backups" -maxdepth 1 -name 'pre-rc2-*')"
+          before="$(sudo find "$dir" -type f -exec sha256sum {} + | sort)"
+          run() { sudo env GITHUB_ACTIONS=true S23_CI_ENVFILE="$RUNNER_TEMP/db.env.keep" S23_CI_APP="$GITHUB_WORKSPACE" S23_CI_BACKUPS="$RUNNER_TEMP/backups" bash deploy/production/rc2-backup-rehearsal.sh --retomar "$1"; }
+          run "$dir" | tee /tmp/resume.log
+          grep -q "ENSAIO APROVADO" /tmp/resume.log
+          test "$before" = "$(sudo find "$dir" -type f -exec sha256sum {} + | sort)"
+          sudo cp -a "$dir" /tmp/tampered && echo x | sudo tee -a /tmp/tampered/db.dump > /dev/null
+          cp "$RUNNER_TEMP/db.env.keep" /tmp/k && ! run /tmp/tampered > /tmp/tampered.log 2>&1
+          grep "checksum do dump" /tmp/tampered.log
       - name: Negative control, the same dump does not restore on 17.11
         run: |
           dump="$(sudo find "$RUNNER_TEMP/backups" -name db.dump)"

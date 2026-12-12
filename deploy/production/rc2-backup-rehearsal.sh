@@ -2,6 +2,8 @@
 # RC2 · backup do Supabase de produção, prova de restauração e ensaio das 15 migrations numa CÓPIA descartável.
 # No banco de produção só LÊ. Qualquer erro de restauração ou diferença de conteúdo/estrutura interrompe o script.
 # Uso (VPS): sudo bash rc2-backup-rehearsal.sh
+#      retomar o ensaio a partir de um dump já feito, sem conectar à produção e sem alterar a pasta original:
+#            sudo bash rc2-backup-rehearsal.sh --retomar /srv/backups/salmo23/pre-rc2-<data>
 set -euo pipefail
 umask 077
 
@@ -20,7 +22,9 @@ if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${S23_CI_ENVFILE:-}" ] && grep -qx 
   CI_MODE=1; APP="$S23_CI_APP"; ENVFILE="$S23_CI_ENVFILE"; BACKUPS="$S23_CI_BACKUPS"; NET=host
   IMAGE="${S23_CI_IMAGE:-$IMAGE}"
 fi
-OUT="$BACKUPS/pre-rc2-$(date -u +%Y%m%dT%H%M%SZ)"
+RESUME=""
+if [ "${1:-}" = "--retomar" ]; then RESUME="${2:?informe a pasta do backup}"; fi
+OUT="$BACKUPS/${RESUME:+retomada-}pre-rc2-$(date -u +%Y%m%dT%H%M%SZ)"
 NAME="s23-ensaio-$$"
 
 die() { echo "PARE: $*" >&2; exit 1; }
@@ -39,6 +43,10 @@ if [ "$CI_MODE" = 0 ]; then
   [[ "$url" =~ ^https://([a-z0-9]{20})\.supabase\.co$ ]] || die "a URL do Supabase em production.env não é https://<ref>.supabase.co."
   ref="${BASH_REMATCH[1]}"
   issuer="$url/auth/v1"
+else
+  issuer=http://127.0.0.1:54321/auth/v1
+fi
+if [ "$CI_MODE" = 0 ] && [ -z "$RESUME" ]; then
   echo "Projeto de produção, segundo $PRODENV: $ref"
   read -rp "Confira no painel do Supabase e digite o ref para continuar: " typed
   [ "$typed" = "$ref" ] || die "ref não confere; nada foi feito."
@@ -48,10 +56,8 @@ if [ "$CI_MODE" = 0 ]; then
     || die "host/usuário não pertencem ao projeto $ref; nada foi feito."
   printf 'PGHOST=%s\nPGPORT=5432\nPGUSER=%s\nPGPASSWORD=%s\nPGDATABASE=postgres\nPGSSLMODE=require\n' "$h" "$u" "$s" > "$ENVFILE"
   unset s
-else
-  issuer=http://127.0.0.1:54321/auth/v1
 fi
-chmod 600 "$ENVFILE"
+[ -n "$RESUME" ] || chmod 600 "$ENVFILE"
 
 src() { docker run --rm -i --network "$NET" --env-file "$ENVFILE" "$IMAGE" "$@"; }
 S="('public','auth','koinon_private','koinon_whatsapp','supabase_migrations')"
@@ -97,6 +103,7 @@ select 'identidade:usuarios_sem_vinculo|' || count(*) from auth.users u
   where not exists (select 1 from koinon_private.identity_links l where l.identity_id = u.id and l.provider = 'supabase');
 SQL
 
+if [ -z "$RESUME" ]; then
 echo "== 1/5 identidade do banco e estado atual (somente leitura)"
 ok="$(src psql -v ON_ERROR_STOP=1 -qAt -c "select count(*) from koinon_private.identity_issuers where provider = 'supabase' and enabled and issuer = '$issuer'")"
 [ "$ok" = 1 ] || die "o banco conectado não tem o emissor $issuer habilitado: confirme o projeto. Nenhum dump foi feito."
@@ -117,6 +124,16 @@ src psql -v ON_ERROR_STOP=1 -qAt -f - < "$OUT/fingerprint.sql" > "$OUT/origem-de
 diff -q "$OUT/origem.txt" "$OUT/origem-depois.txt" >/dev/null || die "houve escrita no banco durante o backup; rode de novo."
 src psql -v ON_ERROR_STOP=1 -qAt -c "select format('do \$r\$ begin create role %I nologin; exception when duplicate_object or unique_violation then null; end \$r\$;', rolname) from pg_roles where rolname !~ '^pg_'" > "$OUT/roles.sql"
 (cd "$OUT" && sha256sum db.dump > db.dump.sha256 && sha256sum -c --quiet db.dump.sha256)
+else
+  echo "== 1-2/5 retomando o backup $RESUME (somente leitura; produção não é acessada)"
+  for f in db.dump db.dump.sha256 origem.txt origem-depois.txt roles.sql; do
+    [ -s "$RESUME/$f" ] || die "falta $f em $RESUME."
+  done
+  (cd "$RESUME" && sha256sum -c --quiet db.dump.sha256) || die "o checksum do dump não confere."
+  diff -q "$RESUME/origem.txt" "$RESUME/origem-depois.txt" >/dev/null || die "a impressão digital da origem não é estável."
+  cp "$RESUME/db.dump" "$RESUME/db.dump.sha256" "$RESUME/origem.txt" "$RESUME/roles.sql" "$OUT/"
+  (cd "$OUT" && sha256sum -c --quiet db.dump.sha256) || die "a cópia do dump não confere."
+fi
 
 echo "== 3/5 restaurando numa cópia descartável, sem rede"
 pw="$(head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')"
@@ -139,6 +156,8 @@ if grep -qE 'error:|ERROR:' "$OUT/restore.log"; then tail -n 20 "$OUT/restore.lo
 echo "== 4/5 comparando conteúdo, funções, políticas, permissões e identidades"
 adm -d ensaio -At -f - < "$OUT/fingerprint.sql" > "$OUT/copia.txt"
 diff "$OUT/origem.txt" "$OUT/copia.txt" > "$OUT/diferencas.txt" || { head -n 30 "$OUT/diferencas.txt" >&2; die "a cópia difere da origem (lista completa: $OUT/diferencas.txt)."; }
+n="$(adm -d ensaio -At -c "select count(*) from koinon_private.identity_issuers where provider = 'supabase' and enabled and issuer = '$issuer'" </dev/null)"
+[ "$n" = 1 ] || die "a cópia não tem o emissor $issuer: o dump não é deste projeto."
 grep -qx 'identidade:usuarios_sem_identidade|0' "$OUT/copia.txt" || die "há usuários sem identidade canônica."
 grep -qx 'identidade:usuarios_sem_vinculo|0' "$OUT/copia.txt" || die "há usuários sem vínculo de identidade."
 for kind in linhas funcao politica rls gatilho restricao indice permissao execucao; do
