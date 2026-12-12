@@ -10,6 +10,11 @@
 .auth-brand{display:none;margin-bottom:8px}
 .auth-card .form-field{gap:10px}
 .auth-card .button{width:100%;justify-content:center}
+.auth-password-field{position:relative;display:flex;align-items:center}
+.auth-password-field .field{width:100%;padding-right:78px}
+.auth-password-toggle{position:absolute;right:8px;min-height:44px;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:var(--deep);font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer}
+.auth-password-toggle:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+.auth-recovery{align-self:flex-end;margin-top:-2px}
 .auth-card .dialog-actions{justify-content:space-between;flex-wrap:wrap;gap:8px}
 .auth-or{display:flex;align-items:center;gap:12px;color:#6b7f78;font-size:13px;margin:4px 0}
 .auth-or::before,.auth-or::after{content:"";height:1px;flex:1;background:#d6dfd9}
