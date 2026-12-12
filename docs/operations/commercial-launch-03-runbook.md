@@ -254,3 +254,92 @@ bash deploy/homologation/wa-meta.sh status | diff ~/before-wa-meta.txt - || true
 # 9. Aceite com e-mail real (§8.4). Só ao concluir: bash deploy/homologation/wa-meta.sh operator resume-all
 ```
 **Reversão** se algo falhar antes do passo 8: `wa-meta.sh off`; `echo koinon-hml | bash deploy/homologation/restore.sh pre-final-auth`; `git checkout --detach 36011203656dcf22d8ad1bbfa1877516a56d36d1`; `bash deploy/homologation/up.sh --no-build`; `wa-meta.sh on` (com o `wa-meta.sh` da base). Depois do passo 8: `./smtp.sh rollback` desfaz só o e-mail.
+
+## 10. Atualização final da homologação (de `8ea56689aa36` para o alvo de aceitação)
+
+Premissas: HEAD da VPS = `8ea56689aa367feb806ff053c1196e9881568c9b`; SMTP Resend e WA-META operando, com disparos **pausados** (continuam pausados: nenhum passo abaixo executa `resume-all`). O backend **não muda** neste alvo (`git diff BASE ALVO -- backend` é vazio): a imagem é reaproveitada por nova tag, e só o frontend é reconstruído. Muda: 1 migration nova (`20261222120000_manager_congregations`), o frontend (UI, `SubmitButton`, Dockerfile com `/app/.next/cache` do usuário `node`) e scripts do SMTP.
+
+### 10.1 No seu computador (PowerShell): valores do bundle
+Use o SHA, a tag, o caminho e o SHA-256 informados na entrega.
+```powershell
+$VPS = "<usuario@endereco>"; $B = "<caminho do bundle>"; $H = "<sha256 do bundle>"
+if ((Get-FileHash $B -Algorithm SHA256).Hash.ToLower() -ne $H) { throw "bundle alterado" }
+scp $B "${VPS}:/opt/koinon-hml/incoming/koinon-final-acceptance.bundle"
+```
+
+### 10.2 Na VPS, em ordem (pare no primeiro erro e me envie a saída, sem segredos)
+```bash
+# 1. Estado antes (somente leitura)
+cd /opt/koinon-hml/app && git rev-parse HEAD && git status --porcelain | wc -l             # 8ea56689aa36…, 0
+bash deploy/homologation/status.sh | tee ~/before-status.txt
+bash deploy/homologation/wa-meta.sh status | tee ~/before-wa-meta.txt
+bash deploy/homologation/smtp.sh status | tee ~/before-smtp.txt
+sudo docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -E 'koinon-hml/(frontend|backend)'   # as imagens atuais (guardadas para a reversão)
+```
+```bash
+# 2. Backup novo e prova de restauração (rótulo novo; nunca sobrescreve). O erro único "permission denied for table secrets" (vault) já foi classificado como benigno.
+bash deploy/homologation/backup.sh pre-acceptance
+bash deploy/homologation/restore-check.sh pre-acceptance            # esperado: mesma impressão digital; no máximo aquele erro conhecido
+bash deploy/homologation/smtp.sh backup                              # cópia do hml.env (modo 600, mtime de agora, checksum)
+```
+```bash
+# 3. Trazer o código (só o checkout; não muda contêineres nem banco)
+ALVO=<SHA>; REF=<tag>; BASE=8ea56689aa367feb806ff053c1196e9881568c9b
+bash /opt/koinon-hml/incoming/import-bundle.sh /opt/koinon-hml/incoming/koinon-final-acceptance.bundle "<sha256>" "$REF" "$ALVO" "$BASE"
+cd /opt/koinon-hml/app && git rev-parse HEAD && git status --porcelain | wc -l             # ALVO, 0
+git diff --quiet "$BASE" "$ALVO" -- backend scripts/homologation && echo "backend inalterado: imagem reaproveitável"   # tem de imprimir a frase; senão PARE
+bash deploy/homologation/smtp-backup-test.sh && python3 deploy/homologation/smtp-relay-check.py
+```
+```bash
+# 4. Reaproveitar a imagem do backend (nova tag; o up.sh só constrói o que não existe)
+NEW=$(git rev-parse --short=12 HEAD); OLD=8ea56689aa36
+sudo docker tag koinon-hml/backend:$OLD koinon-hml/backend:$NEW
+sudo docker image inspect koinon-hml/backend:$NEW --format '{{.Id}}' ; sudo docker image inspect koinon-hml/backend:$OLD --format '{{.Id}}'    # os dois IDs iguais
+```
+```bash
+# 5. Atualizar: constrói SÓ o frontend, aplica a migration pendente (uma transação), recria api/web. A api volta ao Mock (esperado).
+mkdir -p ~/hml-update && bash deploy/homologation/up.sh 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tee ~/hml-update/up-acceptance.txt
+grep -E "aplicando|manager_congregations|construindo" ~/hml-update/up-acceptance.txt     # 1 migration; 'construindo web'; nenhum 'construindo api'
+```
+```bash
+# 6. Corrigir o volume next-cache (só cache; dono root herdado do volume antigo). A imagem nova já cria /app/.next/cache como node:node 0755.
+cd /opt/koinon-hml/app/deploy/homologation && source ./lib.sh && guard_identity && set_version
+dc stop web && dc rm -f web
+sudo docker volume ls --filter name=koinon-hml_next-cache --format '{{.Name}}'     # tem de listar exatamente koinon-hml_next-cache
+sudo docker volume rm koinon-hml_next-cache
+dc up -d --wait --wait-timeout 240 web
+dc exec -T web sh -c 'id -u; ls -ld /app/.next/cache; touch /app/.next/cache/.w && rm /app/.next/cache/.w && echo cache-gravavel'   # uid ≠ 0, dono node, cache-gravavel
+```
+```bash
+# 7. Restaurar o WA-META (o up.sh devolve a api ao Mock) e conferir que os disparos seguem pausados
+bash wa-meta.sh check && bash wa-meta.sh on && bash wa-meta.sh probe
+bash wa-meta.sh status | diff ~/before-wa-meta.txt - || true        # canais e estado iguais ao de antes; envios continuam pausados
+```
+```bash
+# 8. SMTP: nada a reconfigurar (hml.env e o relé foram preservados). Só conferir.
+bash smtp.sh status && bash smtp.sh check && bash smtp.sh tls-check
+bash status.sh --smoke
+```
+Se `smtp.sh check` acusar o relé desligado: `bash smtp.sh relay on && bash smtp.sh check` (o relé está fora do Compose e normalmente sobrevive).
+
+### 10.3 Aceite (no navegador)
+1. Cadastro novo: botão mostra "Criando conta…" e não permite segundo clique; segundo pedido em seguida mostra a tela neutra com a orientação de aguardar (sem erro genérico).
+2. Recuperação de senha: mesma orientação na confirmação.
+3. Gestor em `/area/congregacoes`: igreja sem congregação vê a orientação; cadastrar, editar, desativar e reativar; conferir que pessoas continuam vinculadas.
+4. Aprovar um membro novo sem escolher congregação: mensagem específica com link; com congregação: aprova.
+5. Colaborador: o item "Congregações" não aparece; abrir `/area/congregacoes` redireciona.
+6. Imagens do Next sem `EACCES` nos logs: `dc logs --since 10m web | grep -i EACCES || echo sem-EACCES`.
+7. WhatsApp: continua pausado; produção intacta (`status.sh` mostra 6/6).
+
+### 10.4 Reversão
+Antes de qualquer reversão, **não** rode `resume-all`. Se algo falhar nos passos 5 a 7:
+```bash
+cd /opt/koinon-hml/app/deploy/homologation
+bash wa-meta.sh off
+echo koinon-hml | bash restore.sh pre-acceptance                 # banco, inclusive o registro da migration, volta ao estado de antes
+git -C /opt/koinon-hml/app checkout --detach 8ea56689aa367feb806ff053c1196e9881568c9b
+bash up.sh --no-build                                           # as imagens 8ea56689aa36 (frontend e backend) continuam no host: só ganharam tags
+bash wa-meta.sh on && bash wa-meta.sh probe
+bash smtp.sh check                                              # se preciso: bash smtp.sh relay on
+```
+O volume `next-cache` não precisa de reversão (é cache). O e-mail só precisa de `smtp.sh rollback` se o `hml.env` tiver sido alterado, o que esta atualização não faz.

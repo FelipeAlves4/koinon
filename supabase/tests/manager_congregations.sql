@@ -88,4 +88,5 @@ do $$ begin
  perform pg_temp.denied(format('select public.manager_save_congregation(%L,null,%L)','11111111-1111-4111-8111-111111111111','Anonimo'));
 end$$;
 reset role;
+\echo manager_congregations: all checks passed
 rollback;
