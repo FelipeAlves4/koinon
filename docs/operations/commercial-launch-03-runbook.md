@@ -327,7 +327,7 @@ Se `smtp.sh check` acusar o relé desligado: `bash smtp.sh relay on && bash smtp
 2. Recuperação de senha: mesma orientação na confirmação.
 3. Gestor em `/area/congregacoes`: igreja sem congregação vê a orientação; cadastrar, editar, desativar e reativar; conferir que pessoas continuam vinculadas.
 4. Aprovar um membro novo sem escolher congregação: mensagem específica com link; com congregação: aprova.
-5. Colaborador: o item "Congregações" não aparece; abrir `/area/congregacoes` redireciona.
+5. Colaborador: o link "Congregações da igreja" (menu da conta, só gestor) não aparece; abrir `/area/congregacoes` redireciona.
 6. Imagens do Next sem `EACCES` nos logs: `dc logs --since 10m web | grep -i EACCES || echo sem-EACCES`.
 7. WhatsApp: continua pausado; produção intacta (`status.sh` mostra 6/6).
 
