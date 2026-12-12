@@ -1,5 +1,17 @@
 # Handoff entre agentes
 
+## 2026-12-12 · GO-LIVE RC2 · auditoria da main e roteiro de produção (documentação, sem deploy/merge)
+
+- **Agente anterior:** Claude Code (Sonnet 5.5). **Commit de referência:** `3cb6d33` (tag `hml-commercial-rc2-3cb6d33`, CI 48932876731 verde).
+- **Última entrega:** `docs/operations/production-rc2-go-live.md` (blocos de VPS, backup, 15 migrations, Auth, deploy, admin do líder, validação, rollback, requisitos para clientes reais).
+- **Auditoria:** os 5 commits só da `main` são merges dos PRs 15-19 sem conteúdo próprio; `merge-tree` main+RC2 = árvore da RC2. `salmo23.tech` já responde com HTTPS numa versão antiga; `www` sem TLS.
+- **Testes aprovados:** nenhum executado (CI do SHA já verde). Só leituras de git, DNS e HTTP público.
+- **Atualização:** produção confirmada em `cb46246` (inspeção do responsável); PR #21 aberto (`launch/commercial-rc2` → `main`, sem merge); `deploy/production/rc2-backup-rehearsal.sh` faz dump, prova de restauração e ensaio das 15 migrations numa cópia (só `bash -n`, nunca executado).
+- **Testes aprovados:** CI `48963511059` (branch `launch/rollback-compat-cb46246`, não fazer merge): `cb46246` sobre as 40 migrations com dados sintéticos, 15 Playwright + 3 provas de concorrência; script de ensaio completo contra banco sintético. Nenhum deployment da Vercel nessa branch.
+- **Pendências/bloqueios:** nada alterado na VPS ou no Supabase; modo produção do script (identidade do projeto) e Supabase hospedado não exercitados; previews Vercel de outras branches usam variáveis não verificadas; `backup-db.sh` não corrigido.
+- **Correção pg_attver:** ensaio real parou no `pg_restore` (origem 17.12, cópia 17.11). Imagem agora `17.12.0.006`, guarda de versão antes do dump e modo `--retomar <pasta>`. CI `48966066672`: recusa do 17.11, ensaio completo com `pg_attver`, retomada e recusa de dump adulterado passaram; o job ficou vermelho no último passo (controle negativo, erro do próprio teste).
+- **Próxima ação:** o responsável retoma o ensaio na VPS com `--retomar /srv/backups/salmo23/pre-rc2-20261212T104654Z` e envia a saída.
+
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
 
 - `design/landing-final` = `launch/smtp-relay-hotfix` (f9b785a) + 3 commits da landing (cherry-pick de fcc98f5, e6832db, fa15627) + 1 commit final que **troca a marca própria da landing pelo `Brand` da branch funcional**. Único conflito real: `docs/ai/HANDOFF.md` (resolvido mantendo as duas histórias). Nenhum arquivo de código em comum; `merge-tree` da branch original com a hotfix também só conflita em HANDOFF.
