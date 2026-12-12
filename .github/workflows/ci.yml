@@ -1,134 +1,18 @@
-name: Koinon CI
+# Branch descartável: só prova de compatibilidade e do script de ensaio. NUNCA fazer merge.
+# Dados 100% sintéticos, stack Supabase local do runner; nenhum secret é usado.
+name: Koinon rollback compatibility
 
 on:
   push:
-    branches: [main, "codex/**", "launch/**"]
-  pull_request:
-    branches: [main]
+    branches: ["launch/rollback-compat-cb46246"]
 
 permissions:
   contents: read
 
 jobs:
-  quality:
+  old-app-new-schema:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-      - name: Check Claude skill adapters are in sync
-        run: node scripts/sync-claude-skills.mjs --check
-      - name: Install Python dependencies
-        run: pip install -r backend/requirements.txt
-      - name: Test Flask
-        run: pytest -c backend/pyproject.toml backend/tests
-      - name: Lint Flask
-        run: ruff check backend
-      - name: Type-check Flask
-        run: mypy --config-file backend/pyproject.toml backend/app
-      - name: Test deployment Docker wrapper
-        run: bash scripts/deploy/tests/test-docker-cli.sh
-      - name: Install frontend dependencies
-        run: npm ci
-      - name: Test frontend
-        run: npm test
-      - name: Type-check frontend
-        run: npm run typecheck
-      - name: Lint frontend
-        run: npm run lint
-      - name: Build Next.js
-        run: npm run build
-
-  infrastructure:
-    runs-on: ubuntu-latest
-    needs: quality
-    env:
-      KOINON_ENV: test
-      KOINON_CORS_ALLOWED_ORIGINS: http://localhost:3000
-      RABBITMQ_DEFAULT_USER: koinon_ci
-      RABBITMQ_DEFAULT_PASS: koinon_ci_only
-      RABBITMQ_DEFAULT_VHOST: koinon_ci
-      GEMINI_API_KEY: ""
-      KOINON_VISITORS_READ_ENABLED: "false"
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate Compose
-        run: docker compose config --quiet
-      - name: Verify Firebase deploy override with synthetic values
-        run: bash scripts/deploy/tests/test-firebase-compose.sh
-      - name: Verify the WhatsApp deploy and rollback wiring with synthetic values
-        run: bash scripts/deploy/tests/test-whatsapp-deploy.sh
-      - name: Build images from a umask 077 context and run as the default user
-        run: bash scripts/deploy/tests/test-image-permissions.sh all
-      - name: Start infrastructure
-        run: docker compose up --build --detach --wait
-      - name: Verify Flask health checks
-        run: |
-          docker compose exec --no-TTY api python - <<'PY'
-          from urllib.error import HTTPError
-          from urllib.request import urlopen
-          endpoints = ["/health/live", "/health/ready", "/api/v1/status"]
-          failures = []
-          for endpoint in endpoints:
-              try:
-                  with urlopen(f"http://127.0.0.1:8000{endpoint}", timeout=5) as response:
-                      print(endpoint, response.status, response.read().decode())
-                      failures.append(response.status != 200)
-              except HTTPError as error:
-                  print(endpoint, error.code, error.read().decode())
-                  failures.append(True)
-          raise SystemExit(any(failures))
-          PY
-      - name: Verify Redis and RabbitMQ
-        run: |
-          docker compose exec --no-TTY redis redis-cli ping | grep PONG
-          docker compose exec --no-TTY rabbitmq rabbitmq-diagnostics -q ping
-      - name: Verify Celery task and retry
-        run: |
-          docker compose exec --no-TTY api python -c "from app.celery_app import diagnostic_report, retry_probe; assert diagnostic_report.delay('ci').get(timeout=30)['status'] == 'processed'; assert retry_probe.delay(1).get(timeout=30)['retries'] == 1"
-      - name: Show logs on failure
-        if: failure()
-        run: docker compose logs --no-color
-      - name: Stop infrastructure
-        if: always()
-        run: docker compose down --volumes --remove-orphans
-
-  isolated-sql:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: isolated_ci_only
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 10s
-          --health-timeout 5s --health-retries 5
-    env:
-      PGPASSWORD: isolated_ci_only
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate isolated AI migrations and RLS
-        run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_isolated_bootstrap.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261205130000_connect_ai_memory.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261205160000_ai_usage_telemetry.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_telemetry_isolated.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_concurrent_call.sql & first=$!
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_concurrent_call.sql & second=$!
-          wait "$first"
-          wait "$second"
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/ai_concurrent_verify.sql
-
-  auth-stack-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v3
@@ -139,90 +23,52 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - name: Generate disposable asymmetric Auth signing key
-        run: node supabase/tests/generate_signing_key.mjs > supabase/signing_keys.json
-      - name: Start disposable Supabase Auth, PostgreSQL and PostgREST
+      - name: Hold back the 15 new migrations
         run: |
-          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            if grep -q 'failed to parse config' "$RUNNER_TEMP/supabase-start.log"; then
-              grep -A 3 'failed to parse config' "$RUNNER_TEMP/supabase-start.log" |
-                sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 5 || true
-            else
-              grep -iE 'error|failed|migration' "$RUNNER_TEMP/supabase-start.log" |
-                sed -E 's/(key|secret): .*/\1: [redacted]/I' | tail -n 20 || true
-            fi
-            exit 1
-          fi
-      - name: Verify isolated Auth, REST and applied migrations
+          mkdir "$RUNNER_TEMP/new"
+          for f in supabase/migrations/*.sql; do
+            v="$(basename "$f" | cut -c1-14)"
+            if [ "$v" -gt 20261213120000 ]; then mv "$f" "$RUNNER_TEMP/new/"; fi
+          done
+          test "$(ls "$RUNNER_TEMP/new" | wc -l)" = 15
+      - name: Start the disposable stack on the production schema (25 migrations)
         run: |
+          node supabase/tests/generate_signing_key.mjs > supabase/signing_keys.json
+          supabase start > "$RUNNER_TEMP/start.log" 2>&1 || { grep -iE 'error|failed' "$RUNNER_TEMP/start.log" | tail -n 20; exit 1; }
           supabase status -o env > "$RUNNER_TEMP/supabase.env"
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
-          curl --fail --silent --show-error "$API_URL/auth/v1/health" > /dev/null
-          curl --fail --silent --show-error -H "apikey: $ANON_KEY" \
-            "$API_URL/rest/v1/" > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -At -c \
-            "select to_regclass('public.ai_usage_events') is not null"
-      - name: Seed synthetic users, two tenants and private keys
+      - name: Seed synthetic data with the old schema
         run: |
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
+          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
           export E2E_PASSWORD="$(openssl rand -hex 18)"
-          memory_secret="$(openssl rand -hex 32)"
-          telemetry_secret="$(openssl rand -hex 32)"
+          memory_secret="$(openssl rand -hex 32)"; telemetry_secret="$(openssl rand -hex 32)"
           node supabase/tests/auth_e2e_users.mjs > "$RUNNER_TEMP/users.env"
-          set -a
-          source "$RUNNER_TEMP/users.env"
-          set +a
-          psql -v ON_ERROR_STOP=1 "$DB_URL" \
-            -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
-            -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
-            -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret" \
-            -f supabase/tests/auth_e2e_seed.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" \
-            -v manager_a="$MANAGER_A_ID" \
-            -f supabase/tests/auth_01a_identity.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" \
-            -v manager_a="$MANAGER_A_ID" \
-            -f supabase/tests/auth_01b1_identity.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID"             -f supabase/tests/auth_01b2_identity.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" \
-            -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
-            -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
-            -f supabase/tests/auth_01b3_session.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL"             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID"             -v collaborator="$COLLABORATOR_ID"             -f supabase/tests/care_journey_builder.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/care_journey_step_options.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/forms_signup_links.sql > /dev/null
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
-          echo "MANAGER_A_ID=$MANAGER_A_ID" >> "$GITHUB_ENV"
+          set -a; source "$RUNNER_TEMP/users.env"; set +a
+          v=(-v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -v memory_secret="$memory_secret" -v telemetry_secret="$telemetry_secret")
+          for t in auth_e2e_seed auth_01a_identity auth_01b1_identity auth_01b2_identity auth_01b3_session care_journey_builder care_journey_step_options forms_signup_links whatsapp_messaging; do
+            psql -v ON_ERROR_STOP=1 "$DB_URL" "${v[@]}" -f "supabase/tests/$t.sql" > /dev/null
+          done
           {
-            echo "API_URL=$API_URL"
-            echo "ANON_KEY=$ANON_KEY"
-            echo "E2E_PASSWORD=$E2E_PASSWORD"
-            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
-            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
-            echo "SUPABASE_URL=$API_URL"
-            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
-            echo "KOINON_AI_MEMORY_SECRET=$memory_secret"
-            echo "KOINON_AI_TELEMETRY_SECRET=$telemetry_secret"
-            echo "BACKEND_API_BASE_URL=http://127.0.0.1:8000"
-            echo "KOINON_AI_CONNECT_ENABLED=true"
-            echo "KOINON_ENV=test"
+            echo "MANAGER_A_ID=$MANAGER_A_ID"; echo "API_URL=$API_URL"; echo "ANON_KEY=$ANON_KEY"; echo "E2E_PASSWORD=$E2E_PASSWORD"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"; echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_URL=$API_URL"; echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "KOINON_AI_MEMORY_SECRET=$memory_secret"; echo "KOINON_AI_TELEMETRY_SECRET=$telemetry_secret"
+            echo "BACKEND_API_BASE_URL=http://127.0.0.1:8000"; echo "KOINON_AI_CONNECT_ENABLED=true"; echo "KOINON_ENV=test"
           } >> "$GITHUB_ENV"
+      - name: Upgrade the populated database with the 15 migrations
+        run: |
+          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
+          cp "$RUNNER_TEMP"/new/*.sql supabase/migrations/
+          supabase migration up --local
+          test "$(psql "$DB_URL" -Atc 'select count(*) from supabase_migrations.schema_migrations')" = 40
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install Flask and Chromium test dependencies
-        run: |
+      - run: |
           pip install -r backend/requirements.txt
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1
-      - name: Run Flask and authenticated Playwright flow
+      - name: Old Flask and old authenticated UI flow on the new schema
         run: |
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
+          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
           forms_password="$(openssl rand -hex 24)"
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v forms_password="$forms_password" > /dev/null <<'SQL'
           create role koinon_forms_ci login nosuperuser nobypassrls password :'forms_password';
@@ -230,74 +76,56 @@ jobs:
           SQL
           export KOINON_PUBLIC_FORMS_ENABLED=true
           export KOINON_FORMS_INGRESS_TOKEN="$(openssl rand -hex 32)"
-          export KOINON_FORMS_DATABASE_URL="$(printf '%s' "$DB_URL" |
-            sed -E "s#//[^@]+@#//koinon_forms_ci:${forms_password}@#")"
+          export KOINON_FORMS_DATABASE_URL="$(printf '%s' "$DB_URL" | sed -E "s#//[^@]+@#//koinon_forms_ci:${forms_password}@#")"
           export KOINON_APP_ORIGIN=http://localhost:3000
-          PYTHONPATH=backend python -m flask --app app:create_app run \
-            --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 \
-            --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
+          PYTHONPATH=backend python -m flask --app app:create_app run --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/flask.log" 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health/live > /dev/null
           npx playwright test tests/phase03b3-auth.spec.ts
-      - name: Run Firebase UI flows with mocked providers
-        run: npx playwright test -c playwright.firebase.config.ts
-      - name: Race the identity broker as a least-privilege login
+      - name: Old concurrency checks on the new schema
+        if: success() || failure()
         run: |
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
-          broker_password="$(openssl rand -hex 24)"
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -v broker_password="$broker_password" > /dev/null <<'SQL'
-          create role koinon_broker_ci login nosuperuser nobypassrls password :'broker_password';
-          grant koinon_identity_broker to koinon_broker_ci;
-          SQL
-          export KOINON_IDENTITY_ADMIN_TEST_DSN="$DB_URL"
-          export KOINON_IDENTITY_BROKER_TEST_DSN="$(printf '%s' "$DB_URL" |
-            sed -E "s#//[^@]+@#//koinon_broker_ci:${broker_password}@#")"
-          pytest -c backend/pyproject.toml backend/tests/test_identity_broker_integration.py -rs
-      - name: Race journey publication and entry
-        run: |
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
+          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
           bash supabase/tests/care_journey_concurrency.sh
           bash supabase/tests/forms_signup_concurrency.sh
           bash supabase/tests/whatsapp_concurrency.sh
-      - name: Run the mock dispatch with the least-privilege WhatsApp logins
-        run: |
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
-          wa_password="$(openssl rand -hex 24)"
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -v wa_password="$wa_password" > /dev/null <<'SQL'
-          create role koinon_whatsapp_ci login nosuperuser nobypassrls password :'wa_password';
-          grant koinon_whatsapp_gateway to koinon_whatsapp_ci;
-          SQL
-          export KOINON_WHATSAPP_TEST_DSN="$(printf '%s' "$DB_URL" |
-            sed -E "s#//[^@]+@#//koinon_whatsapp_ci:${wa_password}@#")"
-          export KOINON_WHATSAPP_ADMIN_TEST_DSN="$DB_URL"
-          pytest -c backend/pyproject.toml backend/tests/test_whatsapp_integration.py -rs
-      # Resets the database, so it runs after every other database check.
-      - name: Rehearse the identity migration rollout and rollback
-        run: |
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
-          bash supabase/tests/rollout_simulation.sh
-      - name: Save synthetic UI screenshots
+      - name: Stop isolated stack
         if: always()
-        uses: actions/upload-artifact@v4
+        run: supabase stop --no-backup > /dev/null 2>&1 || true
+
+  rehearsal-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: phase03b3-synthetic-screenshots
-          path: |
-            test-results/**/connect-*.png
-            test-results/**/intelligence-*.png
-            test-results/**/operational-dashboard-*.png
-            test-results/**/people-*.png
-            test-results/**/journeys-*.png
-            test-results/**/signup-*.png
-            test-results/**/whatsapp-*.png
-          if-no-files-found: ignore
-          retention-days: 7
+          fetch-depth: 0
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Build a synthetic source database on the production schema
+        run: |
+          mkdir "$RUNNER_TEMP/new"
+          for f in supabase/migrations/*.sql; do
+            v="$(basename "$f" | cut -c1-14)"
+            if [ "$v" -gt 20261213120000 ]; then mv "$f" "$RUNNER_TEMP/new/"; fi
+          done
+          node supabase/tests/generate_signing_key.mjs > supabase/signing_keys.json
+          supabase start > "$RUNNER_TEMP/start.log" 2>&1 || { grep -iE 'error|failed' "$RUNNER_TEMP/start.log" | tail -n 20; exit 1; }
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a; source "$RUNNER_TEMP/supabase.env"; set +a
+          export E2E_PASSWORD="$(openssl rand -hex 18)"
+          node supabase/tests/auth_e2e_users.mjs > "$RUNNER_TEMP/users.env"
+          set -a; source "$RUNNER_TEMP/users.env"; set +a
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -v memory_secret="$(openssl rand -hex 32)" -v telemetry_secret="$(openssl rand -hex 32)" -f supabase/tests/auth_e2e_seed.sql > /dev/null
+      - name: Run the production rehearsal script against the synthetic source
+        run: |
+          printf 'PGHOST=127.0.0.1\nPGPORT=54322\nPGUSER=postgres\nPGPASSWORD=postgres\nPGDATABASE=postgres\nPGSSLMODE=disable\n' > "$RUNNER_TEMP/db.env"
+          sudo env GITHUB_ACTIONS=true S23_CI_ENVFILE="$RUNNER_TEMP/db.env" S23_CI_APP="$GITHUB_WORKSPACE" S23_CI_BACKUPS="$RUNNER_TEMP/backups" bash deploy/production/rc2-backup-rehearsal.sh
       - name: Stop isolated stack
         if: always()
         run: supabase stop --no-backup > /dev/null 2>&1 || true
