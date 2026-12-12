@@ -389,6 +389,8 @@ jobs:
           export KOINON_WHATSAPP_ADMIN_TEST_DSN="$DB_URL"
           # A missing database must fail, not skip.
           export KOINON_REQUIRE_DB_TESTS=1
+          # pipefail: a failing pytest must not be masked by tee (it was, until RC2).
+          set -o pipefail
           pytest -c backend/pyproject.toml backend/tests/test_whatsapp_channels_integration.py backend/tests/test_whatsapp_center_integration.py -rs             | tee "$RUNNER_TEMP/channels-it.log"
           ! grep -qi skipped "$RUNNER_TEMP/channels-it.log"
       # Resets the database, so it runs after every other database check.

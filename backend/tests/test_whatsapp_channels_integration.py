@@ -340,11 +340,17 @@ def test_service_flow_against_postgres(admin, store) -> None:
     assert service.disconnect(ctx(org), channel.id).state is ConnectionState.DISCONNECTED
 
 
-def test_service_refuses_a_stored_channel_of_another_provider(admin, store) -> None:
+def test_service_never_drives_a_stored_channel_of_another_provider(admin, store) -> None:
     org, _ = make_org(admin)
     channel_id = store.register(org, "evolution", external())
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
     service = ChannelService(lambda: mock, store, None)
+    # Anything that would drive the foreign link through the active provider stays refused.
     with pytest.raises(ChannelProviderMismatch):
-        service.disconnect(ctx(org), channel_id)
-    assert store.get(channel_id, org).state is ConnectionState.CONNECTING   # type: ignore[union-attr]
+        service._bound(ctx(org), channel_id)
+    # Disconnect is the one deliberate exception (commit d4f114b): it only closes the link locally,
+    # makes no provider call, and still needs the owning organization and the manager role.
+    closed = service.disconnect(ctx(org), channel_id)
+    assert closed.state is ConnectionState.DISCONNECTED
+    assert mock.sent == []
+    assert store.get(channel_id, org).state is ConnectionState.DISCONNECTED   # type: ignore[union-attr]
