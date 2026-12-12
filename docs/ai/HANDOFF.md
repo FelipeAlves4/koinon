@@ -5,6 +5,7 @@
 - Auditoria: adaptador, webhook, Central, QR (`PairingDialog`), isolamento e portão WA-LAB já existem; nenhum código de produto alterado. 87 testes pytest de WhatsApp (contrato, canal, webhook) passam localmente.
 - Novo: `deploy/evolution-pilot/` (compose isolado, loopback 18081, Postgres/Redis internos, limites) e `docs/operations/evolution-pilot-fast-track.md` (diagnóstico, licença/versão, consumo, roteiro local e de VPS).
 - **Prova real NÃO feita:** sem Docker nesta máquina e o QR exige celular de teste; risco upstream de pareamento (Evolution #2437) segue. 2.4.0 exige licença: não usar. Compose validado só como YAML.
+- **Parte 2 (VPS):** `deploy/evolution-pilot/pilot.sh` (preflight/init/pin/up/verify/status/down; só projeto `koinon-evo-pilot` em `/opt/koinon-evolution-pilot`), sonda `backend/tools/evolution_pilot_probe.py` (adaptador real; só loopback; envio individual com confirmação). **Achado:** o WA-LAB/homologação não pode ser reaproveitado em um segundo diretório: `HML_PROJECT=koinon-hml` é fixo (56 ocorrências) e colidiria com a homologação viva. Prova da Central com Evolution real depende de decisão (runbook §9). Nada foi executado na VPS.
 - Não tocado: main, commercial-rc1/rc2, VPS, Supabase, migrations, Meta oficial.
 
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)
