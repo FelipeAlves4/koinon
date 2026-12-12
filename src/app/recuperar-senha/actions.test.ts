@@ -20,6 +20,12 @@ describe("requestPasswordReset", () => {
     expect(unknown).toBe(known);
     expect(failing).toBe(known);
   });
+  it("answers the same when the provider rate-limits the request", async () => {
+    reset.mockResolvedValueOnce({ data: {}, error: null });
+    const ok = await run("existe@igreja.org");
+    reset.mockResolvedValueOnce({ data: null, error: { message: "email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" } });
+    expect(await run("existe@igreja.org")).toBe(ok);
+  });
   it("sends the fixed redirect from KOINON_APP_ORIGIN", async () => {
     reset.mockResolvedValueOnce({ data: {}, error: null });
     await run(" Pessoa@Igreja.org ");

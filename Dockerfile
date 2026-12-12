@@ -40,6 +40,9 @@ LABEL org.opencontainers.image.title="Koinon frontend" \
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
+# O volume nomeado do cache de imagens do Next monta em /app/.next/cache. Um volume novo herda dono e modo desta pasta; sem ela o Docker a cria
+# como root e o usuário node leva EACCES ao otimizar imagens. Pasta própria do node, modo 0755, execução sem root.
+RUN install -d -o node -g node -m 0755 /app/.next/cache
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

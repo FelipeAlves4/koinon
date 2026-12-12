@@ -22,6 +22,16 @@ describe("signUp and the confirmation return path", () => {
     signUp.mockResolvedValue({ data: null, error: { message: "User already registered" } });
     expect(await run(base)).toBe("REDIRECT:/cadastro?sent=1");
   });
+  it("treats the e-mail rate limit (HTTP 429) like a normal send: same neutral page, no distinct error", async () => {
+    signUp.mockResolvedValue({ data: { user: null, session: null }, error: { message: "email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" } });
+    expect(await run(base)).toBe("REDIRECT:/cadastro?sent=1");
+    signUp.mockResolvedValue({ data: null, error: { message: "x", code: "over_request_rate_limit" } });
+    expect(await run(base)).toBe("REDIRECT:/cadastro?sent=1");
+  });
+  it("still reports a real provider failure", async () => {
+    signUp.mockResolvedValue({ data: null, error: { message: "boom", status: 500 } });
+    expect(await run(base)).toBe("REDIRECT:/cadastro?error=failed");
+  });
   it("never stores an external or malformed destination", async () => {
     await run({ ...base, next: "https://evil.example" });
     expect(jar.get("s23_after_confirm")).toBe("/area");
