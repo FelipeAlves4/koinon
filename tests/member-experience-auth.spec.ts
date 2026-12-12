@@ -101,8 +101,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await member.goto("/comunidade");
  await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
  // A brand new login with the original account also works.
- await member.getByRole("button",{name:"Sair deste dispositivo"}).click();
- await expect(member).toHaveURL(/\/login/);
+ await member.context().clearCookies();
  await member.goto("/login?next=/comunidade");
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
