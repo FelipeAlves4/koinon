@@ -6,14 +6,15 @@ import { FirebaseSignIn } from "@/components/firebase-sign-in";
 import { firebaseAuthErrorMessage, getFirebaseAuth, type FirebaseProviderId } from "@/lib/firebase/client";
 import { exchangeSession, sessionErrorMessage, TERMINAL_SESSION_ERRORS } from "@/lib/firebase/session-exchange";
 
-export function FirebaseAuthPanel({ providers, next, resume, signedOut }: {
+export function FirebaseAuthPanel({ providers, next, resume, signedOut, initialError }: {
   providers: FirebaseProviderId[];
   next: string;
   resume: boolean;
   signedOut: boolean;
+  initialError?: string;
 }) {
   const [busy, setBusy] = useState(resume);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError ?? "");
   const [status, setStatus] = useState("");
   const [unverified, setUnverified] = useState<User | null>(null);
 
@@ -70,7 +71,7 @@ export function FirebaseAuthPanel({ providers, next, resume, signedOut }: {
       <button className="button button-secondary button-md" type="button" disabled={busy} onClick={confirmedVerification}>Já confirmei meu e-mail</button>
       <button className="text-link" type="button" disabled={busy} onClick={resendVerification}>Reenviar verificação</button>
     </div>}
-    <FirebaseSignIn providers={providers} disabled={busy} allowSignUp onUser={user => enter(user)}/>
+    <FirebaseSignIn providers={providers} disabled={busy} allowSignUp={false} onUser={user => enter(user)} onError={setError}/>
     <small className="muted">Entrar não libera uma igreja automaticamente: o acesso depende de liberação por quem administra. Não unimos contas pelo e-mail.</small>
   </section>;
 }
