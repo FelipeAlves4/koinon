@@ -7,7 +7,8 @@
 - **Auditoria:** os 5 commits só da `main` são merges dos PRs 15-19 sem conteúdo próprio; `merge-tree` main+RC2 = árvore da RC2. `salmo23.tech` já responde com HTTPS numa versão antiga; `www` sem TLS.
 - **Testes aprovados:** nenhum executado (CI do SHA já verde). Só leituras de git, DNS e HTTP público.
 - **Atualização:** produção confirmada em `cb46246` (inspeção do responsável); PR #21 aberto (`launch/commercial-rc2` → `main`, sem merge); `deploy/production/rc2-backup-rehearsal.sh` faz dump, prova de restauração e ensaio das 15 migrations numa cópia (só `bash -n`, nunca executado).
-- **Pendências/bloqueios:** nada alterado na VPS ou no Supabase; `cb46246` sobre o schema novo não foi testada; `backup-db.sh` omite `koinon_private` e usa URL em `PGDATABASE` (não corrigido).
+- **Testes aprovados:** CI `48963511059` (branch `launch/rollback-compat-cb46246`, não fazer merge): `cb46246` sobre as 40 migrations com dados sintéticos, 15 Playwright + 3 provas de concorrência; script de ensaio completo contra banco sintético. Nenhum deployment da Vercel nessa branch.
+- **Pendências/bloqueios:** nada alterado na VPS ou no Supabase; modo produção do script (identidade do projeto) e Supabase hospedado não exercitados; previews Vercel de outras branches usam variáveis não verificadas; `backup-db.sh` não corrigido.
 - **Próxima ação:** o responsável roda o bloco 4 do roteiro e envia a saída, sem segredos.
 
 ## 2026-12-11 · FINAL DESIGN HANDOFF · landing integrada à `launch/smtp-relay-hotfix` (branch `design/landing-final`, sem merge/deploy)

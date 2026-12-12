@@ -1,0 +1,3 @@
+{
+  "git": { "deploymentEnabled": { "docs/rc2-go-live": false } }
+}

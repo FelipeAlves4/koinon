@@ -1,84 +1,167 @@
 #!/usr/bin/env bash
 # RC2 · backup do Supabase de produção, prova de restauração e ensaio das 15 migrations numa CÓPIA descartável.
-# No banco de produção só LÊ (pg_dump e select). Não aplica nada nele. NÃO foi executado antes de chegar à VPS.
+# No banco de produção só LÊ. Qualquer erro de restauração ou diferença de conteúdo/estrutura interrompe o script.
 # Uso (VPS): sudo bash rc2-backup-rehearsal.sh
 set -euo pipefail
 umask 077
 
 IMAGE=public.ecr.aws/supabase/postgres:17.11.0.018
-APP=/opt/koinon/app
 BASE=cb462460d66cd960797053febf2e05d6b2f34694
 TARGET=3cb6d330b6e2ba1e14f3feae1a3bc29118a37461
+APP=/opt/koinon/app
+PRODENV=/opt/koinon/config/production.env
 ENVFILE=/etc/koinon/db.env
-OUT="/srv/backups/salmo23/pre-rc2-$(date -u +%Y%m%dT%H%M%SZ)"
+BACKUPS=/srv/backups/salmo23
+NET=bridge
+CI_MODE=0
+# Só o teste automatizado (banco sintético local) pode trocar origem e caminhos.
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${S23_CI_ENVFILE:-}" ] && grep -qx 'PGHOST=127.0.0.1' "$S23_CI_ENVFILE"; then
+  CI_MODE=1; APP="$S23_CI_APP"; ENVFILE="$S23_CI_ENVFILE"; BACKUPS="$S23_CI_BACKUPS"; NET=host
+fi
+OUT="$BACKUPS/pre-rc2-$(date -u +%Y%m%dT%H%M%SZ)"
 NAME="s23-ensaio-$$"
 
 die() { echo "PARE: $*" >&2; exit 1; }
+cleanup() {
+  docker rm -f -v "$NAME" >/dev/null 2>&1 || true   # a cópia e o volume dela somem
+  rm -f "$ENVFILE"                                   # a senha não fica no disco
+}
 [ "$(id -u)" = 0 ] || die "rode com sudo."
 repo() { git -c safe.directory="$APP" -C "$APP" "$@"; }
 repo cat-file -e "$TARGET^{commit}" || die "o commit $TARGET não está em $APP (faça o fetch antes)."
+install -d -m 700 "$(dirname "$ENVFILE")" "$BACKUPS" "$OUT"
+trap cleanup EXIT
 
-install -d -m 700 /etc/koinon /srv/backups/salmo23 "$OUT"
-if [ ! -f "$ENVFILE" ]; then
-  echo "Dados do Supabase de PRODUÇÃO (painel > Connect > Session pooler)."
-  read -rp "Host: " h; read -rp "Usuário (postgres.<ref>): " u; read -rsp "Senha do banco: " s; echo
+if [ "$CI_MODE" = 0 ]; then
+  url="$(grep '^NEXT_PUBLIC_SUPABASE_URL=' "$PRODENV" | tail -n1 | cut -d= -f2- | tr -d '\r"' | sed 's#/*$##')"
+  [[ "$url" =~ ^https://([a-z0-9]{20})\.supabase\.co$ ]] || die "a URL do Supabase em production.env não é https://<ref>.supabase.co."
+  ref="${BASH_REMATCH[1]}"
+  issuer="$url/auth/v1"
+  echo "Projeto de produção, segundo $PRODENV: $ref"
+  read -rp "Confira no painel do Supabase e digite o ref para continuar: " typed
+  [ "$typed" = "$ref" ] || die "ref não confere; nada foi feito."
+  echo "Dados de conexão (painel do projeto $ref > Connect > Session pooler)."
+  read -rp "Host: " h; read -rp "Usuário (postgres.$ref): " u; read -rsp "Senha do banco: " s; echo
+  { [[ "$h" == *.pooler.supabase.com && "$u" == "postgres.$ref" ]] || [[ "$h" == "db.$ref.supabase.co" && "$u" == postgres ]]; } \
+    || die "host/usuário não pertencem ao projeto $ref; nada foi feito."
   printf 'PGHOST=%s\nPGPORT=5432\nPGUSER=%s\nPGPASSWORD=%s\nPGDATABASE=postgres\nPGSSLMODE=require\n' "$h" "$u" "$s" > "$ENVFILE"
   unset s
+else
+  issuer=http://127.0.0.1:54321/auth/v1
 fi
 chmod 600 "$ENVFILE"
 
-src() { docker run --rm -i --env-file "$ENVFILE" -v "$OUT:/backup" "$IMAGE" "$@"; }
+src() { docker run --rm -i --network "$NET" --env-file "$ENVFILE" "$IMAGE" "$@"; }
+S="('public','auth','koinon_private','koinon_whatsapp','supabase_migrations')"
+APPS="('public','koinon_private','koinon_whatsapp')"
 
-cat > "$OUT/counts.sql" <<'SQL'
-select format('select %L || ''|'' || count(*) from %I.%I;', schemaname || '.' || tablename, schemaname, tablename)
-  from pg_tables where schemaname in ('public','auth','koinon_private','koinon_whatsapp','supabase_migrations')
-  order by schemaname, tablename
+# Impressão digital: conteúdo de cada tabela, funções, políticas, RLS, gatilhos, restrições, índices, permissões e identidades.
+cat > "$OUT/fingerprint.sql" <<SQL
+set search_path = '';
+set timezone = 'UTC';
+set datestyle = 'ISO, YMD';
+set intervalstyle = 'postgres';
+set extra_float_digits = 1;
+set bytea_output = 'hex';
+select format('select %L || ''|'' || count(*) || ''|'' || coalesce(md5(string_agg(h, '''' order by h)), ''-'') from (select md5(zz_row::text) as h from %I.%I as zz_row) s;',
+              'linhas:' || schemaname || '.' || tablename, schemaname, tablename)
+  from pg_tables where schemaname in $S order by schemaname, tablename
 \gexec
+select 'funcao:' || n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')|' || md5(pg_get_functiondef(p.oid))
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname in $S and p.prokind in ('f','p')
+   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+ order by 1;
+select 'politica:' || schemaname || '.' || tablename || '.' || policyname || '|' || md5(concat_ws('#', permissive, roles::text, cmd, qual, with_check))
+  from pg_policies where schemaname in $S order by 1;
+select 'rls:' || n.nspname || '.' || c.relname || '|' || c.relrowsecurity || '|' || c.relforcerowsecurity
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in $S and c.relkind in ('r','p') order by 1;
+select 'gatilho:' || n.nspname || '.' || c.relname || '.' || t.tgname || '|' || md5(pg_get_triggerdef(t.oid)) || '|' || t.tgenabled::text
+  from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname in $S and not t.tgisinternal order by 1;
+select 'restricao:' || n.nspname || '.' || c.relname || '.' || k.conname || '|' || k.contype::text || '|' || k.convalidated
+  from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname in $S order by 1;
+select 'indice:' || schemaname || '.' || indexname || '|' || md5(indexdef) from pg_indexes where schemaname in $S order by 1;
+select distinct 'permissao:' || n.nspname || '.' || c.relname || '|' || coalesce(r.rolname, 'PUBLIC') || '|' || a.privilege_type
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  cross join lateral aclexplode(c.relacl) a left join pg_roles r on r.oid = a.grantee
+ where n.nspname in $APPS and a.grantee <> c.relowner and coalesce(r.rolname, 'PUBLIC') not in ('postgres','supabase_admin') order by 1;
+select distinct 'execucao:' || n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')|' || coalesce(r.rolname, 'PUBLIC')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a left join pg_roles r on r.oid = a.grantee
+ where n.nspname in $APPS and a.grantee <> p.proowner and coalesce(r.rolname, 'PUBLIC') not in ('postgres','supabase_admin') order by 1;
+select 'identidade:usuarios_sem_identidade|' || count(*) from auth.users u left join koinon_private.identities i on i.id = u.id where i.id is null;
+select 'identidade:usuarios_sem_vinculo|' || count(*) from auth.users u
+  where not exists (select 1 from koinon_private.identity_links l where l.identity_id = u.id and l.provider = 'supabase');
 SQL
 
-echo "== 1/5 estado atual (somente leitura)"
-src psql -v ON_ERROR_STOP=1 -c "select provider, issuer, audience, enabled from koinon_private.identity_issuers" \
-  -c "select count(*) as admins_globais from public.platform_administrators where active" \
-  -c "select (select count(*) from auth.users) as usuarios, (select count(*) from public.organizations) as igrejas" \
-  -c "select count(*) as migrations, max(version) as ultima from supabase_migrations.schema_migrations" \
-  -c "select to_regclass('storage.objects') is not null as tem_storage"
+echo "== 1/5 identidade do banco e estado atual (somente leitura)"
+ok="$(src psql -v ON_ERROR_STOP=1 -qAt -c "select count(*) from koinon_private.identity_issuers where provider = 'supabase' and enabled and issuer = '$issuer'")"
+[ "$ok" = 1 ] || die "o banco conectado não tem o emissor $issuer habilitado: confirme o projeto. Nenhum dump foi feito."
+src psql -v ON_ERROR_STOP=1 -c "select current_setting('server_version') as postgres" \
+  -c "select (select count(*) from auth.users) as usuarios, (select count(*) from public.organizations) as igrejas, (select count(*) from public.platform_administrators where active) as admins_globais" \
+  -c "select count(*) as migrations, max(version) as ultima from supabase_migrations.schema_migrations"
 
 echo "== 2/5 backup"
-src pg_dump -Fc --no-owner --schema=public --schema=auth --schema=koinon_private --schema=koinon_whatsapp \
-  --schema=supabase_migrations -f /backup/db.dump
-src psql -v ON_ERROR_STOP=1 -qAt -f - < "$OUT/counts.sql" > "$OUT/counts.source"
-src psql -v ON_ERROR_STOP=1 -qAt -c "select rolname from pg_roles where rolname like 'koinon%'" > "$OUT/roles.txt"
+src psql -v ON_ERROR_STOP=1 -qAt -f - < "$OUT/fingerprint.sql" > "$OUT/origem.txt"
+src pg_dump -Fc --schema=public --schema=auth --schema=koinon_private --schema=koinon_whatsapp --schema=supabase_migrations > "$OUT/db.dump"
+src psql -v ON_ERROR_STOP=1 -qAt -f - < "$OUT/fingerprint.sql" > "$OUT/origem-depois.txt"
+diff -q "$OUT/origem.txt" "$OUT/origem-depois.txt" >/dev/null || die "houve escrita no banco durante o backup; rode de novo."
+src psql -v ON_ERROR_STOP=1 -qAt -c "select format('do \$r\$ begin create role %I nologin; exception when duplicate_object or unique_violation then null; end \$r\$;', rolname) from pg_roles where rolname !~ '^pg_'" > "$OUT/roles.sql"
 (cd "$OUT" && sha256sum db.dump > db.dump.sha256 && sha256sum -c --quiet db.dump.sha256)
 
-echo "== 3/5 restaurando numa cópia descartável"
+echo "== 3/5 restaurando numa cópia descartável, sem rede"
 pw="$(head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$NAME" --network none --memory 1g -e POSTGRES_PASSWORD="$pw" -e PGPASSWORD="$pw" \
   -e POSTGRES_HOST=/var/run/postgresql "$IMAGE" postgres -c config_file=/etc/postgresql/postgresql.conf >/dev/null
 for _ in $(seq 1 90); do docker exec "$NAME" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 2; done
 docker exec "$NAME" pg_isready -h 127.0.0.1 -U postgres >/dev/null || die "o Postgres descartável não subiu."
 adm() { docker exec -i "$NAME" psql -h 127.0.0.1 -U supabase_admin -v ON_ERROR_STOP=1 -q "$@"; }
-while read -r role; do
-  [[ "$role" =~ ^koinon[a-z0-9_]*$ ]] && adm -d postgres -c "create role $role nologin" </dev/null || true
-done < "$OUT/roles.txt"
-adm -d postgres -c "create database ensaio owner postgres template template0"
-adm -d ensaio -c "create schema extensions; create extension pgcrypto with schema extensions; grant usage on schema extensions to postgres, anon, authenticated, service_role"
-docker exec -i "$NAME" pg_restore -h 127.0.0.1 -U supabase_admin -d ensaio --no-owner --no-privileges --role=postgres \
-  < "$OUT/db.dump" > "$OUT/restore.log" 2>&1 || true
-echo "avisos/erros do pg_restore: $(grep -c 'error:' "$OUT/restore.log" || true) (log: $OUT/restore.log)"
+adm -d postgres -f - < "$OUT/roles.sql"
+adm -d postgres -c "create database ensaio owner postgres template template0" </dev/null
+adm -d ensaio -c 'create schema extensions; create extension pgcrypto with schema extensions; create extension "uuid-ossp" with schema extensions; grant usage on schema extensions to public' </dev/null
+docker cp "$OUT/db.dump" "$NAME:/tmp/db.dump"
+# Privilégios padrão pertencem a papéis internos do Supabase e não fazem parte dos dados; todo o resto é restaurado.
+docker exec "$NAME" sh -c 'pg_restore -l /tmp/db.dump > /tmp/toc && grep -v " DEFAULT ACL " /tmp/toc > /tmp/toc.use'
+if docker exec "$NAME" grep -q ' SCHEMA - public ' /tmp/toc.use; then adm -d ensaio -c "drop schema public" </dev/null; fi
+docker exec "$NAME" pg_restore -h 127.0.0.1 -U supabase_admin -d ensaio --no-owner --role=postgres --exit-on-error \
+  -L /tmp/toc.use /tmp/db.dump > "$OUT/restore.log" 2>&1 || { tail -n 20 "$OUT/restore.log" >&2; die "pg_restore falhou (log: $OUT/restore.log)."; }
+if grep -qE 'error:|ERROR:' "$OUT/restore.log"; then tail -n 20 "$OUT/restore.log" >&2; die "o pg_restore registrou erros."; fi
 
-echo "== 4/5 conferindo contagem de linhas por tabela"
-adm -d ensaio -At -f - < "$OUT/counts.sql" > "$OUT/counts.restored"
-diff "$OUT/counts.source" "$OUT/counts.restored" || die "a cópia restaurada difere da origem. NÃO siga."
-echo "OK: $(wc -l < "$OUT/counts.source") tabelas com a mesma contagem."
+echo "== 4/5 comparando conteúdo, funções, políticas, permissões e identidades"
+adm -d ensaio -At -f - < "$OUT/fingerprint.sql" > "$OUT/copia.txt"
+diff "$OUT/origem.txt" "$OUT/copia.txt" > "$OUT/diferencas.txt" || { head -n 30 "$OUT/diferencas.txt" >&2; die "a cópia difere da origem (lista completa: $OUT/diferencas.txt)."; }
+grep -qx 'identidade:usuarios_sem_identidade|0' "$OUT/copia.txt" || die "há usuários sem identidade canônica."
+grep -qx 'identidade:usuarios_sem_vinculo|0' "$OUT/copia.txt" || die "há usuários sem vínculo de identidade."
+for kind in linhas funcao politica rls gatilho restricao indice permissao execucao; do
+  n="$(grep -c "^$kind:" "$OUT/copia.txt" || true)"; [ "$n" -gt 0 ] || die "nenhum item do tipo $kind: a verificação não vale."
+  echo "  igual: $kind ($n)"
+done
 
 echo "== 5/5 ensaiando as migrations na cópia"
+# Conteúdo anterior, coluna a coluna, para provar que as migrations não o alteram.
+cat > "$OUT/preservar.sql" <<SQL
+select format('select %L || ''|'' || count(*) || ''|'' || coalesce(md5(string_agg(h, '''' order by h)), ''-'') from (select md5(row(%s)::text) as h from %I.%I) s;',
+              c.table_schema || '.' || c.table_name, string_agg(quote_ident(c.column_name), ',' order by c.ordinal_position), c.table_schema, c.table_name)
+  from information_schema.columns c join pg_tables t on t.schemaname = c.table_schema and t.tablename = c.table_name
+ where c.table_schema in ('public','auth','koinon_private','koinon_whatsapp')
+ group by c.table_schema, c.table_name order by c.table_schema, c.table_name;
+SQL
+adm -d ensaio -At -f - < "$OUT/preservar.sql" > "$OUT/preservar-consultas.sql"
+adm -d ensaio -At -f - < "$OUT/preservar-consultas.sql" > "$OUT/antes.txt"
 mapfile -t files < <(repo diff --name-only --diff-filter=A "$BASE" "$TARGET" -- supabase/migrations)
 [ "${#files[@]}" = 15 ] || die "esperava 15 migrations, achei ${#files[@]}."
 for f in "${files[@]}"; do
   repo show "$TARGET:$f" | docker exec -i "$NAME" psql -h 127.0.0.1 -U postgres -d ensaio -v ON_ERROR_STOP=1 -q -1 -f - \
     > "$OUT/ensaio.log" 2>&1 || { tail -n 15 "$OUT/ensaio.log" >&2; die "falhou no ensaio: $f. A produção NÃO foi alterada."; }
-  echo "ok $(basename "$f")"
+  echo "  ok $(basename "$f")"
 done
+adm -d ensaio -At -f - < "$OUT/preservar-consultas.sql" > "$OUT/depois.txt"
+diff "$OUT/antes.txt" "$OUT/depois.txt" || die "as migrations alteraram conteúdo que já existia."
+sem_rls="$(adm -d ensaio -At -c "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity" </dev/null)"
+[ "$sem_rls" = 0 ] || die "$sem_rls tabela(s) pública(s) sem RLS depois das migrations."
+orphans="$(adm -d ensaio -At -c "select count(*) from auth.users u left join koinon_private.identities i on i.id = u.id where i.id is null" </dev/null)"
+[ "$orphans" = 0 ] || die "identidades perdidas depois das migrations."
+chmod 600 "$OUT"/*
 echo
-echo "ENSAIO APROVADO. Backup: $OUT/db.dump (copie para fora da VPS). Ao terminar o dia, apague $ENVFILE."
+echo "ENSAIO APROVADO. Conteúdo anterior preservado. Backup: $OUT/db.dump (copie para fora da VPS)."

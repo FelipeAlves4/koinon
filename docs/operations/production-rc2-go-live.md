@@ -62,13 +62,23 @@ cd /opt/koinon/app && git fetch /tmp/salmo23-rc2.bundle refs/tags/hml-commercial
 
 ## 4. VPS: backup, prova de restauração e ensaio das migrations
 
-`deploy/production/rc2-backup-rehearsal.sh` pede host, usuário e senha do **Session pooler** e então: mostra o estado atual, gera o dump (`public`, `auth`, `koinon_private`, `koinon_whatsapp`, `supabase_migrations`), restaura numa cópia descartável sem rede, compara a contagem de linhas de todas as tabelas e aplica as 15 migrations **na cópia**. Na produção ele só lê. **Passou apenas em `bash -n`: nunca foi executado.** Se parar, envie a saída (não há senha nela).
+`deploy/production/rc2-backup-rehearsal.sh`:
+
+1. mostra o ref do projeto de `production.env` e exige que você o digite; recusa host ou usuário de outro projeto e, antes do dump, confere o emissor gravado no banco;
+2. gera o dump (`public`, `auth`, `koinon_private`, `koinon_whatsapp`, `supabase_migrations`) e para se houver escrita durante o backup;
+3. restaura numa cópia sem rede, parando no primeiro erro do `pg_restore`;
+4. compara conteúdo de cada tabela, funções, políticas, RLS, gatilhos, restrições, índices, permissões e identidades;
+5. aplica as 15 migrations **na cópia** e confere que o conteúdo anterior não mudou.
+
+Na produção ele só lê. Os arquivos ficam em pasta `700` de root; a senha e a cópia são apagadas ao sair.
+
+**Provado no CI `48963511059`** contra um banco sintético no schema de produção (84 tabelas, 180 funções, 41 políticas iguais; 15 migrations aplicadas). Não exercitado: as perguntas de identidade do modo produção e um Supabase hospedado real, onde uma diferença pode parar o script (envie a saída; não há senha nela).
 
 ```bash
 cd /opt/koinon/app && git fetch origin docs/rc2-go-live && git show FETCH_HEAD:deploy/production/rc2-backup-rehearsal.sh > /tmp/rc2-backup.sh && sudo bash /tmp/rc2-backup.sh
 ```
 
-Só siga com `ENSAIO APROVADO`. Na saída do passo 1/5 precisa haver o emissor `supabase` / `https://<ref>.supabase.co/auth/v1` habilitado, e `igrejas` não pode representar clientes reais.
+Só siga com `ENSAIO APROVADO`. Na saída do passo 1/5, `igrejas` não pode representar clientes reais.
 
 **Fora do dump:** arquivos do Storage (o app não usa), configurações do painel (Auth, SMTP, templates, chaves) e senhas de papéis. Antes da migration, confira também em Database > Backups se o plano tem backup do próprio Supabase.
 
@@ -187,9 +197,9 @@ cd /opt/koinon/app && ./scripts/deploy/rollback.sh cb462460d66cd960797053febf2e0
 
 - **O que a leitura das 15 migrations mostra:** não removem nem renomeiam tabela, coluna ou função que já existia; as colunas novas em tabelas existentes aceitam nulo; não há carga nem reescrita de dados na aplicação; as restrições trocadas só ampliam os valores aceitos.
 - **Mudanças de comportamento que afetam a versão antiga:** ativar uma igreja passa a exigir Pix confirmado (a tela antiga não registra Pix); automações removidas na versão nova não podem ser editadas; publicar uma versão legal bloqueia quem não aceitou, e a versão antiga não tem a tela de aceite (**não publique** antes de encerrar a janela de rollback).
-- **Não validado:** a versão `cb46246` rodando sobre o banco atualizado nunca foi testada.
+- **Testado no CI `48963511059`** (branch `launch/rollback-compat-cb46246`, dados sintéticos): banco populado no schema antigo, depois as 15 migrations, e então a versão `cb46246` passou nos 15 testes autenticados de interface e nas 3 provas de concorrência. **Não coberto:** telas de `/platform` além do que esses testes usam, login e e-mail no Supabase hospedado, e dados reais.
 - **Falha no meio do `db push`:** cada arquivo é uma transação; os anteriores ficam aplicados. Não repita às cegas: envie o erro e `supabase migration list`. O app antigo continua no ar.
-- **Restaurar o backup** no Supabase hospedado é operação manual, perde o que foi escrito depois e não foi ensaiada contra o projeto real (só na cópia descartável). Último recurso.
+- **Restaurar o backup** no Supabase hospedado é operação manual, perde o que foi escrito depois e não foi ensaiada contra o projeto real (a restauração só é provada na cópia descartável). Último recurso.
 
 ## 11. Antes de operar com clientes reais (não bloqueia a demonstração)
 
