@@ -31,6 +31,19 @@ others(){ "${D[@]}" ps -a --filter "label=com.docker.compose.project" --format '
             | grep -v " $PROJECT " | sed -E 's/Up [^ ]+( [^ ]+)?( \(healthy\))?/Up/' | sort; }
 need_env(){ [ -f "$ENVF" ] && [ "$(stat -c %a "$ENVF")" = 600 ] || die "falta $ENVF com modo 600 (rode init)."; }
 
+verify_pilot() {
+  need_env; fail=0; ORIGIN="http://127.0.0.1:$(val EVO_PILOT_PORT)"
+  pub="$("${D[@]}" ps --filter "label=com.docker.compose.project=$PROJECT" --format '{{.Names}} {{.Ports}}')"
+  echo "$pub" | grep -E '0\.0\.0\.0|\[::\]' && { warn "FALHA: porta exposta fora do loopback"; fail=1; } || ok "nenhuma porta em 0.0.0.0/[::]"
+  echo "$pub" | grep -q "127.0.0.1:$(val EVO_PILOT_PORT)->8080" && ok "admin só em 127.0.0.1:$(val EVO_PILOT_PORT)" || { warn "FALHA: loopback esperado"; fail=1; }
+  for n in evo-internal; do "${D[@]}" network inspect "${PROJECT}_$n" --format '{{.Internal}}' | grep -q true && ok "rede $n interna" || { warn "FALHA: $n não é interna"; fail=1; }; done
+  cur="$(others)"; diff <(cut -d' ' -f1,2,3 "$SNAP") <(echo "$cur" | cut -d' ' -f1,2,3) >/dev/null && ok "outros projetos: mesmos contêineres e IDs do snapshot (nenhum recriado/removido)" \
+    || { warn "FALHA: outros projetos mudaram desde o preflight (investigue antes de continuar)"; fail=1; }
+  curl -fsS -o /dev/null -m 5 -H "Origin: $ORIGIN" "http://127.0.0.1:$(val EVO_PILOT_PORT)/" && ok "Evolution responde no loopback" || { warn "FALHA: sem resposta"; fail=1; }
+  code=$(curl -s -o /dev/null -m 5 -H "Origin: $ORIGIN" -w '%{http_code}' "http://127.0.0.1:$(val EVO_PILOT_PORT)/instance/fetchInstances"); [ "$code" = 401 ] && ok "API sem chave recusada (401)" || { warn "FALHA: sem chave deu $code"; fail=1; }
+  return $fail
+}
+
 cmd="${1:-}"
 case "$cmd" in
 preflight)
@@ -67,18 +80,8 @@ pin)
 up)
   need_env; [ -s "$SNAP" ] || die "rode preflight antes."
   case "$(val EVO_PILOT_IMAGE)" in *@sha256:*) ;; *) die "fixe o digest (pin) antes de subir.";; esac
-  dc config -q; dc up -d --wait --wait-timeout 180; "$0" verify ;;
-verify)
-  need_env; fail=0
-  pub="$("${D[@]}" ps --filter "label=com.docker.compose.project=$PROJECT" --format '{{.Names}} {{.Ports}}')"
-  echo "$pub" | grep -E '0\.0\.0\.0|\[::\]' && { warn "FALHA: porta exposta fora do loopback"; fail=1; } || ok "nenhuma porta em 0.0.0.0/[::]"
-  echo "$pub" | grep -q "127.0.0.1:$(val EVO_PILOT_PORT)->8080" && ok "admin só em 127.0.0.1:$(val EVO_PILOT_PORT)" || { warn "FALHA: loopback esperado"; fail=1; }
-  for n in evo-internal; do "${D[@]}" network inspect "${PROJECT}_$n" --format '{{.Internal}}' | grep -q true && ok "rede $n interna" || { warn "FALHA: $n não é interna"; fail=1; }; done
-  cur="$(others)"; diff <(cut -d' ' -f1,2,3 "$SNAP") <(echo "$cur" | cut -d' ' -f1,2,3) >/dev/null && ok "outros projetos: mesmos contêineres e IDs do snapshot (nenhum recriado/removido)" \
-    || { warn "FALHA: outros projetos mudaram desde o preflight (investigue antes de continuar)"; fail=1; }
-  curl -fsS -o /dev/null -m 5 "http://127.0.0.1:$(val EVO_PILOT_PORT)/" && ok "Evolution responde no loopback" || { warn "FALHA: sem resposta"; fail=1; }
-  code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:$(val EVO_PILOT_PORT)/instance/fetchInstances"); [ "$code" = 401 ] && ok "API sem chave recusada (401)" || { warn "FALHA: sem chave deu $code"; fail=1; }
-  exit $fail ;;
+  dc config -q; dc up -d --wait --wait-timeout 180; verify_pilot ;;
+verify) verify_pilot ;;
 status) need_env; dc ps; "${D[@]}" stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' $("${D[@]}" ps -q --filter "label=com.docker.compose.project=$PROJECT") ;;
 down)
   need_env

@@ -90,6 +90,7 @@ ssh -N -L 18081:127.0.0.1:18081 <usuario>@<vps>
 Depois, no Windows, `http://127.0.0.1:18081/` (a API exige a chave; ela fica em `config/pilot.env`, não copie para chat).
 ### 8.5 Sonda real (adaptador do Salmo23 contra a Evolution)
 ```bash
+sudo apt-get install -y python3.12-venv   # Ubuntu: sem este pacote o `python3 -m venv` falha
 cd /opt/koinon-evolution-pilot/app/backend && python3 -m venv /opt/koinon-evolution-pilot/venv && . /opt/koinon-evolution-pilot/venv/bin/activate
 pip install -q -r requirements.txt && sudo apt-get install -y qrencode
 grep ^EVO_PILOT_API_KEY= ../../config/pilot.env | cut -d= -f2- > /opt/koinon-evolution-pilot/state/key && chmod 600 /opt/koinon-evolution-pilot/state/key
@@ -114,3 +115,28 @@ No celular: Aparelhos conectados → desconectar. O diretório `/opt/koinon-evol
 
 ## 10. Limites desta preparação
 Digest da imagem, licença final, `docker compose config`, `cap_drop: [ALL]` na Evolution (se não subir, remova essa linha e anote: endurecimento posterior) e as imagens `postgres:16-alpine`/`redis:7-alpine` (tags, sem digest) **não foram verificados**. O consumo real vem de `pilot.sh status`.
+
+
+## 11. Evidências da prova real (relatadas pelo operador; executada na VPS, projeto `koinon-evo-pilot`)
+Status: **APROVADA** para a Evolution real com o adaptador real. Não observei a execução; os dados abaixo vêm do relato do usuário. Sem telefone, chave, QR ou id de mensagem registrados.
+| Verificação | Resultado |
+|---|---|
+| Evolution API | v2.3.8 (digest fixado pelo `pin`) |
+| PostgreSQL e Redis do piloto | saudáveis |
+| API com `Origin` autorizado | HTTP 200 |
+| API sem chave | HTTP 401 |
+| Isolamento dos outros projetos | confirmado (snapshot idêntico) |
+| QR Code | gerado pelo `EvolutionProvider` real (sonda) |
+| Pareamento | realizado com sucesso (o risco upstream #2437 **não** se manifestou nesta tentativa) |
+| Estado | connected |
+| Envio individual pelo `EvolutionProvider` | `accepted`, id presente |
+| Entrega | mensagem recebida imediatamente no celular de teste |
+| Encerramento | celular desconectado após o teste |
+
+**Não provado ainda:** envio pela interface da Central, recebimento de evento pelo webhook do Flask e isolamento entre organizações com Evolution real (§7 e §9; dependem de decisão). Consentimento e demais controles seguem provados só pelo CI.
+
+### Correções no `pilot.sh` após a prova
+1. `up` chamava `"$0" verify` (falhava conforme o modo de invocação do script); agora `up` e `verify` chamam a função interna `verify_pilot`.
+2. Os `curl` de verificação não enviavam `Origin`, e a Evolution com `CORS_ORIGIN` exato os recusava; agora levam `Origin: http://127.0.0.1:<porta>`.
+3. Requisito de Ubuntu registrado em §8.5: `sudo apt-get install -y python3.12-venv`.
+`bash -n` passou; a versão corrigida **não foi reexecutada na VPS**.
