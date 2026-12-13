@@ -20,7 +20,7 @@ Instalação de dependências via `pnpm install --lockfile=false --ignore-script
 - `pnpm exec playwright test -c playwright.firebase.config.ts` — 6 testes passaram em desktop/mobile usando fixtures locais; Google foi verificado como botão habilitado, sem credenciais/projeto real.
 - Inspeção com `playwright-cli` local: uma forma em 1280 e 390 px; sem overflow. Revisão não prova Google real ou todas as larguras/dispositivos.
 
-CI completo ainda precisa rodar no PR. Build completo não foi executado localmente.
+No primeiro CI do PR, typecheck/lint/testes/build, `isolated-sql` e infraestrutura passaram. `auth-stack-smoke` encontrou ambiguidade no locator legado `getByLabel("Senha")`: o nome acessível do novo toggle continha “senha”. O toggle foi ajustado para nome “Mostrar”/“Ocultar”; CI precisa ser reexecutado após essa correção. Build completo passou no CI.
 
 ## Decisões e limites
 - Supabase continua como entrada de e-mail/senha e UUID canônico para contas existentes.
@@ -29,4 +29,4 @@ CI completo ainda precisa rodar no PR. Build completo não foi executado localme
 - Antes de aprovar, confirmar que Firebase-password não está ativo para usuários existentes em produção, ou definir compatibilidade. O produto não teve alteração de usuários, senhas, privilégios, migrations ou RLS.
 
 ## Próxima ação
-Revisar diff e validar JSON do Vercel; rodar CI; publicar PR draft para `main`. Sem merge/deploy automático. Um futuro merge em `main` segue o comportamento de deploy configurado para `main` e requer autorização separada.
+Reexecutar e revisar CI do PR #23 em https://github.com/FelipeAlves4/koinon/pull/23. Sem merge/deploy automático. Um futuro merge em `main` segue o comportamento de deploy configurado para `main` e requer autorização separada.

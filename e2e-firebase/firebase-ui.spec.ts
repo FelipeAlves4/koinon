@@ -15,9 +15,9 @@ test("commercial login has one form, a configured Google option, and one error",
   await expect(page.getByText(/piloto/i)).toHaveCount(0);
 
   const password = page.getByLabel("Senha", { exact: true });
-  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await page.getByRole("button", { name: "Mostrar" }).click();
   await expect(password).toHaveAttribute("type", "text");
-  await page.getByRole("button", { name: "Ocultar senha" }).click();
+  await page.getByRole("button", { name: "Ocultar" }).click();
   await expect(password).toHaveAttribute("type", "password");
 
   await page.getByLabel("E-mail").fill("gestor@example.invalid");

@@ -8,7 +8,7 @@ export function PasswordField() {
     <input className="field" id="password" name="password" type={visible ? "text" : "password"}
       autoComplete="current-password" required maxLength={1024} />
     <button className="auth-password-toggle" type="button" aria-pressed={visible}
-      aria-label={visible ? "Ocultar senha" : "Mostrar senha"} onClick={() => setVisible(value => !value)}>
+      aria-label={visible ? "Ocultar" : "Mostrar"} onClick={() => setVisible(value => !value)}>
       {visible ? "Ocultar" : "Mostrar"}
     </button>
   </div>;
