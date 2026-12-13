@@ -18,7 +18,6 @@ import pytest
 from app.application.whatsapp_channels import (
     ChannelAccessDenied,
     ChannelConflict,
-    ChannelProviderMismatch,
     ChannelService,
 )
 from app.domain.auth import AuthenticatedPrincipal, TenantContext
@@ -27,6 +26,7 @@ from app.domain.whatsapp_provider import (
     EventType,
     MessageState,
     NormalizedEvent,
+    ProviderDisabled,
 )
 from app.infrastructure.whatsapp import WhatsAppUnavailable
 from app.infrastructure.whatsapp_channels import PostgresChannelStore
@@ -464,11 +464,26 @@ def test_service_never_drives_a_stored_channel_of_another_provider(admin, store)
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
     service = ChannelService(ProviderRegistry({"mock": mock}), store, None)
     # Anything that would drive the foreign link through the active provider stays refused.
-    with pytest.raises(ChannelProviderMismatch):
+    # Resolution follows the persisted provider. Since Evolution is not registered,
+    # availability fails closed instead of silently selecting the active Mock.
+    with pytest.raises(ProviderDisabled, match="provider_not_enabled"):
         service._bound(ctx(org), channel_id)
+    assert mock.sent == []
     # Disconnect is the one deliberate exception (commit d4f114b): it only closes the link locally,
     # makes no provider call, and still needs the owning organization and the manager role.
     closed = service.disconnect(ctx(org), channel_id)
     assert closed.state is ConnectionState.DISCONNECTED
     assert mock.sent == []
     assert store.get(channel_id, org).state is ConnectionState.DISCONNECTED  # type: ignore[union-attr]
+
+
+def test_resolver_cannot_bind_mock_to_a_real_channel(admin, store) -> None:
+    org, _ = make_org(admin)
+    channel_id = store.register(org, "evolution", external())
+    mock = MockWhatsAppProvider("test", clock=lambda: NOW)
+    service = ChannelService(ProviderRegistry({"evolution": mock}), store, None)
+
+    # A broken/misconfigured resolver cannot relabel Mock as Evolution and use it.
+    with pytest.raises(ProviderDisabled, match="provider_resolution_mismatch"):
+        service._bound(ctx(org), channel_id)
+    assert mock.sent == []

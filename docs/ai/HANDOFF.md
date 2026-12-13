@@ -48,6 +48,15 @@ ADR 0016 e `deploy/evolution/`.
 O primeiro CI falhou em `auth-stack-smoke`: a fixture não implementava `providers()` e um locator usava o rótulo antigo. Ambos corrigidos no commit seguinte; acompanhar novo `auth-stack-smoke` e CI completo antes de declarar verde. Fase 02: QR real, reconexão/status, pausa/limites e adapter
 do outbox, com revisão de segurança/operação.
 
+## Correção do CI — semântica do resolvedor
+No run `49142491644`, 34 testes passaram e dois falharam porque mantinham o contrato do antigo
+provedor global. Com resolução por canal persistido, um canal Evolution sem provider habilitado
+deve lançar `ProviderDisabled` (HTTP 503) e nunca cair para Mock. A simulação tem contrato
+distinto: canais reais lançam `ChannelProviderMismatch` (HTTP 409) antes de resolver transporte.
+Foram adicionados testes HTTP para ambos os status, cobertura SQL para resolução desabilitada e
+para resolver que tenta rotular Mock como Evolution. Em qualquer falha, nenhuma mensagem Mock é
+enviada. Confirmar os quatro jobs do CI no novo SHA antes de declarar a entrega aprovada.
+
 ## Bloqueios
 Browser CLI do host não consegue iniciar browser instalado; sem VPS nem perfil pessoal. Os testes
 PostgreSQL de isolamento/RLS precisam da stack descartável do CI.

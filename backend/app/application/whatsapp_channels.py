@@ -50,9 +50,11 @@ class ChannelConflict(Exception):
 
 
 class ChannelProviderMismatch(Exception):
-    """The channel belongs to another provider than the one active now. Fails safe: no
-    call is made to any provider, so a mock channel never reaches a real transport and
-    a real channel is never driven through the mock."""
+    """The requested operation is incompatible with the channel's persisted provider.
+
+    Provider availability is reported separately as ProviderDisabled. A mismatch never
+    calls a provider, so a real channel cannot be driven through the mock transport.
+    """
 
 
 class IdempotencyConflict(Exception):
@@ -490,8 +492,13 @@ class ChannelService:
         self._require_manager(context)
         if kind not in SIMULATION_KINDS:
             raise SendRefused("invalid_simulation")
-        channel, provider = self._bound(context, channel_id)
-        if not channel.simulated or not provider.capabilities.simulated:
+        # Reject real channels before resolving any transport. Simulation is specifically
+        # a Mock operation; a disabled real provider must not change this contract or run.
+        channel = self._channel(context, channel_id)
+        if not channel.simulated:
+            raise ChannelProviderMismatch()
+        provider = self._provider(channel.provider)
+        if not provider.capabilities.simulated:
             raise ChannelProviderMismatch()
         if event_id is not None and not _EVENT_ID.fullmatch(event_id):
             raise SendRefused("invalid_simulation")

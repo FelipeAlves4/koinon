@@ -243,6 +243,24 @@ def test_mock_is_refused_in_production_and_module_failure_is_503():
     assert response.status_code == 503 and response.json == {"error": "module_unavailable"}
 
 
+def test_real_channel_reports_disabled_provider_and_simulation_mismatch():
+    client, store, mock = make()
+    channel_id = store.register(ORG_A, "evolution", "s23-real-channel")
+
+    # Ordinary operations resolve the persisted provider and report it unavailable.
+    disabled = client.post(url(suffix=f"/{channel_id}/refresh"), headers=AUTH)
+    assert disabled.status_code == 503
+    assert disabled.json == {"error": "module_unavailable"}
+
+    # Simulation is only for mock channels and rejects before provider resolution.
+    simulation = client.post(
+        url(suffix=f"/{channel_id}/simulate"), headers=AUTH, json={"kind": "inbound"}
+    )
+    assert simulation.status_code == 409
+    assert simulation.json == {"error": "provider_mismatch"}
+    assert mock.sent == []
+
+
 def test_pagination_limits_and_filters_are_validated():
     client, _, _ = make()
     channel_id = connect(client)
