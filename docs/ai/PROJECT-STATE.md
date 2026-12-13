@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 2026-12-09. Atualizar quando arquitetura, módulos, flags, restrições ou a próxima tarefa mudarem.
+Atualizado em 2026-12-12. Atualizar quando arquitetura, módulos, flags, restrições ou a próxima tarefa mudarem.
 
 ## Nome
 
@@ -11,13 +11,13 @@ O nome comercial oficial do produto é **Salmo23**. **Koinon** continua como nom
 - **Web/BFF**: Next.js 16.4.6 App Router e React 19, em `src/app`, `src/components`, `src/domain`, `src/repositories`, `src/lib` e `src/proxy.ts`. Antes de mudar código Next, consultar `node_modules/next/dist/docs/`.
 - **Backend**: Flask em `backend/app`, com testes em `backend/tests` (pytest, ruff, mypy).
 - **Dados**: Supabase Postgres com RLS. São 25 migrations em `supabase/migrations`, testes SQL em `supabase/tests` e seed só local.
-- **Identidade**: Supabase Auth é operacional. O UUID canônico (`koinon_private.identities`) vem de AUTH-01A/B.1. AUTH-01B.2 adicionou o broker de menor privilégio (`koinon_identity_broker`), o provisionamento Firebase e o vínculo verificado (Flask `/api/v1/identity/*`). AUTH-01B.3 adicionou o adapter Firebase Admin, a sessão SSR por ID token em cookie `HttpOnly`, a integração Next/Flask/Connect e a interface. AUTH-01C.1 adicionou revogação e idade máxima no resolvedor SQL, os dois logouts e o preflight de deploy. Firebase Auth segue desativado e sem homologação real.
+- **Identidade**: Supabase Auth é operacional. O UUID canônico (`koinon_private.identities`) vem de AUTH-01A/B.1. AUTH-01B.2 adicionou o broker de menor privilégio (`koinon_identity_broker`), o provisionamento Firebase e o vínculo verificado (Flask `/api/v1/identity/*`). AUTH-01B.3 adicionou o adapter Firebase Admin, a sessão SSR por ID token em cookie `HttpOnly`, a integração Next/Flask/Connect e a interface. AUTH-01C.1 adicionou revogação e idade máxima no resolvedor SQL, os dois logouts e o preflight de deploy. O hotfix de autenticação unifica `/login` em um formulário Supabase e Google opcional pelo broker Firebase; flags de produção não foram consultadas.
 - **Infra**: `docker-compose.yml` com Flask, Redis, RabbitMQ e Celery. O CI (`.github/workflows/ci.yml`) roda frontend, Flask, infraestrutura, RLS isolada de IA e `auth-stack-smoke` (stack Supabase descartável + Playwright).
 - **Referências**: `docs/ARCHITECTURE.md`, `docs/architecture/` (ADRs e contratos), `docs/SECURITY.md`, `docs/product/product-roadmap.md`.
 
 ## Branch
 
-O trabalho atual está em `ux/signup-modal-journey-custom` (de `launch/whatsapp-commercial-mvp`), publicado em `launch/ux-signup-modal-journeys`, onde o CI roda. Não fazer merge sem pedido explícito.
+Hotfix ativo em `hotfix/unified-authentication`, criado de `main` em `8d88dee` (RC2 consolidada). Produção continua no SHA `3cb6d330b6e2ba1e14f3feae1a3bc29118a37461`. Vercel não publica automaticamente esta branch (`vercel.json`); PR em revisão, sem merge ou deploy.
 
 ## Módulos existentes
 
@@ -90,10 +90,12 @@ Camada neutra de provedores em `backend/app` (contrato, Mock, Evolution 2.3.8, `
 
 `FIREBASE_AUTH_ENABLED`, `NEXT_PUBLIC_FIREBASE_AUTH_ENABLED`, `WHATSAPP_CLOUD_ENABLED`, `WHATSAPP_OUTBOUND_ENABLED`, `KOINON_GEMINI_REAL_ENABLED`, `KOINON_VISITORS_READ_ENABLED`, `KOINON_AI_CONNECT_ENABLED` `KOINON_FIREBASE_ADMIN_ENABLED`, `KOINON_PUBLIC_FORMS_ENABLED` e `KOINON_WHATSAPP_MESSAGING_ENABLED` (com `KOINON_WHATSAPP_PROVIDER=mock`). Nenhuma deve ser ativada sem pedido explícito. No deploy, `KOINON_WHATSAPP_DISPATCH` (override do worker) e `KOINON_WHATSAPP_REAL_SENDING` também ficam `false`.
 
+Flags Firebase efetivas de produção não foram lidas nesta tarefa; somente os valores versionados e exemplos de deploy indicam `false`.
+
 ## Restrições
 
-Não alterar Supabase/Firebase remotos, VPS ou Vercel. Não aplicar migrations hospedadas, fazer deploy ou merge. Não editar migrations já aplicadas. Não transmitir dados de membros. O issuer Firebase só é habilitado por operador, depois de AUTH-01C.
+Não alterar Supabase/Firebase remotos, VPS ou configurações remotas do Vercel. Não aplicar migrations hospedadas, fazer deploy ou merge. Não editar migrations já aplicadas. Não transmitir dados de membros. O issuer Firebase só é habilitado por operador, depois de AUTH-01C.
 
 ## Próxima tarefa
 
-**Lançamento controlado (12 e 13/12/2026)**: planejar com o operador a migration pendente (opções por etapa), os logins de menor privilégio e a homologação do número de teste da Meta. **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).
+Revisar o PR de `hotfix/unified-authentication`; antes de aprová-lo, confirmar com operador se flags Firebase estão desligadas na produção ou se há usuários Firebase-password ativos que precisam de plano de compatibilidade. Não fazer merge/deploy sem autorização. Depois do hotfix, **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).

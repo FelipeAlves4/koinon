@@ -20,7 +20,7 @@ function validDate(value: string | undefined, fallback: string) {
 export default async function IntelligencePage({ searchParams }: {
   searchParams: Promise<Filters>;
 }) {
-  await requirePlatformAdministrator();
+  const administrator=await requirePlatformAdministrator();
   const query = await searchParams;
   const today = new Date();
   const end = validDate(query.end, today.toISOString().slice(0, 10));
@@ -48,7 +48,7 @@ export default async function IntelligencePage({ searchParams }: {
   }
   const previous = new URLSearchParams(params); previous.set("page", String(page - 1));
   const next = new URLSearchParams(params); next.set("page", String(page + 1));
-  return <PlatformShell active="intelligence">
+  return <PlatformShell userEmail={administrator.email} active="intelligence">
     <header className="platform-header"><div><span>INTELIGÊNCIA · ADMINISTRAÇÃO</span>
       <h1>Uso de IA</h1><p>Consumo registrado pelo gateway. Estimativas não representam cobrança.</p>
     </div></header>

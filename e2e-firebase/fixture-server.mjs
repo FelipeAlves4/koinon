@@ -42,10 +42,12 @@ createServer((request, response) => {
       if (path.endsWith("/unlink")) return send(200, { status: "unlinked" });
     }
     if (path === "/auth/v1/token") {
+      if (body.password === "wrong-password") return send(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
       const exp = Math.floor(Date.now() / 1000) + 3600;
       const access = `x.${Buffer.from(JSON.stringify({ exp, sub: USER, email: supabaseUser.email, role: "authenticated" })).toString("base64url")}.y`;
       return send(200, { access_token: access, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "synthetic-refresh", user: supabaseUser });
     }
+    if (path === "/auth/v1/recover") return send(200, {});
     if (path === "/auth/v1/user") return send(200, supabaseUser);
     if (path === "/auth/v1/logout") return send(204, {});
     if (path.startsWith("/rest/v1/")) {

@@ -22,6 +22,26 @@ test.describe("PX 06 · acesso por papel e administração global", () => {
     await expect(page.getByRole("heading", { name: "Administração global" })).toBeVisible();
   });
 
+  test("administrador encerra a sessão no desktop e mobile e volta a entrar", async ({ page }) => {
+    await login(page, "admin@koinon.invalid");
+    await expect(page.getByText("admin@koinon.invalid")).toBeVisible();
+    await expect(page.getByText("Administrador da plataforma")).toBeVisible();
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
+
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Administração global" })).toHaveCount(0);
+    await page.goto("/platform");
+    await expect(page).toHaveURL(/\/login\?/);
+
+    await login(page, "admin@koinon.invalid");
+    await expect(page).toHaveURL(/\/platform$/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("button", { name: "Sair da conta" })).toBeVisible();
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
+  });
+
   test("gestor e colaborador entram em /area e não alcançam /platform", async ({ page }) => {
     for (const email of ["manager-alpha@koinon.invalid", "colleague-alpha@koinon.invalid"]) {
       await login(page, email);
