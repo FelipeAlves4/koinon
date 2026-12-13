@@ -140,6 +140,14 @@ class TemplateCatalog(Protocol):
                texts: dict[str, str] | None) -> dict[str, Any] | None: ...
 
 
+class ProviderResolver(Protocol):
+    def resolve(self, provider_name: str) -> WhatsAppProvider: ...
+
+    def available_for(self, organization_id: str) -> list[str]: ...
+
+    def enabled(self, provider_name: str) -> bool: ...
+
+
 class SendRefused(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -157,7 +165,7 @@ def request_fingerprint(secret: str, organization_id: str, channel_id: str, pers
 
 
 class ChannelService:
-    def __init__(self, provider_factory: Callable[[], WhatsAppProvider], store: ChannelStore,
+    def __init__(self, provider_resolver: ProviderResolver, store: ChannelStore,
                  recipients: RecipientPolicy | None = None,
                  new_instance_id: Callable[[], str] | None = None,
                  fingerprint_secrets: tuple[str, ...] = (),
@@ -165,7 +173,7 @@ class ChannelService:
                  webhook_url: str | None = None, webhook_secret: str | None = None,
                  clock: Callable[[], datetime] = lambda: datetime.now(UTC),
                  templates: TemplateCatalog | None = None) -> None:
-        self._provider_factory = provider_factory
+        self._provider_resolver = provider_resolver
         self._store = store
         self._recipients = recipients
         self._templates = templates
@@ -178,8 +186,18 @@ class ChannelService:
         self._clock = clock
 
     # -- helpers ---------------------------------------------------------------------------
-    def _provider(self) -> WhatsAppProvider:
-        return self._provider_factory()  # raises ProviderDisabled/ConfigurationError
+    def _provider(self, provider_name: str) -> WhatsAppProvider:
+        provider = self._provider_resolver.resolve(provider_name)
+        if provider.name != provider_name:
+            raise ProviderDisabled("provider_resolution_mismatch")
+        return provider
+
+    def available_providers(self, context: TenantContext) -> list[str]:
+        self._require_manager(context)
+        return self._provider_resolver.available_for(context.organization_id)
+
+    def provider_enabled(self, provider_name: str) -> bool:
+        return self._provider_resolver.enabled(provider_name)
 
     @staticmethod
     def _require_manager(context: TenantContext) -> None:
@@ -196,9 +214,8 @@ class ChannelService:
     def _bound(self, context: TenantContext, channel_id: str) -> tuple[Channel, WhatsAppProvider]:
         """Channel of this tenant plus the provider that owns it; anything else is refused."""
         channel = self._channel(context, channel_id)
-        provider = self._provider()
-        if (channel.provider != provider.name
-                or channel.simulated != provider.capabilities.simulated):
+        provider = self._provider(channel.provider)
+        if channel.simulated != provider.capabilities.simulated:
             raise ChannelProviderMismatch()
         return channel, provider
 
@@ -242,9 +259,9 @@ class ChannelService:
         return self._recipients.options(context.organization_id, purpose, search, limit)
 
     # -- connections -----------------------------------------------------------------------
-    def create_channel(self, context: TenantContext) -> Channel:
+    def create_channel(self, context: TenantContext, provider_name: str) -> Channel:
         self._require_manager(context)
-        provider = self._provider()
+        provider = self._provider(provider_name)
         # The external id is generated here: users never choose provider identifiers.
         # A Cloud channel has no generated id: it is the number the operator configured for THIS
         # organization (raises ProviderConfigurationError when there is none).
@@ -297,11 +314,10 @@ class ChannelService:
         self._require_manager(context)
         channel = self._channel(context, channel_id)
         try:
-            provider: WhatsAppProvider | None = self._provider()
+            provider: WhatsAppProvider | None = self._provider(channel.provider)
         except ProviderError:
             provider = None
-        if (provider is None or channel.provider != provider.name
-                or channel.simulated != provider.capabilities.simulated):
+        if provider is None or channel.simulated != provider.capabilities.simulated:
             # A link left by another provider (or with none active) can never be driven by the
             # current one: closing it must not need that provider, so it is only closed here.
             # No provider call is made and nothing is sent anywhere.
@@ -443,14 +459,14 @@ class ChannelService:
         return self._store.reconcile(window_seconds)
 
     # -- events ------------------------------------------------------------------------------
-    def ingest_event(self, payload: object) -> str:
+    def ingest_event(self, provider_name: str, payload: object) -> str:
         """Provider-authenticated payload -> normalized, deduplicated, ordered state.
 
         The tenant is resolved from the stored channel for the external instance id; the
         payload cannot name an organization.
         """
         try:
-            provider = self._provider()
+            provider = self._provider(provider_name)
             many = getattr(provider, "normalize_events", None)   # Meta batches several events
             events = many(payload) if many is not None else [provider.normalize_event(payload)]
         except ProviderProtocolError:
@@ -461,12 +477,6 @@ class ChannelService:
         if not results:
             return "ignored"
         return "processed" if "processed" in results else results[0]
-
-    def active_provider_name(self) -> str | None:
-        try:
-            return self._provider().name
-        except ProviderError:
-            return None
 
     # -- simulation (development and test only) ---------------------------------------------
     def simulate(self, context: TenantContext, channel_id: str, kind: str,
@@ -507,7 +517,7 @@ class ChannelService:
             payload = mock.event("receipt", ext, eid, message_id=ref["externalMessageId"],
                                  state=state, failure_code=failure_code)
         payload["at"] = at
-        return self.ingest_event(payload)
+        return self.ingest_event("mock", payload)
 
 
 def valid_webhook_secret(provided: str | None, expected: str | None) -> bool:

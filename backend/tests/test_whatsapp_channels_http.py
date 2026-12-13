@@ -1,4 +1,5 @@
 """HTTP contract of the Communication Center (in-memory store; SQL is covered separately)."""
+
 from __future__ import annotations
 
 from dataclasses import replace
@@ -11,10 +12,9 @@ from app.application.authorization import AuthenticationError, AuthorizationServ
 from app.application.whatsapp_channels import ChannelService
 from app.domain.auth import AuthenticatedPrincipal, Membership, Organization
 from app.domain.whatsapp_provider import MessageState
-from app.infrastructure.whatsapp_providers import build_provider
 from app.infrastructure.whatsapp_providers.mock import MockWhatsAppProvider
 from tests.test_health import settings
-from tests.whatsapp_channel_fakes import MemoryChannelStore
+from tests.whatsapp_channel_fakes import MemoryChannelStore, ProviderRegistry
 
 ORG_A = "11111111-1111-4111-8111-111111111111"
 ORG_B = "22222222-2222-4222-8222-222222222222"
@@ -62,8 +62,13 @@ def make(role="gestor", status="active", simulation=True, wired=True, **override
     ids = count(1)
     if wired:
         app.extensions["koinon_channel_service"] = ChannelService(
-            lambda: mock, store, Policy(), lambda: f"s23-{next(ids):06d}",
-            fingerprint_secrets=(SECRET,), simulation_enabled=simulation)
+            ProviderRegistry({"mock": mock}),
+            store,
+            Policy(),
+            lambda: f"s23-{next(ids):06d}",
+            fingerprint_secrets=(SECRET,),
+            simulation_enabled=simulation,
+        )
     return app.test_client(), store, mock
 
 
@@ -72,11 +77,12 @@ def url(org=ORG_A, suffix=""):
 
 
 def connect(client):
-    created = client.post(url(), headers=AUTH)
+    created = client.post(url(), headers=AUTH, json={"provider": "mock"})
     assert created.status_code == 201
     channel = created.json
-    done = client.post(url(suffix=f"/{channel['id']}/simulate"), headers=AUTH,
-                       json={"kind": "complete_pairing"})
+    done = client.post(
+        url(suffix=f"/{channel['id']}/simulate"), headers=AUTH, json={"kind": "complete_pairing"}
+    )
     assert done.status_code == 200, done.json
     return channel["id"]
 
@@ -89,7 +95,7 @@ def test_module_absent_is_a_plain_404():
 def test_authn_authz_and_roles():
     client, _, _ = make()
     assert client.get(url()).status_code == 401
-    assert client.get(url(ORG_B), headers=AUTH).status_code == 403          # not a member
+    assert client.get(url(ORG_B), headers=AUTH).status_code == 403  # not a member
     reader, _, _ = make(role="leitor")
     assert reader.get(url(), headers=AUTH).status_code == 403
     suspended, _, _ = make(status="suspended")
@@ -98,29 +104,60 @@ def test_authn_authz_and_roles():
 
 def test_full_journey_contract_and_no_leaks():
     client, _, _ = make()
+    providers = client.get(url(suffix="/providers"), headers=AUTH)
+    assert providers.status_code == 200 and providers.json == {"items": [{"provider": "mock"}]}
     channel_id = connect(client)
     body = client.get(url(suffix=f"/{channel_id}"), headers=AUTH).json
     assert body["state"] == "connected" and body["simulated"] is True
-    assert set(body) == {"id", "provider", "state", "simulated", "lastChangeAt", "lastFailure",
-                         "capabilities"}
-    sent = client.post(url(suffix=f"/{channel_id}/messages"), headers={
-        **AUTH, "Idempotency-Key": "send-key-0001"}, json={"personId": PERSON, "text": "Olá"})
+    assert set(body) == {
+        "id",
+        "provider",
+        "state",
+        "simulated",
+        "lastChangeAt",
+        "lastFailure",
+        "capabilities",
+    }
+    sent = client.post(
+        url(suffix=f"/{channel_id}/messages"),
+        headers={**AUTH, "Idempotency-Key": "send-key-0001"},
+        json={"personId": PERSON, "text": "Olá"},
+    )
     assert sent.status_code == 202 and sent.json["state"] == "accepted"
-    again = client.post(url(suffix=f"/{channel_id}/messages"), headers={
-        **AUTH, "Idempotency-Key": "send-key-0001"}, json={"personId": PERSON, "text": "Olá"})
+    again = client.post(
+        url(suffix=f"/{channel_id}/messages"),
+        headers={**AUTH, "Idempotency-Key": "send-key-0001"},
+        json={"personId": PERSON, "text": "Olá"},
+    )
     assert again.status_code == 200 and again.json["id"] == sent.json["id"]
     page = client.get(url(suffix=f"/{channel_id}/messages"), headers=AUTH)
     assert page.status_code == 200 and page.headers["Cache-Control"] == "no-store"
     text = page.get_data(as_text=True)
     assert "Olá" not in text and "5511" not in text and "s23-" not in text
     assert page.json["items"][0]["contentStored"] is False
-    delivered = client.post(url(suffix=f"/{channel_id}/simulate"), headers=AUTH, json={
-        "kind": "delivered", "messageId": sent.json["id"]})
+    delivered = client.post(
+        url(suffix=f"/{channel_id}/simulate"),
+        headers=AUTH,
+        json={"kind": "delivered", "messageId": sent.json["id"]},
+    )
     assert delivered.json == {"outcome": "processed"}
     assert client.get(url(suffix=f"/{channel_id}/events"), headers=AUTH).status_code == 200
     assert client.get(url(suffix=f"/{channel_id}/summary"), headers=AUTH).json["processed"] == 1
-    assert client.post(url(suffix=f"/{channel_id}/disconnect"),
-                       headers=AUTH).json["state"] == "disconnected"
+    assert (
+        client.post(url(suffix=f"/{channel_id}/disconnect"), headers=AUTH).json["state"]
+        == "disconnected"
+    )
+
+
+def test_channel_creation_rejects_client_owned_instance_ids_and_unavailable_providers():
+    client, store, _ = make()
+    invalid = client.post(
+        url(), headers=AUTH, json={"provider": "mock", "externalInstanceId": "foreign"}
+    )
+    assert invalid.status_code == 400
+    unavailable = client.post(url(), headers=AUTH, json={"provider": "evolution"})
+    assert unavailable.status_code == 503
+    assert store.channels == {}
 
 
 def test_idempotency_key_reuse_with_other_content_is_409():
@@ -128,8 +165,10 @@ def test_idempotency_key_reuse_with_other_content_is_409():
     channel_id = connect(client)
     headers = {**AUTH, "Idempotency-Key": "send-key-0002"}
     path = url(suffix=f"/{channel_id}/messages")
-    assert client.post(path, headers=headers, json={"personId": PERSON, "text": "um"}
-                       ).status_code == 202
+    assert (
+        client.post(path, headers=headers, json={"personId": PERSON, "text": "um"}).status_code
+        == 202
+    )
     other = client.post(path, headers=headers, json={"personId": PERSON, "text": "dois"})
     assert other.status_code == 409 and other.json == {"error": "idempotency_conflict"}
     assert len(mock.sent) == 1
@@ -140,17 +179,21 @@ def test_recipient_without_authorization_and_validation():
     channel_id = connect(client)
     path = url(suffix=f"/{channel_id}/messages")
     key = {**AUTH, "Idempotency-Key": "send-key-0003"}
-    stranger = client.post(path, headers=key, json={
-        "personId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "text": "oi"})
+    stranger = client.post(
+        path, headers=key, json={"personId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "text": "oi"}
+    )
     assert stranger.status_code == 422 and stranger.json == {"error": "recipient_not_authorized"}
-    assert client.post(path, headers=AUTH, json={"personId": PERSON, "text": "x"}
-                       ).status_code == 400                       # key required
-    assert client.post(path, headers=key, json={"personId": PERSON, "text": "x",
-                                                "phone": "5511"}).status_code == 400
-    assert client.post(path, headers=key, json={"personId": "nope", "text": "x"}
-                       ).status_code == 400
-    assert client.post(path, headers=key, json={"personId": PERSON, "text": ""}
-                       ).status_code == 422
+    assert (
+        client.post(path, headers=AUTH, json={"personId": PERSON, "text": "x"}).status_code == 400
+    )  # key required
+    assert (
+        client.post(
+            path, headers=key, json={"personId": PERSON, "text": "x", "phone": "5511"}
+        ).status_code
+        == 400
+    )
+    assert client.post(path, headers=key, json={"personId": "nope", "text": "x"}).status_code == 400
+    assert client.post(path, headers=key, json={"personId": PERSON, "text": ""}).status_code == 422
     assert mock.sent == []
 
 
@@ -166,13 +209,20 @@ def test_cross_tenant_channel_is_indistinguishable_from_missing():
 
 def test_simulation_is_unavailable_when_disabled_and_in_production():
     client, _, _ = make(simulation=False)
-    created = client.post(url(), headers=AUTH).json
-    assert client.post(url(suffix=f"/{created['id']}/simulate"), headers=AUTH,
-                       json={"kind": "complete_pairing"}).status_code == 404
+    created = client.post(url(), headers=AUTH, json={"provider": "mock"}).json
+    assert (
+        client.post(
+            url(suffix=f"/{created['id']}/simulate"),
+            headers=AUTH,
+            json={"kind": "complete_pairing"},
+        ).status_code
+        == 404
+    )
 
 
 def test_simulation_flag_is_ignored_outside_development_and_test(monkeypatch):
     from app.config import Settings
+
     monkeypatch.setenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "true")
     monkeypatch.setenv("KOINON_ENV", "test")
     assert Settings.from_environment().wa_simulation_enabled is True
@@ -186,12 +236,10 @@ def test_simulation_flag_is_ignored_outside_development_and_test(monkeypatch):
 def test_mock_is_refused_in_production_and_module_failure_is_503():
     client, _, _ = make()
     app = client.application
-    prod = replace(settings(), environment="production", wa_connections_enabled=True,
-                   wa_connections_provider="mock", wa_mock_enabled=True)
     app.extensions["koinon_channel_service"] = ChannelService(
-        lambda: build_provider(prod), MemoryChannelStore(), Policy(),
-        fingerprint_secrets=(SECRET,))
-    response = client.post(url(), headers=AUTH)
+        ProviderRegistry({}), MemoryChannelStore(), Policy(), fingerprint_secrets=(SECRET,)
+    )
+    response = client.post(url(), headers=AUTH, json={"provider": "mock"})
     assert response.status_code == 503 and response.json == {"error": "module_unavailable"}
 
 
@@ -199,8 +247,9 @@ def test_pagination_limits_and_filters_are_validated():
     client, _, _ = make()
     channel_id = connect(client)
     for query in ("?limit=0", "?limit=51", "?limit=x", "?cursor=bad", "?type=nope"):
-        assert client.get(url(suffix=f"/{channel_id}/events") + query,
-                          headers=AUTH).status_code == 400
+        assert (
+            client.get(url(suffix=f"/{channel_id}/events") + query, headers=AUTH).status_code == 400
+        )
 
 
 def test_recipient_options_are_minimal():
@@ -214,24 +263,33 @@ def test_recipient_options_are_minimal():
 def test_simulated_receipts_reach_the_message(kind):
     client, store, _ = make()
     channel_id = connect(client)
-    sent = client.post(url(suffix=f"/{channel_id}/messages"), headers={
-        **AUTH, "Idempotency-Key": f"send-key-{kind}-01"}, json={"personId": PERSON, "text": "a"})
-    client.post(url(suffix=f"/{channel_id}/simulate"), headers=AUTH,
-                json={"kind": kind, "messageId": sent.json["id"]})
+    sent = client.post(
+        url(suffix=f"/{channel_id}/messages"),
+        headers={**AUTH, "Idempotency-Key": f"send-key-{kind}-01"},
+        json={"personId": PERSON, "text": "a"},
+    )
+    client.post(
+        url(suffix=f"/{channel_id}/simulate"),
+        headers=AUTH,
+        json={"kind": kind, "messageId": sent.json["id"]},
+    )
     assert store.msgs[sent.json["id"]]["state"].value == kind
 
 
 def test_reconcile_command_is_operator_only_and_never_resends():
     client, store, mock = make()
     channel_id = connect(client)
-    sent = client.post(url(suffix=f"/{channel_id}/messages"), headers={
-        **AUTH, "Idempotency-Key": "send-key-recon-1"}, json={"personId": PERSON, "text": "a"})
+    sent = client.post(
+        url(suffix=f"/{channel_id}/messages"),
+        headers={**AUTH, "Idempotency-Key": "send-key-recon-1"},
+        json={"personId": PERSON, "text": "a"},
+    )
     store.msgs[sent.json["id"]]["state"] = MessageState.PROCESSING
     runner = client.application.test_cli_runner()
     result = runner.invoke(args=["whatsapp-channels", "reconcile"])
     assert result.exit_code == 0 and "reconciled=1" in result.output
     assert store.msgs[sent.json["id"]]["state"] is MessageState.DELIVERY_UNKNOWN
-    assert len(mock.sent) == 1                               # nothing was resent
+    assert len(mock.sent) == 1  # nothing was resent
     assert runner.invoke(args=["whatsapp-channels", "reconcile", "--window", "5"]).exit_code != 0
 
 

@@ -29,7 +29,8 @@ export function createCenterApi(organizationId: string, fetcher: typeof fetch = 
   };
   return {
     list: (signal?: AbortSignal) => call<{ items: Channel[] }>("", {}, signal),
-    create: () => post<Channel>(""),
+    providers: (signal?: AbortSignal) => call<{ items: { provider: "mock" | "cloud" | "evolution" }[] }>("/providers", {}, signal),
+    create: (provider: "mock" | "cloud" | "evolution") => post<Channel>("", { provider }),
     get: (id: string, signal?: AbortSignal) => call<Channel>(`/${id}`, {}, signal),
     refresh: (id: string) => post<Channel>(`/${id}/refresh`),
     pairing: (id: string, signal?: AbortSignal) => post<Pairing>(`/${id}/pairing`, undefined, undefined, signal),

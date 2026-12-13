@@ -33,7 +33,7 @@ test.describe("Central de Comunicação (Fase 02) com Mock persistente e dados s
 
     // 3. Create the Mock connection.
     await page.getByRole("tab", { name: "Conexões" }).click();
-    await page.getByRole("button", { name: "Criar conexão" }).click();
+    await page.getByRole("button", { name: "Criar conexão simulada" }).click();
     await expect(page.getByText("Aguardando pareamento").first()).toBeVisible();
     await expect(page.getByText("Conexão de demonstração: não usa um número real.")).toBeVisible();
 

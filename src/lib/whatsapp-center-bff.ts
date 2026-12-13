@@ -18,7 +18,7 @@ export function allowed(method: string, path: string[], simulation: boolean): bo
   const [id, part, extra] = path;
   if (extra !== undefined || path.length > 2) return false;
   if (path.length === 0) return method === "GET" || method === "POST";
-  if (id === "recipients" || id === "templates") return path.length === 1 && method === "GET";
+  if (id === "recipients" || id === "templates" || id === "providers") return path.length === 1 && method === "GET";
   if (!uuid.test(id)) return false;
   if (path.length === 1) return method === "GET";
   if (part === "simulate") return method === "POST" && simulation;
@@ -63,10 +63,15 @@ export async function handleCenter(
   const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "X-Request-ID": requestId };
   let body: string | undefined;
   if (method === "POST") {
-    const hasBody = path.length === 0 ? false : BODY_PARTS.has(path[1]);
+    const hasBody = path.length === 0 || BODY_PARTS.has(path[1]);
     if (hasBody) {
       const parsed = await readJsonBody(request);
       if (!parsed) return fail("invalid_request", 400, requestId);
+      if (path.length === 0 && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)
+          || Object.keys(parsed).length !== 1
+          || !["mock", "cloud", "evolution"].includes(String((parsed as { provider?: unknown }).provider)))) {
+        return fail("invalid_request", 400, requestId);
+      }
       body = JSON.stringify(parsed);
       headers["Content-Type"] = "application/json";
     }

@@ -16,8 +16,15 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pairing, setPairing] = useState<Channel | null>(null);
+  const [providers, setProviders] = useState<("mock" | "cloud" | "evolution")[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const live = channels.some(isLive);
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.providers(controller.signal).then(result => {
+      if (!controller.signal.aborted) setProviders(result.ok ? result.data.items.map(item => item.provider) : []);
+    });
+    return () => controller.abort();
+  }, [api]);
 
   async function run(name: string, action: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) {
     if (busy) return;
@@ -32,10 +39,17 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   return <div className="cc-stack">
     <section className="cc-card">
       <div className="cc-row">
-        <div><h2>Conexões</h2><p className="cc-note">Uma conexão ativa por igreja. Desconectar libera o espaço para uma nova.</p></div>
-        <Button disabled={live || busy !== null} onClick={() => run("create", () => api.create(), "Conexão criada. Confira o estado abaixo.")}>{busy === "create" ? "Criando…" : "Criar conexão"}</Button>
+        <div><h2>Conexões</h2><p className="cc-note">Escolha o provedor autorizado para esta igreja. Cada conexão mantém seu histórico e suas credenciais separados.</p></div>
+        <div className="cc-actions">
+          {providers === null ? <span className="cc-note" role="status">Verificando provedores…</span>
+            : providers.length === 0 ? <span className="cc-note">Nenhum provedor está disponível para esta igreja.</span>
+            : providers.map(provider => {
+              const occupied = channels.some(channel => channel.provider === provider && isLive(channel));
+              const label = provider === "cloud" ? "Conectar Meta Cloud API" : provider === "evolution" ? "Conectar Evolution" : "Criar conexão simulada";
+              return <Button key={provider} disabled={occupied || busy !== null} onClick={() => run(`create-${provider}`, () => api.create(provider), "Conexão criada. Confira o estado abaixo.")}>{busy === `create-${provider}` ? "Conectando…" : label}</Button>;
+            })}
+        </div>
       </div>
-      {live && <p className="cc-note">Já existe uma conexão ativa; desconecte-a para criar outra.</p>}
       <p className={message?.tone === "error" ? "cc-alert" : "cc-ok"} role={message?.tone === "error" ? "alert" : "status"}>{message?.text}</p>
     </section>
     {channels.length === 0 ? <section className="cc-card" role="status"><h2>Nenhuma conexão</h2><p>Crie a primeira conexão para começar.</p></section>

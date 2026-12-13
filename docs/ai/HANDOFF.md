@@ -1,37 +1,53 @@
 # Handoff entre agentes
 
 ## Agente anterior
-Codex (GPT-6), 2026-12-12.
+Codex (GPT-6), 2026-12-13.
 
 ## Commit de referência
-Branch `hotfix/unified-authentication`, criada da `main` consolidada em `8d88dee545191a35a48b14e73278e8db1be958f2` (RC2). Produção permanece em `3cb6d330b6e2ba1e14f3feae1a3bc29118a37461`.
+Branch `feature/evolution-commercial-integration`, baseada no SHA aprovado
+`782af73dc0b7189fb324c4637d9b219a0dc500c6`.
 
 ## Última entrega
-Unificação da página `/login`: formulário único Supabase e senha, botão para mostrar senha, recuperação Supabase e botão Google opcional pelo Firebase/broker existente quando as flags/provedor estiverem configurados. Facebook e formulários Firebase paralelos foram removidos da página comercial; não há fallback automático nem associação por e-mail. Callback Supabase limpa cookies Firebase antigos. Relatório: `docs/reviews/hotfix-unified-authentication.md`.
-
-`vercel.json` da main desabilitava auto-deploy apenas para `docs/rc2-go-live`; regra específica `hotfix/unified-authentication: false` foi adicionada para evitar deployment/preview automático deste hotfix. A configuração de `main` e do ambiente hospedado não foi alterada.
+Fundação multi-tenant: seleção explícita de provedor na Central; operações resolvem provedor
+persistido após escopo de organização; webhooks Meta/Evolution separados; flags comerciais
+Evolution desligadas por padrão. Decisão e contratos: ADR 0016. Schema existente reutilizado;
+nenhuma migration adicionada.
 
 ## Testes aprovados localmente
-Instalação de dependências via `pnpm install --lockfile=false --ignore-scripts` (sem alterar lockfile; versões dentro das faixas do `package.json`, portanto CI com `npm ci` ainda é necessário).
-
 - `pnpm exec tsc --noEmit` — passou.
-- `pnpm exec eslint` nos arquivos alterados — passou.
-- Vitest focado em autenticação/recuperação: 6 arquivos, 39 testes passaram.
-- `pnpm exec playwright test -c playwright.firebase.config.ts` — 6 testes passaram em desktop/mobile usando fixtures locais; Google foi verificado como botão habilitado, sem credenciais/projeto real.
-- Inspeção com `playwright-cli` local: uma forma em 1280 e 390 px; sem overflow. Revisão não prova Google real ou todas as larguras/dispositivos.
+- `pnpm exec eslint .` — passou.
+- `pnpm exec vitest run` — 70 arquivos, 329 testes passaram.
+- `pnpm exec next build` — passou.
+- `/tmp/salmo23-evolution-backend-py315/bin/python -m pytest -c backend/pyproject.toml backend/tests -q` — passou; casos que exigem PostgreSQL descartável foram ignorados localmente (sem Docker/DSN).
+- Pytest focado de provedores/Central/Cloud/Evolution — passou.
+- `ruff check backend` — passou.
+- `mypy --config-file backend/pyproject.toml backend/app` — passou (43 arquivos).
+- `git diff --check` — passou.
 
-No primeiro CI do PR, typecheck/lint/testes/build, `isolated-sql` e infraestrutura passaram. `auth-stack-smoke` encontrou ambiguidade no locator legado `getByLabel("Senha")`: o nome acessível do novo toggle continha “senha”. O toggle foi ajustado para nome “Mostrar”/“Ocultar”. A execução seguinte então avançou e encontrou que os testes existentes localizam o submit por “Entrar com segurança”; a página mantém o CTA visível “Entrar” e agora oferece esse nome acessível compatível. O teste novo de UI também foi atualizado para validar ambos os nomes. `quality`, `isolated-sql` e infraestrutura passaram novamente; `auth-stack-smoke` será reexecutado após esse ajuste.
+`npm ci` não pôde ser executado: npm não está instalado neste host. `pnpm` foi usado sem
+alteração do lockfile. A inspeção visual Playwright CLI não completou: canal msedge ausente;
+instalador de Edge exige sudo bloqueado por `no-new-privileges`; Firefox/Chromium baixados não
+iniciaram neste host. Playwright de integração do Communication Center depende da stack
+Supabase sintética, indisponível localmente; os testes relacionados passam no CI.
 
 ## Decisões e limites
-- Supabase continua como entrada de e-mail/senha e UUID canônico para contas existentes.
-- Google permanece no fluxo Firebase explicitamente selecionado, que usa `(provider, issuer, subject)` e não vincula por e-mail. Não usar Supabase OAuth nesta tela: o Supabase documenta linking automático por e-mail OAuth.
-- Flags reais do Firebase na produção não foram consultadas e não há logs das tentativas falhas; a causa anterior não pode ser confirmada. Os defaults versionados são `false`.
-- Antes de aprovar, confirmar que Firebase-password não está ativo para usuários existentes em produção, ou definir compatibilidade. O produto não teve alteração de usuários, senhas, privilégios, migrations ou RLS.
+- Credenciais ficam no servidor; seleções persistidas são vinculadas a canal e organização.
+- Meta, Cloud outbox/worker e campanhas existentes permanecem intactos.
+- Sem envio real, dados reais, VPS, migration remota, deploy ou merge.
+- Imagem Evolution v2.3.8 pinada por digest no exemplo privado. Aviso visível a administradores
+e revisão da licença/termos/dependências são pré-requisitos de ativação comercial.
+
+## Arquivos prioritários
+`backend/app/application/whatsapp_channels.py`,
+`backend/app/infrastructure/whatsapp_providers/__init__.py`,
+`backend/app/presentation/whatsapp_channels.py`, Central em `src/components/communication-center/`,
+ADR 0016 e `deploy/evolution/`.
 
 ## Próxima ação
-Reexecutar e revisar CI do PR #23 em https://github.com/FelipeAlves4/koinon/pull/23. Sem merge/deploy automático. Um futuro merge em `main` segue o comportamento de deploy configurado para `main` e requer autorização separada.
+Revisar diff e SQL/RLS CI, commit/push, criar PR em draft e anexá-lo. Depois acompanhar todos os
+jobs antes de declarar CI completo. Fase 02: QR real, reconexão/status, pausa/limites e adapter
+do outbox, com revisão de segurança/operação.
 
-## Salmo23 — logout do painel administrativo
-- A sidebar de `/platform` mostra o e-mail canônico do administrador e a função "Administrador da plataforma", com ação "Sair da conta" reutilizando `LogoutButton` e o Server Action `signOut` existente (Supabase/Firebase e limpeza de cookies).
-- O teste `tests/px06-access.spec.ts` cobre logout, bloqueio de rota após logout, histórico do navegador, novo login e visibilidade móvel. Sem mudanças em usuários, permissões, migrations, Supabase ou deploy.
-- Validação local neste worktree: `npm ci`, `npm run typecheck`, `npm run lint -- --no-warn-ignored` e os testes focados de autenticação/autorização passaram. `npm run test:e2e -- tests/px06-access.spec.ts --workers=1` foi executado, mas os 7 testes foram ignorados porque Docker e a pilha Supabase sintética não estão disponíveis neste ambiente. O job `auth-stack-smoke` do CI prepara a pilha e deve validar o teste novo.
+## Bloqueios
+Browser CLI do host não consegue iniciar browser instalado; sem VPS nem perfil pessoal. Os testes
+PostgreSQL de isolamento/RLS precisam da stack descartável do CI.

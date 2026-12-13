@@ -99,3 +99,12 @@ Não alterar Supabase/Firebase remotos, VPS ou configurações remotas do Vercel
 ## Próxima tarefa
 
 Revisar o PR de `hotfix/unified-authentication`; antes de aprová-lo, confirmar com operador se flags Firebase estão desligadas na produção ou se há usuários Firebase-password ativos que precisam de plano de compatibilidade. Não fazer merge/deploy sem autorização. Depois do hotfix, **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).
+
+## Evolution Integration 01 — provider resolution (2026-12-13)
+
+Authorized branch `feature/evolution-commercial-integration` from approved main SHA
+`782af73dc0b7189fb324c4637d9b219a0dc500c6`. Central now selects a provider per channel and
+resolves it after tenant-scoped lookup. Meta webhook/outbox path preserved. Existing schema
+reused; no migration. Evolution commercial flag is off by default. Decision/contracts:
+`docs/architecture/adr/0016-whatsapp-tenant-provider-resolution.md`; private network example:
+`deploy/evolution/`. Local implementation checks are recorded in HANDOFF; CI, PR and merge are still pending.

@@ -1,0 +1,52 @@
+# Exemplo de topologia privada; não incluído em nenhum compose de produção.
+# Digest obtido do manifesto linux/amd64 de evoapicloud/evolution-api:v2.3.8.
+services:
+  evolution:
+    image: docker.io/evoapicloud/evolution-api@sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3
+    restart: unless-stopped
+    environment:
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?configure secret no gerenciador do host}
+      SERVER_URL: ${EVOLUTION_SERVER_URL:?URL privada alcançável pelo gateway}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: ${EVOLUTION_DATABASE_URL:?credencial PostgreSQL privada}
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_DATA_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/1
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_LOCAL_ENABLED: "false"
+      CONFIG_SESSION_PHONE_VERSION: ${EVOLUTION_WHATSAPP_WEB_VERSION:?defina após validação de compatibilidade}
+    expose:
+      - "8080"
+    networks: [evolution_private]
+    depends_on: [redis]
+    read_only: true
+    tmpfs: [/tmp:size=64m,noexec,nosuid]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "1.75", memory: 1100M }
+    # Sem `ports`: API administrativa não é publicada na internet.
+
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes: [evolution_redis:/data]
+    networks: [evolution_private]
+    read_only: true
+    tmpfs: [/tmp:size=32m,noexec,nosuid]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+networks:
+  evolution_private:
+    internal: true
+volumes:
+  evolution_redis: {}

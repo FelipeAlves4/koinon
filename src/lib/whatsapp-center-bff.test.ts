@@ -39,12 +39,22 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe("allowlist", () => {
   it("only exposes the documented routes", () => {
     expect(allowed("GET", [], true)).toBe(true);
+    expect(allowed("GET", ["providers"], true)).toBe(true);
+    expect(allowed("POST", ["providers"], true)).toBe(false);
     expect(allowed("POST", [CH, "pairing"], true)).toBe(true);
     expect(allowed("GET", [CH, "events"], true)).toBe(true);
     expect(allowed("DELETE", [CH], true)).toBe(false);
     expect(allowed("POST", [CH, "secrets"], true)).toBe(false);
     expect(allowed("GET", ["not-a-uuid"], true)).toBe(false);
     expect(allowed("GET", [CH, "events", "x"], true)).toBe(false);
+  });
+  it("validates the selected provider before forwarding channel creation", async () => {
+    const invalid = await call("POST", [], { body: { provider: "unknown", externalInstanceId: "foreign" } });
+    expect(invalid.status).toBe(400);
+    expect(fetched).toHaveLength(0);
+    const accepted = await call("POST", [], { body: { provider: "evolution" } });
+    expect(accepted.status).toBe(200);
+    expect(fetched[0].init.body).toBe(JSON.stringify({ provider: "evolution" }));
   });
   it("exposes the approved-template routes and nothing wider", () => {
     expect(allowed("GET", ["templates"], false)).toBe(true);

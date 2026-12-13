@@ -244,10 +244,22 @@ def list_channels(organization_id: uuid.UUID) -> ResponseReturnValue:
         channel_view(c) for c in s.list_channels(tenant_context())]}))
 
 
+@channels_blueprint.get(_BASE + "/providers")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def available_providers(organization_id: uuid.UUID) -> ResponseReturnValue:
+    return _guarded(lambda s: _json({"items": [
+        {"provider": name} for name in s.available_providers(tenant_context())]}))
+
+
 @channels_blueprint.post(_BASE)  # type: ignore[type-var]
 @require_tenant(roles=_MANAGER)
 def create_channel(organization_id: uuid.UUID) -> ResponseReturnValue:
-    return _guarded(lambda s: _json(channel_view(s.create_channel(tenant_context())), 201))
+    body = request.get_json(silent=True)
+    if (not isinstance(body, dict) or set(body) != {"provider"}
+            or body.get("provider") not in {"mock", "cloud", "evolution"}):
+        return _error("invalid_request", 400)
+    return _guarded(lambda s: _json(channel_view(
+        s.create_channel(tenant_context(), body["provider"])), 201))
 
 
 @channels_blueprint.get(_BASE + "/<uuid:channel_id>")  # type: ignore[type-var]
@@ -452,7 +464,7 @@ def evolution_webhook() -> ResponseReturnValue:
     HMAC); the organization is resolved from the stored channel, never from the payload. The
     answer never reveals whether an instance exists."""
     service = _service()
-    if service is None:
+    if service is None or not service.provider_enabled("evolution"):
         return _error("not_found", 404)
     expected = current_app.extensions["koinon_settings"].evolution_webhook_secret
     if not valid_webhook_secret(request.headers.get("x-salmo23-webhook-secret"), expected):
@@ -464,7 +476,7 @@ def evolution_webhook() -> ResponseReturnValue:
     if payload is None:
         return _error("invalid_request", 400)
     try:
-        result = service.ingest_event(payload)
+        result = service.ingest_event("evolution", payload)
     except Exception:  # noqa: BLE001 - provider must retry; no detail is returned
         logger.exception("whatsapp_webhook failed")
         return _error("unavailable", 503)
@@ -474,9 +486,9 @@ def evolution_webhook() -> ResponseReturnValue:
 
 
 def _cloud_ready() -> ChannelService | None:
-    """The Meta endpoints exist only while the Cloud API is the deliberately active provider."""
+    """Meta webhooks remain independent of the provider selected by any other organization."""
     service = _service()
-    return service if service is not None and service.active_provider_name() == "cloud" else None
+    return service if service is not None and service.provider_enabled("cloud") else None
 
 
 @channels_blueprint.get("/communication/whatsapp/cloud/webhook")
@@ -516,7 +528,7 @@ def cloud_webhook() -> ResponseReturnValue:
     except ValueError:
         return _error("invalid_request", 400)
     try:
-        result = service.ingest_event(payload)
+        result = service.ingest_event("cloud", payload)
     except Exception:  # noqa: BLE001 - Meta retries on a non-2xx; no detail is returned
         logger.exception("whatsapp_cloud_webhook failed")
         return _error("unavailable", 503)

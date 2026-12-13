@@ -53,3 +53,28 @@ Backend (`.env` local, nunca versionado): `KOINON_ENV=development`, `KOINON_WHAT
 - Evolution real segue **não homologada**; webhook público, campanhas, filas reais, inbox completo e créditos continuam fora de escopo. O segredo de idempotência e a sua rotação são operacionais (documentados acima), sem cofre integrado.
 - O painel de simulação aparece quando a flag web está ligada e o canal é simulado; a proteção real é o backend (404 sem a flag e fora de dev/test).
 - Reconciliação por beat compartilha o DSN do gateway: confirmar no deploy que o worker tem a mesma variável (nada foi aplicado fora do ambiente local/CI).
+
+## Evolution multi-tenant foundation (2026-12-13)
+
+Implemented on `feature/evolution-commercial-integration`: provider selection is explicit at
+channel creation (`mock`, `cloud`, `evolution`), then all channel operations resolve the
+persisted provider after tenant-scoped lookup. Cloud webhooks no longer depend on a global
+provider selector; Meta's signed webhook and its outbox/campaign worker remain intact. The
+BFF allowlists provider listing and validates creation input. Evolution is gated by both
+`KOINON_EVOLUTION_ENABLED` and (in staging/production) `KOINON_EVOLUTION_COMMERCIAL_ENABLED`,
+which defaults off. The legacy `KOINON_WHATSAPP_CONNECTIONS_PROVIDER` remains only for legacy
+configuration compatibility and does not route Central operations.
+
+No migration was added after audit: the channel's organization/provider binding, composite
+foreign keys, RLS, and server-only write functions already establish ownership. The ledger
+keeps message bodies and provider secrets out of frontend-visible queries. This phase does not
+send real Evolution messages or connect the campaigns/outbox; see [ADR 0016](../architecture/adr/0016-whatsapp-tenant-provider-resolution.md)
+and the private-network [Evolution reference](../../deploy/evolution/README.md).
+
+Commercial license review: the pinned v2.3.8 source uses Apache 2.0 with extra conditions,
+including an administrator-visible notice when used in a project; frontend console branding
+must be retained if those frontend components are used. Confirm obligations against the exact
+tag and its dependencies before commercial enablement. The official repository also identifies
+v2.4.0 as introducing runtime license activation, so upgrades require a new license/behavior
+review. Sources: [v2.3.8 release](https://github.com/evolution-foundation/evolution-api/releases/tag/2.3.8),
+[license](https://github.com/evolution-foundation/evolution-api/blob/main/LICENSE).

@@ -9,8 +9,39 @@ from app.domain.whatsapp_provider import (
     EventType,
     MessageState,
     NormalizedEvent,
+    ProviderDisabled,
     advance_message_state,
 )
+
+
+class ProviderRegistry:
+    """Synthetic provider resolver for unit tests; channels select from this fixed registry."""
+
+    def __init__(self, providers: dict[str, object]) -> None:
+        self.providers = providers
+
+    def resolve(self, provider_name: str):
+        provider = self.providers.get(provider_name)
+        if provider is None:
+            raise ProviderDisabled("provider_not_enabled")
+        return provider
+
+    def enabled(self, provider_name: str) -> bool:
+        return provider_name in self.providers
+
+    def available_for(self, organization_id: str) -> list[str]:
+        return list(self.providers)
+
+
+class DisabledProviderRegistry:
+    def resolve(self, provider_name: str):
+        raise ProviderDisabled()
+
+    def enabled(self, provider_name: str) -> bool:
+        return False
+
+    def available_for(self, organization_id: str) -> list[str]:
+        return []
 
 
 class MemoryChannelStore:
