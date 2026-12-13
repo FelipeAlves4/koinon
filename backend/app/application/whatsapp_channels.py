@@ -75,6 +75,8 @@ class Channel:
     simulated: bool
     last_change_at: str | None = None
     last_failure_code: str | None = None
+    phone_number: str | None = None
+    sending_paused: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +97,12 @@ class ChannelStore(Protocol):
 
     def set_state(self, channel_id: str, organization_id: str, state: ConnectionState,
                   failure_code: str | None) -> None: ...
+
+    def set_phone(
+        self, channel_id: str, organization_id: str, phone_number: str | None
+    ) -> None: ...
+
+    def set_sending_paused(self, channel_id: str, organization_id: str, paused: bool) -> None: ...
 
     def message_begin(self, channel_id: str, organization_id: str, idempotency_key: str,
                       person_id: str | None, purpose: str, body_length: int,
@@ -274,8 +282,11 @@ class ChannelService:
         try:
             info = provider.create_connection(external_id)
         except ProviderError as error:
-            self._store.set_state(channel_id, context.organization_id, ConnectionState.FAILED,
-                                  error.code)
+            # A timeout/server failure may have created the remote instance. Keep the reserved
+            # channel live so a repeated click cannot create another instance blindly.
+            state = (ConnectionState.DEGRADED if isinstance(error, ProviderTimeout)
+                     else ConnectionState.FAILED)
+            self._store.set_state(channel_id, context.organization_id, state, error.code)
             raise
         # Real providers push state/receipts to our endpoint; without it the channel would never
         # learn about delivery. Registered on creation so every instance is wired the same way.
@@ -284,10 +295,14 @@ class ChannelService:
             try:
                 configure(external_id, self._webhook_url, self._webhook_secret)
             except ProviderError as error:
+                # The remote instance exists; preserve the reservation until the operator
+                # repairs its webhook or disconnects it. Never create a replacement blindly.
                 self._store.set_state(channel_id, context.organization_id,
-                                      ConnectionState.FAILED, error.code)
+                                      ConnectionState.DEGRADED, error.code)
                 raise
         self._store.set_state(channel_id, context.organization_id, info.state, info.failure_code)
+        if info.phone_number is not None:
+            self._store.set_phone(channel_id, context.organization_id, info.phone_number)
         return self._channel(context, channel_id)
 
     def refresh_status(self, context: TenantContext, channel_id: str) -> Channel:
@@ -302,31 +317,53 @@ class ChannelService:
                 return self._channel(context, channel_id)
             raise
         self._store.set_state(channel_id, context.organization_id, info.state, info.failure_code)
+        if provider.name == "evolution":
+            self._store.set_phone(channel_id, context.organization_id, info.phone_number)
         return self._channel(context, channel_id)
 
     def pairing_qr(self, context: TenantContext, channel_id: str) -> PairingQr:
         """Transient: returned to the caller only, never stored or logged."""
         self._require_manager(context)
         channel, provider = self._bound(context, channel_id)
-        qr = provider.get_pairing_qr(channel.external_instance_id)
+        reconnecting = channel.state is ConnectionState.DISCONNECTED
+        if reconnecting and provider.name != "evolution":
+            raise ProviderProtocolError("not_awaiting_pairing")
+        if channel.state not in {ConnectionState.CONNECTING, ConnectionState.AWAITING_PAIRING,
+                                 ConnectionState.DEGRADED, ConnectionState.DISCONNECTED}:
+            raise ProviderProtocolError("not_awaiting_pairing")
+        if reconnecting:
+            # Reserve the channel's unique live slot before the remote connect call.
+            self._store.set_state(channel_id, context.organization_id,
+                                  ConnectionState.CONNECTING, None)
+        try:
+            qr = provider.get_pairing_qr(channel.external_instance_id)
+        except ProviderError as error:
+            if reconnecting and not error.safe_to_retry:
+                self._store.set_state(channel_id, context.organization_id,
+                                      ConnectionState.DEGRADED, error.code)
+            raise
+        self._store.set_state(channel_id, context.organization_id,
+                              ConnectionState.AWAITING_PAIRING, None)
         self._store.record_pairing_requested(channel_id, context.organization_id)
         return qr
 
     def disconnect(self, context: TenantContext, channel_id: str) -> Channel:
         self._require_manager(context)
         channel = self._channel(context, channel_id)
-        try:
-            provider: WhatsAppProvider | None = self._provider(channel.provider)
-        except ProviderError:
-            provider = None
-        if provider is None or channel.simulated != provider.capabilities.simulated:
-            # A link left by another provider (or with none active) can never be driven by the
-            # current one: closing it must not need that provider, so it is only closed here.
-            # No provider call is made and nothing is sent anywhere.
-            state = ConnectionState.DISCONNECTED
-        else:
-            state = provider.disconnect(channel.external_instance_id).state
+        provider = self._provider_resolver.resolve(channel.provider)
+        if channel.simulated != provider.capabilities.simulated:
+            raise ChannelProviderMismatch()
+        state = provider.disconnect(channel.external_instance_id).state
         self._store.set_state(channel_id, context.organization_id, state, None)
+        if provider.name == "evolution":
+            self._store.set_phone(channel_id, context.organization_id, None)
+        return self._channel(context, channel_id)
+
+    def set_sending_paused(self, context: TenantContext, channel_id: str,
+                           paused: bool) -> Channel:
+        self._require_manager(context)
+        self._channel(context, channel_id)
+        self._store.set_sending_paused(channel_id, context.organization_id, paused)
         return self._channel(context, channel_id)
 
     # -- sending ---------------------------------------------------------------------------
@@ -370,6 +407,8 @@ class ChannelService:
             raise SendRefused("provider_mismatch") from None
         if channel.state is not ConnectionState.CONNECTED:
             raise SendRefused("channel_not_connected")
+        if channel.sending_paused:
+            raise SendRefused("sending_paused")
         if self._recipients is None:
             raise SendRefused("recipient_policy_unavailable")  # fail closed
         number = self._authorized(provider, context, person_id, purpose, "livre")
@@ -434,6 +473,8 @@ class ChannelService:
             raise SendRefused("templates_unavailable")
         if channel.state is not ConnectionState.CONNECTED:
             raise SendRefused("channel_not_connected")
+        if channel.sending_paused:
+            raise SendRefused("sending_paused")
         if self._recipients is None:
             raise SendRefused("recipient_policy_unavailable")
         rendered = self._templates.render(context.organization_id, person_id, template_id, texts)

@@ -242,14 +242,19 @@ def test_evolution_uses_documented_routes_headers_and_origin() -> None:
     provider, t = evolution(
         ok({"instance": {"instanceName": "s23-aaaa"}, "hash": "instance-token"}, 201),
         ok({"instance": {"state": "open"}}),
+        ok([{"instanceName": "s23-aaaa", "owner": "5511999990000@s.whatsapp.net",
+             "apikey": "must-never-leak"}]),
         ok({"code": "2@abc", "count": 1}),
         ok({"status": "SUCCESS"}),
         ok({"key": {"id": "WAID1"}, "status": "PENDING"}, 201),
         ok([]),
     )
     assert provider.create_connection("s23-aaaa").state is ConnectionState.CONNECTING
-    assert provider.get_connection_status("s23-aaaa").state is ConnectionState.CONNECTED
-    assert provider.get_pairing_qr("s23-aaaa").payload == "2@abc"
+    status = provider.get_connection_status("s23-aaaa")
+    assert status.state is ConnectionState.CONNECTED and status.phone_number == "5511999990000"
+    assert "must-never-leak" not in repr(status)
+    qr = provider.get_pairing_qr("s23-aaaa")
+    assert qr.payload == "2@abc" and qr.expires_at is not None
     assert provider.disconnect("s23-aaaa").state is ConnectionState.DISCONNECTED
     sent = provider.send_text("s23-aaaa", "5511999990000", "oi")
     assert sent.state is MessageState.ACCEPTED and sent.external_message_id == "WAID1"
@@ -258,6 +263,7 @@ def test_evolution_uses_documented_routes_headers_and_origin() -> None:
     assert routes == [
         ("POST", "/instance/create"),
         ("GET", "/instance/connectionState/s23-aaaa"),
+        ("GET", "/instance/fetchInstances?instanceName=s23-aaaa"),
         ("GET", "/instance/connect/s23-aaaa"),
         ("DELETE", "/instance/logout/s23-aaaa"),
         ("POST", "/message/sendText/s23-aaaa"),
@@ -266,7 +272,7 @@ def test_evolution_uses_documented_routes_headers_and_origin() -> None:
     for index, (_, _, headers, _, timeout) in enumerate(t.calls):
         assert headers["apikey"] == KEY and headers["Origin"] == "http://127.0.0.1:18080"
         assert timeout == (30.0 if index == 0 else 7.0)  # only create waits for the QR
-    assert json.loads(t.calls[4][3]) == {"number": "5511999990000", "text": "oi"}
+    assert json.loads(t.calls[5][3]) == {"number": "5511999990000", "text": "oi"}
     assert json.loads(t.calls[0][3])["integration"] == "WHATSAPP-BAILEYS"
 
 
@@ -503,7 +509,7 @@ def test_create_connect_state_logout_and_send_follow_the_source_shapes() -> None
     created = provider.create_connection("s23-fixture")
     assert created.state is ConnectionState.AWAITING_PAIRING  # qrcode.code present
     assert "synthetic-instance-token" not in repr(created)
-    assert provider.get_pairing_qr("s23-fixture").payload == "2@synthetic-qr-fixture"
+    assert provider.get_pairing_qr("s23-fixture").payload == "data:image/png;base64,AAAA"
     assert provider.get_connection_status("s23-fixture").state is ConnectionState.CONNECTING
     assert provider.disconnect("s23-fixture").state is ConnectionState.DISCONNECTED
     sent = provider.send_text("s23-fixture", "5511999990000", "oi")
@@ -519,6 +525,20 @@ def test_create_connect_state_logout_and_send_follow_the_source_shapes() -> None
 def test_create_without_qr_is_connecting() -> None:
     provider, _ = evolution(ok({**fx("create_instance_response"), "qrcode": None}, 201))
     assert provider.create_connection("s23-fixture").state is ConnectionState.CONNECTING
+
+
+def test_create_timeout_is_uncertain_and_never_safe_to_retry() -> None:
+    provider, _ = evolution(TransportTimeout())
+    with pytest.raises(ProviderTimeout) as error:
+        provider.create_connection("s23-fixture")
+    assert not error.value.safe_to_retry
+
+
+def test_real_qr_image_is_returned_as_transient_data_uri() -> None:
+    provider, _ = evolution(ok({"base64": "iVBORw0KGgo=", "code": "2@synthetic", "count": 1}))
+    qr = provider.get_pairing_qr("s23-fixture")
+    assert qr.payload == "data:image/png;base64,iVBORw0KGgo="
+    assert qr.expires_at is not None
 
 
 def test_connect_edge_cases_from_the_controller() -> None:
@@ -547,7 +567,7 @@ def test_disconnect_of_an_already_closed_instance_is_idempotent() -> None:
     )
     assert provider.disconnect("s23-fixture").state is ConnectionState.DISCONNECTED
     assert [c[0] for c in t.calls] == ["DELETE", "GET"]
-    still_open, _ = evolution(HttpResponse(400, b"{}"), ok(fx("connection_state_open")))
+    still_open, _ = evolution(HttpResponse(400, b"{}"), ok(fx("connection_state_open")), ok([]))
     with pytest.raises(ProviderRejected):
         still_open.disconnect("s23-fixture")
 

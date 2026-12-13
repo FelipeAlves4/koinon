@@ -26,7 +26,7 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: "Parear conexão
 async function open(page: Page, ready = true) {
   await page.getByRole("button", { name: "Parear" }).click();
   await expect(dialog(page)).toBeVisible();
-  if (ready) await expect(dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" })).toBeVisible();
+  if (ready) await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
 }
 const tick = async (page: Page, ms: number) => { await page.clock.runFor(ms); await page.evaluate(() => new Promise(r => setTimeout(r, 0))); };
 
@@ -43,26 +43,26 @@ test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do
     expect(errors).toEqual([]);
   });
 
-  test("o QR expira, some, e Novo pareamento gera outro código", async ({ page }) => {
+  test("o QR expira, some, e Novo QR Code gera outro código", async ({ page }) => {
     await start(page, { ttlMs: 10_000 });
     await open(page);
-    const qr = dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" });
+    const qr = dialog(page).getByRole("img", { name: "QR Code de demonstração" });
     await tick(page, 11_000);
     await expect(dialog(page).getByText("Código expirado.")).toBeVisible();
     await expect(qr).toBeHidden();
-    await dialog(page).getByRole("button", { name: "Novo pareamento" }).click();
+    await dialog(page).getByRole("button", { name: "Novo QR Code" }).click();
     await expect(qr).toBeVisible();
     expect((await calls(page)).pairing).toBe(2);
     await expect(dialog(page).getByText(/Expira em \d+s\./)).toBeVisible();
   });
 
-  test("serviço indisponível no pedido do código: mensagem, e Novo pareamento recupera", async ({ page }) => {
+  test("serviço indisponível no pedido do código: mensagem, e Novo QR Code recupera", async ({ page }) => {
     await start(page, { failPairing: 1 });
     await open(page, false);
     await expect(dialog(page).getByRole("alert")).toBeVisible();
-    await expect(dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" })).toBeHidden();
-    await dialog(page).getByRole("button", { name: "Novo pareamento" }).click();
-    await expect(dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" })).toBeVisible();
+    await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeHidden();
+    await dialog(page).getByRole("button", { name: "Novo QR Code" }).click();
+    await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
     await expect(dialog(page).getByRole("alert")).toBeHidden();
   });
 

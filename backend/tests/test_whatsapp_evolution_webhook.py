@@ -100,5 +100,5 @@ def test_create_registers_webhook_and_failure_marks_channel_failed():
     )
     with pytest.raises(ProviderTimeout):
         service.create_channel(other, "evolution")
-    failed = [c for c in service.list_channels(other) if c.state is ConnectionState.FAILED]
+    failed = [c for c in service.list_channels(other) if c.state is ConnectionState.DEGRADED]
     assert len(failed) == 1

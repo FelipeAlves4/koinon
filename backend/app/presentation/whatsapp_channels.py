@@ -76,6 +76,7 @@ _SEND_ERRORS: dict[str, tuple[str, int]] = {
     "templates_unavailable": ("templates_unavailable", 409),
     "recipient_policy_unavailable": ("dependency_unavailable", 503),
     "idempotency_unavailable": ("dependency_unavailable", 503),
+    "sending_paused": ("sending_paused", 423),
 }
 _CAPABILITIES: dict[str, Capabilities] = {
     "mock": MockWhatsAppProvider.capabilities,
@@ -107,6 +108,7 @@ def channel_view(channel: Channel) -> dict[str, Any]:
         "id": channel.id, "provider": channel.provider, "state": channel.state.value,
         "simulated": channel.simulated, "lastChangeAt": channel.last_change_at,
         "lastFailure": channel.last_failure_code,
+        "phoneNumber": channel.phone_number, "sendingPaused": channel.sending_paused,
         "capabilities": None if caps is None else {
             "qrPairing": caps.qr_pairing, "deliveryReceipts": caps.delivery_receipts,
             "officialApi": caps.official_api},
@@ -272,14 +274,23 @@ def get_channel(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseRe
 @channels_blueprint.post(_BASE + "/<uuid:channel_id>/refresh")  # type: ignore[type-var]
 @require_tenant(roles=_MANAGER)
 def refresh(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
-    return _guarded(lambda s: _json(channel_view(
-        s.refresh_status(tenant_context(), str(channel_id)))))
+    def run(service: ChannelService) -> ResponseReturnValue:
+        limiter = current_app.extensions.get("koinon_rate_limiter")
+        if limiter is not None and not limiter.allow(
+                "wa-channel-status", str(organization_id), 15, 60):
+            return _error("rate_limited", 429)
+        return _json(channel_view(service.refresh_status(tenant_context(), str(channel_id))))
+    return _guarded(run)
 
 
 @channels_blueprint.post(_BASE + "/<uuid:channel_id>/pairing")  # type: ignore[type-var]
 @require_tenant(roles=_MANAGER)
 def pairing(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
     def run(service: ChannelService) -> ResponseReturnValue:
+        limiter = current_app.extensions.get("koinon_rate_limiter")
+        if limiter is not None and not limiter.allow(
+                "wa-channel-pairing", str(organization_id), 6, 60):
+            return _error("rate_limited", 429)
         qr = service.pairing_qr(tenant_context(), str(channel_id))
         expires: datetime | None = qr.expires_at
         # Transient by design: returned once, never stored, logged or cached.
@@ -293,6 +304,17 @@ def pairing(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturn
 def disconnect(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
     return _guarded(lambda s: _json(channel_view(
         s.disconnect(tenant_context(), str(channel_id)))))
+
+
+@channels_blueprint.post(_BASE + "/<uuid:channel_id>/pause")  # type: ignore[type-var]
+@require_tenant(roles=_MANAGER)
+def pause_sending(organization_id: uuid.UUID, channel_id: uuid.UUID) -> ResponseReturnValue:
+    body = request.get_json(silent=True)
+    if (not isinstance(body, dict) or set(body) != {"paused"}
+            or not isinstance(body["paused"], bool)):
+        return _error("invalid_request", 400)
+    return _guarded(lambda s: _json(channel_view(
+        s.set_sending_paused(tenant_context(), str(channel_id), body["paused"]))))
 
 
 @channels_blueprint.get(_BASE + "/<uuid:channel_id>/messages")  # type: ignore[type-var]

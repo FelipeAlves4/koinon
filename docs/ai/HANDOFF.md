@@ -70,3 +70,33 @@ determinístico, e que UI Center, backend, schema e provedor têm dependências 
 ## Bloqueios
 Browser CLI do host não consegue iniciar browser instalado; sem VPS nem perfil pessoal. Os testes
 PostgreSQL de isolamento/RLS precisam da stack descartável do CI.
+
+## Fase 02 — conexão Evolution real (em andamento)
+
+Base de trabalho: SHA `23fa9eab6ef83d22f0a981320b8bdd03e746432e`, PR #24 draft. Mudanças locais
+acrescentam QR Evolution transitório, polling status, número conectado, reconexão/desconexão,
+pausa operacional atômica, flags seguras no perfil opt-in WA-LAB e migration aditiva para número
+e pause. O `ChannelService` e ledger/idempotência existentes continuam a autorizar envio; Cloud
+outbox/campanhas não foram alterados. Webhooks da Meta e Evolution continuam independentes.
+
+Runbook manual novo: `docs/operations/wa02-evolution-real-homologation.md`. Stack `deploy/evolution`
+usa imagem Evolution, Redis e PostgreSQL com digests, sem portas publicadas, redes privadas para
+dados, saída Evolution separada com requisito de firewall; rollback não remove volumes. Perfil
+real de HML mantém Mock e simulação false na API e web; seletor global fica só por compatibilidade
+e não escolhe canal. Connect AI permanece inalterado.
+
+Validação local concluída: pytest backend inteiro passou nos testes executáveis; os testes que
+precisam da stack PostgreSQL foram ignorados porque Docker não está instalado. Ruff e mypy
+passaram. `pnpm run typecheck`, ESLint (focos alterados), Vitest focado da Central (33/33) e
+`pnpm run build` passaram. Vitest completo teve 69/70 arquivos e 327 testes aprovados, 2 skip e
+1 suíte falhou ao iniciar o servidor Flask sintético na janela fixa de 5 s; a sonda manual
+do mesmo fixture alcançou `/health/live` em 200 após cerca de 4,5 s. Não houve falha nos
+módulos WhatsApp. Playwright
+`tests/design-system.spec.ts` passou 13/13, incluindo teclado, mobile 320/390, desktop 1440 e
+diálogo; `tests/mobile-navigation.spec.ts` passou o pareamento mobile. A jornada inteira da
+Central/Mock foi pulada por falta das envs/stack Supabase sintética. Compose YAML, scripts Bash,
+Python de política e `git diff --check` foram validados localmente.
+
+Docker não existe neste host; migrations/RLS/PostgreSQL e política de infraestrutura ficam para
+os jobs do CI. Pareamento/envio real continuam pendentes do operador; nenhuma migration remota,
+VPS, Supabase remoto, merge ou deploy foi executado.

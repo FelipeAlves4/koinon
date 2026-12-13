@@ -41,7 +41,7 @@ test.describe("Central de Comunicação (Fase 02) com Mock persistente e dados s
     await page.getByRole("button", { name: "Parear" }).click();
     const dialog = page.getByRole("dialog", { name: "Parear conexão" });
     await expect(dialog.getByText("QR SIMULADO — demonstração.")).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "Código de pareamento de demonstração" })).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
 
     // 5. Complete the simulated pairing.
     await dialog.getByRole("button", { name: "Concluir pareamento simulado" }).click();

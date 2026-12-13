@@ -366,8 +366,10 @@ def test_a_real_channel_is_never_driven_through_the_mock(world) -> None:
         with pytest.raises(ProviderDisabled):
             call()
     assert mock.sent == []
-    # The orphan can still be closed (locally), so it never blocks a new connection.
-    assert service.disconnect(ctx(ORG_A), "ch-real").state is ConnectionState.DISCONNECTED
+    # A disabled provider cannot confirm a remote disconnection; preserve fail-closed state.
+    with pytest.raises(ProviderDisabled):
+        service.disconnect(ctx(ORG_A), "ch-real")
+    assert store.channels["ch-real"]["state"] is ConnectionState.CONNECTED
     assert mock.sent == []
 
 

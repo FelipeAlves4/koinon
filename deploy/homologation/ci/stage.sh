@@ -402,7 +402,10 @@ wa-lab)
   check "wa-lab.sh check aprova a configuração do laboratório" bash "$WA" check
   bash "$WA" on 2>&1 | tee -a "$EVID/wa-lab.txt" | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 6
   prov="$(dc exec -T api printenv KOINON_WHATSAPP_CONNECTIONS_PROVIDER | tr -d '\r')"
-  check "api com provedor evolution durante o perfil" [ "$prov" = "evolution" ]
+  check "seletor global legado fica inerte (a Central resolve provider pelo canal)" [ "$prov" = "mock" ]
+  check "perfil Evolution real mantém Mock e simulação desligados" bash -c '[ "$1" = false ] && [ "$2" = false ]' _ "$(dc exec -T api printenv KOINON_WHATSAPP_MOCK_ENABLED | tr -d '\r')" "$(dc exec -T api printenv KOINON_WHATSAPP_SIMULATION_ENABLED | tr -d '\r')"
+  check "perfil Evolution real mantém simulação desligada no BFF" [ "$(dc exec -T web printenv KOINON_WHATSAPP_SIMULATION_ENABLED | tr -d '\r')" = "false" ]
+  check "flag Evolution comercial explicitamente ativa só no perfil" bash -c '[ "$1" = true ] && [ "$2" = true ]' _ "$(dc exec -T api printenv KOINON_EVOLUTION_ENABLED | tr -d '\r')" "$(dc exec -T api printenv KOINON_EVOLUTION_COMMERCIAL_ENABLED | tr -d '\r')"
   check "o portão está saudável" [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT" --filter "label=com.docker.compose.service=wa-gw")")" = healthy ]
   check "borda da homologação continua na mesma porta com o perfil ligado" [ "$(envval HML_EDGE_PORT)" = "$edge_port" ]
   check "a borda continua respondendo" curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$edge_port/healthz"

@@ -32,7 +32,8 @@ export function createCenterApi(organizationId: string, fetcher: typeof fetch = 
     providers: (signal?: AbortSignal) => call<{ items: { provider: "mock" | "cloud" | "evolution" }[] }>("/providers", {}, signal),
     create: (provider: "mock" | "cloud" | "evolution") => post<Channel>("", { provider }),
     get: (id: string, signal?: AbortSignal) => call<Channel>(`/${id}`, {}, signal),
-    refresh: (id: string) => post<Channel>(`/${id}/refresh`),
+    refresh: (id: string, signal?: AbortSignal) => post<Channel>(`/${id}/refresh`, undefined, undefined, signal),
+    pause: (id: string, paused: boolean) => post<Channel>(`/${id}/pause`, { paused }),
     pairing: (id: string, signal?: AbortSignal) => post<Pairing>(`/${id}/pairing`, undefined, undefined, signal),
     disconnect: (id: string) => post<Channel>(`/${id}/disconnect`),
     messages: (id: string, cursor?: string | null, signal?: AbortSignal) =>
@@ -67,6 +68,7 @@ export const errorText: Record<string, string> = {
   templates_unavailable: "Esta conexão não envia modelos aprovados.",
   not_awaiting_pairing: "A conexão não está aguardando pareamento.",
   rate_limited: "Muitas tentativas. Aguarde um instante e tente de novo.",
+  sending_paused: "Os envios deste canal estão pausados pelo gestor.",
   invalid_request: "Revise os dados informados.",
   timeout: "O envio demorou demais. O estado será conferido no histórico; não envie de novo antes de verificar.",
   network: "Sem conexão com o servidor. Tente novamente.",

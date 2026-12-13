@@ -2,7 +2,7 @@
 # Perfil OPCIONAL WA-LAB da homologação (laboratório WhatsApp / Evolution, WA 01). Nunca é carregado por up.sh, down.sh nem preflight.
 # Uso: wa-lab.sh status            somente leitura: estado do perfil, redes, portas, provedor ativo (nomes, nunca valores)
 #      wa-lab.sh check             valida wa-lab.env, a política do overlay renderizado e o contêiner da Evolution (não altera nada)
-#      wa-lab.sh on                liga: portão wa-gw + api com provedor Evolution + conecta a Evolution à rede wa-lab
+#      wa-lab.sh on                liga: portão wa-gw + flags Evolution reais + conecta Evolution à rede wa-lab
 #      wa-lab.sh probe             prova o isolamento a partir da rede wa-lab (mesma posição da Evolution) e a partir da api
 #      wa-lab.sh off               desliga: desconecta a Evolution, remove o portão e as redes wa-*, recria a api em Mock (configuração convencional)
 # Não toca no contêiner, nos volumes nem nas instâncias da Evolution (só conecta/desconecta UMA rede). Sem prune, sem down -v.
@@ -94,7 +94,7 @@ gw_id() { docker_ ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT
 case "$cmd" in
 status)
   log "Perfil WA-LAB da homologação $HML_PROJECT (somente leitura; nenhum valor secreto é impresso)"
-  log "provedor ativo da api: $(api_provider || echo '?') | variáveis KOINON_EVOLUTION_* na api: $(api_has_evolution_env && echo sim || echo não)"
+  log "seletor legado da api: $(api_provider || echo '?') (a Central resolve por canal) | variáveis KOINON_EVOLUTION_* na api: $(api_has_evolution_env && echo sim || echo não)"
   gid="$(gw_id)"
   if [ -n "$gid" ]; then log "portão wa-gw: presente ($(docker_ inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$gid"))"; else log "portão wa-gw: ausente"; fi
   for n in "$NET_API" "$NET_LAB"; do

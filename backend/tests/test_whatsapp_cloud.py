@@ -547,8 +547,8 @@ def test_an_accepted_send_carries_no_failure() -> None:
     assert record.state is MessageState.ACCEPTED and record.failure_code is None
 
 
-def test_a_link_of_another_provider_can_be_disconnected_without_calling_any_provider() -> None:
-    """Mock link left behind while Cloud is the active provider: closing it must not deadlock."""
+def test_a_link_of_another_provider_is_not_driven_by_the_cloud_service() -> None:
+    """A Cloud-only resolver cannot operate a persisted Mock channel."""
     service, store, graph, _ = build()
     mock = MockWhatsAppProvider("test")
     legacy = ChannelService(
@@ -556,10 +556,10 @@ def test_a_link_of_another_provider_can_be_disconnected_without_calling_any_prov
     )
     old = legacy.create_channel(ctx(), "mock")
     requests_before = len(graph.requests)
-    closed = service.disconnect(ctx(), old.id)  # the active provider is cloud
-    assert closed.state is ConnectionState.DISCONNECTED
-    assert len(graph.requests) == requests_before  # nothing went to Meta
-    # and the church can now create its Cloud connection
+    with pytest.raises(ProviderDisabled):
+        service.disconnect(ctx(), old.id)  # never route the Mock channel through Cloud
+    assert store.get(old.id, ORG_A).state is ConnectionState.AWAITING_PAIRING
+    assert len(graph.requests) == requests_before
     assert connected(service, graph).state is ConnectionState.CONNECTED
 
 
@@ -579,14 +579,12 @@ def test_disconnect_still_requires_the_owning_organization_and_the_manager_role(
     assert store.channels[old.id]["state"] is not ConnectionState.DISCONNECTED
 
 
-def test_a_link_can_be_closed_when_no_provider_is_enabled() -> None:
+def test_disconnect_fails_closed_when_its_provider_is_disabled() -> None:
     service, store, graph, _ = build()
     channel = connected(service, graph)
 
-    def off() -> Any:
-        raise ProviderDisabled("off")
-
-    closed = ChannelService(
-        DisabledProviderRegistry(), store, Recipients(), fingerprint_secrets=(SECRET,)
-    ).disconnect(ctx(), channel.id)
-    assert closed.state is ConnectionState.DISCONNECTED
+    with pytest.raises(ProviderDisabled):
+        ChannelService(
+            DisabledProviderRegistry(), store, Recipients(), fingerprint_secrets=(SECRET,)
+        ).disconnect(ctx(), channel.id)
+    assert store.get(channel.id, ORG_A).state is ConnectionState.CONNECTED

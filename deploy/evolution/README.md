@@ -1,10 +1,10 @@
 # Evolution API — topologia privada de referência
 
-Este arquivo é um exemplo isolado para revisão; não é carregado por `docker-compose.production.yml`, não foi executado e não configura a VPS. O digest Evolution fixa a imagem `v2.3.8` (manifesto linux/amd64 consultado no registry). Revalidar assinatura, vulnerabilidades e proveniência antes de qualquer uso; manter digest, não tag flutuante. Redis está fixado em `7.4.2-alpine`; também deve ser resolvido para digest antes de produção.
+Este arquivo é um exemplo isolado para revisão; não é carregado por `docker-compose.production.yml`, não foi executado e não configura a VPS. Os digests fixam Evolution `v2.3.8`, Redis `7.4.2-alpine` e PostgreSQL `17.5-alpine` (manifestos linux/amd64). Revalidar assinatura, vulnerabilidades e proveniência antes de qualquer uso; manter digest, não tag flutuante. Roteiro manual completo para homologação: [`wa02-evolution-real-homologation.md`](../../docs/operations/wa02-evolution-real-homologation.md).
 
 ## Rede e segredos
 
-Não há `ports` no serviço Evolution. `expose` só documenta a porta para redes Docker conectadas e não publica a API no host. Conectar somente um gateway autenticado da aplicação à rede privada; restringir egress de forma independente no firewall/host. O serviço precisa de egress para WhatsApp Web, então rede Docker `internal` não basta para operação real. Não oferecer dashboard/API administrativa publicamente. Não colocar API key, URL com senha ou tokens em arquivos versionados ou logs. Os placeholders precisam vir do gerenciador de segredos do host. O gateway deve validar o destino fixo do operador e encaminhar apenas os endpoints necessários.
+Não há `ports` no serviço Evolution. `expose` só documenta a porta para redes Docker conectadas e não publica a API no host. PostgreSQL e Redis só participam da rede interna. Evolution tem rede de saída separada, sem porta publicada; restringir egress de forma independente no firewall/host. O serviço precisa de egress para WhatsApp Web, então rede Docker `internal` não basta para operação real. Não oferecer dashboard/API administrativa publicamente. Não colocar API key, URL com senha ou tokens em arquivos versionados ou logs. Os placeholders precisam vir do gerenciador de segredos do host. O gateway deve validar o destino fixo do operador e encaminhar apenas os endpoints necessários.
 
 ## Persistência, backup e recuperação
 
@@ -12,6 +12,6 @@ As sessões/instâncias devem persistir no PostgreSQL privado; Redis armazena ca
 
 ## Recursos e licença
 
-Limites iniciais de referência: 1.75 CPU e 1.1 GiB RAM para API, observados no piloto/lab; não são sizing validado de produção. Medir carga com dados sintéticos, cardinalidade de conexões, memória e latência antes de dimensionar. Orçar ainda PostgreSQL, Redis, backup, armazenamento e egress.
+Limites iniciais de referência: Evolution 0.85 CPU/1100 MiB, PostgreSQL 0.25 CPU/384 MiB e Redis 0.10 CPU/96 MiB; somam cerca de 1.2 CPU/1.6 GiB, sem o host, HML e produção. Não são sizing validado. Medir carga com dados sintéticos, cardinalidade de conexões, memória e latência antes de dimensionar. Orçar ainda backup, armazenamento e egress.
 
 A Evolution API é provedor não oficial baseada em WhatsApp Web/Baileys, sujeita a alterações e bloqueios. Revisar LICENSE e dependências do digest fixado, avisos de licença, termos Meta/WhatsApp, proteção de dados e contrato comercial com assessoria jurídica antes de ativar. Nenhum mecanismo de evasão de limites/bloqueios será implementado. Flags comerciais continuam `false` por padrão.

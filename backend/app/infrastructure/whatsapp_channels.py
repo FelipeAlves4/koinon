@@ -11,6 +11,7 @@ from app.application.whatsapp_channels import (
     ChannelAccessDenied,
     ChannelConflict,
     MessageRecord,
+    SendRefused,
 )
 from app.domain.whatsapp_provider import (
     ConnectionState,
@@ -24,7 +25,8 @@ from app.infrastructure.whatsapp import PostgresWhatsAppStore, WhatsAppUnavailab
 def _channel(row: dict[str, Any]) -> Channel:
     return Channel(row["id"], row["organizationId"], row["provider"], row["externalInstanceId"],
                    ConnectionState(row["state"]), bool(row["simulated"]),
-                   row.get("lastChangeAt"), row.get("lastFailureCode"))
+                   row.get("lastChangeAt"), row.get("lastFailureCode"),
+                   row.get("phoneNumber"), bool(row.get("sendingPaused", False)))
 
 
 class PostgresChannelStore(PostgresWhatsAppStore):
@@ -58,6 +60,19 @@ class PostgresChannelStore(PostgresWhatsAppStore):
         self._call("select koinon_whatsapp.channel_set_state(%s::uuid, %s::uuid, %s, %s)",
                    [channel_id, organization_id, state.value, failure_code])
 
+    def set_phone(self, channel_id: str, organization_id: str, phone_number: str | None) -> None:
+        changed = self._call("select koinon_whatsapp.channel_set_phone(%s::uuid, %s::uuid, %s)",
+                             [channel_id, organization_id, phone_number])
+        if changed is not True:
+            raise ChannelAccessDenied()
+
+    def set_sending_paused(self, channel_id: str, organization_id: str, paused: bool) -> None:
+        changed = self._call(
+            "select koinon_whatsapp.channel_set_sending_paused(%s::uuid, %s::uuid, %s)",
+            [channel_id, organization_id, paused])
+        if changed is not True:
+            raise ChannelAccessDenied()
+
     def message_begin(self, channel_id: str, organization_id: str, idempotency_key: str,
                       person_id: str | None, purpose: str | None = None,
                       body_length: int | None = None, fingerprint: str | None = None,
@@ -67,6 +82,9 @@ class PostgresChannelStore(PostgresWhatsAppStore):
             " %s, %s, %s, 1::smallint, %s::text[])",
             [channel_id, organization_id, idempotency_key, person_id, purpose, body_length,
              fingerprint, alternates or []])
+        if isinstance(row, dict) and row.get("error") in {
+                "sending_paused", "channel_not_connected"}:
+            raise SendRefused(row["error"])
         return MessageRecord(row["id"], MessageState(row["state"]), bool(row["created"]),
                              bool(row["conflict"]))
 

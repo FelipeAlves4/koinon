@@ -32,4 +32,15 @@ A implementação anterior escolhia um único provedor por `KOINON_WHATSAPP_CONN
 
 Uma organização pode manter um canal por provedor conforme a restrição de canal ativo existente; operações são vinculadas ao canal, não a uma configuração global. O webhook Evolution continua protegido por segredo compartilhado e depende de rede privada/proxy confiável; a API administrativa não deve ser publicada. A Evolution usa WhatsApp Web/Baileys, não a API oficial Meta: há risco de bloqueio, mudança de protocolo e condições comerciais/termos do WhatsApp. Usar apenas mensagens autorizadas, respeitar opt-out, limites e pausas; não contornar controles ou bloqueios. A licença de código da Evolution e suas dependências não substitui autorização para uso do WhatsApp; revisão jurídica/operacional precede habilitação comercial.
 
-Fase 01 não faz pareamento real/QR em rede comercial, campanhas, outbox multi-provedor, envio real Evolution, webhook de produção, migration remota, deploy ou ativação de flags. A Fase 02 deve adicionar conexão QR, reconexão, monitoramento, rate limits/pausa, callbacks e integração controlada com outbox após revisão de autorização e operação.
+Fase 01 não fazia pareamento real/QR em rede comercial nem envio Evolution.
+
+## Adendo Fase 02 — conexão individual real
+
+- QR, conexão, status, desconexão e envio são operações do provider persistido no canal da organização. O identificador externo é sempre gerado no servidor; API key, sessão e QR não são persistidos nem retornados fora do fluxo transitório.
+- A UI atualiza status com polling limitado e cancelável; a identificação conectada é extraída da instância Evolution selecionada e só o número normalizado é exibido ao gestor. O QR tem lease local de 60 segundos para renovar a apresentação; o provedor pode invalidá-lo antes.
+- O envio individual passa pelo `ChannelService`, política existente de consentimento/descadastro, fingerprint e ledger de idempotência. `sending_paused` é checado atomicamente com a reserva no PostgreSQL. Resultado incerto permanece `delivery_unknown`, sem reenvio automático. Não há fallback para Meta ou Mock.
+- Evolution e Cloud recebem webhooks por rotas separadas e provider explícito; o tenant é obtido pelo vínculo persistido de `external_instance_id` + provider, nunca do payload. Deduplicação/ordenação permanecem no ledger existente.
+- A Fase 02 não migra campanhas para o provider Evolution nem cria outro outbox. O envio Cloud legado e seu worker permanecem intactos. Uma futura integração com outbox deve adaptar o dispatch para `channel_id`/provider e reaproveitar reserva, idempotência, pausa, consentimento e reconciliação do ledger, com deduplicação em ambos os sistemas; evitar uma fila paralela.
+- `KOINON_EVOLUTION_ENABLED`, `KOINON_EVOLUTION_COMMERCIAL_ENABLED`, `KOINON_WHATSAPP_CONNECTIONS_ENABLED` e a flag de UI só entram no perfil opt-in WA-LAB. Mock e simulação ficam desligados nesse runtime. Política comercial do Connect AI não muda.
+
+Limites restantes: QR e envio real não foram validados contra um número real; isso cabe ao operador em homologação controlada. O timeout da criação mantém o canal `degraded` para bloquear criação duplicada. Licença/termos e riscos do provider não oficial continuam pré-condição para ativação comercial.

@@ -7,7 +7,7 @@ vi.mock("@/lib/auth/session", () => ({
   getSessionUser: async () => session.token === null ? null : { accessToken: async () => session.token },
 }));
 
-import { allowed, handleCenter } from "./whatsapp-center-bff";
+import { allowed, handleCenter, simulationEnabled } from "./whatsapp-center-bff";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const CH = "22222222-2222-4222-8222-222222222222";
@@ -28,6 +28,9 @@ beforeEach(() => {
   fetched = [];
   process.env.KOINON_WHATSAPP_CENTER_UI_ENABLED = "true";
   process.env.KOINON_WHATSAPP_SIMULATION_ENABLED = "true";
+  process.env.KOINON_ENV = "test";
+  process.env.KOINON_EVOLUTION_ENABLED = "false";
+  process.env.KOINON_EVOLUTION_COMMERCIAL_ENABLED = "false";
   process.env.BACKEND_API_BASE_URL = "http://flask.test";
   vi.stubGlobal("fetch", async (url: URL, init: RequestInit) => {
     fetched.push({ url: url.toString(), init });
@@ -63,9 +66,13 @@ describe("allowlist", () => {
     expect(allowed("GET", [CH, "template-messages"], false)).toBe(false);
     expect(allowed("POST", [CH, "template-messages", "x"], false)).toBe(false);
   });
-  it("hides simulation unless its flag is on", () => {
+  it("hides simulation unless its flag is on and a real Evolution provider is off", () => {
     expect(allowed("POST", [CH, "simulate"], false)).toBe(false);
     expect(allowed("POST", [CH, "simulate"], true)).toBe(true);
+    process.env.KOINON_EVOLUTION_ENABLED = "true";
+    expect(simulationEnabled()).toBe(false);
+    expect(allowed("POST", [CH, "simulate"], simulationEnabled())).toBe(false);
+    expect(allowed("POST", [CH, "pause"], false)).toBe(true);
   });
 });
 

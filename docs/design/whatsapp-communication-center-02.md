@@ -78,3 +78,24 @@ tag and its dependencies before commercial enablement. The official repository a
 v2.4.0 as introducing runtime license activation, so upgrades require a new license/behavior
 review. Sources: [v2.3.8 release](https://github.com/evolution-foundation/evolution-api/releases/tag/2.3.8),
 [license](https://github.com/evolution-foundation/evolution-api/blob/main/LICENSE).
+
+## Fase 02 — conexão e envio individual controlados
+
+A Central agora pode parear instância Evolution por canal: exibe QR transitório com renovação,
+faz polling limitado/cancelável, mostra número conectado e permite reconexão/desconexão. A tela
+avisa que Evolution é provider não oficial. Criação mantém estado reservado em falha incerta;
+timeouts não são repetidos automaticamente. A pausa operacional é persistida por organização
+e validada atomicamente na reserva de mensagem.
+
+Envios individuais usam o `ChannelService`, política atual de consentimento/opt-out, idempotência
+e ledger já existentes. Evolution e Cloud recebem webhooks em rotas/provider explícitos e
+normalizam eventos para o mesmo ledger. Meta oficial e seu pipeline/outbox permanecem intactos;
+campanhas Evolution e outbox multi-provider não fazem parte desta fase. Qualquer integração
+futura deve adaptar o dispatch do outbox ao canal salvo, sem criar fila paralela.
+
+O canal grava apenas o número normalizado do owner e flag de pausa; credenciais e QR não são
+persistidos. A migration `20261222120000_whatsapp_evolution_connection.sql` é aditiva e deve
+ser aplicada somente em ambiente controlado, nunca remotamente por este trabalho. Homologação
+real permanece opt-in; perfil WA-LAB desliga Mock e simulação. O runbook [`WA02`](../operations/wa02-evolution-real-homologation.md)
+prepara comandos manuais, recursos/backup/rollback e limitações. Testes usam fixtures sintéticas;
+pareamento, envio e receipts com telefone real permanecem pendentes do operador.

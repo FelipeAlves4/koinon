@@ -65,7 +65,8 @@ class MemoryChannelStore:
         channel_id = f"00000000-0000-4000-8000-{next(self._ids):012d}"
         self.channels[channel_id] = {"org": organization_id, "provider": provider,
                                      "external": external_id,
-                                     "state": ConnectionState.CONNECTING, "at": None}
+                                     "state": ConnectionState.CONNECTING, "at": None,
+                                     "phone": None, "paused": False}
         return channel_id
 
     def get(self, channel_id: str, organization_id: str) -> Channel | None:
@@ -73,13 +74,24 @@ class MemoryChannelStore:
         if c is None or c["org"] != organization_id or organization_id in self.suspended:
             return None
         return Channel(channel_id, c["org"], c["provider"], c["external"], c["state"],
-                       c["provider"] == "mock")
+                       c["provider"] == "mock", phone_number=c.get("phone"),
+                       sending_paused=c.get("paused", False))
 
     def set_state(self, channel_id: str, organization_id: str, state: ConnectionState,
                   failure_code: str | None) -> None:
         c = self.channels[channel_id]
         assert c["org"] == organization_id
         c["state"] = state
+
+    def set_phone(self, channel_id: str, organization_id: str, phone_number: str | None) -> None:
+        c = self.channels[channel_id]
+        assert c["org"] == organization_id
+        c["phone"] = phone_number
+
+    def set_sending_paused(self, channel_id: str, organization_id: str, paused: bool) -> None:
+        c = self.channels[channel_id]
+        assert c["org"] == organization_id
+        c["paused"] = paused
 
     def message_begin(self, channel_id: str, organization_id: str, idempotency_key: str,
                       person_id: str | None, purpose: str = "comunicados", body_length: int = 1,

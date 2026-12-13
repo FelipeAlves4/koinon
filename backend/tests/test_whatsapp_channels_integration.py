@@ -19,6 +19,7 @@ from app.application.whatsapp_channels import (
     ChannelAccessDenied,
     ChannelConflict,
     ChannelService,
+    SendRefused,
 )
 from app.domain.auth import AuthenticatedPrincipal, TenantContext
 from app.domain.whatsapp_provider import (
@@ -103,6 +104,25 @@ def test_register_get_and_set_state_round_trip(admin, store) -> None:
         admin, "select last_failure_code from public.whatsapp_channels where id = %s", [channel_id]
     )
     assert failure == ("x" * 40,)  # truncated by the function
+
+
+def test_channel_number_and_pause_are_tenant_bound(admin, store) -> None:
+    org, other = make_org(admin), make_org(admin)
+    channel_id = store.register(org, "evolution", external())
+    store.set_phone(channel_id, org, "5511999990000")
+    store.set_sending_paused(channel_id, org, True)
+    current = store.get(channel_id, org)
+    assert current is not None and current.phone_number == "5511999990000"
+    assert current.sending_paused is True
+    with pytest.raises(ChannelAccessDenied):
+        store.set_phone(channel_id, other, "5511888880000")
+    with pytest.raises(ChannelAccessDenied):
+        store.set_sending_paused(channel_id, other, False)
+    assert store.get(channel_id, org).phone_number == "5511999990000"
+    assert store.get(channel_id, org).sending_paused is True
+    with pytest.raises(SendRefused, match="sending_paused"):
+        store.message_begin(channel_id, org, "paused-send-0001", None,
+                            "comunicados", 2, "f" * 64, [])
 
 
 def test_provider_check_constraint_and_real_provider_is_not_simulated(admin, store) -> None:

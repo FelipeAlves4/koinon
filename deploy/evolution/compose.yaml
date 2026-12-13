@@ -1,5 +1,5 @@
-# Exemplo de topologia privada; não incluído em nenhum compose de produção.
-# Digest obtido do manifesto linux/amd64 de evoapicloud/evolution-api:v2.3.8.
+# Exemplo de topologia isolada para homologação; não incluído em compose de produção.
+# Tags e digests para linux/amd64 devem ser revalidados antes de operação.
 services:
   evolution:
     image: docker.io/evoapicloud/evolution-api@sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3
@@ -8,6 +8,9 @@ services:
       AUTHENTICATION_TYPE: apikey
       AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?configure secret no gerenciador do host}
       SERVER_URL: ${EVOLUTION_SERVER_URL:?URL privada alcançável pelo gateway}
+      CORS_ORIGIN: ${EVOLUTION_ALLOWED_ORIGIN:?origem exata configurada na API Salmo23}
+      CORS_METHODS: GET,POST,PUT,DELETE
+      CORS_CREDENTIALS: "false"
       DATABASE_ENABLED: "true"
       DATABASE_PROVIDER: postgresql
       DATABASE_CONNECTION_URI: ${EVOLUTION_DATABASE_URL:?credencial PostgreSQL privada}
@@ -23,19 +26,19 @@ services:
       CONFIG_SESSION_PHONE_VERSION: ${EVOLUTION_WHATSAPP_WEB_VERSION:?defina após validação de compatibilidade}
     expose:
       - "8080"
-    networks: [evolution_private]
-    depends_on: [redis]
+    networks: [evolution_private, evolution_egress]
+    depends_on: [redis, postgres]
     read_only: true
     tmpfs: [/tmp:size=64m,noexec,nosuid]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     deploy:
       resources:
-        limits: { cpus: "1.75", memory: 1100M }
+        limits: { cpus: "0.85", memory: 1100M, pids: 256 }
     # Sem `ports`: API administrativa não é publicada na internet.
 
   redis:
-    image: redis:7.4.2-alpine
+    image: docker.io/library/redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
     volumes: [evolution_redis:/data]
@@ -44,9 +47,38 @@ services:
     tmpfs: [/tmp:size=32m,noexec,nosuid]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 96M, pids: 64 }
+
+  postgres:
+    image: docker.io/library/postgres:17.5-alpine@sha256:6567bca8d7bc8c82c5922425a0baee57be8402df92bae5eacad5f01ae9544daa
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_POSTGRES_PASSWORD:?configure secret no gerenciador do host}
+    volumes: [evolution_postgres:/var/lib/postgresql/data]
+    networks: [evolution_private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    read_only: true
+    tmpfs: [/tmp:size=64m,noexec,nosuid, /var/run/postgresql:size=16m,noexec,nosuid]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 384M, pids: 128 }
 
 networks:
   evolution_private:
     internal: true
+  # Sem portas publicadas. O firewall do host deve restringir tráfego de saída da Evolution
+  # aos destinos/portas operacionais exigidos pelo WhatsApp Web e DNS/NTP autorizados.
+  evolution_egress: {}
 volumes:
   evolution_redis: {}
+  evolution_postgres: {}

@@ -18,7 +18,7 @@ export function Messages({ api, channel, simulationEnabled, onGo }: Props) {
   return <div className="cc-stack">
     {canSend(channel)
       ? <Sender api={api} channel={channel} onSent={() => setVersion(value => value + 1)} />
-      : <section className="cc-card" role="status"><h2>Enviar mensagem</h2><p>Para enviar, a conexão precisa estar conectada. Faça o pareamento na aba Conexões.</p><Button variant="secondary" onClick={() => onGo("connections")}>Ir para Conexões</Button></section>}
+      : <section className="cc-card" role="status"><h2>Enviar mensagem</h2><p>{channel.sendingPaused ? "Os envios deste canal estão pausados. Retome em Conexões quando estiver pronto." : "Para enviar, a conexão precisa estar conectada. Faça o pareamento na aba Conexões."}</p><Button variant="secondary" onClick={() => onGo("connections")}>Ir para Conexões</Button></section>}
     <History api={api} channel={channel} simulationEnabled={simulationEnabled} version={version} />
   </div>;
 }
@@ -196,6 +196,7 @@ function Composer({ api, channel, onSent }: { api: CenterApi; channel: Channel; 
   return <section className="cc-card">
     <h2>Enviar mensagem</h2>
     <p className="cc-note">Envio individual para uma pessoa autorizada.{channel.simulated ? " Modo simulado: nada é enviado de verdade." : ""}</p>
+    {channel.provider === "evolution" && !channel.simulated && <p className="cc-alert" role="note">Este envio será real pela Evolution, um provedor não oficial baseado no WhatsApp Web. Há risco de desconexão ou bloqueio. Envie somente para destinatário com consentimento e após conferir os dados.</p>}
     <form className="cc-form" onSubmit={event => { event.preventDefault(); if (ready) setReviewing(true); }}>
       <label>Finalidade
         <select className="select" value={purpose} disabled={sending} onChange={event => { setPurpose(event.target.value as Purpose); setRecipients(null); setPersonId(""); setReviewing(false); }}>

@@ -116,6 +116,8 @@ def test_full_journey_contract_and_no_leaks():
         "simulated",
         "lastChangeAt",
         "lastFailure",
+        "phoneNumber",
+        "sendingPaused",
         "capabilities",
     }
     sent = client.post(
@@ -158,6 +160,22 @@ def test_channel_creation_rejects_client_owned_instance_ids_and_unavailable_prov
     unavailable = client.post(url(), headers=AUTH, json={"provider": "evolution"})
     assert unavailable.status_code == 503
     assert store.channels == {}
+
+
+def test_channel_pause_is_manager_only_and_refuses_new_sends():
+    client, _, mock = make()
+    channel_id = connect(client)
+    path = url(suffix=f"/{channel_id}/pause")
+    paused = client.post(path, headers=AUTH, json={"paused": True})
+    assert paused.status_code == 200 and paused.json["sendingPaused"] is True
+    send = client.post(url(suffix=f"/{channel_id}/messages"), headers={
+        **AUTH, "Idempotency-Key": "pause-send-0001"}, json={"personId": PERSON, "text": "oi"})
+    assert send.status_code == 423 and send.json == {"error": "sending_paused"}
+    assert mock.sent == []
+    reader, _, _ = make(role="leitor")
+    assert reader.post(path, headers=AUTH, json={"paused": False}).status_code == 403
+    malformed = client.post(path, headers=AUTH, json={"paused": "true"})
+    assert malformed.status_code == 400
 
 
 def test_idempotency_key_reuse_with_other_content_is_409():
@@ -231,6 +249,17 @@ def test_simulation_flag_is_ignored_outside_development_and_test(monkeypatch):
     monkeypatch.setenv("KOINON_ENV", "production")
     monkeypatch.setenv("KOINON_CORS_ALLOWED_ORIGINS", "https://app.example.test")
     assert Settings.from_environment().wa_simulation_enabled is False
+    monkeypatch.setenv("KOINON_EVOLUTION_ENABLED", "true")
+    monkeypatch.setenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "false")
+    monkeypatch.setenv("KOINON_WHATSAPP_MOCK_ENABLED", "false")
+    assert Settings.from_environment().evolution_enabled is True
+    monkeypatch.setenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "true")
+    with pytest.raises(RuntimeError, match="Evolution cannot run with Mock or simulation"):
+        Settings.from_environment()
+    monkeypatch.setenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "false")
+    monkeypatch.setenv("KOINON_WHATSAPP_MOCK_ENABLED", "true")
+    with pytest.raises(RuntimeError, match="Evolution cannot run with Mock or simulation"):
+        Settings.from_environment()
 
 
 def test_mock_is_refused_in_production_and_module_failure_is_503():
