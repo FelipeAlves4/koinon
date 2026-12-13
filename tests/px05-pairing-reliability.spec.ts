@@ -39,7 +39,7 @@ test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do
     await tick(page, 200); await expect.poll(async () => (await calls(page)).get).toBe(1);
     await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(2);
     expect((await calls(page)).maxInflight).toBe(1);
-    await expect(dialog(page).getByText(/Expira em \d+s\./)).toBeVisible();
+    await expect(dialog(page).getByText(/ocultará o QR Code em \d+s/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -53,7 +53,7 @@ test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do
     await dialog(page).getByRole("button", { name: "Novo QR Code" }).click();
     await expect(qr).toBeVisible();
     expect((await calls(page)).pairing).toBe(2);
-    await expect(dialog(page).getByText(/Expira em \d+s\./)).toBeVisible();
+    await expect(dialog(page).getByText(/ocultará o QR Code em \d+s/)).toBeVisible();
   });
 
   test("serviço indisponível no pedido do código: mensagem, e Novo QR Code recupera", async ({ page }) => {
