@@ -30,3 +30,8 @@ No primeiro CI do PR, typecheck/lint/testes/build, `isolated-sql` e infraestrutu
 
 ## Próxima ação
 Reexecutar e revisar CI do PR #23 em https://github.com/FelipeAlves4/koinon/pull/23. Sem merge/deploy automático. Um futuro merge em `main` segue o comportamento de deploy configurado para `main` e requer autorização separada.
+
+## Salmo23 — logout do painel administrativo
+- A sidebar de `/platform` mostra o e-mail canônico do administrador e a função "Administrador da plataforma", com ação "Sair da conta" reutilizando `LogoutButton` e o Server Action `signOut` existente (Supabase/Firebase e limpeza de cookies).
+- O teste `tests/px06-access.spec.ts` cobre logout, bloqueio de rota após logout, histórico do navegador, novo login e visibilidade móvel. Sem mudanças em usuários, permissões, migrations, Supabase ou deploy.
+- Validação local neste worktree: `npm ci`, `npm run typecheck`, `npm run lint -- --no-warn-ignored` e os testes focados de autenticação/autorização passaram. `npm run test:e2e -- tests/px06-access.spec.ts --workers=1` foi executado, mas os 7 testes foram ignorados porque Docker e a pilha Supabase sintética não estão disponíveis neste ambiente. O job `auth-stack-smoke` do CI prepara a pilha e deve validar o teste novo.
