@@ -24,19 +24,22 @@ function fakeApi(): CenterApi {
   const events: { id: string; type: string; description: string; state: null; messageId: null; createdAt: string }[] = [];
   const log = (type: string, description: string) => events.unshift({ id: `e${events.length}`, type, description, state: null, messageId: null, createdAt: now() });
   const set = (state: Channel["state"]) => { channel = { ...channel!, state, lastChangeAt: now() }; return channel; };
+  const poll = async (_id?: string, signal?: AbortSignal) => {
+    const c = control(); c.calls.get++; c.calls.inflight++; c.calls.maxInflight = Math.max(c.calls.maxInflight, c.calls.inflight);
+    const alive = await pause(c.getDelayMs, signal); c.calls.inflight--;
+    if (!alive) return failure(0, "aborted");
+    if (c.failGet > 0) { c.failGet--; return failure(503, "provider_unavailable"); }
+    if (c.connectOnGet > 0 && --c.connectOnGet === 0) set("connected");
+    return { ok: true as const, data: channel! };
+  };
   return {
     providers: () => ok({ items: [{ provider: "mock" as const }] }),
     list: () => ok({ items: channel ? [channel] : [] }),
     create: () => { channel = { id: "11111111-1111-4111-8111-111111111111", provider: "mock", state: "awaiting_pairing", simulated: true, lastChangeAt: now(), lastFailure: null, capabilities: { qrPairing: true, deliveryReceipts: true, officialApi: false } }; log("channel_created", "Conexão criada"); return ok(channel); },
-    get: async (_id?: string, signal?: AbortSignal) => {
-      const c = control(); c.calls.get++; c.calls.inflight++; c.calls.maxInflight = Math.max(c.calls.maxInflight, c.calls.inflight);
-      const alive = await pause(c.getDelayMs, signal); c.calls.inflight--;
-      if (!alive) return failure(0, "aborted");
-      if (c.failGet > 0) { c.failGet--; return failure(503, "provider_unavailable"); }
-      if (c.connectOnGet > 0 && --c.connectOnGet === 0) set("connected");
-      return { ok: true as const, data: channel! };
-    },
-    refresh: () => ok(channel!),
+    get: poll,
+    // The real pairing dialog polls through POST /refresh; expose that call through the
+    // fixture's historical `get` counter so PX 05 still measures cadence and overlap.
+    refresh: poll,
     pairing: async (_id?: string, signal?: AbortSignal) => {
       const c = control();
       await Promise.resolve();
