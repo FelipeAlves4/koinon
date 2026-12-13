@@ -25,6 +25,7 @@ function fakeApi(): CenterApi {
   const log = (type: string, description: string) => events.unshift({ id: `e${events.length}`, type, description, state: null, messageId: null, createdAt: now() });
   const set = (state: Channel["state"]) => { channel = { ...channel!, state, lastChangeAt: now() }; return channel; };
   return {
+    providers: () => ok({ items: [{ provider: "mock" as const }] }),
     list: () => ok({ items: channel ? [channel] : [] }),
     create: () => { channel = { id: "11111111-1111-4111-8111-111111111111", provider: "mock", state: "awaiting_pairing", simulated: true, lastChangeAt: now(), lastFailure: null, capabilities: { qrPairing: true, deliveryReceipts: true, officialApi: false } }; log("channel_created", "Conexão criada"); return ok(channel); },
     get: async (_id?: string, signal?: AbortSignal) => {

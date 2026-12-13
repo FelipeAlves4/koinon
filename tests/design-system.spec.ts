@@ -71,7 +71,7 @@ test.describe("diálogo", () => {
   test("devolve o foco ao botão que abriu o pareamento e cabe na tela", async ({ page }) => {
     await page.goto(fixture);
     await page.getByRole("tab", { name: "Conexões" }).click();
-    await page.getByRole("button", { name: "Criar conexão" }).click();
+    await page.getByRole("button", { name: "Criar conexão simulada" }).click();
     const open = page.getByRole("button", { name: "Parear" });
     await open.click();
     const dialog = page.getByRole("dialog", { name: "Parear conexão" });

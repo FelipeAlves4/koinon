@@ -23,6 +23,7 @@ nenhuma migration adicionada.
 - `ruff check backend` — passou.
 - `mypy --config-file backend/pyproject.toml backend/app` — passou (43 arquivos).
 - `git diff --check` — passou.
+- Playwright `tests/design-system.spec.ts` — 12/13 passaram localmente; seis checks de abas/teclado/pareamento passaram após atualizar a fixture. O teste de rotas a 320 px expirou navegando a `/visual-test/jornadas` (ERR_ABORTED no dev server antes da asserção).
 
 `npm ci` não pôde ser executado: npm não está instalado neste host. `pnpm` foi usado sem
 alteração do lockfile. A inspeção visual Playwright CLI não completou: canal msedge ausente;
@@ -44,8 +45,7 @@ e revisão da licença/termos/dependências são pré-requisitos de ativação c
 ADR 0016 e `deploy/evolution/`.
 
 ## Próxima ação
-Revisar diff e SQL/RLS CI, commit/push, criar PR em draft e anexá-lo. Depois acompanhar todos os
-jobs antes de declarar CI completo. Fase 02: QR real, reconexão/status, pausa/limites e adapter
+O primeiro CI falhou em `auth-stack-smoke`: a fixture não implementava `providers()` e um locator usava o rótulo antigo. Ambos corrigidos no commit seguinte; acompanhar novo `auth-stack-smoke` e CI completo antes de declarar verde. Fase 02: QR real, reconexão/status, pausa/limites e adapter
 do outbox, com revisão de segurança/operação.
 
 ## Bloqueios
