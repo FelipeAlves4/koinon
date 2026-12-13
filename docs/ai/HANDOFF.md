@@ -33,7 +33,7 @@ Supabase sintética, indisponível localmente; os testes relacionados passam no 
 ## Decisões e limites
 - Credenciais ficam no servidor; seleções persistidas são vinculadas a canal e organização.
 - Meta, Cloud outbox/worker e campanhas existentes permanecem intactos.
-- Sem envio real, dados reais, VPS, migration remota, deploy ou merge.
+- Sem envio real, dados reais, VPS, migration remota ou merge. O PR acionou um preview Vercel automático, concluído antes de ser possível cancelá-lo; a API conectada não localizou o deployment para cancelamento. `vercel.json` agora desativa deploys automáticos desta branch para evitar novos previews. Nenhum deploy de produção foi solicitado.
 - Imagem Evolution v2.3.8 pinada por digest no exemplo privado. Aviso visível a administradores
 e revisão da licença/termos/dependências são pré-requisitos de ativação comercial.
 
