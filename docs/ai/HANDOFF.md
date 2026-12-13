@@ -20,7 +20,7 @@ Instalação de dependências via `pnpm install --lockfile=false --ignore-script
 - `pnpm exec playwright test -c playwright.firebase.config.ts` — 6 testes passaram em desktop/mobile usando fixtures locais; Google foi verificado como botão habilitado, sem credenciais/projeto real.
 - Inspeção com `playwright-cli` local: uma forma em 1280 e 390 px; sem overflow. Revisão não prova Google real ou todas as larguras/dispositivos.
 
-No primeiro CI do PR, typecheck/lint/testes/build, `isolated-sql` e infraestrutura passaram. `auth-stack-smoke` encontrou ambiguidade no locator legado `getByLabel("Senha")`: o nome acessível do novo toggle continha “senha”. O toggle foi ajustado para nome “Mostrar”/“Ocultar”; CI precisa ser reexecutado após essa correção. Build completo passou no CI.
+No primeiro CI do PR, typecheck/lint/testes/build, `isolated-sql` e infraestrutura passaram. `auth-stack-smoke` encontrou ambiguidade no locator legado `getByLabel("Senha")`: o nome acessível do novo toggle continha “senha”. O toggle foi ajustado para nome “Mostrar”/“Ocultar”. A execução seguinte então avançou e encontrou que os testes existentes localizam o submit por “Entrar com segurança”; a página mantém o CTA visível “Entrar” e agora oferece esse nome acessível compatível. O teste novo de UI também foi atualizado para validar ambos os nomes. `quality`, `isolated-sql` e infraestrutura passaram novamente; `auth-stack-smoke` será reexecutado após esse ajuste.
 
 ## Decisões e limites
 - Supabase continua como entrada de e-mail/senha e UUID canônico para contas existentes.

@@ -23,4 +23,10 @@ describe("SubmitButton", () => {
     status.pending = false;
     expect(renderToStaticMarkup(<SubmitButton disabled>Criar conta</SubmitButton>)).toContain(" disabled=");
   });
+  it("supports a descriptive accessible name while preserving the visible label", () => {
+    status.pending = false;
+    const html = renderToStaticMarkup(<SubmitButton ariaLabel="Entrar com segurança">Entrar</SubmitButton>);
+    expect(html).toContain('aria-label="Entrar com segurança"');
+    expect(html).toContain(">Entrar</button>");
+  });
 });

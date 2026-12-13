@@ -9,7 +9,9 @@ test("commercial login has one form, a configured Google option, and one error",
   await expect(page.locator("form")).toHaveCount(1);
   await expect(page.getByLabel("E-mail")).toHaveCount(1);
   await expect(page.getByLabel("Senha", { exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  const signIn = page.getByRole("button", { name: "Entrar com segurança", exact: true });
+  await expect(signIn).toBeVisible();
+  await expect(signIn).toHaveText("Entrar");
   await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuar com Facebook" })).toHaveCount(0);
   await expect(page.getByText(/piloto/i)).toHaveCount(0);
@@ -22,7 +24,7 @@ test("commercial login has one form, a configured Google option, and one error",
 
   await page.getByLabel("E-mail").fill("gestor@example.invalid");
   await password.fill("wrong-password");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await signIn.click();
   await expect(page).toHaveURL(/error=credentials/);
   await expect(page.locator(".auth-card [role=alert]")).toHaveCount(1);
   await expect(page.locator(".auth-card [role=alert]")).toContainText("E-mail ou senha inválidos");
