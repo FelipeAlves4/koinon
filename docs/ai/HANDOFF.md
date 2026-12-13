@@ -55,7 +55,17 @@ deve lançar `ProviderDisabled` (HTTP 503) e nunca cair para Mock. A simulação
 distinto: canais reais lançam `ChannelProviderMismatch` (HTTP 409) antes de resolver transporte.
 Foram adicionados testes HTTP para ambos os status, cobertura SQL para resolução desabilitada e
 para resolver que tenta rotular Mock como Evolution. Em qualquer falha, nenhuma mensagem Mock é
-enviada. Confirmar os quatro jobs do CI no novo SHA antes de declarar a entrega aprovada.
+enviada. No run `49150708340`, os testes não chegaram a executar: Supabase descartável não iniciou
+por colisão de porta host `54324`; quality, isolated-sql e infrastructure passaram. O novo SHA
+deve ser acompanhado até todos os quatro jobs passarem.
+
+## Auditoria de paridade
+Matriz documentada em `docs/audits/2026-12-13-communication-homologation-production-parity.md`.
+O código aponta `KOINON_WHATSAPP_CENTER_UI_ENABLED` como gate da entrada/rota da nova Central;
+`KOINON_AI_CONNECT_ENABLED` mostra Connect na sidebar e está forçado `false` pelo preflight de
+produção. Os valores efetivos de homologação/produção não foram consultados. A auditoria também
+registra que planos não implementam entitlements de módulos, que desligar IA não desliga o Connect
+determinístico, e que UI Center, backend, schema e provedor têm dependências separadas.
 
 ## Bloqueios
 Browser CLI do host não consegue iniciar browser instalado; sem VPS nem perfil pessoal. Os testes
