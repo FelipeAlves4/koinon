@@ -94,7 +94,7 @@ campanhas Evolution e outbox multi-provider não fazem parte desta fase. Qualque
 futura deve adaptar o dispatch do outbox ao canal salvo, sem criar fila paralela.
 
 O canal grava apenas o número normalizado do owner e flag de pausa; credenciais e QR não são
-persistidos. A migration `20261222120000_whatsapp_evolution_connection.sql` é aditiva e deve
+persistidos. A migration `20261224120000_whatsapp_evolution_connection.sql` é aditiva e deve
 ser aplicada somente em ambiente controlado, nunca remotamente por este trabalho. Homologação
 real permanece opt-in; perfil WA-LAB desliga Mock e simulação. O runbook [`WA02`](../operations/wa02-evolution-real-homologation.md)
 prepara comandos manuais, recursos/backup/rollback e limitações. Testes usam fixtures sintéticas;

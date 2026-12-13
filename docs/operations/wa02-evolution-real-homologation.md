@@ -20,7 +20,7 @@ O rollback é independente: parar o perfil Salmo23 com `bash deploy/homologation
 
 ## 3. Preparação operacional (comandos para execução manual)
 
-1. Leve o commit da branch aprovada a HML pelo processo de bundle/importação existente, confirme branch e SHA, e revise a lista de migrations pendentes. Antes do build/aplicação, rode `bash deploy/homologation/backup.sh pre-wa02-evolution` e `bash deploy/homologation/restore-check.sh pre-wa02-evolution`. O fluxo padrão `down.sh`/`up.sh` reconstrói somente o projeto HML e aplica migrations pendentes nele; neste caso, isso inclui a migration aditiva `20261222120000_whatsapp_evolution_connection.sql`. Inspecione o SQL e a saída de preflight/migration; não continue se houver migration inesperada ou produção não saudável. Esses passos são manuais e não foram executados nesta entrega.
+1. Leve o commit da branch aprovada a HML pelo processo de bundle/importação existente, confirme branch e SHA, e revise a lista de migrations pendentes. Antes do build/aplicação, rode `bash deploy/homologation/backup.sh pre-wa02-evolution` e `bash deploy/homologation/restore-check.sh pre-wa02-evolution`. O fluxo padrão `down.sh`/`up.sh` reconstrói somente o projeto HML e aplica migrations pendentes nele; neste caso, isso inclui a migration aditiva `20261224120000_whatsapp_evolution_connection.sql`. Inspecione o SQL e a saída de preflight/migration; não continue se houver migration inesperada ou produção não saudável. Esses passos são manuais e não foram executados nesta entrega.
 
 2. No checkout aprovado, crie `/etc/salmo23/evolution/homologation.env` com modo `600`. Preencha apenas os nomes requeridos pelo compose, sem colocar valores na linha de comando ou histórico:
 

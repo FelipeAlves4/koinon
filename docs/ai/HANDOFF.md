@@ -100,3 +100,7 @@ Python de política e `git diff --check` foram validados localmente.
 Docker não existe neste host; migrations/RLS/PostgreSQL e política de infraestrutura ficam para
 os jobs do CI. Pareamento/envio real continuam pendentes do operador; nenhuma migration remota,
 VPS, Supabase remoto, merge ou deploy foi executado.
+
+
+## Correção de migration — CI Fase 02
+O run `49165039032` confirmou que Auth/PostgreSQL descartáveis falharam antes dos testes: a migration Evolution usava versão já ocupada por `manager_congregations`, causando duplicate key em `schema_migrations`. Renomeada aditivamente para `20261224120000_whatsapp_evolution_connection.sql`; referências no runbook e design foram atualizadas. Aguardando CI do novo SHA. Nenhuma migration foi executada remotamente.
