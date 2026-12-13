@@ -104,3 +104,5 @@ VPS, Supabase remoto, merge ou deploy foi executado.
 
 ## Correção de migration — CI Fase 02
 O run `49165039032` confirmou que Auth/PostgreSQL descartáveis falharam antes dos testes: a migration Evolution usava versão já ocupada por `manager_congregations`, causando duplicate key em `schema_migrations`. Renomeada aditivamente para `20261224120000_whatsapp_evolution_connection.sql`; referências no runbook e design foram atualizadas. Aguardando CI do novo SHA. Nenhuma migration foi executada remotamente.
+
+O run `49165788701` passou em `quality`, `isolated-sql` e `infrastructure`. Após corrigir a colisão, `auth-stack-smoke` aplicou migrations e concluiu o seed; falhou no teste SQL de reconciliação porque o cenário reservava uma mensagem após marcar o canal como `failed`. A guarda nova rejeita esse envio sem canal conectado. Ajustado o teste para afirmar essa rejeição e criar a mensagem travada em um canal substituto explicitamente conectado, mantendo a verificação de reconciliação para `delivery_unknown`. Novo run aguardado.
