@@ -566,6 +566,8 @@ select public.set_evolution_whatsapp_campaign_paused(
   (select campaign_id from public.communication_outbox
    where id = (select value::uuid from wa where name = 'pause_claim_id')), false);
 reset role;
+update public.communication_outbox set next_attempt_at = now()
+where id = (select value::uuid from wa where name = 'pause_claim_id');
 set local role koinon_whatsapp_gateway;
 do $$ declare work jsonb; result jsonb;
 begin
