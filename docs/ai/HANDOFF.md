@@ -140,3 +140,5 @@ CI run 49418607181 applied the migration then stopped at the existing identity F
 CI run 49419285091 then reached `whatsapp_messaging.sql` and caught an invalid draft-review fixture: its selected synthetic person shared a phone with another row, so the secure eligibility check correctly excluded it. Changed the fixture to the unique synthetic recipient and set its `comunicados` consent explicitly. Focused PostgreSQL execution remains for the next CI; no policy was weakened.
 
 CI run 49420502226 passed migration/SQL and reached the authenticated campaign draft flow. Playwright failed only because its empty-history assertion scoped to the header row rather than the history section content. The locator now checks the containing campaign-history section; rerun authenticated browser CI and verify screenshots.
+
+Follow-up: the campaign history test must work when no history list exists, so it now scopes the assertion to the card containing the history heading rather than a conditional list element. The earlier PR update's locator correction was incomplete; this revision replaces it with a section-level locator.
