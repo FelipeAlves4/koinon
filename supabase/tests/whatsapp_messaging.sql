@@ -444,6 +444,8 @@ select koinon_whatsapp.channel_set_phone(
 reset role;
 set local role authenticated;
 select pg_temp.become('manager_a');
+select public.set_communication_consent('d1000000-0000-4000-8000-000000000002',
+  '11111111-1111-4111-8111-111111111111', 'eventos', true);
 select pg_temp.ensure((public.preview_evolution_whatsapp_campaign(
   '11111111-1111-4111-8111-111111111111', (select value::uuid from wa where name = 'evolution_channel'),
   '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
