@@ -91,7 +91,10 @@ def build_evolution_campaign_dispatcher(
         return None
     from app.application.whatsapp_channels import ChannelService
     from app.infrastructure.whatsapp_channels import (
-        PostgresChannelStore, PostgresCloudBinding, PostgresMockState, PostgresRecipientPolicy,
+        PostgresChannelStore,
+        PostgresCloudBinding,
+        PostgresMockState,
+        PostgresRecipientPolicy,
     )
     from app.infrastructure.whatsapp_providers import ChannelProviderResolver
 
