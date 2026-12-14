@@ -18,7 +18,7 @@ walcval() {
 }
 validate_env() {
   [ -f "$HML_WA_CAMPAIGNS_ENV" ] && [ ! -L "$HML_WA_CAMPAIGNS_ENV" ] || die "falta $HML_WA_CAMPAIGNS_ENV."
-  [ "$(stat -c '%a' "$HML_WA_CAMPAIGNS_ENV")" = 600 ] && [ "$(stat -c '%U' "$HML_WA_CAMPAIGNS_ENV")" = "$(id -un)" \
+  [ "$(stat -c '%a' "$HML_WA_CAMPAIGNS_ENV")" = 600 ] && [ "$(stat -c '%U' "$HML_WA_CAMPAIGNS_ENV")" = "$(id -un)" ] \
     || die "wa-campaigns.env deve ser modo 600 e pertencer a $(id -un)."
   if grep -vE '^(#.*|HML_WA_CAMPAIGN_[A-Z_]+=.*|)$' "$HML_WA_CAMPAIGNS_ENV" >/dev/null; then
     die "wa-campaigns.env só pode conter HML_WA_CAMPAIGN_*= e comentários."
@@ -41,11 +41,15 @@ case "$cmd" in
     validate_env
     [ -n "$(dc ps -q --status running api)" ] || die "homologação convencional ausente."
     [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "wa-gw ausente; execute wa-lab.sh on antes."
-    rendered="$(mktemp "$HML_STATE_DIR/wa-campaign-rendered.XXXXXX")"
-    dcc config --format json > "$rendered" || { rm -f "$rendered"; die "Compose inválido."; }
-    python3 - "$rendered" <<'PY'
+    rendered="$(umask 077; mktemp "$HML_STATE_DIR/wa-campaign-rendered.XXXXXX")" \
+      || die "não foi possível criar arquivo temporário de verificação."
+    trap 'rm -f -- "$rendered"' EXIT
+    chmod 600 -- "$rendered" || die "não foi possível proteger o arquivo temporário de verificação."
+    dcc config --format json > "$rendered" || die "Compose inválido."
+    if ! python3 - "$rendered" <<'PY'
 import json, sys
-c=json.load(open(sys.argv[1]))
+with open(sys.argv[1], encoding="utf-8") as f:
+    c=json.load(f)
 services=c["services"]
 expected={"campaign-broker","campaign-results","campaign-worker","campaign-scheduler","wa-gw","api"}
 assert expected <= services.keys(), f"serviços ausentes: {expected-services.keys()}"
@@ -57,6 +61,9 @@ assert "wa-lab" not in worker and "wa-api" not in worker
 assert "wa-worker-gateway" not in services["campaign-scheduler"].get("networks",{})
 for n in ("data","wa-campaign-broker","wa-worker-gateway"):
     assert c["networks"][n].get("internal") is True, n
+gateway=set(services["wa-gw"].get("networks",{}))
+assert {"wa-api","wa-lab","wa-worker-gateway"} <= gateway, gateway
+assert c["networks"]["wa-worker-gateway"].get("internal") is True
 env=services["campaign-worker"]["environment"]
 assert env["KOINON_EVOLUTION_CAMPAIGNS_ENABLED"] == "true"
 assert env["WHATSAPP_OUTBOUND_ENABLED"] == "true"
@@ -65,7 +72,9 @@ assert env["CELERY_RESULT_BACKEND"].split("@")[0].startswith("redis://campaign-r
 assert env["KOINON_EVOLUTION_BASE_URL"] == "http://wa-gw:9100"
 print("PASS: flags efetivas, broker/backend exclusivos, redes internas, sem portas publicadas")
 PY
-    rc=$?; rm -f "$rendered"; [ "$rc" -eq 0 ] || die "policy runtime violada."
+    then die "policy runtime violada."; fi
+    rm -f -- "$rendered"
+    trap - EXIT
     ;;
   on)
     validate_env

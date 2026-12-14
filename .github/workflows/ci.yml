@@ -70,6 +70,8 @@ jobs:
         run: docker compose config --quiet
       - name: Verify the homologation SMTP relay hardening (static, no Docker)
         run: python3 deploy/homologation/smtp-relay-check.py
+      - name: Exercise WA campaign operations with a mocked Docker CLI
+        run: bash deploy/homologation/ci/wa-campaigns-test.sh
       - name: Verify the hml.env backup keeps a fresh mtime (regression)
         run: bash deploy/homologation/smtp-backup-test.sh
       - name: Verify Firebase deploy override with synthetic values
