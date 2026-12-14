@@ -257,12 +257,6 @@ jobs:
             --license-record docs/scripture/licenses/blivre-porbr2018.json \
             --license-proof "$proof" --apply --activate
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v member_a="$MEMBER_A_ID" -f supabase/tests/scripture_blivre_catalog.sql
-          {
-            echo "MEMBER_DAILY_SCRIPTURE_ENABLED=true"
-            echo "SCRIPTURE_LICENSE_APPROVED=true"
-            echo "SCRIPTURE_LICENSE_RECORD_ID=public-license:blivre:cc-by-3.0-br:porbr2018:2026-11-28"
-            echo "SCRIPTURE_TRANSLATION_CODE=blivre"
-          } >> "$GITHUB_ENV"
       - name: Install Flask and Chromium test dependencies
         run: |
           pip install -r backend/requirements.txt
@@ -309,6 +303,10 @@ jobs:
           find test-results -type f -name 'me02-*.png' -exec cp {} px-audit/member-experience-02/ \;
             npx playwright test tests/member-experience-03-auth.spec.ts
           npx playwright test tests/member-daily-scripture.spec.ts --workers=1
+          MEMBER_DAILY_SCRIPTURE_ENABLED=true SCRIPTURE_LICENSE_APPROVED=true \
+            SCRIPTURE_LICENSE_RECORD_ID=public-license:blivre:cc-by-3.0-br:porbr2018:2026-11-28 \
+            SCRIPTURE_TRANSLATION_CODE=blivre \
+            npx playwright test tests/member-daily-scripture.spec.ts --workers=1 --grep "member reads and shares the real licensed BLIVRE catalog"
             mkdir -p px-audit/member-experience-03
             find test-results -type f -name 'me03-*.png' -exec cp {} px-audit/member-experience-03/ \;
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.
