@@ -66,14 +66,14 @@ expect "one stays queued" "$(sql -c "select count(*) from public.communication_o
 # Exercise concurrent workers and multiple campaigns on that channel; the claim lock is global
 # as an additional guard if the one-live-channel invariant changes later.
 evo_channel_a="$(sql -c "select koinon_whatsapp.channel_register('$org', 'evolution', 'ci-evo-race-a')")"
-sql -v channel_a="$evo_channel_a" -v manager="$MANAGER_A_ID" <<'SQL'
+sql -v org="$org" -v channel_a="$evo_channel_a" -v manager="$MANAGER_A_ID" <<'SQL'
 insert into public.people(id, organization_id, congregation_id, name, status, phone)
 values
   ('c8000000-0000-4000-8000-000000000105', 'c8000000-0000-4000-8000-0000000000aa', 'c8000000-0000-4000-8000-000000000001', 'Corrida Evolution 5', 'membro', '+5511980000005'),
   ('c8000000-0000-4000-8000-000000000106', 'c8000000-0000-4000-8000-0000000000aa', 'c8000000-0000-4000-8000-000000000001', 'Corrida Evolution 6', 'membro', '+5511980000006');
 insert into public.communication_preferences(organization_id, person_id, channel, purpose, allowed, recorded_at)
-select '$org', id, 'whatsapp', 'eventos', true, now() from public.people
-where organization_id = '$org' and id >= 'c8000000-0000-4000-8000-000000000101';
+select :'org', id, 'whatsapp', 'eventos', true, now() from public.people
+where organization_id = :'org' and id >= 'c8000000-0000-4000-8000-000000000101';
 select koinon_whatsapp.channel_set_state(:'channel_a'::uuid, 'c8000000-0000-4000-8000-0000000000aa', 'connected', null);
 select koinon_whatsapp.channel_set_phone(:'channel_a'::uuid, 'c8000000-0000-4000-8000-0000000000aa', '5511980000001');
 insert into koinon_whatsapp.evolution_campaign_pilots
@@ -92,12 +92,12 @@ values
 insert into public.communication_outbox
   (organization_id, campaign_id, person_id, purpose, provider, rendered_body,
    recipient_phone, scheduled_at, status, idempotency_key)
-select '$org', case when row_number() over(order by p.id) <= 3
+select :'org', case when row_number() over(order by p.id) <= 3
     then 'c8000000-0000-4000-8000-0000000000c2'::uuid
     else 'c8000000-0000-4000-8000-0000000000c3'::uuid end,
   p.id, 'eventos', 'evolution', 'Olá', p.phone, now(), 'pendente',
   encode(extensions.digest('evolution-race:' || p.id::text, 'sha256'), 'hex')
-from public.people p where p.organization_id = '$org'
+from public.people p where p.organization_id = :'org'
 order by p.id limit 6;
 SQL
 evo_claim() {
