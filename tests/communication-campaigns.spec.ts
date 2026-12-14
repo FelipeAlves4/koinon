@@ -28,6 +28,7 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
     await page.getByRole("tab", { name: "Campanhas" }).click();
     await expect(page.getByRole("heading", { name: "Nova campanha" })).toBeVisible();
     await expect(page.getByText("A autorização de disparos está desativada neste ambiente.")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("campaign-draft-desktop.png"), fullPage: true });
     await page.getByLabel("Nome da campanha").fill("Rascunho piloto sintético");
     await page.getByLabel("Mensagem").fill("Mensagem sintética para revisão {primeiro_nome}");
     await page.getByRole("checkbox", { name: /Pessoa Central Sintética/ }).check();
@@ -47,7 +48,10 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);
+    await page.getByRole("tab", { name: "Visão geral" }).click();
     await page.screenshot({ path: info.outputPath("campaign-center-mobile.png"), fullPage: true });
+    await page.getByRole("tab", { name: "Campanhas" }).click();
+    await page.screenshot({ path: info.outputPath("campaign-draft-mobile.png"), fullPage: true });
   });
 
   test("organização diferente não abre rascunhos nem campanhas da organização piloto", async ({ page }) => {

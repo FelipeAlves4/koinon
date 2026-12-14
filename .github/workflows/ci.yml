@@ -461,7 +461,7 @@ jobs:
             test-results/**/member-*.png
             test-results/**/error-context.md
             test-results/**/whatsapp-*.png
-            test-results/**/campaign-center-*.png
+            test-results/**/campaign-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated stack
