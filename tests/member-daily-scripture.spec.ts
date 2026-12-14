@@ -76,7 +76,8 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  await page.getByRole("link",{name:/Ler capítulo completo/}).click();
  await expect(page.getByRole("heading",{name:"Bíblia digital"})).toBeVisible();
  await expect(page.getByLabel("Tradução")).toHaveValue("blivre");
- await page.getByLabel("Tradução").selectOption("blivre");
+ await page.getByLabel("Livro").selectOption({label:"Salmos"});
+ await page.getByLabel("Capítulo").selectOption("23");
  await page.getByRole("button",{name:"Abrir capítulo"}).click();
  await expect(page.getByRole("heading",{name:"Salmos 23"})).toBeVisible();
  await expect(page.locator(".scripture-verse-list > li")).toHaveCount(6);
