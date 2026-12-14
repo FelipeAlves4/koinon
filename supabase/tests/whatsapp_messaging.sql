@@ -477,7 +477,7 @@ begin
   first_key := work ->> 'idempotencyKey';
   message_id := (koinon_whatsapp.channel_message_begin(
     (work ->> 'channelId')::uuid, (work ->> 'organizationId')::uuid,
-    first_key, (work ->> 'personId')::uuid, 'eventos', 20, repeat('a', 64), 1,
+    first_key, (work ->> 'personId')::uuid, 'eventos', 20, repeat('a', 64), 1::smallint,
     array[]::text[]) ->> 'id')::uuid;
   perform koinon_whatsapp.channel_message_result(message_id,
     (work ->> 'organizationId')::uuid, 'accepted', 'evo.synthetic.accepted', null);
@@ -503,7 +503,7 @@ begin
   first_key := work ->> 'idempotencyKey';
   message_id := (koinon_whatsapp.channel_message_begin(
     (work ->> 'channelId')::uuid, (work ->> 'organizationId')::uuid,
-    first_key, (work ->> 'personId')::uuid, 'acolhimento', 20, repeat('b', 64), 1,
+    first_key, (work ->> 'personId')::uuid, 'acolhimento', 20, repeat('b', 64), 1::smallint,
     array[]::text[]) ->> 'id')::uuid;
   perform koinon_whatsapp.channel_message_result(message_id,
     (work ->> 'organizationId')::uuid, 'failed', null, 'provider_rate_limited');
@@ -515,7 +515,7 @@ begin
   message_id := (koinon_whatsapp.channel_message_begin(
     (second_work ->> 'channelId')::uuid, (second_work ->> 'organizationId')::uuid,
     second_work ->> 'idempotencyKey', (second_work ->> 'personId')::uuid,
-    'acolhimento', 20, repeat('b', 64), 1, array[]::text[]) ->> 'id')::uuid;
+    'acolhimento', 20, repeat('b', 64), 1::smallint, array[]::text[]) ->> 'id')::uuid;
   perform koinon_whatsapp.channel_message_result(message_id,
     (second_work ->> 'organizationId')::uuid, 'delivery_unknown', null, 'provider_timeout');
   perform pg_temp.ensure((select status = 'resultado_incerto' from public.communication_outbox
