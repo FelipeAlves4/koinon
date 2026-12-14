@@ -36,7 +36,7 @@ services:
     read_only: true
     # 2.3.8 writes Baileys session material here; PostgreSQL alone does not replace it.
     volumes: [evolution_instances:/evolution/instances]
-    tmpfs: [/tmp:rw,noexec,nosuid,size=64m]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -57,7 +57,7 @@ services:
     volumes: [evolution_redis:/data]
     networks: [evolution_private]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=32m]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -85,8 +85,8 @@ services:
       retries: 6
     read_only: true
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m
-      - /var/run/postgresql:rw,noexec,nosuid,size=16m,uid=70,gid=70,mode=3775
+      - "/tmp:rw,noexec,nosuid,size=64m"
+      - "/var/run/postgresql:rw,noexec,nosuid,size=16m,uid=70,gid=70,mode=3775"
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     deploy:
