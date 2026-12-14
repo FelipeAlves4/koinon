@@ -111,6 +111,14 @@ PY
       "${DOCKER[@]}" image inspect "$image" >/dev/null 2>&1 || die "imagem aprovada ausente: $image (atualize a homologação antes de ligar campanhas)."
     done
     dcc up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw campaign-worker campaign-scheduler
+    worker_ready=0
+    for _ in $(seq 1 8); do
+      if worker_probe="$(dcc exec -T campaign-worker celery -A app.celery_app.celery inspect ping --timeout=10 2>/dev/null)" \
+        && grep -qi pong <<< "$worker_probe"; then worker_ready=1; break; fi
+      sleep 2
+    done
+    [ "$worker_ready" -eq 1 ] || die "worker iniciou, mas não confirmou recepção pelo broker de campanhas."
+    ok "worker confirmou comunicação pelo broker de campanhas"
     dcc exec -T campaign-worker python -c "from app.config import Settings; s=Settings.from_environment(); assert s.evolution_campaigns_enabled and s.whatsapp_outbound_enabled and s.evolution_enabled and s.evolution_commercial_enabled and not s.wa_mock_enabled and not s.wa_simulation_enabled; print('PASS flags efetivas do worker')"
     dcc exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule and beat_schedule['whatsapp-evolution-campaign-dispatch']['options']['queue']=='whatsapp_evolution'; print('PASS scheduler agenda fila whatsapp_evolution')"
     ok "worker e scheduler Evolution ativos; campanhas continuam limitadas a outbox autorizada."

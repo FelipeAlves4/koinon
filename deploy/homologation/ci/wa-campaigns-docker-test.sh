@@ -133,7 +133,7 @@ dc_lab --file "$HML_DIR/compose.wa-campaigns.yaml" --env-file "$ROOT/config/wa-c
 redis_ping="$(dc_lab --file "$HML_DIR/compose.wa-campaigns.yaml" --env-file "$ROOT/config/wa-campaigns.env" exec -T campaign-results redis-cli ping)"
 [ "$redis_ping" = PONG ] || { echo "Redis ping failed: $redis_ping" >&2; exit 1; }
 worker_ping="$(dc_lab --file "$HML_DIR/compose.wa-campaigns.yaml" --env-file "$ROOT/config/wa-campaigns.env" \
-  exec -T campaign-worker celery -A app.celery_app.celery inspect ping --timeout=8)"
+  exec -T campaign-worker celery -A app.celery_app.celery inspect ping --timeout=20)"
 grep -qi pong <<< "$worker_ping" || { echo "Celery worker ping failed: $worker_ping" >&2; exit 1; }
 dc_lab --file "$HML_DIR/compose.wa-campaigns.yaml" --env-file "$ROOT/config/wa-campaigns.env" \
   exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule"

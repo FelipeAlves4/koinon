@@ -89,9 +89,9 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
-      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping --timeout=5 2>/dev/null | grep -qi pong"]
+      test: ["CMD", "python", "-c", "import sys; p=open('/proc/1/cmdline','rb').read(); sys.exit(0 if b'worker' in p and b'whatsapp_evolution' in p else 1)"]
       interval: 15s
-      timeout: 8s
+      timeout: 3s
       retries: 8
       start_period: 30s
     deploy:

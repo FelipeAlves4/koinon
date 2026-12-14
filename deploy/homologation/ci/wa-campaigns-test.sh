@@ -93,6 +93,10 @@ case "$args" in
       *) cat "$MOCK_COMPOSE_JSON" ;;
     esac
     ;;
+  *" exec -T campaign-worker celery -A app.celery_app.celery inspect ping "*)
+    echo '-> campaign@synthetic: OK pong'
+    exit 0
+    ;;
   *" exec -T campaign-worker python -c "*)
     if [[ "$args" == *beat_schedule* ]]; then echo 'PASS scheduler agenda fila whatsapp_evolution'
     else echo 'PASS flags efetivas do worker'; fi
@@ -185,6 +189,7 @@ unset MOCK_CONFIG_MODE
 
 bash "$SCRIPT" on > "$TMP/on.out" 2>&1 || { cat "$TMP/on.out" >&2; fail "on command"; }
 grep -q 'PASS flags efetivas do worker' "$TMP/on.out" || fail "on effective worker flags"
+grep -q 'worker confirmou comunicação pelo broker' "$TMP/on.out" || fail "on did not verify the Celery worker against the broker"
 grep -q 'PASS scheduler agenda fila whatsapp_evolution' "$TMP/on.out" || fail "on scheduler queue"
 grep -q 'up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw campaign-worker campaign-scheduler' "$MOCK_DOCKER_LOG" \
   || fail "on did not start the expected services without rebuilding the approved backend image"
