@@ -10,6 +10,8 @@ describe("scripture catalog migration safeguards",()=>{
   expect(migration).toMatch(/license_document_sha256 is not null/i);
   expect(migration).toMatch(/source_sha256 is not null/i);
   expect(migration).toMatch(/license_expires_at > now\(\)/i);
+  expect(migration).toMatch(/license_perpetual/i);
+  expect(migration).toMatch(/attribution_text is not null and attribution_url is not null/i);
   expect(migration).toMatch(/license_verified_at <= now\(\)/i);
   expect(migration).toMatch(/using \(active and commercial_use_allowed and storage_allowed and display_allowed\s+and clipboard_copy_allowed and external_sharing_allowed/i);
  });

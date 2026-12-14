@@ -1,6 +1,6 @@
 # NVI licensing and guarded import
 
-**Status:** blocked pending signed written authorization. No Bible Edge code or text is included in Salmo23. The feature and NVI translation remain disabled.
+**Status:** NVI remains blocked pending signed written authorization. No Bible Edge code or NVI text is included in Salmo23. The independent importer now supports the separately licensed BLIVRE catalog; see [Open Scripture integration](open-scripture-integration.md). The NVI translation remains disabled.
 
 ## Rights status
 
@@ -58,7 +58,7 @@ Every scope must be explicitly granted. `true` is a statement from the human rev
 
 ## Adaptation and guarantees
 
-The independent parser accepts only the three expected INSERT shapes from the candidate dump and rejects unknown columns, incomplete SQL, duplicate identifiers/references, non-NVI verse rows, invalid book/testament/chapter/verse references, missing numbering, empty text and PostgreSQL-incompatible NUL/control characters. It preserves Unicode and text bytes after UTF-8 decoding, including whitespace, punctuation and apostrophes; it does not trim, paraphrase, normalize, or generate verse text. SQL literals are escaped with PostgreSQL standard strings. Source book IDs `0–65` are mapped to Salmo23 catalog IDs `1–66`; verse/chapter/reference numbers remain unchanged. The only translation code accepted is `nvi`.
+The independent SQL parser accepts only the three expected INSERT shapes from the candidate dump and rejects unknown columns, incomplete SQL, duplicate identifiers/references, invalid book/testament/chapter/verse references, missing numbering, empty text and PostgreSQL-incompatible NUL/control characters. A translation code is supplied by the reviewed rights record; the NVI candidate uses `nvi`, while the separately licensed eBible USFM source uses `blivre`. It preserves Unicode and verse wording after UTF-8 decoding; it does not paraphrase, normalize or generate verse text. (USFM import removes structural markup and editorial footnotes.) SQL literals are escaped with PostgreSQL standard strings. Source book IDs `0–65` are mapped to Salmo23 catalog IDs `1–66`; verse/chapter/reference numbers remain unchanged.
 
 The import is idempotent on translation/reference keys and transactional. It does not create a service, database or credential for the browser. The import writes the immutable source URL/revision/checksum, license record ID/document checksum, granted scopes, verification date and expiry into `scripture_translations`. RLS exposes content only while that record is active and unexpired. Member favorites are saved through a narrow RPC that resolves the canonical identity and verifies active member access; the database RLS still isolates reads and direct writes.
 

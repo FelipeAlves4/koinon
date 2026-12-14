@@ -8,9 +8,15 @@ create table public.scripture_translations (
   source_revision text,
   source_sha256 text check (source_sha256 is null or source_sha256 ~ '^[a-f0-9]{64}$'),
   license_name text,
+  license_version text,
   license_url text,
   license_record_id text,
   license_document_sha256 text check (license_document_sha256 is null or license_document_sha256 ~ '^[a-f0-9]{64}$'),
+  attribution_text text,
+  attribution_url text,
+  attribution_required boolean not null default true,
+  share_alike_required boolean not null default false,
+  license_perpetual boolean not null default false,
   commercial_use_allowed boolean not null default false,
   storage_allowed boolean not null default false,
   display_allowed boolean not null default false,
@@ -22,9 +28,10 @@ create table public.scripture_translations (
   created_at timestamptz not null default now(),
   check (not active or (commercial_use_allowed and storage_allowed and display_allowed
     and clipboard_copy_allowed and external_sharing_allowed and license_verified_at is not null
-    and license_expires_at is not null and license_expires_at > license_verified_at
+    and (license_perpetual or (license_expires_at is not null and license_expires_at > license_verified_at))
     and license_record_id is not null and license_document_sha256 is not null
-    and license_name is not null and license_url is not null and source_url is not null
+    and license_name is not null and license_version is not null and license_url is not null
+    and attribution_text is not null and attribution_url is not null and source_url is not null
     and source_revision is not null and source_sha256 is not null))
 );
 
@@ -86,14 +93,14 @@ grant select, insert, delete on public.member_scripture_favorites to authenticat
 create policy scripture_translations_approved_read on public.scripture_translations for select to authenticated
   using (active and commercial_use_allowed and storage_allowed and display_allowed
     and clipboard_copy_allowed and external_sharing_allowed and license_verified_at is not null
-    and license_verified_at <= now() and license_expires_at > now() and license_document_sha256 is not null
-    and source_sha256 is not null and license_url is not null);
+    and license_verified_at <= now() and (license_perpetual or license_expires_at > now()) and license_document_sha256 is not null
+    and source_sha256 is not null and license_url is not null and attribution_text is not null and attribution_url is not null);
 create policy scripture_books_approved_read on public.scripture_books for select to authenticated
-  using (exists (select 1 from public.scripture_translations t where t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed and t.clipboard_copy_allowed and t.external_sharing_allowed and t.license_verified_at is not null and t.license_verified_at <= now() and t.license_expires_at > now() and t.license_document_sha256 is not null and t.license_url is not null));
+  using (exists (select 1 from public.scripture_translations t where t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed and t.clipboard_copy_allowed and t.external_sharing_allowed and t.license_verified_at is not null and t.license_verified_at <= now() and (t.license_perpetual or t.license_expires_at > now()) and t.license_document_sha256 is not null and t.license_url is not null and t.attribution_text is not null and t.attribution_url is not null));
 create policy scripture_chapters_approved_read on public.scripture_chapters for select to authenticated
-  using (exists (select 1 from public.scripture_translations t where t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed and t.clipboard_copy_allowed and t.external_sharing_allowed and t.license_verified_at is not null and t.license_verified_at <= now() and t.license_expires_at > now() and t.license_document_sha256 is not null and t.license_url is not null));
+  using (exists (select 1 from public.scripture_translations t where t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed and t.clipboard_copy_allowed and t.external_sharing_allowed and t.license_verified_at is not null and t.license_verified_at <= now() and (t.license_perpetual or t.license_expires_at > now()) and t.license_document_sha256 is not null and t.license_url is not null and t.attribution_text is not null and t.attribution_url is not null));
 create policy scripture_verses_approved_read on public.scripture_verses for select to authenticated
-  using (exists (select 1 from public.scripture_translations t where t.code=translation_code and t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed and t.clipboard_copy_allowed and t.external_sharing_allowed and t.license_verified_at is not null and t.license_verified_at <= now() and t.license_expires_at > now() and t.license_document_sha256 is not null and t.license_url is not null));
+  using (exists (select 1 from public.scripture_translations t where t.code=translation_code and t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed and t.clipboard_copy_allowed and t.external_sharing_allowed and t.license_verified_at is not null and t.license_verified_at <= now() and (t.license_perpetual or t.license_expires_at > now()) and t.license_document_sha256 is not null and t.license_url is not null and t.attribution_text is not null and t.attribution_url is not null));
 create policy member_scripture_favorites_read_own on public.member_scripture_favorites for select to authenticated
   using (identity_id=koinon_private.current_identity_id() and koinon_private.has_member_access(organization_id));
 create policy member_scripture_favorites_insert_own on public.member_scripture_favorites for insert to authenticated
@@ -123,8 +130,9 @@ begin
       and v.chapter_number = p_chapter_number and v.verse_number = p_verse_number
       and t.active and t.commercial_use_allowed and t.storage_allowed and t.display_allowed
       and t.clipboard_copy_allowed and t.external_sharing_allowed
-      and t.license_verified_at is not null and t.license_verified_at <= now() and t.license_expires_at > now()
-      and t.license_document_sha256 is not null and t.license_url is not null) then
+      and t.license_verified_at is not null and t.license_verified_at <= now() and (t.license_perpetual or t.license_expires_at > now())
+      and t.license_document_sha256 is not null and t.license_url is not null
+      and t.attribution_text is not null and t.attribution_url is not null) then
     raise exception 'authorized verse required' using errcode = '42501';
   end if;
   if p_favorite then

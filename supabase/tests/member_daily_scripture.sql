@@ -33,8 +33,8 @@ with invites as (
 insert into public.member_access(organization_id,identity_id,person_id,approved_request_id,approved_by)
 select '11111111-1111-4111-8111-111111111111',identity_id,person_id,id,current_setting('scripture.manager')::uuid from requests;
 
-insert into public.scripture_translations(code,display_name,language_code,publisher,source_url,source_revision,source_sha256,license_name,license_url,license_record_id,license_document_sha256,commercial_use_allowed,storage_allowed,display_allowed,clipboard_copy_allowed,external_sharing_allowed,license_verified_at,license_expires_at,active)
- values('testfixture','Fixture sintética','pt','Teste','https://example.invalid/synthetic-source','test-fixture-v1',repeat('b',64),'Conteúdo sintético de teste','https://example.invalid/synthetic-license','synthetic-test-only',repeat('a',64),true,true,true,true,true,now(),now()+interval '1 year',true);
+insert into public.scripture_translations(code,display_name,language_code,publisher,source_url,source_revision,source_sha256,license_name,license_version,license_url,license_record_id,license_document_sha256,attribution_text,attribution_url,attribution_required,share_alike_required,license_perpetual,commercial_use_allowed,storage_allowed,display_allowed,clipboard_copy_allowed,external_sharing_allowed,license_verified_at,license_expires_at,active)
+ values('testfixture','Fixture sintética','pt','Teste','https://example.invalid/synthetic-source','test-fixture-v1',repeat('b',64),'Conteúdo sintético de teste','1.0','https://example.invalid/synthetic-license','synthetic-test-only',repeat('a',64),'Atribuição sintética','https://example.invalid/synthetic-source',true,false,false,true,true,true,true,true,now(),now()+interval '1 year',true);
 insert into public.scripture_books(id,name,abbreviation,testament,sort_order) values(66,'Livro Sintético','ls','new',66);
 insert into public.scripture_chapters(book_id,chapter_number) values(66,1);
 insert into public.scripture_verses(translation_code,book_id,chapter_number,verse_number,text)
