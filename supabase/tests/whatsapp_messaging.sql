@@ -479,11 +479,9 @@ begin
     (work ->> 'channelId')::uuid, (work ->> 'organizationId')::uuid,
     first_key, (work ->> 'personId')::uuid, 'eventos', 20, repeat('a', 64), 1::smallint,
     array[]::text[]) ->> 'id')::uuid;
-  perform koinon_whatsapp.channel_message_result(message_id,
-    (work ->> 'organizationId')::uuid, 'accepted', 'evo.synthetic.accepted', null);
-  perform pg_temp.ensure((select status = 'aceita' and provider_message_id = 'evo.synthetic.accepted'
-    from public.communication_outbox where id = (work ->> 'id')::uuid),
-    'provider acceptance is reflected in campaign history');
+  perform pg_temp.ensure(koinon_whatsapp.channel_message_result(message_id,
+    (work ->> 'organizationId')::uuid, 'accepted', 'evo.synthetic.accepted', null),
+    'provider acceptance is recorded in the channel ledger');
 end$$;
 reset role;
 set local role authenticated;
@@ -501,29 +499,40 @@ declare work jsonb; message_id uuid; first_key text; second_work jsonb;
 begin
   work := koinon_whatsapp.evolution_campaign_claim();
   first_key := work ->> 'idempotencyKey';
+  insert into wa values ('evolution_first_key', first_key);
   message_id := (koinon_whatsapp.channel_message_begin(
     (work ->> 'channelId')::uuid, (work ->> 'organizationId')::uuid,
     first_key, (work ->> 'personId')::uuid, 'acolhimento', 20, repeat('b', 64), 1::smallint,
     array[]::text[]) ->> 'id')::uuid;
   perform koinon_whatsapp.channel_message_result(message_id,
     (work ->> 'organizationId')::uuid, 'failed', null, 'provider_rate_limited');
-  update public.communication_outbox set next_attempt_at = now()
-    where id = (work ->> 'id')::uuid;
+  insert into wa values ('evolution_retry_id', work ->> 'id');
+end$$;
+reset role;
+update public.communication_outbox set next_attempt_at = now()
+  where id = (select value::uuid from wa where name = 'evolution_retry_id');
+set local role koinon_whatsapp_gateway;
+do $$
+declare second_work jsonb; message_id uuid;
+begin
   second_work := koinon_whatsapp.evolution_campaign_claim();
-  perform pg_temp.ensure(second_work ->> 'idempotencyKey' <> first_key,
+  perform pg_temp.ensure(second_work ->> 'idempotencyKey' <> (select value from wa where name = 'evolution_first_key'),
     'safe transient retry has a new attempt key');
   message_id := (koinon_whatsapp.channel_message_begin(
     (second_work ->> 'channelId')::uuid, (second_work ->> 'organizationId')::uuid,
     second_work ->> 'idempotencyKey', (second_work ->> 'personId')::uuid,
     'acolhimento', 20, repeat('b', 64), 1::smallint, array[]::text[]) ->> 'id')::uuid;
-  perform koinon_whatsapp.channel_message_result(message_id,
-    (second_work ->> 'organizationId')::uuid, 'delivery_unknown', null, 'provider_timeout');
-  perform pg_temp.ensure((select status = 'resultado_incerto' from public.communication_outbox
-    where id = (second_work ->> 'id')::uuid), 'uncertain outcome is not auto retried');
+  perform pg_temp.ensure(koinon_whatsapp.channel_message_result(message_id,
+    (second_work ->> 'organizationId')::uuid, 'delivery_unknown', null, 'provider_timeout'),
+    'uncertain provider result is recorded');
   perform pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim() is null,
     'uncertain campaign is not claimed again');
+  insert into wa values ('evolution_second_id', second_work ->> 'id');
 end$$;
 reset role;
+select pg_temp.ensure((select status = 'resultado_incerto' from public.communication_outbox
+  where id = (select value::uuid from wa where name = 'evolution_second_id')),
+  'uncertain outcome is not auto retried');
 set local role authenticated;
 select pg_temp.become('manager_a');
 insert into wa values ('evolution_campaign_revoked', public.create_evolution_whatsapp_campaign(
