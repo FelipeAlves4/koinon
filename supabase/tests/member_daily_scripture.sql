@@ -54,10 +54,10 @@ select pg_temp.ensure_scripture((select count(*)=0 from public.member_scripture_
 insert into public.member_scripture_favorites(organization_id,identity_id,translation_code,book_id,chapter_number,verse_number)
  values('11111111-1111-4111-8111-111111111111',current_setting('scripture.member_b')::uuid,'testfixture',66,1,1);
 select pg_temp.ensure_scripture((select count(*)=1 from public.member_scripture_favorites),'member B can save own favorite');
-select public.set_member_scripture_favorite('11111111-1111-4111-8111-111111111111','testfixture',66,1,1,false);
+select public.set_member_scripture_favorite('11111111-1111-4111-8111-111111111111'::uuid,'testfixture',66::smallint,1::smallint,1::smallint,false);
 select pg_temp.ensure_scripture((select count(*)=0 from public.member_scripture_favorites),'member B can remove own favorite');
-select public.set_member_scripture_favorite('11111111-1111-4111-8111-111111111111','testfixture',66,1,1,true);
-select pg_temp.denied_scripture('select public.set_member_scripture_favorite(''22222222-2222-4222-8222-222222222222'',''testfixture'',66,1,1,true)');
+select public.set_member_scripture_favorite('11111111-1111-4111-8111-111111111111'::uuid,'testfixture',66::smallint,1::smallint,1::smallint,true);
+select pg_temp.denied_scripture('select public.set_member_scripture_favorite(''22222222-2222-4222-8222-222222222222''::uuid,''testfixture'',66::smallint,1::smallint,1::smallint,true)');
 select pg_temp.denied_scripture('insert into public.member_scripture_favorites(organization_id,identity_id,translation_code,book_id,chapter_number,verse_number) values(''22222222-2222-4222-8222-222222222222'',current_setting(''scripture.member_b'')::uuid,''testfixture'',66,1,1)');
 
 reset role;
