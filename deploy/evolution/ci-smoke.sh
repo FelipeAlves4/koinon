@@ -9,8 +9,21 @@ tmp="$(mktemp -d)"
 project="evolution-smoke-${GITHUB_RUN_ID:-local}-$$"
 compose=(docker compose -p "$project" --env-file "$tmp/runtime.env" -f "$root/deploy/evolution/compose.yaml" -f "$tmp/ci-network.yaml")
 cleanup() {
+  rc=$?
+  trap - EXIT
+  if [ "$rc" -ne 0 ]; then
+    "${compose[@]}" ps --all >&2 || true
+    for service in postgres redis; do
+      id="$("${compose[@]}" ps --all -q "$service" 2>/dev/null || true)"
+      if [ -n "$id" ]; then
+        docker inspect --format '{{.State.Status}} {{.State.Error}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id" >&2 || true
+        docker logs --tail 60 "$id" >&2 || true
+      fi
+    done
+  fi
   "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$tmp"
+  exit "$rc"
 }
 trap cleanup EXIT
 
@@ -93,7 +106,7 @@ assert not any(p and any(b.get("HostPort") for b in p) for p in (c["NetworkSetti
     docker inspect "${project}-redis-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert "02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/data"]["Type"]=="volume" and m["/data"]["RW"]; assert m["/tmp"]["Type"]=="tmpfs" and m["/tmp"]["RW"]'
     docker exec --user redis "${project}-redis-1" sh -c 'test -w /data && test -w /tmp'
   else
-    docker inspect "${project}-postgres-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert "6567bca8d7bc8c82c5922425a0baee57be8402df92bae5eacad5e01ae9544daa" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/var/lib/postgresql/data"]["Type"]=="volume" and m["/var/lib/postgresql/data"]["RW"]; assert m["/tmp"]["Type"]=="tmpfs" and m["/tmp"]["RW"]; assert m["/var/run/postgresql"]["Type"]=="tmpfs" and m["/var/run/postgresql"]["RW"]'
+    docker inspect "${project}-postgres-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert c["Config"]["User"]=="70:70"; assert "6567bca8d7bc8c82c5922425a0baee57be8402df92bae5eacad5f01ae9544daa" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/var/lib/postgresql/data"]["Type"]=="volume" and m["/var/lib/postgresql/data"]["RW"]; assert m["/tmp"]["Type"]=="tmpfs" and m["/tmp"]["RW"]; assert m["/var/run/postgresql"]["Type"]=="tmpfs" and m["/var/run/postgresql"]["RW"]'
     docker exec --user postgres "${project}-postgres-1" sh -c 'test -w /var/lib/postgresql/data && test -w /tmp && test -w /var/run/postgresql'
   fi
 done
