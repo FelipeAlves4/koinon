@@ -329,7 +329,11 @@ jobs:
           values ('11111111-1111-4111-8111-111111111111',
                   'e3000000-0000-4000-8000-000000000001', 'whatsapp', 'comunicados', true, now());
           SQL
-          KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true             npx playwright test tests/communication-center.spec.ts
+          KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED=true KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED=false npx playwright test tests/communication-center.spec.ts tests/communication-campaigns.spec.ts
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -f supabase/tests/whatsapp_campaign_ui_seed.sql > /dev/null
+          # This disposable Auth/Postgres stack plus synthetic pilot is the only CI context
+          # where campaign authorization is enabled; no worker runs during this UI test.
+          KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED=true KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED=true npx playwright test tests/communication-campaign-schedule.spec.ts
           # PX 02: shared components on dev-only fixtures and the demo (no login needed)
           npx playwright test tests/design-system.spec.ts
           npx playwright test tests/mobile-navigation.spec.ts
@@ -457,6 +461,7 @@ jobs:
             test-results/**/member-*.png
             test-results/**/error-context.md
             test-results/**/whatsapp-*.png
+            test-results/**/campaign-center-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated stack

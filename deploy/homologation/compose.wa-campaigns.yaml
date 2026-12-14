@@ -15,6 +15,14 @@ x-campaign-flags: &campaign-flags
   CELERY_RESULT_BACKEND: redis://campaign-results:6379/1
   REDIS_URL: redis://campaign-results:6379/0
 services:
+  # The web application owns campaign draft RPCs. Dispatch authorization stays
+  # disabled in homologation; the worker remains separately gated below.
+  web:
+    environment:
+      KOINON_WHATSAPP_CENTER_UI_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED: "false"
+
   campaign-broker:
     image: docker.io/library/rabbitmq:4.1.8-alpine
     restart: "no"

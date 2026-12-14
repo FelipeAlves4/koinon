@@ -43,6 +43,15 @@ celery -A app.celery_app.celery worker --loglevel=INFO --queues=whatsapp_evoluti
 cleanup() { kill "$worker_pid" "$beat_pid" "$stub_pid" 2>/dev/null || true; wait "$worker_pid" "$beat_pid" "$stub_pid" 2>/dev/null || true; }
 trap cleanup EXIT
 
+# The scheduler/worker must leave the future-authorized outbox row untouched until its time.
+sleep 15
+pre_due_state="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -v campaign_id="$campaign_id" -c "select c.lifecycle_state || ':' || x.status from public.whatsapp_campaigns c join public.communication_outbox x on x.campaign_id=c.id where c.id='$campaign_id'::uuid order by x.id limit 1")"
+[ "$pre_due_state" = "scheduled:pendente" ] || { echo "scheduled campaign dispatched before due: $pre_due_state" >&2; exit 1; }
+curl --fail --silent --show-error http://127.0.0.1:8080/__seen > "$TMP/evolution-campaign-pre-due.json"
+node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.length!==0)throw new Error(`fake provider called before scheduled time: ${JSON.stringify(x)}`);console.log("PASS future campaign remains pending; fake provider has received no request")' "$TMP/evolution-campaign-pre-due.json"
+psql -v ON_ERROR_STOP=1 "$DB_URL" -v campaign_id="$campaign_id" \
+  -c "update public.communication_outbox set scheduled_at=now() where campaign_id='$campaign_id'::uuid and status='pendente'" > /dev/null
+
 completed=0
 for _ in $(seq 1 90); do
   state="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -v campaign_id="$campaign_id" \

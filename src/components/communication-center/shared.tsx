@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 
-export type TabId = "overview" | "connections" | "messages" | "activity";
+export type TabId = "overview" | "campaigns" | "messages" | "templates" | "connections" | "activity";
 
 export function EmptyConnection({ onGo }: { onGo: (tab: TabId) => void }) {
   return <section className="cc-card" role="status">

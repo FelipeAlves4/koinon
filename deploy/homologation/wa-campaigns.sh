@@ -96,6 +96,10 @@ assert env["WHATSAPP_OUTBOUND_ENABLED"] == "true"
 assert env["CELERY_BROKER_URL"].split("@")[1].startswith("campaign-broker:")
 assert env["CELERY_RESULT_BACKEND"].split("@")[0].startswith("redis://campaign-results:")
 assert env["KOINON_EVOLUTION_BASE_URL"] == "http://wa-gw:9100"
+web=services["web"].get("environment",{})
+assert web.get("KOINON_WHATSAPP_CENTER_UI_ENABLED") == "true"
+assert web.get("KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED") == "true"
+assert web.get("KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED") == "false"
 print("PASS: flags efetivas, broker/backend exclusivos, redes internas, sem portas publicadas")
 PY
     then die "policy runtime violada."; fi
@@ -121,12 +125,17 @@ PY
     ok "worker confirmou comunicação pelo broker de campanhas"
     dcc exec -T campaign-worker python -c "from app.config import Settings; s=Settings.from_environment(); assert s.evolution_campaigns_enabled and s.whatsapp_outbound_enabled and s.evolution_enabled and s.evolution_commercial_enabled and not s.wa_mock_enabled and not s.wa_simulation_enabled; print('PASS flags efetivas do worker')"
     dcc exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule and beat_schedule['whatsapp-evolution-campaign-dispatch']['options']['queue']=='whatsapp_evolution'; print('PASS scheduler agenda fila whatsapp_evolution')"
+    [ "$(dc exec -T web printenv KOINON_WHATSAPP_CENTER_UI_ENABLED | tr -d '\r')" = true ] || die "Central indisponível na imagem web ativa."
+    [ "$(dc exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED | tr -d '\r')" = true ] || die "Rascunhos desativados na imagem web ativa."
+    [ "$(dc exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED | tr -d '\r')" = false ] || die "homologação não pode autorizar disparos pela UI."
     ok "worker e scheduler Evolution ativos; campanhas continuam limitadas a outbox autorizada."
     ;;
   off)
     dcc stop campaign-scheduler campaign-worker 2>/dev/null || true
     dcc rm -f campaign-scheduler campaign-worker campaign-broker campaign-results 2>/dev/null || true
     HML_WA_LAB=1 dc up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw
+    [ "$(dc exec -T web printenv KOINON_WHATSAPP_CENTER_UI_ENABLED | tr -d '\r')" = true ] || die "Central deixou de estar visível após desligar o runtime."
+    [ "$(dc exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED | tr -d '\r')" = true ] || die "Rascunhos deixaram de estar disponíveis após desligar o runtime."
     ok "campanhas desativadas; api voltou às flags do WA-LAB e rede exclusiva pode ser removida ao desligar WA-LAB."
     ;;
   *) die "uso: wa-campaigns.sh status | check | on | off" ;;

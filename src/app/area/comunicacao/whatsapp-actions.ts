@@ -42,6 +42,9 @@ export async function previewCampaign(organizationId: string, message: unknown, 
 }
 
 export async function createCampaign(organizationId: string, requestKey: string, name: string, message: unknown, audience: unknown, expected: number): Promise<WhatsAppResult<string>> {
+  if (process.env.KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED !== "true") {
+    return { ok: false, message: "A autorização de disparos está desativada neste ambiente." };
+  }
   const m = messageSchema.safeParse(message), a = audienceSchema.safeParse(audience);
   const title = z.string().trim().min(3).max(100).safeParse(name);
   if (!title.success) return { ok: false, message: "Dê um nome ao disparo (3 a 100 caracteres)." };
@@ -56,6 +59,9 @@ export async function previewEvolutionCampaign(organizationId: string, channelId
 }
 
 export async function createEvolutionCampaign(organizationId: string, channelId: string, requestKey: string, name: string, message: unknown, audience: unknown, expected: number): Promise<WhatsAppResult<string>> {
+  if (process.env.KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED !== "true") {
+    return { ok: false, message: "A autorização de disparos está desativada neste ambiente." };
+  }
   const m = messageSchema.safeParse(message), a = audienceSchema.safeParse(audience);
   const title = z.string().trim().min(3).max(100).safeParse(name);
   if (!title.success) return { ok: false, message: "Dê um nome ao disparo (3 a 100 caracteres)." };
@@ -76,4 +82,56 @@ export async function cancelCampaign(organizationId: string, campaignId: string)
 export async function setConnection(organizationId: string, action: "pause" | "resume" | "check" | "disconnect"): Promise<WhatsAppResult> {
   if (!uuid(organizationId) || !["pause", "resume", "check", "disconnect"].includes(action)) return invalid;
   return call("set_whatsapp_connection", { p_organization_id: organizationId, p_action: action });
+}
+
+export type CampaignDraftInput = {
+  id: string | null; name: string; provider: "cloud" | "evolution"; channelId: string | null;
+  message: unknown; audience: unknown; scheduledAt: string | null; scheduleTimezone: string | null;
+};
+
+const draftFeatureEnabled = () => process.env.KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED === "true";
+
+export async function saveCampaignDraft(organizationId: string, draft: CampaignDraftInput): Promise<WhatsAppResult<string>> {
+  const m = messageSchema.safeParse(draft.message), a = audienceSchema.safeParse(draft.audience);
+  const title = z.string().trim().min(3).max(100).safeParse(draft.name);
+  if (!draftFeatureEnabled()) return { ok: false, message: "Rascunhos de campanha estão indisponíveis neste ambiente." };
+  if (!uuid(organizationId) || (draft.id && !uuid(draft.id)) || !title.success || !m.success || !a.success
+      || !["cloud", "evolution"].includes(draft.provider)
+      || (draft.channelId && !uuid(draft.channelId))
+      || (draft.scheduledAt && (!Number.isFinite(Date.parse(draft.scheduledAt)) || !draft.scheduleTimezone))) return invalid;
+  if (draft.provider === "evolution" && m.data.kind !== "livre") return { ok: false, message: "A Evolution aceita campanhas de texto livre." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("save_whatsapp_campaign_draft", {
+    p_organization_id: organizationId, p_draft_id: draft.id, p_name: title.data,
+    p_provider: draft.provider, p_channel_id: draft.channelId, p_message: m.data,
+    p_audience: a.data, p_scheduled_at: draft.scheduledAt, p_schedule_timezone: draft.scheduleTimezone,
+  });
+  if (error) return { ok: false, message: error.message.includes("person not found")
+    ? "Uma pessoa selecionada não pertence a esta organização. Revise a seleção."
+    : "Não foi possível salvar o rascunho. Confira sua seleção e tente novamente." };
+  revalidatePath("/area/comunicacao");
+  return { ok: true, data: data as string };
+}
+
+export async function reviewCampaignDraft(organizationId: string, draftId: string): Promise<WhatsAppResult<WhatsAppPreview>> {
+  if (!draftFeatureEnabled() || !uuid(organizationId) || !uuid(draftId)) return invalid;
+  return call("review_whatsapp_campaign_draft", { p_organization_id: organizationId, p_draft_id: draftId }, false);
+}
+
+export async function authorizeCampaignDraft(organizationId: string, draftId: string, expectedEligible: number): Promise<WhatsAppResult<{ campaignId: string; state: string }>> {
+  if (process.env.KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED !== "true") {
+    return { ok: false, message: "A autorização de disparos está desativada neste ambiente." };
+  }
+  if (!uuid(organizationId) || !uuid(draftId) || !Number.isInteger(expectedEligible) || expectedEligible < 1) return invalid;
+  return call("authorize_whatsapp_campaign_draft", {
+    // The database owns a private idempotency key and binds the created campaign
+    // to this draft id; retries recover the same operation without trusting a client key.
+    p_organization_id: organizationId, p_draft_id: draftId,
+    p_expected_eligible: expectedEligible, p_confirm: true,
+  });
+}
+
+export async function deleteCampaignDraft(organizationId: string, draftId: string): Promise<WhatsAppResult<boolean>> {
+  if (!draftFeatureEnabled() || !uuid(organizationId) || !uuid(draftId)) return invalid;
+  return call("delete_whatsapp_campaign_draft", { p_organization_id: organizationId, p_draft_id: draftId });
 }

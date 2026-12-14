@@ -24,10 +24,9 @@ test.describe("Central de Comunicação (Fase 02) com Mock persistente e dados s
   }
 
   test("jornada completa: criar, parear, enviar, receber recibo, recarregar, desconectar e isolar", async ({ page, browser }, info) => {
-    // 1-2. Manager A signs in and reaches the Central from the Comunicação area.
+    // 1-2. Manager A signs in and reaches the Central directly from Comunicação.
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/comunicacao?org=${alpha}`);
-    await page.getByRole("link", { name: "Abrir a Central" }).click();
     await expect(page.getByRole("tablist", { name: "Seções da Central de Comunicação" })).toBeVisible();
     await expect(page.getByText("Nenhuma conexão ainda")).toBeVisible();
 

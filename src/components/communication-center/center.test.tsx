@@ -6,13 +6,14 @@ import { EmptyConnection } from "./shared";
 import type { CenterApi } from "@/lib/whatsapp-center-client";
 
 vi.mock("@/components/signup-qr", () => ({ qrSvg: () => "<svg/>" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const api = {} as CenterApi;
 
 describe("communication center shell", () => {
-  it("renders an accessible tablist with the four areas and a loading panel", () => {
+  it("renders an accessible tablist with the six areas and a loading panel", () => {
     const html = renderToStaticMarkup(createElement(CommunicationCenter, { organizationId: "o1", simulationEnabled: true, api }));
-    for (const name of ["Visão geral", "Conexões", "Mensagens", "Atividade"]) expect(html).toContain(name);
+    for (const name of ["Visão geral", "Campanhas", "Mensagens", "Modelos", "Conexões", "Atividade"]) expect(html).toContain(name);
     expect(html).toContain('role="tablist"');
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain('role="tabpanel"');

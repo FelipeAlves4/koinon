@@ -25,7 +25,8 @@ export type WhatsAppChannel = { id: string; provider: "mock" | "cloud" | "evolut
 export type WhatsAppCampaign = {
   id: string; name: string; kind: "template" | "livre"; template_name: string | null; purpose: ConsentPurpose; author: string;
   created_at: string; cancelled_at: string | null; eligible: number; excluded: Record<string, number>; statuses: Record<string, number>; mocked: boolean;
-  channel_id?: string | null; paused_at?: string | null; provider?: string;
+  channel_id?: string | null; paused_at?: string | null; provider?: string; scheduled_at?: string | null; schedule_timezone?: string | null; authorized_at?: string | null;
+  lifecycle_state?: "scheduled" | "processing" | "paused" | "cancelled" | "completed";
 };
 export type WhatsAppPreview = { eligible: number; excluded: Record<string, number>; sample: string | null; purpose: ConsentPurpose };
 

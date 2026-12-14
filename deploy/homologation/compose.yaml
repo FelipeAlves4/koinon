@@ -167,6 +167,8 @@ services:
       KOINON_AI_MEMORY_SECRET: ${HML_MEMORY_SECRET}
       KOINON_AI_TELEMETRY_SECRET: ${HML_TELEMETRY_SECRET}
       KOINON_WHATSAPP_CENTER_UI_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED: "false"
+      KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED: "false"
       KOINON_WHATSAPP_SIMULATION_ENABLED: "true"   # o BFF só repassa /simulate se isto estiver ligado (igual ao CI)
     volumes:
       - next-cache:/app/.next/cache

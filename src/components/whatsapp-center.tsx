@@ -33,7 +33,7 @@ export function WhatsAppCenter({ actions = serverActions, ...props }: Props) {
   return <div className="wa-center">
     <Connection organizationId={props.organizationId} connection={props.connection} actions={actions}/>
     {(props.connection?.state === "conectado" || props.channels.some(channel => channel.provider === "evolution" && channel.state === "connected" && !channel.sending_paused)) && <Composer {...props} actions={actions}/>}
-    <History organizationId={props.organizationId} campaigns={props.campaigns} actions={actions}/>
+    <WhatsAppCampaignHistory organizationId={props.organizationId} campaigns={props.campaigns} actions={actions}/>
   </div>;
 }
 
@@ -185,7 +185,7 @@ function Composer({ organizationId, templates, people, congregations, channels, 
   </section>;
 }
 
-function History({ organizationId, campaigns, actions }: { organizationId: string; campaigns: WhatsAppCampaign[]; actions: WhatsAppActions }) {
+export function WhatsAppCampaignHistory({ organizationId, campaigns, actions }: { organizationId: string; campaigns: WhatsAppCampaign[]; actions: WhatsAppActions }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const router = useRouter();
