@@ -33,8 +33,8 @@ with invites as (
 insert into public.member_access(organization_id,identity_id,person_id,approved_request_id,approved_by)
 select '11111111-1111-4111-8111-111111111111',identity_id,person_id,id,current_setting('scripture.manager')::uuid from requests;
 
-insert into public.scripture_translations(code,display_name,language_code,publisher,license_name,license_url,commercial_use_allowed,license_verified_at,active)
- values('testfixture','Fixture sintética','pt','Teste','Conteúdo sintético de teste','https://example.invalid/synthetic-license',true,now(),true);
+insert into public.scripture_translations(code,display_name,language_code,publisher,source_url,source_revision,source_sha256,license_name,license_url,license_record_id,license_document_sha256,commercial_use_allowed,storage_allowed,display_allowed,clipboard_copy_allowed,external_sharing_allowed,license_verified_at,license_expires_at,active)
+ values('testfixture','Fixture sintética','pt','Teste','https://example.invalid/synthetic-source','test-fixture-v1',repeat('b',64),'Conteúdo sintético de teste','https://example.invalid/synthetic-license','synthetic-test-only',repeat('a',64),true,true,true,true,true,now(),now()+interval '1 year',true);
 insert into public.scripture_books(id,name,abbreviation,testament,sort_order) values(66,'Livro Sintético','ls','new',66);
 insert into public.scripture_chapters(book_id,chapter_number) values(66,1);
 insert into public.scripture_verses(translation_code,book_id,chapter_number,verse_number,text)
@@ -54,6 +54,10 @@ select pg_temp.ensure_scripture((select count(*)=0 from public.member_scripture_
 insert into public.member_scripture_favorites(organization_id,identity_id,translation_code,book_id,chapter_number,verse_number)
  values('11111111-1111-4111-8111-111111111111',current_setting('scripture.member_b')::uuid,'testfixture',66,1,1);
 select pg_temp.ensure_scripture((select count(*)=1 from public.member_scripture_favorites),'member B can save own favorite');
+select public.set_member_scripture_favorite('11111111-1111-4111-8111-111111111111','testfixture',66,1,1,false);
+select pg_temp.ensure_scripture((select count(*)=0 from public.member_scripture_favorites),'member B can remove own favorite');
+select public.set_member_scripture_favorite('11111111-1111-4111-8111-111111111111','testfixture',66,1,1,true);
+select pg_temp.denied_scripture('select public.set_member_scripture_favorite(''22222222-2222-4222-8222-222222222222'',''testfixture'',66,1,1,true)');
 select pg_temp.denied_scripture('insert into public.member_scripture_favorites(organization_id,identity_id,translation_code,book_id,chapter_number,verse_number) values(''22222222-2222-4222-8222-222222222222'',current_setting(''scripture.member_b'')::uuid,''testfixture'',66,1,1)');
 
 reset role;
