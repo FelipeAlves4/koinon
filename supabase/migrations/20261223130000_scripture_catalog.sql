@@ -57,6 +57,7 @@ create table public.scripture_verses (
   verse_number smallint not null check (verse_number > 0),
   text text not null check (char_length(trim(text)) > 0),
   primary key (translation_code, book_id, chapter_number, verse_number),
+  foreign key (book_id) references public.scripture_books(id) on delete restrict,
   foreign key (book_id, chapter_number) references public.scripture_chapters(book_id, chapter_number) on delete restrict
 );
 

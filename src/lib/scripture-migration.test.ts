@@ -24,6 +24,7 @@ describe("scripture catalog migration safeguards",()=>{
  });
  it("enables RLS on every table and includes no imported translation or verse data",()=>{
   expect(migration.match(/alter table public\.scripture_[a-z_]+ enable row level security/gi)).toHaveLength(4);
+  expect(migration).toMatch(/foreign key \(book_id\) references public\.scripture_books\(id\)/i);
   expect(migration).not.toMatch(/insert into public\.scripture_(translations|books|chapters|verses)/i);
  });
 });
