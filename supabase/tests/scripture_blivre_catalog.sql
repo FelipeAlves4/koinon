@@ -28,3 +28,16 @@ begin
 end $$;
 
 select 'scripture_blivre_catalog: 66 books, 1,189 chapters, 31,100 verses; license and Psalm 23 verified' as result;
+
+begin;
+select set_config('request.jwt.claims',json_build_object('sub',:'member_a','role','authenticated','aud','authenticated')::text,true);
+set local role authenticated;
+do $$ begin
+  if (select count(*) from public.scripture_translations where code='blivre') <> 1 then
+    raise exception 'licensed translation is not visible to authenticated members under RLS';
+  end if;
+  if (select count(*) from public.scripture_verses where translation_code='blivre') <> 31100 then
+    raise exception 'licensed verses are not visible to authenticated members under RLS';
+  end if;
+end $$;
+rollback;

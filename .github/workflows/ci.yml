@@ -255,7 +255,7 @@ jobs:
           python scripts/import_scripture_seed.py "$source_zip" --format usfm-zip \
             --license-record docs/scripture/licenses/blivre-porbr2018.json \
             --license-proof "$proof" --apply --activate
-          psql -v ON_ERROR_STOP=1 "$DB_URL" -f supabase/tests/scripture_blivre_catalog.sql
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v member_a="$MEMBER_A_ID" -f supabase/tests/scripture_blivre_catalog.sql
           {
             echo "MEMBER_DAILY_SCRIPTURE_ENABLED=true"
             echo "SCRIPTURE_LICENSE_APPROVED=true"
