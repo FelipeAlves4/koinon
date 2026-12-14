@@ -16,8 +16,9 @@ cleanup() {
     for service in postgres redis evolution; do
       id="$("${compose[@]}" ps --all -q "$service" 2>/dev/null || true)"
       if [ -n "$id" ]; then
-        docker inspect --format '{{.State.Status}} {{.State.Error}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id" >&2 || true
+        docker inspect --format '{{.State.Status}} {{.State.Error}} {{if .State.Health}}{{.State.Health.Status}} {{json .State.Health.Log}}{{end}}' "$id" >&2 || true
         if [ "$service" = evolution ]; then
+          docker exec "$id" node -e "fetch('http://127.0.0.1:8080').then(r=>console.log('health probe HTTP',r.status)).catch(e=>console.log('health probe error',e.name,e.message))" >&2 || true
           docker logs --tail 80 "$id" >"$tmp/evolution.log" 2>&1 || true
           python3 - "$tmp/runtime.env" "$tmp/evolution.log" <<'PY' >&2
 import sys
