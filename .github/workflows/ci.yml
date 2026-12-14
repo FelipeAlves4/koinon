@@ -33,6 +33,8 @@ jobs:
         run: mypy --config-file backend/pyproject.toml backend/app
       - name: Test deployment Docker wrapper
         run: bash scripts/deploy/tests/test-docker-cli.sh
+      - name: Test licensed scripture seed importer with synthetic fixture
+        run: python -m unittest scripts.test_import_scripture_seed -v
       - name: Install frontend dependencies
         run: npm ci
       - name: Test frontend
@@ -281,6 +283,7 @@ jobs:
           mkdir -p px-audit/member-experience-02
           find test-results -type f -name 'me02-*.png' -exec cp {} px-audit/member-experience-02/ \;
             npx playwright test tests/member-experience-03-auth.spec.ts
+          npx playwright test tests/member-daily-scripture.spec.ts --workers=1
             mkdir -p px-audit/member-experience-03
             find test-results -type f -name 'me03-*.png' -exec cp {} px-audit/member-experience-03/ \;
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.

@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {scriptureDateHash,type ScriptureProvider,type ScriptureReference,type ScriptureVerse} from "@/lib/scripture";
+import {scriptureDateHash,type ScriptureBook,type ScriptureFavorite,type ScriptureLibraryProvider,type ScriptureReference,type ScriptureVerse} from "@/lib/scripture";
 
 type CatalogRow = {
   book_id: number;
@@ -13,6 +13,7 @@ type CatalogRow = {
 
 function toVerse(row: CatalogRow): ScriptureVerse {
   return {
+    bookId: row.book_id,
     book: row.book.name,
     chapter: row.chapter_number,
     verse: row.verse_number,
@@ -23,7 +24,7 @@ function toVerse(row: CatalogRow): ScriptureVerse {
 }
 
 /** Reads only the approved catalog through the current authenticated Supabase session. */
-export class SupabaseScriptureProvider implements ScriptureProvider {
+export class SupabaseScriptureProvider implements ScriptureLibraryProvider {
   constructor(private readonly supabase: SupabaseClient, readonly translationCode: string) {}
 
   async getDailyVerse(date: string): Promise<ScriptureVerse | null> {
@@ -70,6 +71,37 @@ export class SupabaseScriptureProvider implements ScriptureProvider {
       .order("verse_number");
     if (error) throw error;
     return ((data ?? []) as unknown as CatalogRow[]).map(toVerse);
+  }
+
+  async getBooks(): Promise<ScriptureBook[]> {
+    const {data,error}=await this.supabase.from("scripture_books").select("id,name,abbreviation,testament,sort_order").order("sort_order");
+    if(error)throw error;
+    return (data??[]).map(row=>({id:row.id,name:row.name,abbreviation:row.abbreviation,testament:row.testament,sortOrder:row.sort_order})) as ScriptureBook[];
+  }
+
+  async getChapters(bookId:number):Promise<number[]> {
+    const {data,error}=await this.supabase.from("scripture_chapters").select("chapter_number").eq("book_id",bookId).order("chapter_number");
+    if(error)throw error;
+    return (data??[]).map(row=>row.chapter_number as number);
+  }
+
+  async getChapter(bookId:number,chapter:number):Promise<ScriptureVerse[]> {
+    const {data,error}=await this.supabase.from("scripture_verses")
+      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name)")
+      .eq("translation_code",this.translationCode).eq("book_id",bookId).eq("chapter_number",chapter).order("verse_number");
+    if(error)throw error;
+    return ((data??[]) as unknown as CatalogRow[]).map(toVerse);
+  }
+
+  async getFavorites(organizationId:string):Promise<ScriptureFavorite[]> {
+    const {data,error}=await this.supabase.from("member_scripture_favorites")
+      .select("book_id,chapter_number,verse_number,verse:scripture_verses!inner(text,book:scripture_books!inner(name),translation:scripture_translations!inner(display_name))")
+      .eq("organization_id",organizationId).eq("translation_code",this.translationCode).order("created_at",{ascending:false});
+    if(error)throw error;
+    return (data??[]).map((item)=>{
+      const verse=item.verse as unknown as {text:string;book:{name:string};translation:{display_name:string}};
+      return {bookId:item.book_id,chapter:item.chapter_number,verse:item.verse_number,book:verse.book.name,text:verse.text,translationName:verse.translation.display_name};
+    });
   }
 }
 

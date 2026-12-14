@@ -1,5 +1,15 @@
 # Handoff entre agentes
 
+## SALMO23 — Member Experience 04B: NVI Scripture Integration
+
+Implementação em andamento na branch `feature/member-daily-scripture`, PR #27, sobre o commit de referência `25bb37652311b443dc3943b1267abeaac9664f45`. A experiência P1 autenticada `/comunidade/biblia` consulta catálogo por provider Supabase/RLS: seletor de testamento/livro/capítulo, leitura do capítulo, navegação anterior/seguinte, busca por referência e favoritos privados por identidade canônica. A Home oferece acesso ao leitor e ao card com atalho de capítulo; a feature exige flags e metadados de licença no servidor e permanece fechada por padrão.
+
+O repositório Bible Edge foi analisado sem incorporar código ou conteúdo. ISC se aplica ao código declarado; não foi encontrada autorização de direitos para textos NVI. Referências e procedimento estão em `docs/scripture/nvi-licensing-and-import.md`. Importador independente `scripts/import_scripture_seed.py` aceita somente o formato conhecido, exige prova documental e JSON externo aprovado com permissões expressas para comércio, armazenamento, exibição, cópia e compartilhamento; faz dry-run por padrão, valida SHA-256, integridade, duplicidades e só aplica via `psql --single-transaction`. A inspeção estrutural do candidato identificou 2 testamentos, 66 livros, 1.187 capítulos e 31.062 referências; nenhum verso foi importado. A feature permanece desligada até autorização assinada e homologação.
+
+Migration `20261223130000_scripture_catalog.sql` registra origem/hash/licença e permissões por escopo, índices e RPC de favoritos. `supabase/tests/member_daily_scripture.sql` cobre isolamento entre membros/organizações. Fixtures de interface são explicitamente sintéticas, sem texto bíblico real. Capturas: `docs/evidence/member-experience-04b/`. Ambiente local sem Docker/Supabase CLI; execução SQL ocorre no job isolado do CI.
+
+Validação local desta entrega: importador (5 testes), Vitest (72 arquivos, 338 testes), typecheck, lint, build e E2E Playwright (4 testes) passaram; `git diff --check` passou. Atualizar este handoff após CI remoto e commits. Sem migration remota, merge ou deploy.
+
 ## SALMO23 — Member Experience 04: Daily Scripture
 
 Branch `feature/member-daily-scripture`, criada de `origin/main` (`23fbc9f`) em worktree isolado; branch comercial `feature/evolution-commercial-integration` e PR #24 não foram alterados. O P0 adiciona card premium na Home autenticada, saudação já existente, referência e tradução identificada, compartilhar/copy com fallback, data estável de São Paulo, cache em memória por tradução/data e estados de preparação/indisponibilidade. A feature exige `MEMBER_DAILY_SCRIPTURE_ENABLED=true` e `SCRIPTURE_TRANSLATION_CODE` server-side, ambos não configurados nesta entrega.

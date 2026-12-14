@@ -1,4 +1,5 @@
 export type ScriptureVerse = {
+  bookId: number;
   book: string;
   chapter: number;
   verse: number;
@@ -20,8 +21,20 @@ export interface ScriptureProvider {
   getReference(reference: ScriptureReference): Promise<ScriptureVerse[]>;
 }
 
-export function dailyScriptureEnabled(env: { MEMBER_DAILY_SCRIPTURE_ENABLED?: string; SCRIPTURE_TRANSLATION_CODE?: string } = process.env as { MEMBER_DAILY_SCRIPTURE_ENABLED?: string; SCRIPTURE_TRANSLATION_CODE?: string }): boolean {
-  return env.MEMBER_DAILY_SCRIPTURE_ENABLED === "true" && Boolean(env.SCRIPTURE_TRANSLATION_CODE?.trim());
+export type ScriptureBook = {id:number;name:string;abbreviation:string;testament:"old"|"new";sortOrder:number};
+export type ScriptureFavorite = {bookId:number;chapter:number;verse:number;book:string;text:string;translationName:string};
+export interface ScriptureLibraryProvider extends ScriptureProvider {
+  getBooks():Promise<ScriptureBook[]>;
+  getChapters(bookId:number):Promise<number[]>;
+  getChapter(bookId:number,chapter:number):Promise<ScriptureVerse[]>;
+  getFavorites(organizationId:string):Promise<ScriptureFavorite[]>;
+}
+
+export function dailyScriptureEnabled(env: { MEMBER_DAILY_SCRIPTURE_ENABLED?: string; SCRIPTURE_LICENSE_APPROVED?: string; SCRIPTURE_LICENSE_RECORD_ID?: string; SCRIPTURE_TRANSLATION_CODE?: string } = process.env as { MEMBER_DAILY_SCRIPTURE_ENABLED?: string; SCRIPTURE_LICENSE_APPROVED?: string; SCRIPTURE_LICENSE_RECORD_ID?: string; SCRIPTURE_TRANSLATION_CODE?: string }): boolean {
+  return env.MEMBER_DAILY_SCRIPTURE_ENABLED === "true"
+    && env.SCRIPTURE_LICENSE_APPROVED === "true"
+    && Boolean(env.SCRIPTURE_LICENSE_RECORD_ID?.trim())
+    && Boolean(env.SCRIPTURE_TRANSLATION_CODE?.trim());
 }
 
 export function saoPauloDate(now = new Date()): string {

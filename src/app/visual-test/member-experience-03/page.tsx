@@ -22,7 +22,7 @@ import "../../area/dashboard.css";
 const base="/visual-test/member-experience-03";
 const church:MemberChurch={organization_id:"11111111-1111-4111-8111-111111111111",organization_name:"Comunidade Alfa Sintética",person_name:"Ana Sintética"};
 const notice={id:"synthetic-notice",title:"Encontro da comunidade neste sábado",body:"Nossa comunidade se reúne neste sábado para um tempo de convivência e oração.\n\nConfira os detalhes com a equipe da sua igreja antes de sair de casa.",featured:true,published_at:"2026-12-11T12:00:00Z",created_at:"2026-12-11T12:00:00Z"};
-const dailyVerse={book:"Livro sintético",chapter:1,verse:1,text:"Texto de demonstração sintético; não é um versículo bíblico.",translation:"fixture",translationName:"Fixture sintética"};
+const dailyVerse={bookId:66,book:"Livro sintético",chapter:1,verse:1,text:"Texto de demonstração sintético; não é um versículo bíblico.",translation:"fixture",translationName:"Fixture sintética"};
 const notification:MemberNotice={id:"synthetic-event",announcement_id:notice.id,title:notice.title,available:true,created_at:notice.published_at,is_read:false};
 const pastoralNotice={...notice,status:"published",audience:"all",visible_from:null,visible_until:null};
 const href=(view:string)=>`${base}?view=${view}`;

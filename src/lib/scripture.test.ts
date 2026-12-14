@@ -1,7 +1,7 @@
 import {beforeEach,describe,expect,it,vi} from "vitest";
 import {clearDailyScriptureCacheForTests,dailyScriptureEnabled,getCachedDailyVerse,getScriptureReference,parseScriptureReference,saoPauloDate,scriptureDateHash,type ScriptureProvider,type ScriptureVerse} from "@/lib/scripture";
 
-const verse:ScriptureVerse={book:"Livro sintético",chapter:1,verse:1,text:"Texto sintético para teste; não é Escritura.",translation:"fixture",translationName:"Fixture sintética"};
+const verse:ScriptureVerse={bookId:66,book:"Livro sintético",chapter:1,verse:1,text:"Texto sintético para teste; não é Escritura.",translation:"fixture",translationName:"Fixture sintética"};
 function provider(get:ScriptureProvider["getDailyVerse"]):ScriptureProvider{return {translationCode:"fixture",getDailyVerse:get,getReference:vi.fn(async()=>[])};}
 
 describe("daily scripture contracts",()=>{
@@ -48,6 +48,7 @@ describe("daily scripture contracts",()=>{
  it("keeps the feature disabled without an explicit flag and an approved translation code",()=>{
   expect(dailyScriptureEnabled({})).toBe(false);
   expect(dailyScriptureEnabled({MEMBER_DAILY_SCRIPTURE_ENABLED:"true"})).toBe(false);
-  expect(dailyScriptureEnabled({MEMBER_DAILY_SCRIPTURE_ENABLED:"true",SCRIPTURE_TRANSLATION_CODE:"fixture"})).toBe(true);
+  expect(dailyScriptureEnabled({MEMBER_DAILY_SCRIPTURE_ENABLED:"true",SCRIPTURE_TRANSLATION_CODE:"fixture",SCRIPTURE_LICENSE_APPROVED:"true"})).toBe(false);
+  expect(dailyScriptureEnabled({MEMBER_DAILY_SCRIPTURE_ENABLED:"true",SCRIPTURE_TRANSLATION_CODE:"fixture",SCRIPTURE_LICENSE_APPROVED:"true",SCRIPTURE_LICENSE_RECORD_ID:"approved-record"})).toBe(true);
  });
 });
