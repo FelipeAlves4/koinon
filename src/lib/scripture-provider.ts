@@ -8,7 +8,7 @@ type CatalogRow = {
   verse_number: number;
   text: string;
   book: { name: string };
-  translation: { code: string; display_name: string };
+  translation: { code: string; display_name: string; attribution_text: string; attribution_url: string };
 };
 
 function toVerse(row: CatalogRow): ScriptureVerse {
@@ -20,6 +20,8 @@ function toVerse(row: CatalogRow): ScriptureVerse {
     text: row.text,
     translation: row.translation.code,
     translationName: row.translation.display_name,
+    attributionText: row.translation.attribution_text,
+    attributionUrl: row.translation.attribution_url,
   };
 }
 
@@ -38,7 +40,7 @@ export class SupabaseScriptureProvider implements ScriptureLibraryProvider {
     const offset = scriptureDateHash(date) % count;
     const { data, error } = await this.supabase
       .from("scripture_verses")
-      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name)")
+      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name,attribution_text,attribution_url)")
       .eq("translation_code", this.translationCode)
       .order("book_id")
       .order("chapter_number")
@@ -62,7 +64,7 @@ export class SupabaseScriptureProvider implements ScriptureLibraryProvider {
 
     const { data, error } = await this.supabase
       .from("scripture_verses")
-      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name)")
+      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name,attribution_text,attribution_url)")
       .eq("translation_code", this.translationCode)
       .eq("book_id", book.id)
       .eq("chapter_number", reference.chapter)
@@ -87,7 +89,7 @@ export class SupabaseScriptureProvider implements ScriptureLibraryProvider {
 
   async getChapter(bookId:number,chapter:number):Promise<ScriptureVerse[]> {
     const {data,error}=await this.supabase.from("scripture_verses")
-      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name)")
+      .select("book_id,chapter_number,verse_number,text,book:scripture_books!inner(name),translation:scripture_translations!inner(code,display_name,attribution_text,attribution_url)")
       .eq("translation_code",this.translationCode).eq("book_id",bookId).eq("chapter_number",chapter).order("verse_number");
     if(error)throw error;
     return ((data??[]) as unknown as CatalogRow[]).map(toVerse);
@@ -95,12 +97,12 @@ export class SupabaseScriptureProvider implements ScriptureLibraryProvider {
 
   async getFavorites(organizationId:string):Promise<ScriptureFavorite[]> {
     const {data,error}=await this.supabase.from("member_scripture_favorites")
-      .select("book_id,chapter_number,verse_number,verse:scripture_verses!inner(text,book:scripture_books!inner(name),translation:scripture_translations!inner(display_name))")
+      .select("book_id,chapter_number,verse_number,verse:scripture_verses!inner(text,book:scripture_books!inner(name),translation:scripture_translations!inner(display_name,attribution_text,attribution_url))")
       .eq("organization_id",organizationId).eq("translation_code",this.translationCode).order("created_at",{ascending:false});
     if(error)throw error;
     return (data??[]).map((item)=>{
-      const verse=item.verse as unknown as {text:string;book:{name:string};translation:{display_name:string}};
-      return {bookId:item.book_id,chapter:item.chapter_number,verse:item.verse_number,book:verse.book.name,text:verse.text,translationName:verse.translation.display_name};
+      const verse=item.verse as unknown as {text:string;book:{name:string};translation:{display_name:string;attribution_text:string;attribution_url:string}};
+      return {bookId:item.book_id,chapter:item.chapter_number,verse:item.verse_number,book:verse.book.name,text:verse.text,translationName:verse.translation.display_name,attributionText:verse.translation.attribution_text,attributionUrl:verse.translation.attribution_url};
     });
   }
 }

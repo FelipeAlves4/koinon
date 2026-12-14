@@ -6,6 +6,8 @@ export type ScriptureVerse = {
   text: string;
   translation: string;
   translationName: string;
+  attributionText?: string;
+  attributionUrl?: string;
 };
 
 export type ScriptureReference = {
@@ -22,7 +24,7 @@ export interface ScriptureProvider {
 }
 
 export type ScriptureBook = {id:number;name:string;abbreviation:string;testament:"old"|"new";sortOrder:number};
-export type ScriptureFavorite = {bookId:number;chapter:number;verse:number;book:string;text:string;translationName:string};
+export type ScriptureFavorite = {bookId:number;chapter:number;verse:number;book:string;text:string;translationName:string;attributionText?:string;attributionUrl?:string};
 export interface ScriptureLibraryProvider extends ScriptureProvider {
   getBooks():Promise<ScriptureBook[]>;
   getChapters(bookId:number):Promise<number[]>;

@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## SALMO23 — Member Experience 04C: Open Scripture
+
+Branch `feature/member-daily-scripture`, PR #27. BLIVRE `porbr2018` was selected from the official eBible.org product metadata and exact USFM package notice under CC BY 3.0 BR; the package requires attribution and permits commercial storage/display/sharing. The UI displays linked rights attribution and includes it in copy/share. Evidence and the PDF metadata discrepancy are documented in `docs/scripture/open-scripture-integration.md`. NVI remains blocked pending signed rights; no NVI text or Bible Edge source code is included.
+
+The independent importer now accepts pinned eBible USFM ZIP and the restricted Bible Edge SQL format, uses a translation code and explicit scoped rights record, verifies source/proof SHA-256 and expected catalog totals, is dry-run by default, and applies atomically/idempotently only with explicit flags. Official BLIVRE dry-run: 66 books, 1,189 chapters, 31,100 text-bearing verses; the source explicitly lacks Marcos 5:19 and Atos 28:29. The package is not committed or imported in any remote database. CI downloads the pinned package into its disposable Supabase stack, imports/activates only for that ephemeral job, validates SQL counts, then runs authenticated reader/search/favorite/copy and responsive screenshots. Production feature flags remain off by default.
+
+The member reader now selects approved translations from RLS, shows attribution, preserves translation during search/navigation, and saves favorites by member/organization through the existing secured RPC. No new service, database or external request per member was added. Local checks: Python importer 7/7, Vitest 72 files / 338 tests, typecheck, lint, Next production build, Playwright 4/4 synthetic tests (the real licensed E2E is intentionally CI-only), and dry-run all passed. Local DB integration is unavailable because Docker/Supabase CLI are absent; disposable SQL/E2E and screenshots are pending CI. No remote migration, production deploy, merge, or PR #24 change.
+
 ## SALMO23 — Member Experience 04B: NVI Scripture Integration
 
 Implementação em andamento na branch `feature/member-daily-scripture`, PR #27, sobre o commit de referência `25bb37652311b443dc3943b1267abeaac9664f45`. A experiência P1 autenticada `/comunidade/biblia` consulta catálogo por provider Supabase/RLS: seletor de testamento/livro/capítulo, leitura do capítulo, navegação anterior/seguinte, busca por referência e favoritos privados por identidade canônica. A Home oferece acesso ao leitor e ao card com atalho de capítulo; a feature exige flags e metadados de licença no servidor e permanece fechada por padrão.
