@@ -119,8 +119,9 @@ on)
   [ -n "$(dc ps -q --status running api)" ] || die "a homologação convencional precisa estar no ar (api em execução). Rode up.sh antes."
   check_policy
   check_evolution "$LAB"
-  # Sobe SÓ o portão e a api (recriada com o provedor Evolution); nenhum outro serviço é tocado, sem build.
-  dcl up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw api
+  # Recria api e web com as flags efetivas do perfil; o web mantém a rede normal e não acessa Evolution.
+  # O portão continua sendo o único serviço novo. Nenhum volume ou instância é alterado.
+  dcl up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw api web
   if evolution_attached "$LAB"; then ok "Evolution '$LAB' já está conectada a $NET_LAB"
   else docker_ network connect --alias "$GW_ALIAS" "$NET_LAB" "$LAB"; ok "Evolution '$LAB' conectada a $NET_LAB (alias $GW_ALIAS)"; fi
   log "Provedor ativo: $(api_provider). A Evolution deve registrar o webhook em http://wa-gw:9000/api/v1/communication/whatsapp/evolution/webhook (o Salmo23 faz isso ao criar o canal)."
@@ -208,8 +209,8 @@ off)
   fi
   # 2. Remove o portão (por rótulo do projeto, sem depender do wa-lab.env).
   gid="$(gw_id)"; [ -z "$gid" ] || { docker_ rm -f "$gid" >/dev/null; ok "portão wa-gw removido"; }
-  # 3. Volta à configuração convencional: a api é recriada SÓ com o compose.yaml padrão (Mock, sem variáveis Evolution).
-  dc up -d --no-build --no-deps --wait --wait-timeout 180 api
+  # 3. Volta à configuração convencional: api e web são recriados pelo compose.yaml padrão.
+  dc up -d --no-build --no-deps --wait --wait-timeout 180 api web
   # 4. Remove as redes wa-* do projeto (por nome e rótulo; sem prune).
   for n in "$NET_API" "$NET_LAB"; do
     if docker_ network inspect "$n" >/dev/null 2>&1; then
@@ -221,6 +222,8 @@ off)
   prov="$(api_provider)"
   [ "$prov" = "mock" ] || die "a api não voltou ao Mock (provedor=$prov)."
   ! api_has_evolution_env || die "a api ainda tem variáveis KOINON_EVOLUTION_*."
+  [ "$(dc exec -T web printenv KOINON_WHATSAPP_SIMULATION_ENABLED 2>/dev/null | tr -d '\r')" = "true" ] \
+    || die "o BFF não voltou à configuração convencional de simulação."
   [ -z "$(gw_id)" ] || die "o portão ainda existe."
   ok "WA-LAB desligado: api em Mock, sem variáveis Evolution, sem portão e sem redes wa-*. wa-lab.env foi preservado (apague-o à mão se não for reusar)."
   ;;
