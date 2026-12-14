@@ -36,7 +36,7 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
     await expect(page.getByText("2 selecionada(s)")).toBeVisible();
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await expect(page.getByRole("status").getByText("Rascunho salvo. Nenhuma mensagem foi colocada na fila.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Histórico e resultados" }).locator(".."))
+    await expect(page.locator(".cc-campaign-history").locator(".."))
       .toContainText("Campanhas autorizadas e resultados de entrega aparecerão aqui.");
     await expect(page.getByRole("button", { name: "Confirmar operação" })).toHaveCount(0);
 
