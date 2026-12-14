@@ -66,7 +66,7 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  await expect(page.getByText("Bíblia Livre (BLIVRE)").first()).toBeVisible();
  await expect(page.getByText(/Diego Santos, Mario Sérgio e Marco Teles/).first()).toBeVisible();
  await expect(page.locator(".daily-scripture-card blockquote footer")).toBeVisible();
- await page.screenshot({path:testInfo.outputPath("scripture-live-daily-mobile.png")});
+ await page.screenshot({path:testInfo.outputPath("scripture-live-daily-mobile.png"),fullPage:true});
  await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
  await page.getByRole("button",{name:"Copiar versículo"}).click();
  await expect(page.getByRole("status").filter({hasText:"Versículo copiado."})).toBeVisible();
