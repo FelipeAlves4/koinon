@@ -430,4 +430,111 @@ select pg_temp.ensure((select status = 'cancelada' from public.communication_out
   'no retry after disconnection');
 select pg_temp.ensure(not exists (select 1 from koinon_whatsapp.credentials
   where organization_id = '11111111-1111-4111-8111-111111111111'), 'credential erased');
+
+-- 9. Evolution campaigns use the same outbox and the provider-neutral channel ledger.
+set local role koinon_whatsapp_gateway;
+insert into wa values ('evolution_channel', koinon_whatsapp.channel_register(
+  '11111111-1111-4111-8111-111111111111', 'evolution', 'evolution-campaign-01')::text);
+select koinon_whatsapp.channel_set_state(
+  (select value::uuid from wa where name = 'evolution_channel'),
+  '11111111-1111-4111-8111-111111111111', 'connected', null);
+select koinon_whatsapp.channel_set_phone(
+  (select value::uuid from wa where name = 'evolution_channel'),
+  '11111111-1111-4111-8111-111111111111', '5511970000001');
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
+select pg_temp.ensure((public.preview_evolution_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111', (select value::uuid from wa where name = 'evolution_channel'),
+  '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}') ->> 'eligible')::int = 1,
+  'Evolution campaign eligibility does not inherit Meta 24-hour window');
+select pg_temp.expect_error(format(
+  'select public.preview_evolution_whatsapp_campaign(%L, %L, %L, %L)',
+  '22222222-2222-4222-8222-222222222222',
+  (select value from wa where name = 'evolution_channel'),
+  '{"kind":"livre","purpose":"eventos","body":"Olá"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}'), 'manager required');
+insert into wa values ('evolution_campaign_1', public.create_evolution_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111',
+  (select value::uuid from wa where name = 'evolution_channel'),
+  'e1000000-0000-4000-8000-000000000010', 'Campanha Evolution',
+  '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}', 1)::text);
+reset role;
+set local role koinon_whatsapp_gateway;
+do $$
+declare work jsonb; message_id uuid; first_key text;
+begin
+  work := koinon_whatsapp.evolution_campaign_claim();
+  perform pg_temp.ensure(work ->> 'purpose' = 'eventos', 'claim returns authorized campaign fields');
+  first_key := work ->> 'idempotencyKey';
+  message_id := (koinon_whatsapp.channel_message_begin(
+    (work ->> 'channelId')::uuid, (work ->> 'organizationId')::uuid,
+    first_key, (work ->> 'personId')::uuid, 'eventos', 20, repeat('a', 64), 1,
+    array[]::text[]) ->> 'id')::uuid;
+  perform koinon_whatsapp.channel_message_result(message_id,
+    (work ->> 'organizationId')::uuid, 'accepted', 'evo.synthetic.accepted', null);
+  perform pg_temp.ensure((select status = 'aceita' and provider_message_id = 'evo.synthetic.accepted'
+    from public.communication_outbox where id = (work ->> 'id')::uuid),
+    'provider acceptance is reflected in campaign history');
+end$$;
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
+insert into wa values ('evolution_campaign_uncertain', public.create_evolution_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111',
+  (select value::uuid from wa where name = 'evolution_channel'),
+  'e1000000-0000-4000-8000-000000000011', 'Resultado incerto',
+  '{"kind":"livre","purpose":"acolhimento","body":"Olá {primeiro_nome}"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000003"]}', 1)::text);
+reset role;
+set local role koinon_whatsapp_gateway;
+do $$
+declare work jsonb; message_id uuid; first_key text; second_work jsonb;
+begin
+  work := koinon_whatsapp.evolution_campaign_claim();
+  first_key := work ->> 'idempotencyKey';
+  message_id := (koinon_whatsapp.channel_message_begin(
+    (work ->> 'channelId')::uuid, (work ->> 'organizationId')::uuid,
+    first_key, (work ->> 'personId')::uuid, 'acolhimento', 20, repeat('b', 64), 1,
+    array[]::text[]) ->> 'id')::uuid;
+  perform koinon_whatsapp.channel_message_result(message_id,
+    (work ->> 'organizationId')::uuid, 'failed', null, 'provider_rate_limited');
+  update public.communication_outbox set next_attempt_at = now()
+    where id = (work ->> 'id')::uuid;
+  second_work := koinon_whatsapp.evolution_campaign_claim();
+  perform pg_temp.ensure(second_work ->> 'idempotencyKey' <> first_key,
+    'safe transient retry has a new attempt key');
+  message_id := (koinon_whatsapp.channel_message_begin(
+    (second_work ->> 'channelId')::uuid, (second_work ->> 'organizationId')::uuid,
+    second_work ->> 'idempotencyKey', (second_work ->> 'personId')::uuid,
+    'acolhimento', 20, repeat('b', 64), 1, array[]::text[]) ->> 'id')::uuid;
+  perform koinon_whatsapp.channel_message_result(message_id,
+    (second_work ->> 'organizationId')::uuid, 'delivery_unknown', null, 'provider_timeout');
+  perform pg_temp.ensure((select status = 'resultado_incerto' from public.communication_outbox
+    where id = (second_work ->> 'id')::uuid), 'uncertain outcome is not auto retried');
+  perform pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim() is null,
+    'uncertain campaign is not claimed again');
+end$$;
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
+insert into wa values ('evolution_campaign_revoked', public.create_evolution_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111',
+  (select value::uuid from wa where name = 'evolution_channel'),
+  'e1000000-0000-4000-8000-000000000012', 'Consentimento revogado',
+  '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}', 1)::text);
+select public.set_communication_consent('d1000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'eventos', false);
+reset role;
+set local role koinon_whatsapp_gateway;
+select pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim() is null,
+  'opt-out after enqueue blocks provider claim');
+reset role;
+select pg_temp.ensure((select status = 'bloqueada_por_consentimento'
+  from public.communication_outbox where campaign_id =
+    (select value::uuid from wa where name = 'evolution_campaign_revoked')),
+  'revoked consent appears in campaign history');
 rollback;

@@ -3,7 +3,7 @@ import { MessageTemplatesPanel, type MessageTemplate } from "@/components/messag
 import { getAreaContext } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
 import { WhatsAppCenter, type WhatsAppPerson } from "@/components/whatsapp-center";
-import type { WhatsAppCampaign, WhatsAppConnection, WhatsAppTemplate } from "@/domain/whatsapp";
+import type { WhatsAppCampaign, WhatsAppChannel, WhatsAppConnection, WhatsAppTemplate } from "@/domain/whatsapp";
 import Link from "next/link";
 import "./whatsapp.css";
 import "./central/central.css";
@@ -30,18 +30,25 @@ export default async function CommunicationPage({ searchParams }: { searchParams
 /** `null` hides the center: migration not applied or no manager membership. */
 async function getWhatsAppCenter(organizationId: string) {
   const s = await createClient();
-  const [connection, templates, campaigns, people, congregations] = await Promise.all([
+  const [connection, templates, campaigns, channels, campaignMeta, people, congregations] = await Promise.all([
     s.from("whatsapp_connections").select("waba_id,phone_number_id,display_phone,verified_name,quality_rating,state,mocked,paused,per_minute_limit,daily_limit,last_check_at,last_error,last_webhook_at").eq("organization_id", organizationId).maybeSingle(),
     s.from("whatsapp_templates").select("id,name,language,category,purpose,body,variables").eq("organization_id", organizationId).eq("status", "approved").order("name"),
     s.rpc("list_whatsapp_campaigns", { p_organization_id: organizationId }),
+    s.from("whatsapp_channels").select("id,provider,state,sending_paused,connected_phone").eq("organization_id", organizationId),
+    s.from("whatsapp_campaigns").select("id,channel_id,paused_at").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(50),
     s.from("people").select("id,name,status").eq("organization_id", organizationId).neq("status", "arquivado").order("name").limit(1000),
     s.from("congregations").select("id,name").eq("organization_id", organizationId).eq("active", true).order("name"),
   ]);
-  if (connection.error || templates.error || campaigns.error || people.error || congregations.error) return null;
+  if (connection.error || templates.error || campaigns.error || people.error || congregations.error || channels.error || campaignMeta.error) return null;
+  const campaignMetaById = new Map((campaignMeta.data ?? []).map(item => [item.id, item]));
   return {
     connection: connection.data as WhatsAppConnection | null,
     templates: templates.data as WhatsAppTemplate[],
-    campaigns: (campaigns.data ?? []) as WhatsAppCampaign[],
+    campaigns: ((campaigns.data ?? []) as WhatsAppCampaign[]).map(campaign => ({
+      ...campaign, ...campaignMetaById.get(campaign.id),
+      provider: campaignMetaById.get(campaign.id)?.channel_id ? "evolution" : "cloud",
+    })),
+    channels: (channels.data ?? []) as WhatsAppChannel[],
     people: people.data as WhatsAppPerson[],
     congregations: congregations.data as { id: string; name: string }[],
   };

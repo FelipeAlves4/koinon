@@ -8,6 +8,7 @@ from celery import Celery
 from kombu import Queue  # type: ignore[attr-defined]
 
 from app.application.whatsapp import Dispatcher, WhatsAppProvider
+from app.application.whatsapp_campaigns import EvolutionCampaignDispatcher
 from app.config import Settings
 from app.infrastructure.whatsapp import (
     CloudWhatsAppProvider,
@@ -49,6 +50,13 @@ if settings.whatsapp_messaging_enabled:
         "schedule": 10.0,
         "options": {"queue": "whatsapp", "expires": 9},
     }
+if (settings.whatsapp_messaging_enabled and settings.wa_connections_enabled
+        and settings.evolution_enabled and settings.evolution_commercial_enabled):
+    beat_schedule["whatsapp-evolution-campaign-dispatch"] = {
+        "task": "koinon.whatsapp.evolution_campaign_dispatch",
+        "schedule": 10.0,
+        "options": {"queue": "whatsapp", "expires": 9},
+    }
 # Database-only maintenance of provider channels: it moves stuck 'processing' messages to
 # delivery_unknown and never calls a provider or resends, so it is safe with real traffic off.
 if settings.wa_connections_enabled and settings.whatsapp_database_url:
@@ -74,6 +82,36 @@ def build_dispatcher(configured: Settings) -> Dispatcher | None:
         configured.whatsapp_outbound_enabled)
 
 
+def build_evolution_campaign_dispatcher(
+    configured: Settings,
+) -> EvolutionCampaignDispatcher | None:
+    if not (configured.whatsapp_messaging_enabled and configured.wa_connections_enabled
+            and configured.evolution_enabled and configured.evolution_commercial_enabled
+            and configured.whatsapp_database_url and configured.wa_idempotency_secret):
+        return None
+    from app.application.whatsapp_channels import ChannelService
+    from app.infrastructure.whatsapp_channels import (
+        PostgresChannelStore, PostgresCloudBinding, PostgresMockState, PostgresRecipientPolicy,
+    )
+    from app.infrastructure.whatsapp_providers import ChannelProviderResolver
+
+    dsn = configured.whatsapp_database_url
+    mock_state = PostgresMockState(dsn)
+    cloud_binding = PostgresCloudBinding(dsn)
+    channels = ChannelService(
+        ChannelProviderResolver(configured, mock_state=mock_state, cloud_binding=cloud_binding),
+        PostgresChannelStore(dsn), PostgresRecipientPolicy(dsn),
+        fingerprint_secrets=tuple(secret for secret in (
+            configured.wa_idempotency_secret, configured.wa_idempotency_secret_previous)
+            if secret),
+        simulation_enabled=False,
+        webhook_url=configured.evolution_webhook_url,
+        webhook_secret=configured.evolution_webhook_secret,
+        templates=cloud_binding,
+    )
+    return EvolutionCampaignDispatcher(PostgresWhatsAppStore(dsn), channels)
+
+
 @celery.task(name="koinon.whatsapp.dispatch", queue="whatsapp", ignore_result=True)  # type: ignore[untyped-decorator]
 def whatsapp_dispatch() -> dict[str, int]:
     dispatcher = build_dispatcher(settings)
@@ -84,6 +122,19 @@ def whatsapp_dispatch() -> dict[str, int]:
     except WhatsAppUnavailable:
         # The next tick tries again; unfinished claims become uncertain, not resent.
         logger.error("whatsapp_gateway_unavailable")
+        return {}
+
+
+@celery.task(name="koinon.whatsapp.evolution_campaign_dispatch", queue="whatsapp",
+             ignore_result=True)  # type: ignore[untyped-decorator]
+def whatsapp_evolution_campaign_dispatch() -> dict[str, int]:
+    dispatcher = build_evolution_campaign_dispatcher(settings)
+    if dispatcher is None:
+        return {}
+    try:
+        return dispatcher.run()
+    except WhatsAppUnavailable:
+        logger.error("whatsapp_evolution_campaign_gateway_unavailable")
         return {}
 
 

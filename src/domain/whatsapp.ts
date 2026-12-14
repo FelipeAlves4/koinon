@@ -21,9 +21,11 @@ export type WhatsAppConnection = {
   last_check_at: string | null; last_error: string | null; last_webhook_at: string | null;
 };
 export type WhatsAppTemplate = { id: string; name: string; language: string; category: "utility" | "marketing"; purpose: ConsentPurpose; body: string; variables: string[] };
+export type WhatsAppChannel = { id: string; provider: "mock" | "cloud" | "evolution"; state: string; sending_paused: boolean; connected_phone: string | null };
 export type WhatsAppCampaign = {
   id: string; name: string; kind: "template" | "livre"; template_name: string | null; purpose: ConsentPurpose; author: string;
   created_at: string; cancelled_at: string | null; eligible: number; excluded: Record<string, number>; statuses: Record<string, number>; mocked: boolean;
+  channel_id?: string | null; paused_at?: string | null; provider?: string;
 };
 export type WhatsAppPreview = { eligible: number; excluded: Record<string, number>; sample: string | null; purpose: ConsentPurpose };
 

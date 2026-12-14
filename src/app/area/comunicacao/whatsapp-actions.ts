@@ -49,6 +49,25 @@ export async function createCampaign(organizationId: string, requestKey: string,
   return call("create_whatsapp_campaign", { p_organization_id: organizationId, p_request_key: requestKey, p_name: title.data, p_message: m.data, p_audience: a.data, p_expected_eligible: expected });
 }
 
+export async function previewEvolutionCampaign(organizationId: string, channelId: string, message: unknown, audience: unknown): Promise<WhatsAppResult<WhatsAppPreview>> {
+  const m = messageSchema.safeParse(message), a = audienceSchema.safeParse(audience);
+  if (!uuid(organizationId) || !uuid(channelId) || !m.success || m.data.kind !== "livre" || !a.success) return { ok: false, message: "Revise a mensagem, o canal e o público." };
+  return call("preview_evolution_whatsapp_campaign", { p_organization_id: organizationId, p_channel_id: channelId, p_message: m.data, p_audience: a.data }, false);
+}
+
+export async function createEvolutionCampaign(organizationId: string, channelId: string, requestKey: string, name: string, message: unknown, audience: unknown, expected: number): Promise<WhatsAppResult<string>> {
+  const m = messageSchema.safeParse(message), a = audienceSchema.safeParse(audience);
+  const title = z.string().trim().min(3).max(100).safeParse(name);
+  if (!title.success) return { ok: false, message: "Dê um nome ao disparo (3 a 100 caracteres)." };
+  if (!uuid(organizationId) || !uuid(channelId) || !uuid(requestKey) || !m.success || m.data.kind !== "livre" || !a.success || !Number.isInteger(expected)) return invalid;
+  return call("create_evolution_whatsapp_campaign", { p_organization_id: organizationId, p_channel_id: channelId, p_request_key: requestKey, p_name: title.data, p_message: m.data, p_audience: a.data, p_expected_eligible: expected });
+}
+
+export async function setEvolutionCampaignPaused(organizationId: string, campaignId: string, paused: boolean): Promise<WhatsAppResult<boolean>> {
+  if (!uuid(organizationId) || !uuid(campaignId) || typeof paused !== "boolean") return invalid;
+  return call("set_evolution_whatsapp_campaign_paused", { p_organization_id: organizationId, p_campaign_id: campaignId, p_paused: paused });
+}
+
 export async function cancelCampaign(organizationId: string, campaignId: string): Promise<WhatsAppResult<number>> {
   if (!uuid(organizationId) || !uuid(campaignId)) return invalid;
   return call("cancel_whatsapp_campaign", { p_organization_id: organizationId, p_campaign_id: campaignId });
