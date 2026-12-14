@@ -78,6 +78,11 @@ def external() -> str:
     return f"s23-it-{uuid4().hex[:16]}"
 
 
+def mark_connected(store: PostgresChannelStore, channel_id: str, organization_id: str) -> None:
+    """Messaging tests model an operator completing pairing before reserving a send."""
+    store.set_state(channel_id, organization_id, ConnectionState.CONNECTED, None)
+
+
 def row(admin: psycopg.Connection, query: str, args: list[Any]) -> tuple[Any, ...] | None:
     return admin.execute(query, args).fetchone()
 
@@ -107,8 +112,10 @@ def test_register_get_and_set_state_round_trip(admin, store) -> None:
 
 
 def test_channel_number_and_pause_are_tenant_bound(admin, store) -> None:
-    org, other = make_org(admin), make_org(admin)
+    org, _ = make_org(admin)
+    other, _ = make_org(admin)
     channel_id = store.register(org, "evolution", external())
+    mark_connected(store, channel_id, org)
     store.set_phone(channel_id, org, "5511999990000")
     store.set_sending_paused(channel_id, org, True)
     current = store.get(channel_id, org)
@@ -187,6 +194,7 @@ def test_message_begin_result_and_idempotency(admin, store) -> None:
     org, person = make_org(admin)
     other_org, other_person = make_org(admin)
     channel_id = store.register(org, "mock", external())
+    mark_connected(store, channel_id, org)
     first = store.message_begin(channel_id, org, "idem-key-0001", person)
     again = store.message_begin(channel_id, org, "idem-key-0001", person)
     assert first.created and not again.created and first.id == again.id
@@ -224,6 +232,7 @@ def test_events_are_deduplicated_ordered_and_tenant_bound(admin, store) -> None:
     org, person = make_org(admin)
     ext = external()
     channel_id = store.register(org, "mock", ext)
+    mark_connected(store, channel_id, org)
     message = store.message_begin(channel_id, org, "idem-event-001", person)
     store.message_result(message.id, org, MessageState.ACCEPTED, "mock.msg.ev", None)
 
@@ -325,6 +334,7 @@ def test_delivery_unknown_is_resolved_by_a_later_receipt(admin, store) -> None:
     org, person = make_org(admin)
     ext = external()
     channel_id = store.register(org, "mock", ext)
+    mark_connected(store, channel_id, org)
     message = store.message_begin(channel_id, org, "idem-unknown-01", person)
     store.message_result(
         message.id, org, MessageState.DELIVERY_UNKNOWN, "mock.msg.un", "provider_timeout"
@@ -345,6 +355,7 @@ def test_delivery_unknown_is_resolved_by_a_later_receipt(admin, store) -> None:
 def test_stuck_processing_messages_become_delivery_unknown(admin, store) -> None:
     org, person = make_org(admin)
     channel_id = store.register(org, "mock", external())
+    mark_connected(store, channel_id, org)
     stuck = store.message_begin(channel_id, org, "idem-stuck-0001", person)
     fresh = store.message_begin(channel_id, org, "idem-stuck-0002", person)
     admin.execute(
@@ -393,6 +404,7 @@ def test_concurrent_channel_creation_yields_exactly_one_channel(admin, store) ->
 def test_concurrent_sends_with_one_key_create_exactly_one_message(admin, store) -> None:
     org, person = make_org(admin)
     channel_id = store.register(org, "mock", external())
+    mark_connected(store, channel_id, org)
     results = race(8, lambda i: store.message_begin(channel_id, org, "idem-race-0001", person))
     assert all(not isinstance(r, Exception) for r in results)
     assert sum(r.created for r in results) == 1
@@ -403,6 +415,7 @@ def test_concurrent_duplicate_events_apply_once(admin, store) -> None:
     org, person = make_org(admin)
     ext = external()
     channel_id = store.register(org, "mock", ext)
+    mark_connected(store, channel_id, org)
     message = store.message_begin(channel_id, org, "idem-race-0002", person)
     store.message_result(message.id, org, MessageState.ACCEPTED, "mock.msg.race", None)
     same = event(
@@ -489,12 +502,12 @@ def test_service_never_drives_a_stored_channel_of_another_provider(admin, store)
     with pytest.raises(ProviderDisabled, match="provider_not_enabled"):
         service._bound(ctx(org), channel_id)
     assert mock.sent == []
-    # Disconnect is the one deliberate exception (commit d4f114b): it only closes the link locally,
-    # makes no provider call, and still needs the owning organization and the manager role.
-    closed = service.disconnect(ctx(org), channel_id)
-    assert closed.state is ConnectionState.DISCONNECTED
+    # A disabled provider cannot confirm disconnection, so this operation fails closed and
+    # preserves the last known remote state. The current provider must never touch this link.
+    with pytest.raises(ProviderDisabled, match="provider_not_enabled"):
+        service.disconnect(ctx(org), channel_id)
     assert mock.sent == []
-    assert store.get(channel_id, org).state is ConnectionState.DISCONNECTED  # type: ignore[union-attr]
+    assert store.get(channel_id, org).state is ConnectionState.CONNECTING  # type: ignore[union-attr]
 
 
 def test_resolver_cannot_bind_mock_to_a_real_channel(admin, store) -> None:
