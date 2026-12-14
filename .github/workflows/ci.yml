@@ -142,6 +142,25 @@ jobs:
   auth-stack-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      campaign-broker:
+        image: rabbitmq:4.1.8-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: salmo23_ci
+          RABBITMQ_DEFAULT_PASS: async_ci_only
+          RABBITMQ_DEFAULT_VHOST: campaigns
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s --health-timeout 5s --health-retries 8
+      campaign-results:
+        image: redis:7.4.12-alpine3.22
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 3s --health-retries 8
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v3
@@ -337,6 +356,8 @@ jobs:
           # The production server must not outlive this block: Playwright would reuse it on port 3000 (the root cause of the PX 05 persisted-journeys login failure).
           pkill -f "next-server" || true; pkill -f "next start" || true; pkill -f "tls-proxy.mjs" || true; sleep 2
           if curl --silent --max-time 2 http://localhost:3000/ > /dev/null; then echo "::warning::port 3000 still busy after the production measurement"; fi
+      - name: Prove Evolution campaigns execute asynchronously end to end (synthetic data + fake provider)
+        run: bash deploy/homologation/ci/campaign-runtime-smoke.sh
       - name: Run persisted personalised journeys against the disposable database (PX 05)
         run: |
           # Own step and a clean build directory: the previous step built and ran a production server. Publishes a synthetic journey in org Alpha, after audit and performance.

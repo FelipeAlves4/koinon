@@ -30,6 +30,7 @@ celery.conf.update(
         Queue("notifications"),  # type: ignore[no-untyped-call]
         Queue("diagnostics"),  # type: ignore[no-untyped-call]
         Queue("whatsapp"),  # type: ignore[no-untyped-call]
+        Queue("whatsapp_evolution"),  # type: ignore[no-untyped-call]
     ),
     task_track_started=True,
     task_acks_late=True,
@@ -50,12 +51,13 @@ if settings.whatsapp_messaging_enabled:
         "schedule": 10.0,
         "options": {"queue": "whatsapp", "expires": 9},
     }
-if (settings.whatsapp_messaging_enabled and settings.wa_connections_enabled
-        and settings.evolution_enabled and settings.evolution_commercial_enabled):
+if (settings.evolution_campaigns_enabled and settings.whatsapp_outbound_enabled
+        and settings.wa_connections_enabled and settings.evolution_enabled
+        and settings.evolution_commercial_enabled):
     beat_schedule["whatsapp-evolution-campaign-dispatch"] = {
         "task": "koinon.whatsapp.evolution_campaign_dispatch",
         "schedule": 10.0,
-        "options": {"queue": "whatsapp", "expires": 9},
+        "options": {"queue": "whatsapp_evolution", "expires": 9},
     }
 # Database-only maintenance of provider channels: it moves stuck 'processing' messages to
 # delivery_unknown and never calls a provider or resends, so it is safe with real traffic off.
@@ -85,8 +87,9 @@ def build_dispatcher(configured: Settings) -> Dispatcher | None:
 def build_evolution_campaign_dispatcher(
     configured: Settings,
 ) -> EvolutionCampaignDispatcher | None:
-    if not (configured.whatsapp_messaging_enabled and configured.wa_connections_enabled
-            and configured.evolution_enabled and configured.evolution_commercial_enabled
+    if not (configured.evolution_campaigns_enabled and configured.whatsapp_outbound_enabled
+            and configured.wa_connections_enabled and configured.evolution_enabled
+            and configured.evolution_commercial_enabled
             and configured.whatsapp_database_url and configured.wa_idempotency_secret):
         return None
     from app.application.whatsapp_channels import ChannelService
@@ -128,7 +131,7 @@ def whatsapp_dispatch() -> dict[str, int]:
         return {}
 
 
-@celery.task(name="koinon.whatsapp.evolution_campaign_dispatch", queue="whatsapp",
+@celery.task(name="koinon.whatsapp.evolution_campaign_dispatch", queue="whatsapp_evolution",
              ignore_result=True)  # type: ignore[untyped-decorator]
 def whatsapp_evolution_campaign_dispatch() -> dict[str, int]:
     dispatcher = build_evolution_campaign_dispatcher(settings)

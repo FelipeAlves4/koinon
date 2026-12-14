@@ -83,7 +83,8 @@ class PostgresChannelStore(PostgresWhatsAppStore):
             [channel_id, organization_id, idempotency_key, person_id, purpose, body_length,
              fingerprint, alternates or []])
         if isinstance(row, dict) and row.get("error") in {
-                "sending_paused", "channel_not_connected"}:
+                "sending_paused", "channel_not_connected", "campaign_paused",
+                "campaign_cancelled", "pilot_unavailable", "recipient_not_authorized"}:
             raise SendRefused(row["error"])
         return MessageRecord(row["id"], MessageState(row["state"]), bool(row["created"]),
                              bool(row["conflict"]))

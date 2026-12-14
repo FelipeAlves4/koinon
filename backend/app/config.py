@@ -76,6 +76,7 @@ class Settings:
     whatsapp_verify_token: str | None = None
     evolution_enabled: bool = False
     evolution_commercial_enabled: bool = False
+    evolution_campaigns_enabled: bool = False
     evolution_base_url: str | None = None
     evolution_api_key: str | None = None
     evolution_origin: str | None = None
@@ -211,6 +212,8 @@ class Settings:
             evolution_enabled=evolution_enabled,
             evolution_commercial_enabled=os.getenv(
                 "KOINON_EVOLUTION_COMMERCIAL_ENABLED", "false").lower() == "true",
+            evolution_campaigns_enabled=os.getenv(
+                "KOINON_EVOLUTION_CAMPAIGNS_ENABLED", "false").lower() == "true",
             evolution_base_url=_optional("KOINON_EVOLUTION_BASE_URL"),
             evolution_api_key=_optional("KOINON_EVOLUTION_API_KEY"),
             evolution_origin=_optional("KOINON_EVOLUTION_ORIGIN"),

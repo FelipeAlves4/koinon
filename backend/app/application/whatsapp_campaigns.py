@@ -51,7 +51,8 @@ class EvolutionCampaignDispatcher:
                 # changed after claim, release records the block; the message is never sent.
                 code = str(error)
                 self._store.release_evolution_campaign(str(item["id"]), code)
-                counts["blocked" if code == "recipient_not_authorized" else "failed"] += 1
+                counts["blocked" if code in {"recipient_not_authorized", "pilot_unavailable",
+                                              "campaign_cancelled"} else "failed"] += 1
                 continue
             state = result.state.value
             if state in {"accepted", "sent", "delivered", "read"}:

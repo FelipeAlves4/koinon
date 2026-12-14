@@ -32,6 +32,14 @@ grant execute on all functions in schema pg_temp
   to authenticated, anon, koinon_whatsapp_gateway, koinon_whatsapp_operator;
 create temp table wa (name text primary key, value text);
 grant all on wa to authenticated, koinon_whatsapp_gateway, koinon_whatsapp_operator;
+select pg_temp.ensure(not has_function_privilege(
+  'koinon_whatsapp_gateway', 'koinon_whatsapp.evolution_campaign_claim()', 'execute')
+  and has_function_privilege('koinon_whatsapp_gateway',
+  'koinon_whatsapp.evolution_campaign_claim_serialized()', 'execute'),
+  'campaign claim role only receives serialized claim function');
+select pg_temp.ensure(not has_table_privilege('koinon_whatsapp_gateway',
+  'koinon_whatsapp.evolution_campaign_pilots', 'select'),
+  'gateway cannot read pilot allowlist table');
 
 -- Synthetic people of tenant one: p1/p2 authorized, p3 welcome consent only,
 -- p4 without consent, p5 archived, p6 invalid phone, p7 repeats the phone of p1.
@@ -435,6 +443,12 @@ select pg_temp.ensure(not exists (select 1 from koinon_whatsapp.credentials
 set local role koinon_whatsapp_gateway;
 insert into wa values ('evolution_channel', koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'evolution', 'evolution-campaign-01')::text);
+reset role;
+insert into koinon_whatsapp.evolution_campaign_pilots
+  (organization_id, enabled, authorized_by, reason, valid_until)
+values ('11111111-1111-4111-8111-111111111111', true, 'CI synthetic operator',
+  'Synthetic campaign runtime authorization', now() + interval '1 day');
+set local role koinon_whatsapp_gateway;
 select koinon_whatsapp.channel_set_state(
   (select value::uuid from wa where name = 'evolution_channel'),
   '11111111-1111-4111-8111-111111111111', 'connected', null);
@@ -446,6 +460,24 @@ set local role authenticated;
 select pg_temp.become('manager_a');
 select public.set_communication_consent('d1000000-0000-4000-8000-000000000002',
   '11111111-1111-4111-8111-111111111111', 'eventos', true);
+reset role;
+update koinon_whatsapp.evolution_campaign_pilots set enabled = false
+  where organization_id = '11111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select pg_temp.become('manager_a');
+select pg_temp.expect_error(format(
+  'select public.create_evolution_whatsapp_campaign(%L,%L,%L,%L,%L,%L,%s)',
+  '11111111-1111-4111-8111-111111111111',
+  (select value from wa where name = 'evolution_channel'),
+  'e1000000-0000-4000-8000-000000000019', 'Piloto não autorizado',
+  '{"kind":"livre","purpose":"eventos","body":"Olá"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000002"]}', 1),
+  'Evolution campaign pilot is not authorized');
+reset role;
+update koinon_whatsapp.evolution_campaign_pilots set enabled = true
+  where organization_id = '11111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select pg_temp.become('manager_a');
 select pg_temp.ensure((public.preview_evolution_whatsapp_campaign(
   '11111111-1111-4111-8111-111111111111', (select value::uuid from wa where name = 'evolution_channel'),
   '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
@@ -472,7 +504,7 @@ set local role koinon_whatsapp_gateway;
 do $$
 declare work jsonb; message_id uuid; first_key text;
 begin
-  work := koinon_whatsapp.evolution_campaign_claim();
+  work := koinon_whatsapp.evolution_campaign_claim_serialized();
   perform pg_temp.ensure(work ->> 'purpose' = 'eventos', 'claim returns authorized campaign fields');
   first_key := work ->> 'idempotencyKey';
   message_id := (koinon_whatsapp.channel_message_begin(
@@ -486,6 +518,91 @@ end$$;
 reset role;
 set local role authenticated;
 select pg_temp.become('manager_a');
+insert into wa values ('evolution_campaign_pause_cancel', public.create_evolution_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111',
+  (select value::uuid from wa where name = 'evolution_channel'),
+  'e1000000-0000-4000-8000-000000000013', 'Pause and cancel in flight',
+  '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000002"]}', 1)::text);
+reset role;
+set local role koinon_whatsapp_gateway;
+do $$ declare work jsonb; begin
+  work := koinon_whatsapp.evolution_campaign_claim_serialized();
+  perform pg_temp.ensure(work is not null, 'worker claims synthetic outbox');
+  insert into wa values ('pause_claim_id', work ->> 'id');
+end$$;
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
+select pg_temp.ensure(public.set_evolution_whatsapp_campaign_paused(
+  '11111111-1111-4111-8111-111111111111',
+  (select campaign_id from public.communication_outbox
+   where id = (select value::uuid from wa where name = 'pause_claim_id')), true),
+  'pause reaches already claimed campaign');
+reset role;
+set local role koinon_whatsapp_gateway;
+do $$ declare outbox_id uuid; result jsonb;
+begin
+  outbox_id := (select value::uuid from wa where name = 'pause_claim_id');
+  result := koinon_whatsapp.channel_message_begin(
+    (select channel_id from public.whatsapp_campaigns where id =
+      (select campaign_id from public.communication_outbox where id = outbox_id)),
+    '11111111-1111-4111-8111-111111111111',
+    (select active_attempt_key from public.communication_outbox where id = outbox_id),
+    'd1000000-0000-4000-8000-000000000002', 'eventos', 20, repeat('c', 64), 1::smallint,
+    array[]::text[]);
+  perform pg_temp.ensure(result ->> 'error' = 'campaign_paused',
+    'pause after claim blocks provider reservation');
+  perform koinon_whatsapp.evolution_campaign_release(outbox_id, result ->> 'error');
+end$$;
+reset role;
+select pg_temp.ensure((select status = 'pendente' from public.communication_outbox
+  where id = (select value::uuid from wa where name = 'pause_claim_id')),
+  'paused processing row returns to pending without delivery attempt');
+set local role authenticated;
+select pg_temp.become('manager_a');
+select public.set_evolution_whatsapp_campaign_paused(
+  '11111111-1111-4111-8111-111111111111',
+  (select campaign_id from public.communication_outbox
+   where id = (select value::uuid from wa where name = 'pause_claim_id')), false);
+reset role;
+set local role koinon_whatsapp_gateway;
+do $$ declare work jsonb; result jsonb;
+begin
+  work := koinon_whatsapp.evolution_campaign_claim_serialized();
+  perform pg_temp.ensure(work ->> 'id' = (select value from wa where name = 'pause_claim_id'),
+    'resumed campaign is reclaimed');
+  insert into wa values ('cancel_claim_id', work ->> 'id');
+end$$;
+reset role;
+set local role authenticated;
+select pg_temp.become('manager_a');
+select public.cancel_whatsapp_campaign(
+  '11111111-1111-4111-8111-111111111111',
+  (select campaign_id from public.communication_outbox
+   where id = (select value::uuid from wa where name = 'cancel_claim_id')));
+reset role;
+set local role koinon_whatsapp_gateway;
+do $$ declare outbox_id uuid; result jsonb;
+begin
+  outbox_id := (select value::uuid from wa where name = 'cancel_claim_id');
+  result := koinon_whatsapp.channel_message_begin(
+    (select channel_id from public.whatsapp_campaigns where id =
+      (select campaign_id from public.communication_outbox where id = outbox_id)),
+    '11111111-1111-4111-8111-111111111111',
+    (select active_attempt_key from public.communication_outbox where id = outbox_id),
+    'd1000000-0000-4000-8000-000000000002', 'eventos', 20, repeat('d', 64), 1::smallint,
+    array[]::text[]);
+  perform pg_temp.ensure(result ->> 'error' = 'campaign_cancelled',
+    'cancel after claim blocks provider reservation');
+  perform koinon_whatsapp.evolution_campaign_release(outbox_id, result ->> 'error');
+end$$;
+reset role;
+select pg_temp.ensure((select status = 'cancelada' from public.communication_outbox
+  where id = (select value::uuid from wa where name = 'cancel_claim_id')),
+  'cancelled processing row remains cancelled');
+set local role authenticated;
+select pg_temp.become('manager_a');
 insert into wa values ('evolution_campaign_uncertain', public.create_evolution_whatsapp_campaign(
   '11111111-1111-4111-8111-111111111111',
   (select value::uuid from wa where name = 'evolution_channel'),
@@ -497,7 +614,7 @@ set local role koinon_whatsapp_gateway;
 do $$
 declare work jsonb; message_id uuid; first_key text; second_work jsonb;
 begin
-  work := koinon_whatsapp.evolution_campaign_claim();
+  work := koinon_whatsapp.evolution_campaign_claim_serialized();
   first_key := work ->> 'idempotencyKey';
   insert into wa values ('evolution_first_key', first_key);
   message_id := (koinon_whatsapp.channel_message_begin(
@@ -515,7 +632,7 @@ set local role koinon_whatsapp_gateway;
 do $$
 declare second_work jsonb; message_id uuid;
 begin
-  second_work := koinon_whatsapp.evolution_campaign_claim();
+  second_work := koinon_whatsapp.evolution_campaign_claim_serialized();
   perform pg_temp.ensure(second_work ->> 'idempotencyKey' <> (select value from wa where name = 'evolution_first_key'),
     'safe transient retry has a new attempt key');
   message_id := (koinon_whatsapp.channel_message_begin(
@@ -525,7 +642,7 @@ begin
   perform pg_temp.ensure(koinon_whatsapp.channel_message_result(message_id,
     (second_work ->> 'organizationId')::uuid, 'delivery_unknown', null, 'provider_timeout'),
     'uncertain provider result is recorded');
-  perform pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim() is null,
+  perform pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim_serialized() is null,
     'uncertain campaign is not claimed again');
   insert into wa values ('evolution_second_id', second_work ->> 'id');
 end$$;
@@ -545,7 +662,7 @@ select public.set_communication_consent('d1000000-0000-4000-8000-000000000002',
   '11111111-1111-4111-8111-111111111111', 'eventos', false);
 reset role;
 set local role koinon_whatsapp_gateway;
-select pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim() is null,
+select pg_temp.ensure(koinon_whatsapp.evolution_campaign_claim_serialized() is null,
   'opt-out after enqueue blocks provider claim');
 reset role;
 select pg_temp.ensure((select status = 'bloqueada_por_consentimento'
