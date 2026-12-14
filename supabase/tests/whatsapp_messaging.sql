@@ -447,7 +447,7 @@ select pg_temp.become('manager_a');
 select pg_temp.ensure((public.preview_evolution_whatsapp_campaign(
   '11111111-1111-4111-8111-111111111111', (select value::uuid from wa where name = 'evolution_channel'),
   '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
-  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}') ->> 'eligible')::int = 1,
+  '{"personIds":["d1000000-0000-4000-8000-000000000002"]}') ->> 'eligible')::int = 1,
   'Evolution campaign eligibility does not inherit Meta 24-hour window');
 select pg_temp.expect_error(format(
   'select public.preview_evolution_whatsapp_campaign(%L, %L, %L, %L)',
@@ -460,7 +460,7 @@ insert into wa values ('evolution_campaign_1', public.create_evolution_whatsapp_
   (select value::uuid from wa where name = 'evolution_channel'),
   'e1000000-0000-4000-8000-000000000010', 'Campanha Evolution',
   '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
-  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}', 1)::text);
+  '{"personIds":["d1000000-0000-4000-8000-000000000002"]}', 1)::text);
 reset role;
 set local role koinon_whatsapp_gateway;
 do $$
@@ -525,8 +525,8 @@ insert into wa values ('evolution_campaign_revoked', public.create_evolution_wha
   (select value::uuid from wa where name = 'evolution_channel'),
   'e1000000-0000-4000-8000-000000000012', 'Consentimento revogado',
   '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
-  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}', 1)::text);
-select public.set_communication_consent('d1000000-0000-4000-8000-000000000001',
+  '{"personIds":["d1000000-0000-4000-8000-000000000002"]}', 1)::text);
+select public.set_communication_consent('d1000000-0000-4000-8000-000000000002',
   '11111111-1111-4111-8111-111111111111', 'eventos', false);
 reset role;
 set local role koinon_whatsapp_gateway;
