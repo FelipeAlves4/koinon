@@ -14,14 +14,24 @@ VERSION="$(git -C "$REPO" rev-parse --short=12 HEAD)"
 WORKTREE=0
 
 cleanup() {
+  local status=$?
   set +e
   if [ -f "$ROOT/app/deploy/homologation/compose.yaml" ]; then
+    if [ "$status" -ne 0 ]; then
+      echo "--- campaign runtime logs (synthetic CI only) ---" >&2
+      docker compose --project-name "$PROJECT" --project-directory "$ROOT/app/deploy/homologation" \
+        --file "$ROOT/app/deploy/homologation/compose.yaml" --file "$ROOT/app/deploy/homologation/compose.wa-lab.yaml" \
+        --file "$ROOT/app/deploy/homologation/compose.wa-campaigns.yaml" \
+        --env-file "$ROOT/config/hml.env" --env-file "$ROOT/config/wa-lab.env" --env-file "$ROOT/config/wa-campaigns.env" \
+        logs --no-color campaign-broker campaign-results campaign-worker campaign-scheduler wa-gw 2>&1 | tail -n 160 >&2
+    fi
     docker compose --project-name "$PROJECT" --project-directory "$ROOT/app/deploy/homologation" \
       --file "$ROOT/app/deploy/homologation/compose.yaml" --env-file "$ROOT/config/hml.env" \
       down --remove-orphans >/dev/null 2>&1
   fi
   if [ "$WORKTREE" = 1 ]; then git -C "$REPO" worktree remove --force "$ROOT/app" >/dev/null 2>&1; fi
   rm -rf -- "$TMP"
+  return "$status"
 }
 trap cleanup EXIT
 
@@ -96,7 +106,7 @@ dc up -d --wait --wait-timeout 180 db edge
 dc --profile tools run --rm -T pki-export
 dc build api web
 dc up -d --no-build --wait --wait-timeout 180 api web
-dc_lab up -d --no-build --wait --wait-timeout 60 wa-gw
+dc_lab up -d --no-build --wait --wait-timeout 180 api web wa-gw
 
 # Call the production operator script from the clean, identity-checked worktree.
 run_operator() {
