@@ -351,7 +351,7 @@ select pg_temp.ensure(exists (select 1 from public.people_audit_log
 set local role authenticated;
 select pg_temp.become('manager_a');
 -- Recording consent again does not lift the person's own request.
-select public.set_communication_consent('d1000000-0000-4000-8000-000000000002',
+select public.set_communication_consent('d1000000-0000-4000-8000-000000000001',
   '11111111-1111-4111-8111-111111111111', 'eventos', true);
 select pg_temp.ensure(public.preview_whatsapp_campaign('11111111-1111-4111-8111-111111111111',
   jsonb_build_object('kind', 'template',
@@ -676,7 +676,7 @@ select pg_temp.ensure((select status = 'bloqueada_por_consentimento'
 select pg_temp.ensure(not has_table_privilege('authenticated',
   'koinon_whatsapp.campaign_drafts','select'),
   'authenticated cannot read draft message content directly');
-select public.set_communication_consent('d1000000-0000-4000-8000-000000000001',
+select public.set_communication_consent('d1000000-0000-4000-8000-000000000002',
   '11111111-1111-4111-8111-111111111111', 'comunicados', true);
 insert into wa values ('campaign_draft', public.save_whatsapp_campaign_draft(
   '11111111-1111-4111-8111-111111111111', null, 'Rascunho sem envio', 'evolution',
