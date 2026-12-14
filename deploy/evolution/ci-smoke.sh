@@ -99,6 +99,7 @@ assert c["HostConfig"]["ReadonlyRootfs"] is True
 assert "ALL" in (c["HostConfig"].get("CapDrop") or [])
 assert not c["HostConfig"].get("CapAdd")
 assert "no-new-privileges:true" in c["HostConfig"].get("SecurityOpt", [])
+if "redis" in c["Name"]: assert c["Config"]["User"] == "redis"
 assert c["State"]["Health"]["Status"] == "healthy"
 assert not any(p and any(b.get("HostPort") for b in p) for p in (c["NetworkSettings"].get("Ports") or {}).values())
 '
