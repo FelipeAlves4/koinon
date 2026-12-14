@@ -19,6 +19,8 @@ cleanup() {
   if [ -f "$ROOT/app/deploy/homologation/compose.yaml" ]; then
     if [ "$status" -ne 0 ]; then
       echo "--- campaign runtime logs (synthetic CI only) ---" >&2
+      docker inspect -f '{{json .State.Health}}' "$PROJECT-campaign-worker-1" 2>&1 >&2
+      docker logs "$PROJECT-campaign-worker-1" 2>&1 | tail -n 80 >&2
       docker compose --project-name "$PROJECT" --project-directory "$ROOT/app/deploy/homologation" \
         --file "$ROOT/app/deploy/homologation/compose.yaml" --file "$ROOT/app/deploy/homologation/compose.wa-lab.yaml" \
         --file "$ROOT/app/deploy/homologation/compose.wa-campaigns.yaml" \

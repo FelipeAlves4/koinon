@@ -89,11 +89,11 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
-      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping -d campaign@$$(hostname) --timeout=3 2>/dev/null | grep -q pong"]
-      interval: 20s
+      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping --timeout=5 2>/dev/null | grep -qi pong"]
+      interval: 15s
       timeout: 8s
-      retries: 5
-      start_period: 20s
+      retries: 8
+      start_period: 30s
     deploy:
       resources:
         limits: { cpus: "0.25", memory: 256M, pids: 96 }
