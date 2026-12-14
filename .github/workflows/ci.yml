@@ -182,6 +182,7 @@ jobs:
           set -a
           source "$RUNNER_TEMP/users.env"
           set +a
+          echo "MEMBER_A_ID=$MEMBER_A_ID" >> "$GITHUB_ENV"
           psql -v ON_ERROR_STOP=1 "$DB_URL" \
             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
