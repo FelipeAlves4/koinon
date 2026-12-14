@@ -28,6 +28,26 @@ validate_env() {
   [[ "$password" =~ ^[A-Za-z0-9_-]{32,}$ ]] || die "HML_WA_CAMPAIGN_BROKER_PASSWORD precisa ser base64url, com 32+ caracteres."
   ok "segredo do broker presente (valor não exibido)"
 }
+reuse_compatible_backend_image() {
+  local target="koinon-hml/backend:$HML_VERSION" api_id image_ref image_tag revision resolved current_tree image_tree
+  "${DOCKER[@]}" image inspect "$target" >/dev/null 2>&1 && return 0
+  api_id="$(dc ps -q --status running api 2>/dev/null | head -n 1)"
+  [ -n "$api_id" ] || die "imagem backend $target ausente e não há API ativa para validar reutilização."
+  image_ref="$("${DOCKER[@]}" inspect -f '{{.Config.Image}}' "$api_id" 2>/dev/null || true)"
+  image_tag="${image_ref##*:}"
+  [[ "$image_tag" =~ ^[a-f0-9]{12,40}$ ]] || die "imagem backend aprovada ausente; referência atual da API não é uma revisão Git verificável."
+  revision="$("${DOCKER[@]}" image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image_ref" 2>/dev/null || true)"
+  [ "$revision" = "$image_tag" ] || die "imagem backend da API sem label de revisão correspondente; recuso reutilização."
+  resolved="$(git -C "$HML_REPO" rev-parse --verify "$revision^{commit}" 2>/dev/null || true)"
+  [ -n "$resolved" ] || die "revisão da imagem backend não existe neste checkout; recuso reutilização."
+  current_tree="$(git -C "$HML_REPO" rev-parse "HEAD:backend" 2>/dev/null || true)"
+  image_tree="$(git -C "$HML_REPO" rev-parse "$resolved:backend" 2>/dev/null || true)"
+  [ -n "$current_tree" ] && [ "$current_tree" = "$image_tree" ] \
+    || die "a imagem backend existente não corresponde ao conteúdo atual de backend/; faça o build aprovado antes de ligar campanhas."
+  HML_VERSION="$image_tag"
+  export HML_VERSION
+  ok "reutilizando imagem backend aprovada $image_tag (árvore backend idêntica; sem rebuild)"
+}
 
 case "$cmd" in
   status)
@@ -39,6 +59,7 @@ case "$cmd" in
     ;;
   check)
     validate_env
+    reuse_compatible_backend_image
     [ -n "$(dc ps -q --status running api)" ] || die "homologação convencional ausente."
     [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "wa-gw ausente; execute wa-lab.sh on antes."
     rendered="$(umask 077; mktemp "$HML_STATE_DIR/wa-campaign-rendered.XXXXXX")" \
@@ -83,12 +104,13 @@ PY
     ;;
   on)
     validate_env
+    reuse_compatible_backend_image
     [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "execute wa-lab.sh on primeiro."
     "$BASH" "$0" check
-    for image in "koinon-hml/backend:$HML_VERSION" "koinon-hml/frontend:$HML_VERSION"; do
+    for image in "koinon-hml/backend:$HML_VERSION"; do
       "${DOCKER[@]}" image inspect "$image" >/dev/null 2>&1 || die "imagem aprovada ausente: $image (atualize a homologação antes de ligar campanhas)."
     done
-    dcc up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler
+    dcc up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw campaign-worker campaign-scheduler
     dcc exec -T campaign-worker python -c "from app.config import Settings; s=Settings.from_environment(); assert s.evolution_campaigns_enabled and s.whatsapp_outbound_enabled and s.evolution_enabled and s.evolution_commercial_enabled and not s.wa_mock_enabled and not s.wa_simulation_enabled; print('PASS flags efetivas do worker')"
     dcc exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule and beat_schedule['whatsapp-evolution-campaign-dispatch']['options']['queue']=='whatsapp_evolution'; print('PASS scheduler agenda fila whatsapp_evolution')"
     ok "worker e scheduler Evolution ativos; campanhas continuam limitadas a outbox autorizada."
@@ -96,7 +118,7 @@ PY
   off)
     dcc stop campaign-scheduler campaign-worker 2>/dev/null || true
     dcc rm -f campaign-scheduler campaign-worker campaign-broker campaign-results 2>/dev/null || true
-    HML_WA_LAB=1 dc up -d --no-build --no-deps --wait --wait-timeout 180 api web wa-gw
+    HML_WA_LAB=1 dc up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw
     ok "campanhas desativadas; api voltou às flags do WA-LAB e rede exclusiva pode ser removida ao desligar WA-LAB."
     ;;
   *) die "uso: wa-campaigns.sh status | check | on | off" ;;

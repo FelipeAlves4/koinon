@@ -14,10 +14,16 @@ STATE="$ROOT/state"
 BIN="$TMP/bin"
 mkdir -p "$APP/deploy" "$CONFIG" "$STATE" "$BIN"
 cp -a "$REPO/deploy/homologation" "$APP/deploy/"
+cp -a "$REPO/backend" "$APP/"
 
 git -C "$APP" init -q
 git -C "$APP" -c core.autocrlf=false -c user.name='CI fixture' -c user.email='ci@localhost' add deploy/homologation
+git -C "$APP" -c core.autocrlf=false -c user.name='CI fixture' -c user.email='ci@localhost' add backend
 git -C "$APP" -c user.name='CI fixture' -c user.email='ci@localhost' commit -qm 'fixture'
+MOCK_APPROVED_IMAGE="$(git -C "$APP" rev-parse --short=12 HEAD)"
+printf 'operational-only-fixture-change\n' > "$APP/deploy/homologation/.image-reuse-test"
+git -C "$APP" add deploy/homologation/.image-reuse-test
+git -C "$APP" -c user.name='CI fixture' -c user.email='ci@localhost' commit -qm 'fixture: ops-only revision'
 
 printf 'HML_TEST=1\n' > "$CONFIG/hml.env"
 printf 'HML_WA_TEST=1\n' > "$CONFIG/wa-lab.env"
@@ -59,7 +65,15 @@ cat > "$BIN/docker" <<'DOCKER'
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$MOCK_DOCKER_LOG"
 if [ "${1:-}" = info ]; then exit 0; fi
-if [ "${1:-}" = image ] && [ "${2:-}" = inspect ]; then exit 0; fi
+if [ "${1:-}" = image ] && [ "${2:-}" = inspect ]; then
+  if [ "${MOCK_IMAGE_REUSE:-}" = 1 ]; then
+    target="${!#}"
+    if [[ "$*" == *"--format"* || "$*" == *" -f "* ]]; then printf '%s\n' "$MOCK_APPROVED_IMAGE"; exit 0; fi
+    [ "$target" != "koinon-hml/backend:${HML_VERSION}" ] || exit 1
+  fi
+  exit 0
+fi
+if [ "${1:-}" = inspect ]; then printf 'koinon-hml/backend:%s\n' "$MOCK_APPROVED_IMAGE"; exit 0; fi
 [ "${1:-}" = compose ] || { echo "unexpected docker command" >&2; exit 90; }
 shift
 args=" $* "
@@ -172,7 +186,7 @@ unset MOCK_CONFIG_MODE
 bash "$SCRIPT" on > "$TMP/on.out" 2>&1 || { cat "$TMP/on.out" >&2; fail "on command"; }
 grep -q 'PASS flags efetivas do worker' "$TMP/on.out" || fail "on effective worker flags"
 grep -q 'PASS scheduler agenda fila whatsapp_evolution' "$TMP/on.out" || fail "on scheduler queue"
-grep -q 'up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler' "$MOCK_DOCKER_LOG" \
+grep -q 'up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw campaign-worker campaign-scheduler' "$MOCK_DOCKER_LOG" \
   || fail "on did not start the expected services without rebuilding the approved backend image"
 grep -q 'image inspect koinon-hml/backend:' "$MOCK_DOCKER_LOG" || fail "on did not verify the approved backend image"
 no_rendered_temp
@@ -186,5 +200,18 @@ echo "PASS status is read-only and redacts credentials"
 bash "$SCRIPT" off > "$TMP/off.out" 2>&1 || { cat "$TMP/off.out" >&2; fail "off command"; }
 grep -q 'stop campaign-scheduler campaign-worker' "$MOCK_DOCKER_LOG" || fail "off did not stop worker and scheduler"
 grep -q 'rm -f campaign-scheduler campaign-worker campaign-broker campaign-results' "$MOCK_DOCKER_LOG" || fail "off did not remove campaign services"
-grep -q 'up -d --no-build --no-deps --wait --wait-timeout 180 api web wa-gw' "$MOCK_DOCKER_LOG" || fail "off did not restore WA-LAB services"
-echo "PASS off stops campaign runtime and restores WA-LAB API/web/gateway"
+grep -q 'up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw' "$MOCK_DOCKER_LOG" || fail "off did not restore WA-LAB gateway"
+echo "PASS off stops campaign runtime and restores the WA-LAB gateway network"
+
+export MOCK_IMAGE_REUSE=1
+export MOCK_APPROVED_IMAGE
+bash "$SCRIPT" check > "$TMP/reuse.out" 2>&1 || { cat "$TMP/reuse.out" >&2; fail "reuse of an approved backend image with unchanged backend tree"; }
+grep -q "reutilizando imagem backend aprovada $MOCK_APPROVED_IMAGE" "$TMP/reuse.out" || fail "approved unchanged backend image was not selected"
+no_rendered_temp
+echo "PASS an operational-only commit reuses the active approved backend image without rebuild"
+printf '\n# synthetic backend drift for image reuse test\n' >> "$APP/backend/app/__init__.py"
+git -C "$APP" add backend/app/__init__.py
+git -C "$APP" -c user.name='CI fixture' -c user.email='ci@localhost' commit -qm 'fixture: backend changed'
+expect_failure "backend image with a different source tree is rejected" bash "$SCRIPT" check
+grep -q 'não corresponde ao conteúdo atual de backend/' "$TMP/expected-failure.out" || fail "backend image mismatch did not fail closed"
+no_rendered_temp
