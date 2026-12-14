@@ -13,11 +13,25 @@ cleanup() {
   trap - EXIT
   if [ "$rc" -ne 0 ]; then
     "${compose[@]}" ps --all >&2 || true
-    for service in postgres redis; do
+    for service in postgres redis evolution; do
       id="$("${compose[@]}" ps --all -q "$service" 2>/dev/null || true)"
       if [ -n "$id" ]; then
         docker inspect --format '{{.State.Status}} {{.State.Error}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id" >&2 || true
-        docker logs --tail 60 "$id" >&2 || true
+        if [ "$service" = evolution ]; then
+          docker logs --tail 80 "$id" >"$tmp/evolution.log" 2>&1 || true
+          python3 - "$tmp/runtime.env" "$tmp/evolution.log" <<'PY' >&2
+import sys
+from pathlib import Path
+secrets = [line.split("=", 1)[1] for line in Path(sys.argv[1]).read_text().splitlines() if line.startswith(("EVOLUTION_API_KEY=", "EVOLUTION_POSTGRES_PASSWORD=", "EVOLUTION_DATABASE_URL="))]
+log = Path(sys.argv[2]).read_text(errors="replace")
+for secret in secrets:
+    if secret:
+        log = log.replace(secret, "[REDACTED]")
+print(log, end="")
+PY
+        else
+          docker logs --tail 60 "$id" >&2 || true
+        fi
       fi
     done
   fi
