@@ -28,6 +28,6 @@ Vitest cobre data de São Paulo, mudança de data, cache, parser/contrato de ref
 
 ## Infraestrutura, banco e licença
 
-Infraestrutura permanente adicionada: **nenhuma**. Migration local versionada: `20261223130000_scripture_catalog.sql`; ainda não aplicada em ambiente remoto. A DDL adiciona tabelas pequenas e um índice; não altera tabelas operacionais existentes. Lock esperado é breve durante a criação das tabelas/índice vazios, sem varredura de conteúdo.
+Infraestrutura permanente adicionada: **nenhuma**. Migration local versionada: `20261223130000_scripture_catalog.sql`; ainda não aplicada em ambiente remoto. A DDL adiciona tabelas pequenas e um índice; não altera tabelas operacionais existentes. Lock esperado é breve durante a criação das tabelas/índice vazios, sem varredura de conteúdo. Após o PR acionar um check de preview automático, `vercel.json` desativa builds/deploys desta branch; a configuração de produção/main não foi alterada.
 
 **Licenciamento NVI:** não comprovado. Uso comercial não habilitado. Aprovação documental da fonte é pré-requisito explícito.

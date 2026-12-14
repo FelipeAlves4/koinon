@@ -10,7 +10,7 @@ Análise Bible Edge: `package.json` declara ISC para o código, mas não há lic
 
 Validação local nesta branch: `npm run typecheck`, `npm run lint -- --no-warn-ignored`, `npm test -- --maxWorkers=4` (72 arquivos/338 testes), `npm run test:e2e -- tests/member-daily-scripture.spec.ts --workers=1` (2/2), `npm run build` e `git diff --check` passaram. A inspeção manual via `playwright-cli` confirmou ausência de overflow em desktop e 320 px, sem erros/avisos de console; capturas em `docs/evidence/member-experience-04/`. Teste SQL de RLS/favoritos foi adicionado ao CI, ainda não executado localmente porque Docker e Supabase CLI não estão instalados.
 
-Sem migration remota, deploy ou merge. Próximo passo: commits incrementais, push de `feature/member-daily-scripture`, abrir PR draft e acompanhar os quatro jobs do CI, especialmente o novo teste SQL. Se falhar, corrigir antes de encerrar. PR permanece em draft e sem merge.
+Sem migration remota, produção ou merge. A criação do PR acionou o check automático Vercel; o conector disponível não localizou o projeto/deployment para cancelamento direto. `vercel.json` agora desativa deployments para `feature/member-daily-scripture`, sem alterar a regra de `main`; conferir o check do PR após este commit para confirmar que nenhum preview novo inicia. PR #27 permanece draft.
 
 ## Agente anterior
 Codex (GPT-6), 2026-12-12.

@@ -1,6 +1,7 @@
 {
   "git": { "deploymentEnabled": {
     "docs/rc2-go-live": false,
-    "hotfix/unified-authentication": false
+    "hotfix/unified-authentication": false,
+    "feature/member-daily-scripture": false
   } }
 }
