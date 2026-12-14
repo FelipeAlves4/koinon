@@ -14,6 +14,7 @@ set_version
 
 NET_LAB="${HML_PROJECT}_wa-lab"
 NET_API="${HML_PROJECT}_wa-api"
+NET_WORKER_GATEWAY="${HML_PROJECT}_wa-worker-gateway"
 GW_ALIAS="evolution-lab"
 dcl() { HML_WA_LAB=1 dc "$@"; }                       # único ponto que liga o overlay
 docker_() { "${DOCKER[@]}" "$@"; }
@@ -198,6 +199,12 @@ PY
   ;;
 
 off)
+  if docker_ network inspect "$NET_WORKER_GATEWAY" >/dev/null 2>&1; then
+    members="$(docker_ network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$NET_WORKER_GATEWAY")"
+    if printf '%s' "$members" | grep -qE 'campaign-(worker|scheduler)'; then
+      die "runtime de campanhas ainda conectado ($members): rode wa-campaigns.sh off antes."
+    fi
+  fi
   LAB=""; [ -f "$HML_WA_LAB_ENV" ] && LAB="$(walval HML_WA_LAB_CONTAINER)"
   # 1. Desconecta a Evolution da rede wa-lab (qualquer contêiner de fora do projeto ligado a ela; o contêiner em si não é tocado).
   if docker_ network inspect "$NET_LAB" >/dev/null 2>&1; then
@@ -212,7 +219,7 @@ off)
   # 3. Volta à configuração convencional: api e web são recriados pelo compose.yaml padrão.
   dc up -d --no-build --no-deps --wait --wait-timeout 180 api web
   # 4. Remove as redes wa-* do projeto (por nome e rótulo; sem prune).
-  for n in "$NET_API" "$NET_LAB"; do
+  for n in "$NET_API" "$NET_LAB" "$NET_WORKER_GATEWAY"; do
     if docker_ network inspect "$n" >/dev/null 2>&1; then
       [ "$(docker_ network inspect -f '{{ index .Labels "com.docker.compose.project" }}' "$n")" = "$HML_PROJECT" ] || die "a rede $n não pertence ao projeto: recusado."
       docker_ network rm "$n" >/dev/null && ok "rede $n removida"

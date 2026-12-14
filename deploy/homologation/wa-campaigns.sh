@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Runtime assíncrono de campanhas Evolution da homologação. Exige wa-lab.sh on prévio.
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+cmd="${1:-status}"
+guard_identity
+set_version
+[ -f "$HML_ENV" ] || die "falta $HML_ENV."
+[ -f "$HML_WA_LAB_ENV" ] || die "falta $HML_WA_LAB_ENV; ligue primeiro o laboratório Evolution."
+
+NET_BROKER="${HML_PROJECT}_wa-campaign-broker"
+NET_GATEWAY="${HML_PROJECT}_wa-worker-gateway"
+dcc() { HML_WA_LAB=1 HML_WA_CAMPAIGNS=1 dc "$@"; }
+walcval() {
+  local line
+  line="$(grep -E "^$1=" "$HML_WA_CAMPAIGNS_ENV" | tail -n 1 || true)"
+  line="${line#*=}"; line="${line#\'}"; line="${line%\'}"
+  printf '%s' "$line"
+}
+validate_env() {
+  [ -f "$HML_WA_CAMPAIGNS_ENV" ] && [ ! -L "$HML_WA_CAMPAIGNS_ENV" ] || die "falta $HML_WA_CAMPAIGNS_ENV."
+  [ "$(stat -c '%a' "$HML_WA_CAMPAIGNS_ENV")" = 600 ] && [ "$(stat -c '%U' "$HML_WA_CAMPAIGNS_ENV")" = "$(id -un)" \
+    || die "wa-campaigns.env deve ser modo 600 e pertencer a $(id -un)."
+  if grep -vE '^(#.*|HML_WA_CAMPAIGN_[A-Z_]+=.*|)$' "$HML_WA_CAMPAIGNS_ENV" >/dev/null; then
+    die "wa-campaigns.env só pode conter HML_WA_CAMPAIGN_*= e comentários."
+  fi
+  local password
+  password="$(walcval HML_WA_CAMPAIGN_BROKER_PASSWORD)"
+  [[ "$password" =~ ^[A-Za-z0-9_-]{32,}$ ]] || die "HML_WA_CAMPAIGN_BROKER_PASSWORD precisa ser base64url, com 32+ caracteres."
+  ok "segredo do broker presente (valor não exibido)"
+}
+
+case "$cmd" in
+  status)
+    log "Runtime de campanhas Evolution (somente leitura)"
+    for svc in campaign-broker campaign-results campaign-worker campaign-scheduler; do
+      ids="$(dcc ps -q "$svc" 2>/dev/null || true)"
+      [ -n "$ids" ] && log "$svc: $(dcc ps --format '{{.State}}' "$svc" | tr '\n' ' ')" || log "$svc: ausente"
+    done
+    ;;
+  check)
+    validate_env
+    [ -n "$(dc ps -q --status running api)" ] || die "homologação convencional ausente."
+    [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "wa-gw ausente; execute wa-lab.sh on antes."
+    rendered="$(mktemp "$HML_STATE_DIR/wa-campaign-rendered.XXXXXX")"
+    dcc config --format json > "$rendered" || { rm -f "$rendered"; die "Compose inválido."; }
+    python3 - "$rendered" <<'PY'
+import json, sys
+c=json.load(open(sys.argv[1]))
+services=c["services"]
+expected={"campaign-broker","campaign-results","campaign-worker","campaign-scheduler","wa-gw","api"}
+assert expected <= services.keys(), f"serviços ausentes: {expected-services.keys()}"
+for n in ("campaign-broker","campaign-results","campaign-worker","campaign-scheduler","wa-gw"):
+    assert not services[n].get("ports"), f"porta publicada em {n}"
+worker=set(services["campaign-worker"].get("networks",{}))
+assert worker == {"data","wa-campaign-broker","wa-worker-gateway"}, worker
+assert "wa-lab" not in worker and "wa-api" not in worker
+assert "wa-worker-gateway" not in services["campaign-scheduler"].get("networks",{})
+for n in ("data","wa-campaign-broker","wa-worker-gateway"):
+    assert c["networks"][n].get("internal") is True, n
+env=services["campaign-worker"]["environment"]
+assert env["KOINON_EVOLUTION_CAMPAIGNS_ENABLED"] == "true"
+assert env["WHATSAPP_OUTBOUND_ENABLED"] == "true"
+assert env["CELERY_BROKER_URL"].split("@")[1].startswith("campaign-broker:")
+assert env["CELERY_RESULT_BACKEND"].split("@")[0].startswith("redis://campaign-results:")
+assert env["KOINON_EVOLUTION_BASE_URL"] == "http://wa-gw:9100"
+print("PASS: flags efetivas, broker/backend exclusivos, redes internas, sem portas publicadas")
+PY
+    rc=$?; rm -f "$rendered"; [ "$rc" -eq 0 ] || die "policy runtime violada."
+    ;;
+  on)
+    validate_env
+    [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "execute wa-lab.sh on primeiro."
+    "$0" check
+    dcc up -d --build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler
+    dcc exec -T campaign-worker python -c "from app.config import Settings; s=Settings.from_environment(); assert s.evolution_campaigns_enabled and s.whatsapp_outbound_enabled and s.evolution_enabled and s.evolution_commercial_enabled and not s.wa_mock_enabled and not s.wa_simulation_enabled; print('PASS flags efetivas do worker')"
+    dcc exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule and beat_schedule['whatsapp-evolution-campaign-dispatch']['options']['queue']=='whatsapp_evolution'; print('PASS scheduler agenda fila whatsapp_evolution')"
+    ok "worker e scheduler Evolution ativos; campanhas continuam limitadas a outbox autorizada."
+    ;;
+  off)
+    dcc stop campaign-scheduler campaign-worker 2>/dev/null || true
+    dcc rm -f campaign-scheduler campaign-worker campaign-broker campaign-results 2>/dev/null || true
+    HML_WA_LAB=1 dc up -d --no-build --no-deps --wait --wait-timeout 180 api web wa-gw
+    ok "campanhas desativadas; api voltou às flags do WA-LAB e rede exclusiva pode ser removida ao desligar WA-LAB."
+    ;;
+  *) die "uso: wa-campaigns.sh status | check | on | off" ;;
+esac

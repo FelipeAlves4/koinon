@@ -1,0 +1,11 @@
+# Production-only network attachment. Evolution can reach the authorized Caddy gateway,
+# but the Salmo23 API/worker cannot resolve or connect directly to Evolution.
+services:
+  evolution:
+    networks: [evolution_private, evolution_egress, evolution_provider]
+
+networks:
+  evolution_provider:
+    name: koinon-evolution-provider
+    driver: bridge
+    internal: true
