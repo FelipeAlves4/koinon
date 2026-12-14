@@ -1,5 +1,17 @@
 # Handoff entre agentes
 
+## SALMO23 — Member Experience 04: Daily Scripture
+
+Branch `feature/member-daily-scripture`, criada de `origin/main` (`23fbc9f`) em worktree isolado; branch comercial `feature/evolution-commercial-integration` e PR #24 não foram alterados. O P0 adiciona card premium na Home autenticada, saudação já existente, referência e tradução identificada, compartilhar/copy com fallback, data estável de São Paulo, cache em memória por tradução/data e estados de preparação/indisponibilidade. A feature exige `MEMBER_DAILY_SCRIPTURE_ENABLED=true` e `SCRIPTURE_TRANSLATION_CODE` server-side, ambos não configurados nesta entrega.
+
+O provider `ScriptureProvider`/`SupabaseScriptureProvider` consulta a sessão SSR/RLS existente. Migration `20261223130000_scripture_catalog.sql` prepara traduções com metadados de licença, livros/capítulos/versículos e favoritos com isolamento por identidade canônica + acesso ativo. Não há conteúdo bíblico, livro seed ou tradução no repositório. A P1 ainda não tem interface de navegação/busca/favoritos; o contrato de referência e armazenamento estão preparados.
+
+Análise Bible Edge: `package.json` declara ISC para o código, mas não há licença separada que comprove direito comercial dos textos NVI; `seed/data.sql` tem 31.062 linhas NVI. `npm audit --omit=dev` reportou 8 advisories runtime (incluindo dois críticos em dependências Fastify/JWT). Nenhum código, texto, seed ou dado derivado foi copiado. A feature permanece fechada até prova comercial documentada.
+
+Validação local nesta branch: `npm run typecheck`, `npm run lint -- --no-warn-ignored`, `npm test -- --maxWorkers=4` (72 arquivos/338 testes), `npm run test:e2e -- tests/member-daily-scripture.spec.ts --workers=1` (2/2), `npm run build` e `git diff --check` passaram. A inspeção manual via `playwright-cli` confirmou ausência de overflow em desktop e 320 px, sem erros/avisos de console; capturas em `docs/evidence/member-experience-04/`. Teste SQL de RLS/favoritos foi adicionado ao CI, ainda não executado localmente porque Docker e Supabase CLI não estão instalados.
+
+Sem migration remota, deploy ou merge. Próximo passo: commits incrementais, push de `feature/member-daily-scripture`, abrir PR draft e acompanhar os quatro jobs do CI, especialmente o novo teste SQL. Se falhar, corrigir antes de encerrar. PR permanece em draft e sem merge.
+
 ## Agente anterior
 Codex (GPT-6), 2026-12-12.
 
