@@ -671,4 +671,46 @@ select pg_temp.ensure((select status = 'bloqueada_por_consentimento'
   from public.communication_outbox where campaign_id =
     (select value::uuid from wa where name = 'evolution_campaign_revoked')),
   'revoked consent appears in campaign history');
+
+-- 10. Drafts are manager-scoped, do not enqueue, and require review plus explicit authorization.
+select pg_temp.ensure(not has_table_privilege('authenticated',
+  'koinon_whatsapp.campaign_drafts','select'),
+  'authenticated cannot read draft message content directly');
+select public.set_communication_consent('d1000000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111', 'comunicados', true);
+insert into wa values ('campaign_draft', public.save_whatsapp_campaign_draft(
+  '11111111-1111-4111-8111-111111111111', null, 'Rascunho sem envio', 'evolution',
+  (select value::uuid from wa where name='evolution_channel'),
+  '{"kind":"livre","purpose":"comunicados","body":"Aviso sintético {primeiro_nome}"}',
+  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}',
+  now()+interval '10 minutes', 'America/Sao_Paulo')::text);
+select pg_temp.ensure(not exists (select 1 from public.communication_outbox
+  where organization_id='11111111-1111-4111-8111-111111111111'
+    and rendered_body='Aviso sintético Wa'), 'saving a draft creates no outbox rows');
+select pg_temp.ensure((select count(*)=1 from public.list_whatsapp_campaign_drafts(
+  '11111111-1111-4111-8111-111111111111')), 'manager sees own organization draft');
+select pg_temp.become('manager_b');
+select pg_temp.expect_error($q$select * from public.list_whatsapp_campaign_drafts(
+  '11111111-1111-4111-8111-111111111111')$q$, 'active organization manager required');
+select pg_temp.become('manager_a');
+select pg_temp.expect_error(format($q$select public.authorize_whatsapp_campaign_draft(
+  '11111111-1111-4111-8111-111111111111',%L,1,false)$q$,
+  (select value from wa where name='campaign_draft')), 'explicit campaign confirmation required');
+select (public.review_whatsapp_campaign_draft('11111111-1111-4111-8111-111111111111',
+  (select value::uuid from wa where name='campaign_draft')) ->> 'eligible')::integer as draft_eligible \gset
+select pg_temp.ensure(:'draft_eligible'::integer=1, 'draft review recomputes authorized recipient');
+insert into wa values ('draft_authorized', public.authorize_whatsapp_campaign_draft(
+  '11111111-1111-4111-8111-111111111111',
+  (select value::uuid from wa where name='campaign_draft'),
+  1, true)::text);
+select pg_temp.ensure(not exists (select 1 from public.list_whatsapp_campaign_drafts(
+  '11111111-1111-4111-8111-111111111111')), 'authorized draft is consumed atomically');
+select pg_temp.ensure((select c.lifecycle_state='scheduled' and c.scheduled_at>now()
+  from public.whatsapp_campaigns c where c.id=
+    ((select value::jsonb from wa where name='draft_authorized')->>'campaignId')::uuid),
+  'authorized future campaign retains scheduled state and timezone-aware instant');
+select pg_temp.ensure((select count(*)=1 from public.communication_outbox x
+  where x.campaign_id=((select value::jsonb from wa where name='draft_authorized')->>'campaignId')::uuid
+    and x.status='pendente' and x.scheduled_at>now()),
+  'only explicit authorization materializes future outbox rows');
 rollback;

@@ -25,11 +25,25 @@ select set_config('request.jwt.claims', json_build_object(
   'sub', :'manager_a', 'role', 'authenticated', 'iss',
   'http://127.0.0.1:54321/auth/v1', 'aud', 'authenticated')::text, false);
 set local role authenticated;
-select public.create_evolution_whatsapp_campaign(
-  '11111111-1111-4111-8111-111111111111', :'channel_id'::uuid,
-  'e3000000-0000-4000-8000-000000000091', 'CI runtime async synthetic',
+select public.save_whatsapp_campaign_draft(
+  '11111111-1111-4111-8111-111111111111', null, 'CI runtime async synthetic', 'evolution',
+  :'channel_id'::uuid,
   '{"kind":"livre","purpose":"eventos","body":"Mensagem sintética do teste assíncrono"}'::jsonb,
-  '{"personIds":["d3000000-0000-4000-8000-000000000091"]}'::jsonb, 1) as campaign_id \gset
+  '{"personIds":["d3000000-0000-4000-8000-000000000091"]}'::jsonb,
+  now()+interval '6 minutes', 'UTC') as draft_id \gset
+do $$ begin
+  if exists (select 1 from public.communication_outbox where
+    organization_id='11111111-1111-4111-8111-111111111111' and provider='evolution'
+    and recipient_phone='5511970000091') then
+    raise exception 'draft created an eligible outbox row';
+  end if;
+end $$;
+select public.review_whatsapp_campaign_draft(
+  '11111111-1111-4111-8111-111111111111', :'draft_id'::uuid) as review \gset
+select public.authorize_whatsapp_campaign_draft(
+  '11111111-1111-4111-8111-111111111111', :'draft_id'::uuid,
+  'e3000000-0000-4000-8000-000000000091', 1, true) as result \gset
+select (:'result'::jsonb ->> 'campaignId') as campaign_id \gset
 reset role;
 commit;
 \echo :campaign_id
