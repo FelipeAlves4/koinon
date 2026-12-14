@@ -34,11 +34,12 @@ services:
       redis: { condition: service_healthy }
       postgres: { condition: service_healthy }
     read_only: true
-    # The image's db:deploy copies provider migrations under /evolution/prisma at startup.
-    # This is the narrow writable exception required by the pinned image with a read-only root.
+    # The image's db:deploy prepares migrations and regenerates Prisma client files at startup.
+    # These two narrow mounts are the writable exceptions required with the read-only image root.
     volumes:
       - evolution_instances:/evolution/instances
       - evolution_prisma:/evolution/prisma
+      - evolution_prisma_client:/evolution/node_modules/.prisma
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
@@ -109,5 +110,6 @@ networks:
 volumes:
   evolution_instances: {}
   evolution_prisma: {}
+  evolution_prisma_client: {}
   evolution_redis: {}
   evolution_postgres: {}
