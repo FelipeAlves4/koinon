@@ -66,7 +66,7 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  await expect(page.getByText("Bíblia Livre (BLIVRE)").first()).toBeVisible();
  await expect(page.getByText(/Diego Santos, Mario Sérgio e Marco Teles/).first()).toBeVisible();
  await expect(page.locator(".daily-scripture-card blockquote footer")).toBeVisible();
- await page.screenshot({path:testInfo.outputPath("scripture-live-daily-mobile.png"),fullPage:true});
+ await page.locator(".daily-scripture-card").screenshot({path:testInfo.outputPath("scripture-live-daily-mobile.png")});
  await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
  await page.getByRole("button",{name:"Copiar versículo"}).click();
  await expect(page.getByRole("status").filter({hasText:"Versículo copiado."})).toBeVisible();
@@ -87,7 +87,7 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-  if(width===390){await page.getByRole("heading",{name:"Salmos 23"}).scrollIntoViewIfNeeded();await page.screenshot({path:testInfo.outputPath("scripture-live-reader-mobile.png")});}
+  if(width===390){await page.getByRole("heading",{name:"Salmos 23"}).scrollIntoViewIfNeeded();await page.locator(".scripture-reading").screenshot({path:testInfo.outputPath("scripture-live-reader-mobile.png")});}
  }
  await page.setViewportSize({width:1280,height:900});
  await page.screenshot({path:testInfo.outputPath("scripture-live-reader-desktop.png"),fullPage:true});
