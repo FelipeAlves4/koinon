@@ -530,6 +530,7 @@ do $$ declare work jsonb; begin
   work := koinon_whatsapp.evolution_campaign_claim_serialized();
   perform pg_temp.ensure(work is not null, 'worker claims synthetic outbox');
   insert into wa values ('pause_claim_id', work ->> 'id');
+  insert into wa values ('pause_claim', work::text);
 end$$;
 reset role;
 set local role authenticated;
@@ -545,10 +546,9 @@ do $$ declare outbox_id uuid; result jsonb;
 begin
   outbox_id := (select value::uuid from wa where name = 'pause_claim_id');
   result := koinon_whatsapp.channel_message_begin(
-    (select channel_id from public.whatsapp_campaigns where id =
-      (select campaign_id from public.communication_outbox where id = outbox_id)),
+    ((select value::jsonb from wa where name = 'pause_claim') ->> 'channelId')::uuid,
     '11111111-1111-4111-8111-111111111111',
-    (select active_attempt_key from public.communication_outbox where id = outbox_id),
+    (select value::jsonb from wa where name = 'pause_claim') ->> 'idempotencyKey',
     'd1000000-0000-4000-8000-000000000002', 'eventos', 20, repeat('c', 64), 1::smallint,
     array[]::text[]);
   perform pg_temp.ensure(result ->> 'error' = 'campaign_paused',
@@ -573,6 +573,7 @@ begin
   perform pg_temp.ensure(work ->> 'id' = (select value from wa where name = 'pause_claim_id'),
     'resumed campaign is reclaimed');
   insert into wa values ('cancel_claim_id', work ->> 'id');
+  insert into wa values ('cancel_claim', work::text);
 end$$;
 reset role;
 set local role authenticated;
@@ -587,10 +588,9 @@ do $$ declare outbox_id uuid; result jsonb;
 begin
   outbox_id := (select value::uuid from wa where name = 'cancel_claim_id');
   result := koinon_whatsapp.channel_message_begin(
-    (select channel_id from public.whatsapp_campaigns where id =
-      (select campaign_id from public.communication_outbox where id = outbox_id)),
+    ((select value::jsonb from wa where name = 'cancel_claim') ->> 'channelId')::uuid,
     '11111111-1111-4111-8111-111111111111',
-    (select active_attempt_key from public.communication_outbox where id = outbox_id),
+    (select value::jsonb from wa where name = 'cancel_claim') ->> 'idempotencyKey',
     'd1000000-0000-4000-8000-000000000002', 'eventos', 20, repeat('d', 64), 1::smallint,
     array[]::text[]);
   perform pg_temp.ensure(result ->> 'error' = 'campaign_cancelled',
