@@ -42,8 +42,8 @@ services:
       - evolution_prisma_client:/evolution/node_modules/.prisma
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     healthcheck:
-      # GET / also fetches the latest WhatsApp Web version; /manager is local-only and works with CI egress isolated.
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/manager').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      # This authenticated, read-only query avoids GET /, which fetches the external WhatsApp Web version.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY}}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 12

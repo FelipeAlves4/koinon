@@ -18,7 +18,7 @@ cleanup() {
       if [ -n "$id" ]; then
         docker inspect --format '{{.State.Status}} {{.State.Error}} {{if .State.Health}}{{.State.Health.Status}} {{json .State.Health.Log}}{{end}}' "$id" >&2 || true
         if [ "$service" = evolution ]; then
-          docker exec "$id" node -e "fetch('http://127.0.0.1:8080/manager').then(r=>console.log('health probe HTTP',r.status)).catch(e=>console.log('health probe error',e.name,e.message))" >&2 || true
+          docker exec "$id" node -e "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY}}).then(r=>console.log('health probe HTTP',r.status)).catch(e=>console.log('health probe error',e.name,e.message))" >&2 || true
           docker logs --tail 80 "$id" >"$tmp/evolution.log" 2>&1 || true
           python3 - "$tmp/runtime.env" "$tmp/evolution.log" <<'PY' >&2
 import sys
@@ -78,7 +78,7 @@ YAML
 
 docker exec "${project}-redis-1" redis-cli ping | grep -qx PONG
 docker exec "${project}-postgres-1" pg_isready -U evolution -d evolution
-docker exec "${project}-evolution-1" node -e "fetch('http://127.0.0.1:8080/manager').then(r=>{if(r.status>=500)process.exit(1)}).catch(()=>process.exit(1))"
+docker exec "${project}-evolution-1" node -e "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY}}).then(r=>{if(r.status!==200)process.exit(1)}).catch(()=>process.exit(1))"
 
 # Check the effective container hardening without exposing its environment.
 docker inspect "${project}-evolution-1" | python3 -c '
