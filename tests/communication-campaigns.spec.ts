@@ -59,7 +59,10 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
   test("organização diferente não abre rascunhos nem campanhas da organização piloto", async ({ page }) => {
     await login(page, "manager-beta@koinon.invalid");
     await page.goto(`/area/comunicacao?org=${alpha}`);
-    await expect(page.getByRole("heading", { name: "Acesso pendente" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Salvar rascunho" })).toHaveCount(0);
+    // getAreaContext safely falls back to this user's first authorized organization.
+    // The caller can be a manager there, so verify the alpha-only draft never crosses tenants.
+    await expect(page.getByRole("heading", { name: "Comunicação" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Campanhas" })).toBeVisible();
+    await expect(page.getByText("Rascunho piloto sintético", { exact: true })).toHaveCount(0);
   });
 });
