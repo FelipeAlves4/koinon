@@ -35,6 +35,11 @@ cat > "$TMP/compose.json" <<'JSON'
 {
   "services": {
     "api": {"networks": {"data": {}}},
+    "web": {"environment": {
+      "KOINON_WHATSAPP_CENTER_UI_ENABLED": "true",
+      "KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED": "true",
+      "KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED": "false"
+    }},
     "wa-gw": {"networks": {"wa-api": {}, "wa-lab": {}, "wa-worker-gateway": {}}},
     "campaign-broker": {"networks": {"wa-campaign-broker": {}}},
     "campaign-results": {"networks": {"wa-campaign-broker": {}}},
@@ -102,6 +107,9 @@ case "$args" in
     else echo 'PASS flags efetivas do worker'; fi
     exit 0
     ;;
+  *" exec -T web printenv KOINON_WHATSAPP_CENTER_UI_ENABLED "*) echo true; exit 0 ;;
+  *" exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED "*) echo true; exit 0 ;;
+  *" exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED "*) echo false; exit 0 ;;
   *" up "*|*" stop "*|*" rm "*) exit 0 ;;
   *) echo "unhandled mock compose call: $args" >&2; exit 93 ;;
 esac
