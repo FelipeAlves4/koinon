@@ -39,7 +39,8 @@ services:
     networks: [services, egress, evolution-campaign-gateway]
     secrets: [db_ca]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=32m]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=32m"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     deploy:
@@ -74,7 +75,8 @@ services:
       rabbitmq: { condition: service_healthy }
     networks: [services]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=16m]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     deploy:
@@ -93,7 +95,10 @@ services:
     volumes: [./deploy/production/evolution-gateway.Caddyfile:/etc/caddy/Caddyfile:ro]
     networks: [evolution-provider, evolution-campaign-gateway]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=16m, /data:rw,noexec,nosuid,size=16m, /config:rw,noexec,nosuid,size=16m]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+      - "/data:rw,noexec,nosuid,size=16m"
+      - "/config:rw,noexec,nosuid,size=16m"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     deploy:

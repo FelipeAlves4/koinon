@@ -55,6 +55,11 @@ expected={"campaign-broker","campaign-results","campaign-worker","campaign-sched
 assert expected <= services.keys(), f"serviços ausentes: {expected-services.keys()}"
 for n in ("campaign-broker","campaign-results","campaign-worker","campaign-scheduler","wa-gw"):
     assert not services[n].get("ports"), f"porta publicada em {n}"
+    mounts=services[n].get("tmpfs", []) or []
+    if isinstance(mounts, dict): mounts=[{"target":k, "options":v} for k,v in mounts.items()]
+    for mount in mounts:
+        path=mount.split(":",1)[0] if isinstance(mount,str) else mount.get("target","")
+        assert path.startswith("/"), f"tmpfs sem caminho absoluto em {n}: {mount!r}"
 worker=set(services["campaign-worker"].get("networks",{}))
 assert worker == {"data","wa-campaign-broker","wa-worker-gateway"}, worker
 assert "wa-lab" not in worker and "wa-api" not in worker
@@ -80,7 +85,10 @@ PY
     validate_env
     [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "execute wa-lab.sh on primeiro."
     "$BASH" "$0" check
-    dcc up -d --build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler
+    for image in "koinon-hml/backend:$HML_VERSION" "koinon-hml/frontend:$HML_VERSION"; do
+      "${DOCKER[@]}" image inspect "$image" >/dev/null 2>&1 || die "imagem aprovada ausente: $image (atualize a homologação antes de ligar campanhas)."
+    done
+    dcc up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler
     dcc exec -T campaign-worker python -c "from app.config import Settings; s=Settings.from_environment(); assert s.evolution_campaigns_enabled and s.whatsapp_outbound_enabled and s.evolution_enabled and s.evolution_commercial_enabled and not s.wa_mock_enabled and not s.wa_simulation_enabled; print('PASS flags efetivas do worker')"
     dcc exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule and beat_schedule['whatsapp-evolution-campaign-dispatch']['options']['queue']=='whatsapp_evolution'; print('PASS scheduler agenda fila whatsapp_evolution')"
     ok "worker e scheduler Evolution ativos; campanhas continuam limitadas a outbox autorizada."

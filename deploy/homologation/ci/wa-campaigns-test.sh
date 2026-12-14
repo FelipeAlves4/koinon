@@ -59,6 +59,7 @@ cat > "$BIN/docker" <<'DOCKER'
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$MOCK_DOCKER_LOG"
 if [ "${1:-}" = info ]; then exit 0; fi
+if [ "${1:-}" = image ] && [ "${2:-}" = inspect ]; then exit 0; fi
 [ "${1:-}" = compose ] || { echo "unexpected docker command" >&2; exit 90; }
 shift
 args=" $* "
@@ -171,8 +172,9 @@ unset MOCK_CONFIG_MODE
 bash "$SCRIPT" on > "$TMP/on.out" 2>&1 || { cat "$TMP/on.out" >&2; fail "on command"; }
 grep -q 'PASS flags efetivas do worker' "$TMP/on.out" || fail "on effective worker flags"
 grep -q 'PASS scheduler agenda fila whatsapp_evolution' "$TMP/on.out" || fail "on scheduler queue"
-grep -q 'up -d --build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler' "$MOCK_DOCKER_LOG" \
-  || fail "on did not start the expected services"
+grep -q 'up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler' "$MOCK_DOCKER_LOG" \
+  || fail "on did not start the expected services without rebuilding the approved backend image"
+grep -q 'image inspect koinon-hml/backend:' "$MOCK_DOCKER_LOG" || fail "on did not verify the approved backend image"
 no_rendered_temp
 echo "PASS on starts and verifies worker and scheduler"
 

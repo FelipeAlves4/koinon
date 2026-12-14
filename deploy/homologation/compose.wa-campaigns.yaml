@@ -25,7 +25,9 @@ services:
     networks: [wa-campaign-broker]
     read_only: true
     user: "100:101"
-    tmpfs: [/tmp:rw,noexec,nosuid,size=32m, /var/lib/rabbitmq:rw,noexec,nosuid,size=128m,uid=100,gid=101,mode=0770]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=32m"
+      - "/var/lib/rabbitmq:rw,noexec,nosuid,size=128m,uid=100,gid=101,mode=0770"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
@@ -44,7 +46,8 @@ services:
     user: "999:1000"
     networks: [wa-campaign-broker]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=16m]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
@@ -81,7 +84,8 @@ services:
       wa-gw: { condition: service_healthy }
     networks: [data, wa-campaign-broker, wa-worker-gateway]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=32m]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=32m"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
@@ -109,7 +113,8 @@ services:
       db: { condition: service_healthy }
     networks: [wa-campaign-broker]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,size=16m]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
