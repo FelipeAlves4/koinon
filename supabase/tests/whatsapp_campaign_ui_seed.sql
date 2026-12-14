@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+grant koinon_whatsapp_gateway to current_user;
 begin;
 insert into public.communication_preferences
   (organization_id,person_id,channel,purpose,allowed,recorded_at)
