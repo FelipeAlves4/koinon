@@ -448,7 +448,11 @@ select pg_temp.ensure((public.preview_evolution_whatsapp_campaign(
   '11111111-1111-4111-8111-111111111111', (select value::uuid from wa where name = 'evolution_channel'),
   '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
   '{"personIds":["d1000000-0000-4000-8000-000000000002"]}') ->> 'eligible')::int = 1,
-  'Evolution campaign eligibility does not inherit Meta 24-hour window');
+  'Evolution campaign eligibility does not inherit Meta 24-hour window: ' ||
+    public.preview_evolution_whatsapp_campaign(
+      '11111111-1111-4111-8111-111111111111', (select value::uuid from wa where name = 'evolution_channel'),
+      '{"kind":"livre","purpose":"eventos","body":"Olá {primeiro_nome}"}',
+      '{"personIds":["d1000000-0000-4000-8000-000000000002"]}')::text);
 select pg_temp.expect_error(format(
   'select public.preview_evolution_whatsapp_campaign(%L, %L, %L, %L)',
   '22222222-2222-4222-8222-222222222222',
