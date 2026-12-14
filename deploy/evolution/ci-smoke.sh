@@ -105,7 +105,7 @@ mounts={m["Destination"]:m for m in c["Mounts"]}
 assert mounts["/evolution/instances"]["Type"] == "volume" and mounts["/evolution/instances"]["RW"] is True
 assert mounts["/evolution/prisma"]["Type"] == "volume" and mounts["/evolution/prisma"]["RW"] is True
 assert mounts["/evolution/node_modules/.prisma"]["Type"] == "volume" and mounts["/evolution/node_modules/.prisma"]["RW"] is True
-assert mounts["/tmp"]["Type"] == "tmpfs" and mounts["/tmp"]["RW"] is True
+assert "/tmp" in (c["HostConfig"].get("Tmpfs") or {})
 assert c["State"]["Health"]["Status"] == "healthy"
 for network in c["NetworkSettings"]["Networks"]:
     info=json.loads(subprocess.check_output(["docker", "network", "inspect", network], text=True))[0]
@@ -117,6 +117,7 @@ assert env["DATABASE_SAVE_DATA_INSTANCE"] == "true"
 for name in ("DATABASE_SAVE_DATA_NEW_MESSAGE", "DATABASE_SAVE_MESSAGE_UPDATE", "DATABASE_SAVE_DATA_CONTACTS", "DATABASE_SAVE_DATA_CHATS", "DATABASE_SAVE_DATA_HISTORIC", "DATABASE_SAVE_DATA_LABELS", "CACHE_REDIS_SAVE_INSTANCES"):
     assert env[name] == "false", name
 '
+docker exec "${project}-evolution-1" node -e "require('fs').accessSync('/tmp',require('fs').constants.W_OK)"
 
 for service in redis postgres; do
   docker inspect "${project}-${service}-1" | python3 -c '
@@ -131,10 +132,10 @@ assert c["State"]["Health"]["Status"] == "healthy"
 assert not any(p and any(b.get("HostPort") for b in p) for p in (c["NetworkSettings"].get("Ports") or {}).values())
 '
   if [ "$service" = redis ]; then
-    docker inspect "${project}-redis-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert "02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/data"]["Type"]=="volume" and m["/data"]["RW"]; assert m["/tmp"]["Type"]=="tmpfs" and m["/tmp"]["RW"]'
+    docker inspect "${project}-redis-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert "02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/data"]["Type"]=="volume" and m["/data"]["RW"]; assert "/tmp" in (c["HostConfig"].get("Tmpfs") or {})'
     docker exec --user redis "${project}-redis-1" sh -c 'test -w /data && test -w /tmp'
   else
-    docker inspect "${project}-postgres-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert c["Config"]["User"]=="70:70"; assert "6567bca8d7bc8c82c5922425a0baee57be8402df92bae5eacad5f01ae9544daa" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/var/lib/postgresql/data"]["Type"]=="volume" and m["/var/lib/postgresql/data"]["RW"]; assert m["/tmp"]["Type"]=="tmpfs" and m["/tmp"]["RW"]; assert m["/var/run/postgresql"]["Type"]=="tmpfs" and m["/var/run/postgresql"]["RW"]'
+    docker inspect "${project}-postgres-1" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; assert c["Config"]["User"]=="70:70"; assert "6567bca8d7bc8c82c5922425a0baee57be8402df92bae5eacad5f01ae9544daa" in c["Config"]["Image"]; m={x["Destination"]:x for x in c["Mounts"]}; assert m["/var/lib/postgresql/data"]["Type"]=="volume" and m["/var/lib/postgresql/data"]["RW"]; t=c["HostConfig"].get("Tmpfs") or {}; assert "/tmp" in t and "/var/run/postgresql" in t'
     docker exec --user postgres "${project}-postgres-1" sh -c 'test -w /var/lib/postgresql/data && test -w /tmp && test -w /var/run/postgresql'
   fi
 done
