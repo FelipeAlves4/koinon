@@ -66,5 +66,5 @@ proof="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -c "select
 [ "$proof" = t ] || { echo "Integrated campaign history assertions failed ($proof)" >&2; exit 1; }
 echo "PASS outbox, channel ledger, and delivery attempt history updated by asynchronous worker"
 curl --fail --silent --show-error http://127.0.0.1:8080/__seen > "$TMP/evolution-campaign-provider-seen.json"
-node -e 'const x=require(process.argv[1]);const hits=x.filter(v=>v.startsWith("POST /message/sendText/"));if(hits.length!==1)process.exit(1);console.log("PASS fake provider called exactly once:",hits[0])' "$TMP/evolution-campaign-provider-seen.json"
+node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const hits=x.filter(v=>v==="POST /message/sendText");if(hits.length!==1)throw new Error(`expected one fake send, saw ${hits.length}: ${JSON.stringify(x)}`);console.log("PASS fake provider called exactly once:",hits[0])' "$TMP/evolution-campaign-provider-seen.json"
 echo "PASS beat -> RabbitMQ -> Celery worker -> fake Evolution -> outbox + channel ledger + delivery history ($campaign_id)"
