@@ -18,7 +18,7 @@ cleanup() {
       if [ -n "$id" ]; then
         docker inspect --format '{{.State.Status}} {{.State.Error}} {{if .State.Health}}{{.State.Health.Status}} {{json .State.Health.Log}}{{end}}' "$id" >&2 || true
         if [ "$service" = evolution ]; then
-          docker exec "$id" node -e "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY}}).then(async r=>console.log(JSON.stringify({status:r.status,body:(await r.text()).slice(0,1200)}))).catch(e=>console.log(JSON.stringify({error:e.name,message:e.message})))" >"$tmp/evolution-probe.json" 2>&1 || true
+          docker exec "$id" node -e "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY,origin:process.env.CORS_ORIGIN}}).then(async r=>console.log(JSON.stringify({status:r.status,body:(await r.text()).slice(0,1200)}))).catch(e=>console.log(JSON.stringify({error:e.name,message:e.message})))" >"$tmp/evolution-probe.json" 2>&1 || true
           python3 - "$tmp/runtime.env" "$tmp/evolution-probe.json" <<'PY' >&2
 import json, sys
 from pathlib import Path
@@ -88,7 +88,7 @@ YAML
 
 docker exec "${project}-redis-1" redis-cli ping | grep -qx PONG
 docker exec "${project}-postgres-1" pg_isready -U evolution -d evolution
-docker exec "${project}-evolution-1" node -e "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY}}).then(r=>{if(r.status!==200)process.exit(1)}).catch(()=>process.exit(1))"
+docker exec "${project}-evolution-1" node -e "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY,origin:process.env.CORS_ORIGIN}}).then(r=>{if(r.status!==200)process.exit(1)}).catch(()=>process.exit(1))"
 
 # Check the effective container hardening without exposing its environment.
 docker inspect "${project}-evolution-1" | python3 -c '

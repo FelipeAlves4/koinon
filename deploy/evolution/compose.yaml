@@ -43,7 +43,7 @@ services:
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     healthcheck:
       # This authenticated, read-only query avoids GET /, which fetches the external WhatsApp Web version.
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY}}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/instance/fetchInstances',{headers:{apikey:process.env.AUTHENTICATION_API_KEY,origin:process.env.CORS_ORIGIN}}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 12
