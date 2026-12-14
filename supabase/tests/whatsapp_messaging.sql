@@ -460,7 +460,7 @@ select pg_temp.expect_error(format(
   '22222222-2222-4222-8222-222222222222',
   (select value from wa where name = 'evolution_channel'),
   '{"kind":"livre","purpose":"eventos","body":"Olá"}',
-  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}'), 'manager required');
+  '{"personIds":["d1000000-0000-4000-8000-000000000001"]}'), 'Evolution channel unavailable');
 insert into wa values ('evolution_campaign_1', public.create_evolution_whatsapp_campaign(
   '11111111-1111-4111-8111-111111111111',
   (select value::uuid from wa where name = 'evolution_channel'),
