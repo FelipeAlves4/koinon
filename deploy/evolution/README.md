@@ -6,9 +6,9 @@ Este arquivo é um exemplo isolado para revisão; não é carregado por `docker-
 
 A imagem usa `/evolution` como diretório de trabalho e não define usuário no metadata da imagem. `CONFIG_SESSION_PHONE_VERSION` foi removida antes da 2.3.8; omita-a para deixar o Baileys usar seu comportamento padrão. Não definir uma versão manualmente nem tratá-la como parâmetro suportado. O exemplo upstream para `v2.3.8` persiste `/evolution/instances`; esta topologia monta esse diretório em `evolution_instances` e mantém `read_only: true` no restante da raiz. `/tmp` é tmpfs. Logs seguem para stdout/stderr. Não foi encontrada justificativa para liberar escrita em outros caminhos.
 
-PostgreSQL mantém os registros das instâncias (`DATABASE_SAVE_DATA_INSTANCE=true`); `/evolution/instances` mantém os arquivos de sessão. Redis é cache efêmero, com persistência de instâncias em Redis desligada. Mensagens, updates, contatos, chats, histórico e labels ficam desligados explicitamente. O nome suportado para updates é `DATABASE_SAVE_MESSAGE_UPDATE`.
+PostgreSQL mantém os registros das instâncias (`DATABASE_SAVE_DATA_INSTANCE=true`); `/evolution/instances` mantém os arquivos de sessão. O volume `evolution_prisma` contém os arquivos de migração e a preparação do Prisma exigida no bootstrap; ao atualizar a imagem, revisar e recriar esse volume de runtime junto com a versão aprovada. Redis é cache efêmero, com persistência de instâncias em Redis desligada. Mensagens, updates, contatos, chats, histórico e labels ficam desligados explicitamente. O nome suportado para updates é `DATABASE_SAVE_MESSAGE_UPDATE`.
 
-`TELEMETRY_ENABLED=false` desliga o envio opcional de telemetria da Evolution. O smoke test `bash deploy/evolution/ci-smoke.sh` inicia os três serviços fixados em redes internas, testa saúde, capabilities, raiz somente leitura e volume de instâncias através de uma recriação do container. Não pareia telefone nem envia mensagens.
+`TELEMETRY_ENABLED=false` desliga o envio opcional de telemetria da Evolution. O smoke test `bash deploy/evolution/ci-smoke.sh` inicia os três serviços fixados em redes internas, testa saúde, capabilities, raiz somente leitura, mounts restritos e persistência do volume de instâncias através de uma recriação do container. Não pareia telefone nem envia mensagens.
 
 ## Rede e segredos
 

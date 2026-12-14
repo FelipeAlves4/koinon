@@ -34,8 +34,11 @@ services:
       redis: { condition: service_healthy }
       postgres: { condition: service_healthy }
     read_only: true
-    # 2.3.8 writes Baileys session material here; PostgreSQL alone does not replace it.
-    volumes: [evolution_instances:/evolution/instances]
+    # The image's db:deploy copies provider migrations under /evolution/prisma at startup.
+    # This is the narrow writable exception required by the pinned image with a read-only root.
+    volumes:
+      - evolution_instances:/evolution/instances
+      - evolution_prisma:/evolution/prisma
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
@@ -105,5 +108,6 @@ networks:
   evolution_egress: {}
 volumes:
   evolution_instances: {}
+  evolution_prisma: {}
   evolution_redis: {}
   evolution_postgres: {}

@@ -92,6 +92,7 @@ assert "b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3" in c["
 assert not any(p and any(b.get("HostPort") for b in p) for p in (c["NetworkSettings"].get("Ports") or {}).values())
 mounts={m["Destination"]:m for m in c["Mounts"]}
 assert mounts["/evolution/instances"]["Type"] == "volume" and mounts["/evolution/instances"]["RW"] is True
+assert mounts["/evolution/prisma"]["Type"] == "volume" and mounts["/evolution/prisma"]["RW"] is True
 assert mounts["/tmp"]["Type"] == "tmpfs" and mounts["/tmp"]["RW"] is True
 assert c["State"]["Health"]["Status"] == "healthy"
 for network in c["NetworkSettings"]["Networks"]:
