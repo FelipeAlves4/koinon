@@ -108,3 +108,5 @@ resolves it after tenant-scoped lookup. Meta webhook/outbox path preserved. Exis
 reused; no migration. Evolution commercial flag is off by default. Decision/contracts:
 `docs/architecture/adr/0016-whatsapp-tenant-provider-resolution.md`; private network example:
 `deploy/evolution/`. Local implementation checks are recorded in HANDOFF; CI, PR and merge are still pending.
+
+Runtime Compatibility 02B has local changes based on PR #24 SHA `3ba6ebeed63aaa995c648f3774f25f7661101e55`: default WhatsApp Web version (no removed override), persisted `/evolution/instances`, read-only root with scoped writable mounts, disabled Evolution telemetry, explicit DB retention flags, and real-image startup smoke with egress isolated. WA-LAB remains off. Docker unavailable locally; CI not run because the user prohibited remote changes. See current detailed handoff.

@@ -16,20 +16,33 @@ services:
       DATABASE_CONNECTION_URI: ${EVOLUTION_DATABASE_URL:?credencial PostgreSQL privada}
       DATABASE_SAVE_DATA_INSTANCE: "true"
       DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
-      DATABASE_SAVE_DATA_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
       DATABASE_SAVE_DATA_CONTACTS: "false"
       DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
       CACHE_REDIS_ENABLED: "true"
       CACHE_REDIS_URI: redis://redis:6379/1
       CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_REDIS_SAVE_INSTANCES: "false"
       CACHE_LOCAL_ENABLED: "false"
-      CONFIG_SESSION_PHONE_VERSION: ${EVOLUTION_WHATSAPP_WEB_VERSION:?defina após validação de compatibilidade}
+      TELEMETRY_ENABLED: "false"
     expose:
       - "8080"
     networks: [evolution_private, evolution_egress]
-    depends_on: [redis, postgres]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
     read_only: true
-    tmpfs: [/tmp:size=64m,noexec,nosuid]
+    # 2.3.8 writes Baileys session material here; PostgreSQL alone does not replace it.
+    volumes: [evolution_instances:/evolution/instances]
+    tmpfs: [/tmp:rw,noexec,nosuid,size=64m]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     deploy:
@@ -44,7 +57,12 @@ services:
     volumes: [evolution_redis:/data]
     networks: [evolution_private]
     read_only: true
-    tmpfs: [/tmp:size=32m,noexec,nosuid]
+    tmpfs: [/tmp:rw,noexec,nosuid,size=32m]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     deploy:
@@ -66,7 +84,9 @@ services:
       timeout: 5s
       retries: 6
     read_only: true
-    tmpfs: [/tmp:size=64m,noexec,nosuid, /var/run/postgresql:size=16m,noexec,nosuid]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /var/run/postgresql:rw,noexec,nosuid,size=16m,uid=70,gid=70,mode=3775
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     deploy:
@@ -80,5 +100,6 @@ networks:
   # aos destinos/portas operacionais exigidos pelo WhatsApp Web e DNS/NTP autorizados.
   evolution_egress: {}
 volumes:
+  evolution_instances: {}
   evolution_redis: {}
   evolution_postgres: {}

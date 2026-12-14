@@ -10,6 +10,15 @@ permissions:
   contents: read
 
 jobs:
+  evolution-runtime:
+    name: Evolution 2.3.8 runtime compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start pinned Evolution, PostgreSQL and Redis in an egress-isolated stack
+        run: bash deploy/evolution/ci-smoke.sh
+
   quality:
     runs-on: ubuntu-latest
     steps:

@@ -2,6 +2,14 @@
 
 Este arquivo é um exemplo isolado para revisão; não é carregado por `docker-compose.production.yml`, não foi executado e não configura a VPS. Os digests fixam Evolution `v2.3.8`, Redis `7.4.2-alpine` e PostgreSQL `17.5-alpine` (manifestos linux/amd64). Revalidar assinatura, vulnerabilidades e proveniência antes de qualquer uso; manter digest, não tag flutuante. Roteiro manual completo para homologação: [`wa02-evolution-real-homologation.md`](../../docs/operations/wa02-evolution-real-homologation.md).
 
+## Runtime 2.3.8 e filesystem
+
+A imagem usa `/evolution` como diretório de trabalho e não define usuário no metadata da imagem. `CONFIG_SESSION_PHONE_VERSION` foi removida antes da 2.3.8; omita-a para deixar o Baileys usar seu comportamento padrão. Não definir uma versão manualmente nem tratá-la como parâmetro suportado. O exemplo upstream para `v2.3.8` persiste `/evolution/instances`; esta topologia monta esse diretório em `evolution_instances` e mantém `read_only: true` no restante da raiz. `/tmp` é tmpfs. Logs seguem para stdout/stderr. Não foi encontrada justificativa para liberar escrita em outros caminhos.
+
+PostgreSQL mantém os registros das instâncias (`DATABASE_SAVE_DATA_INSTANCE=true`); `/evolution/instances` mantém os arquivos de sessão. Redis é cache efêmero, com persistência de instâncias em Redis desligada. Mensagens, updates, contatos, chats, histórico e labels ficam desligados explicitamente. O nome suportado para updates é `DATABASE_SAVE_MESSAGE_UPDATE`.
+
+`TELEMETRY_ENABLED=false` desliga o envio opcional de telemetria da Evolution. O smoke test `bash deploy/evolution/ci-smoke.sh` inicia os três serviços fixados em redes internas, testa saúde, capabilities, raiz somente leitura e volume de instâncias através de uma recriação do container. Não pareia telefone nem envia mensagens.
+
 ## Rede e segredos
 
 Não há `ports` no serviço Evolution. `expose` só documenta a porta para redes Docker conectadas e não publica a API no host. PostgreSQL e Redis só participam da rede interna. Evolution tem rede de saída separada, sem porta publicada; restringir egress de forma independente no firewall/host. O serviço precisa de egress para WhatsApp Web, então rede Docker `internal` não basta para operação real. Não oferecer dashboard/API administrativa publicamente. Não colocar API key, URL com senha ou tokens em arquivos versionados ou logs. Os placeholders precisam vir do gerenciador de segredos do host. O gateway deve validar o destino fixo do operador e encaminhar apenas os endpoints necessários.

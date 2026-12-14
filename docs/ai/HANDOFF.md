@@ -114,3 +114,13 @@ No run `49168248677`, fixture alinhada e 23 de 26 casos PX 05 passaram. Os 3 res
 No run `49169198747`, fixture instrumentada, as migrations, testes SQL, suites anteriores do Playwright e os outros três jobs passaram. A suite de pareamento ficou em 24/26: duas asserções ainda esperavam o rótulo antigo `Expira em…`, embora a interface informe `Esta tela ocultará o QR Code em…`. Atualizadas ambas as localizações para o texto vigente, mantendo a prova do temporizador. O teste do limite máximo também passou (exatamente 50 consultas). Novo CI aguardado.
 
 O run `49170195706` passou na suite de pareamento e nas demais etapas anteriores; os testes PostgreSQL do WhatsApp revelaram oito expectativas antigas. Os cenários de reserva agora conectam explicitamente canais antes de iniciar mensagens (o gate exige `connected`); o caso Evolution sem provider confirma `ProviderDisabled` em `disconnect` e mantém o último estado remoto, conforme o teste unitário e o contrato fail-closed do commit `5914e6c`. Também corrigido o destructuring de dois tenants num teste. Novo CI em andamento.
+
+## Fase 02B — compatibilidade do runtime Evolution
+
+Base local: `3ba6ebeed63aaa995c648f3774f25f7661101e55`, PR #24 / branch `feature/evolution-commercial-integration`.
+
+O Compose omite `CONFIG_SESSION_PHONE_VERSION` (removida antes da imagem 2.3.8), define `TELEMETRY_ENABLED=false`, corrige `DATABASE_SAVE_MESSAGE_UPDATE` e explicita a política de retenção de mensagens, updates, contatos, chats, histórico e labels como desligada. PostgreSQL mantém registros de instância; volume `evolution_instances` preserva os arquivos em `/evolution/instances`; Redis não é fonte de sessão. A raiz da Evolution continua read-only, com `/tmp` tmpfs; Postgres usa volumes e tmpfs explícitos. Digest e isolamento de rede seguem fixados; WA-LAB não foi ligado.
+
+`deploy/evolution/ci-smoke.sh` inicia os serviços Evolution 2.3.8, PostgreSQL e Redis reais, com rede de egress interna temporária e segredos sintéticos. Verifica saúde, volumes/sessão após recriação, sem portas, rootfs, capabilities, telemetria e flags de armazenamento; não pareia telefone nem envia mensagem. Foi incluído no job CI `evolution-runtime`. Runbook inclui geração local segura das credenciais e `docker compose config --quiet` para evitar renderizar segredos.
+
+CI completo ainda precisa rodar no SHA final. Neste host Docker/WSL não está disponível. A branch/PR remoto não foi alterado porque a instrução desta tarefa proíbe mudanças remotas; faça push deliberado após revisar o diff para executar o CI GitHub no PR. Nenhum deploy, merge, WA-LAB, migration ou mudança de credenciais remota foi executada.

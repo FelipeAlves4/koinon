@@ -22,24 +22,69 @@ O rollback é independente: parar o perfil Salmo23 com `bash deploy/homologation
 
 1. Leve o commit da branch aprovada a HML pelo processo de bundle/importação existente, confirme branch e SHA, e revise a lista de migrations pendentes. Antes do build/aplicação, rode `bash deploy/homologation/backup.sh pre-wa02-evolution` e `bash deploy/homologation/restore-check.sh pre-wa02-evolution`. O fluxo padrão `down.sh`/`up.sh` reconstrói somente o projeto HML e aplica migrations pendentes nele; neste caso, isso inclui a migration aditiva `20261224120000_whatsapp_evolution_connection.sql`. Inspecione o SQL e a saída de preflight/migration; não continue se houver migration inesperada ou produção não saudável. Esses passos são manuais e não foram executados nesta entrega.
 
-2. No checkout aprovado, crie `/etc/salmo23/evolution/homologation.env` com modo `600`. Preencha apenas os nomes requeridos pelo compose, sem colocar valores na linha de comando ou histórico:
+2. Gere os segredos no próprio host HML com modo `600`. O código cria API key, senha PostgreSQL e segredo webhook criptograficamente aleatórios; não exibe os segredos e usa uma senha hexadecimal compatível com URI. Execute como usuário operador:
 
-   - `EVOLUTION_API_KEY` — segredo próprio de homologação, 32+ caracteres aleatórios.
-   - `EVOLUTION_POSTGRES_PASSWORD` — segredo próprio e distinto.
-   - `EVOLUTION_DATABASE_URL` — URI privada `postgresql://evolution:<senha>@postgres:5432/evolution` com a senha escapada corretamente.
-   - `EVOLUTION_SERVER_URL=http://evolution:8080` e `EVOLUTION_ALLOWED_ORIGIN` — origem exata acordada com a API Salmo23, nunca curinga.
-   - `EVOLUTION_WHATSAPP_WEB_VERSION` — versão compatível confirmada pelo operador antes de parear; não assumir que a versão default é válida.
+   ```sh
+   sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 700 /etc/salmo23/evolution
+   sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 700 /opt/koinon-hml/config
+   python3 - <<'PY'
+   import os
+   import re
+   from pathlib import Path
+   from secrets import token_hex
+
+   origin = input("Origem http(s) exata já autorizada no CORS da Evolution: ").strip()
+   container = input("Nome do container Evolution: ").strip()
+   if not re.fullmatch(r"https?://[A-Za-z0-9.-]+(?::[0-9]{1,5})?", origin) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", container):
+       raise SystemExit("Origem ou nome de container inválido; nenhum arquivo criado.")
+   api_key, db_password, webhook = token_hex(32), token_hex(32), token_hex(32)
+   files = {
+       Path("/etc/salmo23/evolution/homologation.env"): "\n".join([
+           f"EVOLUTION_API_KEY={api_key}",
+           f"EVOLUTION_POSTGRES_PASSWORD={db_password}",
+           f"EVOLUTION_DATABASE_URL=postgresql://evolution:{db_password}@postgres:5432/evolution",
+           "EVOLUTION_SERVER_URL=http://evolution:8080",
+           f"EVOLUTION_ALLOWED_ORIGIN={origin}",
+       ]) + "\n",
+       Path("/opt/koinon-hml/config/wa-lab.env"): "\n".join([
+           f"HML_WA_LAB_CONTAINER={container}",
+           f"HML_WA_EVOLUTION_ORIGIN={origin}",
+           f"HML_WA_EVOLUTION_API_KEY={api_key}",
+           f"HML_WA_WEBHOOK_SECRET={webhook}",
+       ]) + "\n",
+   }
+   existing = [str(path) for path in files if path.exists()]
+   if existing:
+       raise SystemExit("Arquivo já existe; nada sobrescrito: " + ", ".join(existing))
+   created = []
+   for path, content in files.items():
+       try:
+           fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+           created.append(path)
+           with os.fdopen(fd, "w", encoding="utf-8") as f:
+               f.write(content)
+       except Exception:
+           for created_path in created:
+               created_path.unlink(missing_ok=True)
+           raise
+   print("Arquivos criados em modo 600; segredos não exibidos.")
+   PY
+   ```
+
+   Se qualquer arquivo já existir, o gerador aborta sem sobrescrever. Revise/rotacione pelo procedimento local antes de nova geração. `EVOLUTION_WHATSAPP_WEB_VERSION` não é necessário: `CONFIG_SESSION_PHONE_VERSION` foi removida antes da versão 2.3.8. O Compose omite a variável e mantém o comportamento padrão do Baileys; não inventar versão de protocolo.
+
+   `EVOLUTION_SERVER_URL` usa o nome privado do serviço e `EVOLUTION_ALLOWED_ORIGIN` deve ser origem exata sem curinga. A mesma origem e API key são gravadas para WA-LAB; o segredo do webhook é diferente.
 
 3. Validar o render do compose sem iniciar serviços e confirmar ausência de portas publicadas, nomes/digests, redes e limites. Em seguida, com janela autorizada, subir apenas o projeto isolado:
 
    ```sh
-   docker compose -p salmo23-evolution-hml --env-file /etc/salmo23/evolution/homologation.env -f deploy/evolution/compose.yaml config
+   docker compose -p salmo23-evolution-hml --env-file /etc/salmo23/evolution/homologation.env -f deploy/evolution/compose.yaml config --quiet
    docker compose -p salmo23-evolution-hml --env-file /etc/salmo23/evolution/homologation.env -f deploy/evolution/compose.yaml up -d
    ```
 
-4. Faça backup inicial e valide conexão interna Evolution→PostgreSQL/Redis, saúde, firewall/egress, falta de porta publicada e logs sem segredo. Não ligue a Evolution à rede `wa-lab` antes de passar `wa-lab.sh check`.
+4. Faça backup inicial e valide conexão interna Evolution→PostgreSQL/Redis, saúde, firewall/egress, ausência de porta publicada e logs sem segredo. Confirme o volume `evolution_instances` em `/evolution/instances`. A raiz Evolution permanece somente leitura, com gravação apenas em `/evolution/instances` e tmpfs `/tmp`. PostgreSQL grava no volume de dados e usa tmpfs em `/tmp` e `/var/run/postgresql`; Redis grava em `/data` e usa tmpfs `/tmp`. `TELEMETRY_ENABLED=false`; PostgreSQL salva registros de instância, mas mensagens novas/updates/contatos/chats/histórico/labels ficam desativados e Redis não armazena instâncias. Não ligue a Evolution à rede `wa-lab` antes de passar `wa-lab.sh check`.
 
-5. Copie `deploy/homologation/env/wa-lab.env.example` para `/opt/koinon-hml/config/wa-lab.env`, modo 600, e preencha: `HML_WA_LAB_CONTAINER` (ID/nome do contêiner do serviço `evolution` no projeto separado), `HML_WA_EVOLUTION_ORIGIN` (igual a `EVOLUTION_ALLOWED_ORIGIN`), `HML_WA_EVOLUTION_API_KEY` (mesma chave do serviço Evolution) e `HML_WA_WEBHOOK_SECRET` (segredo diferente, 32+ caracteres). Não coloque estes valores em `hml.env` ou no frontend.
+5. Confirme que `/opt/koinon-hml/config/wa-lab.env` tem dono do operador e modo `600`. O arquivo foi criado pelo gerador com `HML_WA_LAB_CONTAINER` do serviço Evolution separado, `HML_WA_EVOLUTION_ORIGIN` (origem exata), `HML_WA_EVOLUTION_API_KEY` (chave da Evolution) e `HML_WA_WEBHOOK_SECRET` distinto (32+ caracteres). Nunca coloque esses valores em `hml.env` ou no frontend.
 
 6. Inspecione os valores apenas por ferramenta segura do host, rode `bash deploy/homologation/wa-lab.sh check`, revise a saída e então rode `bash deploy/homologation/wa-lab.sh on` e `bash deploy/homologation/wa-lab.sh probe`. O perfil mantém `KOINON_WHATSAPP_MOCK_ENABLED=false` e `KOINON_WHATSAPP_SIMULATION_ENABLED=false` tanto na API como no BFF. `KOINON_EVOLUTION_ENABLED=true`, `KOINON_EVOLUTION_COMMERCIAL_ENABLED=true`, `KOINON_WHATSAPP_CONNECTIONS_ENABLED=true` e `KOINON_WHATSAPP_CENTER_UI_ENABLED=true` são apenas para este perfil de HML. O valor legado `KOINON_WHATSAPP_CONNECTIONS_PROVIDER=mock` fica inerte; o provider vem do canal persistido. A política comercial de Connect AI não é modificada.
 
