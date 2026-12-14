@@ -1,0 +1,47 @@
+"use client";
+
+import { useState } from "react";
+import { BookOpen, Check, Copy, Share2 } from "lucide-react";
+import type { ScriptureVerse } from "@/lib/scripture";
+
+export function DailyScriptureCard({ verse, unavailable = false }: { verse: ScriptureVerse | null; unavailable?: boolean }) {
+  const [status, setStatus] = useState("");
+  const passage = verse ? `${verse.text}\n\n${verse.book} ${verse.chapter}:${verse.verse} · ${verse.translationName}` : "";
+
+  async function copyPassage() {
+    if (!passage) return;
+    try {
+      await navigator.clipboard.writeText(passage);
+      setStatus("Versículo copiado.");
+    } catch {
+      setStatus("Não foi possível copiar automaticamente. Selecione e copie o texto manualmente.");
+    }
+  }
+
+  async function sharePassage() {
+    if (!passage) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Versículo do dia · Salmo23", text: passage });
+        setStatus("Compartilhamento aberto.");
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    await copyPassage();
+  }
+
+  return <section className={`daily-scripture-card${verse ? " has-verse" : " is-unavailable"}`} aria-labelledby="daily-scripture-heading">
+    <div className="daily-scripture-topline"><span><BookOpen size={17} aria-hidden="true"/> Palavra para hoje</span><span className="daily-scripture-ornament" aria-hidden="true">S23</span></div>
+    <h2 id="daily-scripture-heading">Versículo do dia</h2>
+    {verse ? <>
+      <blockquote><p>{verse.text}</p><footer>{verse.book} {verse.chapter}:{verse.verse}</footer></blockquote>
+      <div className="daily-scripture-bottom"><span className="daily-scripture-translation">Tradução: {verse.translationName}</span><div className="daily-scripture-actions">
+        <button type="button" onClick={sharePassage} aria-label="Compartilhar versículo"><Share2 size={17} aria-hidden="true"/><span>Compartilhar</span></button>
+        <button type="button" onClick={copyPassage} aria-label="Copiar versículo"><Copy size={17} aria-hidden="true"/><span>Copiar</span></button>
+      </div></div>
+    </> : <div className="daily-scripture-empty" role="status"><strong>{unavailable ? "Leitura diária indisponível" : "Leitura diária em preparação"}</strong><p>{unavailable ? "Não foi possível consultar a tradução autorizada agora. Tente novamente mais tarde." : "Uma tradução autorizada será disponibilizada aqui quando a fonte estiver aprovada."}</p></div>}
+    <span className="daily-scripture-status" role="status" aria-live="polite">{status && <><Check size={15} aria-hidden="true"/>{status}</>}</span>
+  </section>;
+}

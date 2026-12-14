@@ -7,6 +7,8 @@ import { CommunityHomeView } from "@/components/community-home-view";
 import { MemberProductTour } from "@/components/member-product-tour";
 import { LogoutButtons } from "@/components/logout-buttons";
 import {getMemberAnnouncements,getMemberUnreadCount} from "@/lib/community-announcements";
+import {dailyScriptureEnabled,getCachedDailyVerse,saoPauloDate} from "@/lib/scripture";
+import {SupabaseScriptureProvider} from "@/lib/scripture-provider";
 export const dynamic="force-dynamic";
 
 function AccessState({state,invalid}:{state:string|null;invalid:boolean}){
@@ -22,9 +24,13 @@ export default async function Community({searchParams}:{searchParams:Promise<{or
  if(!context.current)return <AccessState state={context.accessState} invalid={context.invalidSelection}/>;
  const supabase=await createClient();
  const current=context.current;
- const [tour,recent,unread]=await Promise.all([supabase.from("member_tour_progress").select("status,step").eq("tour_id",MEMBER_WELCOME_TOUR.id).eq("version",MEMBER_WELCOME_TOUR.version).maybeSingle(),getMemberAnnouncements(current.organization_id,3),getMemberUnreadCount(current.organization_id)]);
+ const scriptureEnabled=dailyScriptureEnabled();
+ const scripturePromise=scriptureEnabled
+  ?getCachedDailyVerse(new SupabaseScriptureProvider(supabase,process.env.SCRIPTURE_TRANSLATION_CODE!),saoPauloDate()).then(verse=>({verse,unavailable:!verse})).catch(()=>({verse:null,unavailable:true}))
+  :Promise.resolve({verse:null,unavailable:false});
+ const [tour,recent,unread,scripture]=await Promise.all([supabase.from("member_tour_progress").select("status,step").eq("tour_id",MEMBER_WELCOME_TOUR.id).eq("version",MEMBER_WELCOME_TOUR.version).maybeSingle(),getMemberAnnouncements(current.organization_id,3),getMemberUnreadCount(current.organization_id),scripturePromise]);
  const {data:progress,error:tourError}=tour;
- return <CommunityShell church={current} churches={context.churches} section="home" unreadCount={unread}><CommunityHomeView church={current} hasPastoralAccess={context.hasPastoralAccess} recent={recent.data} recentError={recent.error}/>
+ return <CommunityShell church={current} churches={context.churches} section="home" unreadCount={unread}><CommunityHomeView church={current} hasPastoralAccess={context.hasPastoralAccess} recent={recent.data} recentError={recent.error} dailyVerse={scripture.verse} dailyVerseUnavailable={scripture.unavailable}/>
   {tourError&&<p role="status">O tutorial está temporariamente indisponível. A comunidade continua acessível.</p>}
   {!tourError&&<MemberProductTour progress={progress as MemberTourProgress}/>}</CommunityShell>;
 }
