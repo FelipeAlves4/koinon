@@ -79,7 +79,7 @@ PY
   on)
     validate_env
     [ -n "$(HML_WA_LAB=1 dc ps -q --status running wa-gw 2>/dev/null)" ] || die "execute wa-lab.sh on primeiro."
-    "$0" check
+    "$BASH" "$0" check
     dcc up -d --build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw api campaign-worker campaign-scheduler
     dcc exec -T campaign-worker python -c "from app.config import Settings; s=Settings.from_environment(); assert s.evolution_campaigns_enabled and s.whatsapp_outbound_enabled and s.evolution_enabled and s.evolution_commercial_enabled and not s.wa_mock_enabled and not s.wa_simulation_enabled; print('PASS flags efetivas do worker')"
     dcc exec -T campaign-worker python -c "from app.celery_app import beat_schedule; assert 'whatsapp-evolution-campaign-dispatch' in beat_schedule and beat_schedule['whatsapp-evolution-campaign-dispatch']['options']['queue']=='whatsapp_evolution'; print('PASS scheduler agenda fila whatsapp_evolution')"
