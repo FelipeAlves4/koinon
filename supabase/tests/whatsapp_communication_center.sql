@@ -75,6 +75,11 @@ values ('11111111-1111-4111-8111-111111111111',
 insert into koinon_whatsapp.contacts (organization_id, phone_key, opted_out_at)
 values ('11111111-1111-4111-8111-111111111111',
         koinon_whatsapp.phone_key('+5511960000103'), now());
+insert into koinon_whatsapp.evolution_campaign_pilot_recipients
+  (organization_id, person_id, authorized_by, reason, valid_until)
+values ('11111111-1111-4111-8111-111111111111',
+        'e1000000-0000-4000-8000-000000000001', 'isolated CI fixture',
+        'Synthetic explicit recipient authorization for the test.', now() + interval '1 hour');
 
 set local role koinon_whatsapp_gateway;
 
@@ -121,11 +126,8 @@ select pg_temp.ensure(koinon_private.evolution_campaign_pilot_enabled(
   '11111111-1111-4111-8111-111111111111'), 'pilot is visible to gateway role');
 select pg_temp.ensure(not koinon_private.evolution_campaign_pilot_enabled(
   '22222222-2222-4222-8222-222222222222'), 'another organization has no pilot');
-insert into koinon_whatsapp.evolution_campaign_pilot_recipients
-  (organization_id, person_id, authorized_by, reason, valid_until)
-values ('11111111-1111-4111-8111-111111111111',
-        'e1000000-0000-4000-8000-000000000001', 'isolated CI fixture',
-        'Synthetic explicit recipient authorization for the test.', now() + interval '1 hour');
+select pg_temp.expect_error($q$select * from koinon_whatsapp.evolution_campaign_pilot_recipients$q$,
+  'permission denied');
 select koinon_whatsapp.channel_set_state((select value::uuid from cc where name = 'real'),
   '11111111-1111-4111-8111-111111111111', 'connected', null);
 select pg_temp.ensure((koinon_whatsapp.channel_message_begin(
@@ -138,9 +140,11 @@ select pg_temp.ensure((koinon_whatsapp.channel_message_begin(
   'evolution-unauthorized-2', 'e1000000-0000-4000-8000-000000000007', 'comunicados', 12,
   repeat('f', 64), 1::smallint, array[]::text[]) ->> 'error') = 'recipient_not_authorized',
   'another consented recipient is blocked by the pilot allowlist');
+reset role;
 update koinon_whatsapp.evolution_campaign_pilot_recipients set enabled = false
 where organization_id = '11111111-1111-4111-8111-111111111111'
   and person_id = 'e1000000-0000-4000-8000-000000000001';
+set local role koinon_whatsapp_gateway;
 select pg_temp.ensure((koinon_whatsapp.channel_message_begin(
   (select value::uuid from cc where name = 'real'), '11111111-1111-4111-8111-111111111111',
   'evolution-expired-3', 'e1000000-0000-4000-8000-000000000001', 'comunicados', 12,
