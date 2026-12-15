@@ -53,7 +53,7 @@ test.describe("teclado nas abas", () => {
     await expect(page.getByRole("tab", { name: names[1] })).toBeFocused();
     await expect(page.getByRole("tab", { name: names[1] })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("End");
-    await expect(page.getByRole("tab", { name: names[3] })).toBeFocused();
+    await expect(page.getByRole("tab", { name: names[names.length - 1] })).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: names[0] })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
@@ -61,7 +61,7 @@ test.describe("teclado nas abas", () => {
     await page.keyboard.press("Home");
     await expect(page.getByRole("tab", { name: names[0] })).toBeFocused();
     const tabIndexes = await page.getByRole("tab").evaluateAll(nodes => nodes.map(n => (n as HTMLElement).tabIndex));
-    expect(tabIndexes).toEqual([0, -1, -1, -1]);
+    expect(tabIndexes).toEqual([0, -1, -1, -1, -1, -1]);
     await expect(page.getByRole("tab", { name: names[0] })).toHaveCSS("outline-style", "solid"); // visible focus ring
   });
 });
