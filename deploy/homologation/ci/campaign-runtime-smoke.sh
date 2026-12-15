@@ -69,7 +69,13 @@ proof="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -c "select
   and exists (select 1 from public.communication_outbox o
     join koinon_whatsapp.channel_messages m on m.idempotency_key = o.active_attempt_key
     where o.campaign_id = '$campaign_id'::uuid and m.state = 'accepted'
-      and m.external_message_id = 'STUB-1')
+      and m.external_message_id like 'STUB-%'
+      and (select count(distinct external_message_id) from koinon_whatsapp.channel_messages
+        where channel_id = m.channel_id and direction = 'outbound'
+          and external_message_id like 'STUB-%') =
+        (select count(*) from koinon_whatsapp.channel_messages
+          where channel_id = m.channel_id and direction = 'outbound'
+            and external_message_id like 'STUB-%')))
   and exists (select 1 from public.communication_delivery_attempts a
     join public.communication_outbox o on o.id = a.outbox_id
     where o.campaign_id = '$campaign_id'::uuid and a.outcome = 'sent')")"

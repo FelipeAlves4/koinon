@@ -10,6 +10,7 @@ const ASYNC_MARKER = process.env.STUB_ASYNC_MARKER;
 if (!ORIGIN || !KEY) { console.error("STUB_ORIGIN e STUB_KEY são obrigatórios"); process.exit(2); }
 const seen = [];
 let asyncMarkerRequests = 0;
+let sendSequence = 0;
 let hook = null;
 
 const send = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -52,7 +53,8 @@ http.createServer((req, res) => {
       if (ASYNC_MARKER && typeof body?.text === "string" && body.text.includes(ASYNC_MARKER)) {
         asyncMarkerRequests += 1;
       }
-      return send(res, 201, { key: { id: "STUB-1" }, status: "PENDING" });
+      sendSequence += 1;
+      return send(res, 201, { key: { id: `STUB-${sendSequence}` }, status: "PENDING" });
     }
     if (req.method === "POST" && p.startsWith("/webhook/set/")) {
       try { const w = JSON.parse(Buffer.concat(chunks).toString()).webhook; hook = { url: w.url, headers: w.headers }; } catch { return send(res, 400, {}); }
@@ -60,4 +62,4 @@ http.createServer((req, res) => {
     }
     return send(res, 404, { message: "Cannot " + req.method + " " + p });
   });
-}).listen(8080, "0.0.0.0");
+}).listen(Number(process.env.STUB_PORT || 8080), "0.0.0.0");
