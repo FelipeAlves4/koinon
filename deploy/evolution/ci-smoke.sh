@@ -90,6 +90,7 @@ YAML
 # changing the actual runtime smoke topology.
 pilot_compose=(docker compose -p "${project}-pilot" --env-file "$tmp/runtime.env" \
   -f "$root/deploy/evolution/compose.yaml" \
+  -f "$root/deploy/evolution/compose.homologation-isolated.yaml" \
   -f "$root/deploy/evolution/compose.homologation-egress.yaml")
 "${pilot_compose[@]}" config --format json >"$tmp/pilot-compose.json"
 python3 - "$tmp/pilot-compose.json" "$root/deploy/evolution/pilot-egress/squid.conf" <<'PY'
@@ -113,12 +114,29 @@ env = evolution["environment"]
 assert env["PROXY_HOST"] == "wa-egress-proxy" and env["PROXY_PORT"] == "3128" and env["PROXY_PROTOCOL"] == "http"
 networks = compose["networks"]
 assert networks["evolution_private"].get("internal") is True
+assert networks["evolution_egress"].get("internal") is False
 assert networks["evolution_proxy"].get("internal") is True
 assert networks["wa_lab"].get("external") is True
 squid = Path(sys.argv[2]).read_text()
 for directive in ("acl Safe_ports port 443", "acl SSL_ports port 443", "acl whatsapp_hosts dstdomain .whatsapp.net web.whatsapp.com", "http_access allow CONNECT whatsapp_hosts", "http_access deny all"):
     assert directive in squid, directive
 print("PASS pilot egress overlay is fail-closed, private-network isolated, digest-pinned, and has no published ports")
+PY
+isolated_compose=(docker compose -p "${project}-isolated" --env-file "$tmp/runtime.env" \
+  -f "$root/deploy/evolution/compose.yaml" \
+  -f "$root/deploy/evolution/compose.homologation-isolated.yaml")
+"${isolated_compose[@]}" config --format json >"$tmp/isolated-compose.json"
+python3 - "$tmp/isolated-compose.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+compose = json.loads(Path(sys.argv[1]).read_text())
+evolution = compose["services"]["evolution"]
+assert set(evolution["networks"]) == {"evolution_private", "evolution_egress", "wa_lab"}
+assert not evolution.get("ports")
+assert compose["networks"]["evolution_egress"].get("internal") is True
+assert compose["networks"]["wa_lab"].get("external") is True
+print("PASS versioned homologation baseline remains isolated and preserves the WA-LAB gateway network")
 PY
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \

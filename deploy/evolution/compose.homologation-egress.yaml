@@ -38,6 +38,10 @@ services:
         limits: { cpus: "0.10", memory: 128M, pids: 64 }
 
 networks:
+  # The no-egress baseline marks this network internal. Re-enable it only for the
+  # proxy endpoint; Evolution itself drops direct membership above.
+  evolution_egress:
+    internal: false
   evolution_proxy:
     internal: true
   wa_lab:

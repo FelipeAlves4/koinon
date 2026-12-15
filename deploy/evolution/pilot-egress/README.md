@@ -26,6 +26,7 @@ A orientação de rede do WhatsApp Web está no [Help Center do WhatsApp](https:
      --env-file /etc/salmo23/evolution/homologation.env \
      --env-file /etc/salmo23/evolution/pilot-egress.env \
      -f deploy/evolution/compose.yaml \
+     -f deploy/evolution/compose.homologation-isolated.yaml \
      -f deploy/evolution/compose.homologation-egress.yaml \
      config --quiet
    ```
@@ -37,25 +38,29 @@ A orientação de rede do WhatsApp Web está no [Help Center do WhatsApp](https:
      --env-file /etc/salmo23/evolution/homologation.env \
      --env-file /etc/salmo23/evolution/pilot-egress.env \
      -f deploy/evolution/compose.yaml \
+     -f deploy/evolution/compose.homologation-isolated.yaml \
      -f deploy/evolution/compose.homologation-egress.yaml \
-     up -d --no-build --wait postgres redis wa-egress-proxy evolution
+     up -d --no-build --no-deps --wait wa-egress-proxy evolution
    ```
 
 6. Verificar `docker inspect` para confirmar que a Evolution está somente em `evolution_private`, `evolution_proxy` e `wa_lab`, o proxy somente em `evolution_proxy` e `evolution_egress`, e nenhum serviço tem porta publicada. Testar DNS e HTTPS pela instância de homologação antes de permitir pareamento. Não tocar em produção.
 
 ## Rollback
 
-Recriar somente a Evolution com o Compose original, sem o overlay, então remover o proxy:
+Recriar somente a Evolution com o baseline versionado sem egress, mantendo o gateway WA-LAB, então remover o proxy:
 
 ```bash
 docker compose -p salmo23-evolution-hml \
   --env-file /etc/salmo23/evolution/homologation.env \
+  --env-file /etc/salmo23/evolution/pilot-egress.env \
   -f deploy/evolution/compose.yaml \
+  -f deploy/evolution/compose.homologation-isolated.yaml \
   up -d --no-build --no-deps --force-recreate evolution
 docker compose -p salmo23-evolution-hml \
   --env-file /etc/salmo23/evolution/homologation.env \
   --env-file /etc/salmo23/evolution/pilot-egress.env \
   -f deploy/evolution/compose.yaml \
+  -f deploy/evolution/compose.homologation-isolated.yaml \
   -f deploy/evolution/compose.homologation-egress.yaml \
   rm --stop --force wa-egress-proxy
 ```

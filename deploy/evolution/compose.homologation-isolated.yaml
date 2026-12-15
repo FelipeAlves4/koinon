@@ -1,0 +1,15 @@
+# Baseline explícita de homologação sem egress externo.
+# Mantém a Evolution privada e conectada ao gateway WA-LAB sem depender do overlay manual da VPS.
+services:
+  evolution:
+    networks: !override
+      - evolution_private
+      - evolution_egress
+      - wa_lab
+
+networks:
+  evolution_egress:
+    internal: true
+  wa_lab:
+    external: true
+    name: ${HML_WA_LAB_NETWORK:?configure exact existing internal WA-LAB network name}
