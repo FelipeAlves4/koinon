@@ -74,6 +74,17 @@ def make_org(admin: psycopg.Connection) -> tuple[str, str]:
     return org, person
 
 
+def authorize_evolution_pilot(admin: psycopg.Connection, organization_id: str) -> None:
+    """Explicit synthetic authorization for integration cases that register Evolution."""
+    admin.execute(
+        "insert into koinon_whatsapp.evolution_campaign_pilots"
+        " (organization_id, enabled, authorized_by, reason, valid_until)"
+        " values (%s, true, 'isolated CI fixture',"
+        " 'Synthetic channel integration test.', now() + interval '1 hour')",
+        [organization_id],
+    )
+
+
 def external() -> str:
     return f"s23-it-{uuid4().hex[:16]}"
 
@@ -113,6 +124,7 @@ def test_register_get_and_set_state_round_trip(admin, store) -> None:
 
 def test_channel_number_and_pause_are_tenant_bound(admin, store) -> None:
     org, _ = make_org(admin)
+    authorize_evolution_pilot(admin, org)
     other, _ = make_org(admin)
     channel_id = store.register(org, "evolution", external())
     mark_connected(store, channel_id, org)
@@ -134,6 +146,7 @@ def test_channel_number_and_pause_are_tenant_bound(admin, store) -> None:
 
 def test_provider_check_constraint_and_real_provider_is_not_simulated(admin, store) -> None:
     org, _ = make_org(admin)
+    authorize_evolution_pilot(admin, org)
     channel_id = store.register(org, "evolution", external())
     assert store.get(channel_id, org).simulated is False  # type: ignore[union-attr]
 
@@ -493,6 +506,7 @@ def test_service_flow_against_postgres(admin, store) -> None:
 
 def test_service_never_drives_a_stored_channel_of_another_provider(admin, store) -> None:
     org, _ = make_org(admin)
+    authorize_evolution_pilot(admin, org)
     channel_id = store.register(org, "evolution", external())
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
     service = ChannelService(ProviderRegistry({"mock": mock}), store, None)
@@ -512,6 +526,7 @@ def test_service_never_drives_a_stored_channel_of_another_provider(admin, store)
 
 def test_resolver_cannot_bind_mock_to_a_real_channel(admin, store) -> None:
     org, _ = make_org(admin)
+    authorize_evolution_pilot(admin, org)
     channel_id = store.register(org, "evolution", external())
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
     service = ChannelService(ProviderRegistry({"evolution": mock}), store, None)
