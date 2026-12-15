@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-15 · CENTRAL DE ACESSO + rebase (branch `design/salmo23-unslop`; sem push, deploy ou merge)
+
+- **Rebase:** a branch foi reaplicada sobre `origin/release/salmo23-v1` (3689d17), sem conflitos. Nenhum upstream configurado de propósito.
+- **Rotas:** `/` agora é a central (`src/app/page.tsx`, `central.css`); a landing comercial foi movida **sem alteração de conteúdo** para `/igrejas` (`git mv`), com metadados explícitos (mesmo título e descrição de antes, canonical `/igrejas`) e logo apontando para `/igrejas`. `/` é dinâmica (lê cookies e query); `/igrejas` é estática.
+- **Acesso:** "Acessar minha comunidade" -> `/login?next=%2Fcomunidade` (destino já aceito pelo `safeNextPath`); "Acessar minha igreja" -> `/login`, que decide como sempre; "Conhecer" -> `/igrejas`. Nenhum fluxo de auth novo, nenhuma mudança em login, proxy, RLS, API ou banco. Autenticado em `/` é redirecionado por `signedInHome()` (`src/lib/signed-in-home.ts`), com a mesma ordem do login (plataforma, gestão, comunidade), só no servidor e com RLS; qualquer falha mostra a central.
+- **Campanhas:** `/?utm_*`, `gclid`, `fbclid`, `ref` etc. redirecionam para `/igrejas` com todos os parâmetros (`landing-campaign.ts`). **Links externos antigos para `/` sem parâmetro agora caem na central**; ajustar anúncios/QR que apontavam para a landing para `/igrejas`.
+- **Testes:** novos `tests/access-central.spec.ts` (destinos, campanha, SEO, 5 larguras, fontes carregadas, alvos 44 px), `landing-campaign.test.ts`, `signed-in-home.test.ts`; `flow.spec.ts` só trocou `/` por `/igrejas` (mesmas asserções). Passam: lint, tsc, build, Vitest 353 (exceto `connect-ai.integration`, falha de base no Windows), Playwright 49 (central, dashboard, mobile-navigation, design-system, scripture). `flow.spec.ts:10` (selectOption da demo) falha também sem estas mudanças. Redirecionamento de autenticado só tem teste unitário (sem Supabase local).
+- **Evidências:** `docs/evidence/salmo23-unslop/after/` (central e `/igrejas` em 360/390/768/1024/1440, sem overflow).
+
 ## 2026-12-15 · REDESIGN SALMO23 (direção C) · branch `design/salmo23-unslop`, base `origin/release/salmo23-v1` (b56bedd); sem push, deploy ou merge
 
 - **Entrega:** Geist (interface) + Fraunces (editorial) autohospedadas (`@fontsource-variable/*`, OFL), token `--gold-ink` #7A5F28, linha dourada (`journey-thread.tsx`), Visão geral do gestor reorganizada ("Acompanhar hoje" + indicadores em lista), Home do membro com saudação por horário + data, versículo como único bloco escuro. Camada `src/app/salmo23-refresh.css` (carregada por último); as famílias antigas (Georgia/Arial) foram trocadas por `var(--font-ui)` nas folhas de estilo exceto `landing.css` (a landing segue em Georgia/Arial, protegida por `.l23`). `DESIGN.md` atualizado.

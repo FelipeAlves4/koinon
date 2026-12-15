@@ -360,7 +360,67 @@
   ]
  },
  {
-  "page": "landing",
+  "page": "central",
+  "width": 360,
+  "scrollWidth": 360,
+  "clientWidth": 360,
+  "overflowX": false,
+  "wide": [],
+  "fonts": [
+   "Geist Variable",
+   "Fraunces Variable"
+  ]
+ },
+ {
+  "page": "central",
+  "width": 390,
+  "scrollWidth": 390,
+  "clientWidth": 390,
+  "overflowX": false,
+  "wide": [],
+  "fonts": [
+   "Geist Variable",
+   "Fraunces Variable"
+  ]
+ },
+ {
+  "page": "central",
+  "width": 768,
+  "scrollWidth": 768,
+  "clientWidth": 768,
+  "overflowX": false,
+  "wide": [],
+  "fonts": [
+   "Geist Variable",
+   "Fraunces Variable"
+  ]
+ },
+ {
+  "page": "central",
+  "width": 1024,
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "overflowX": false,
+  "wide": [],
+  "fonts": [
+   "Geist Variable",
+   "Fraunces Variable"
+  ]
+ },
+ {
+  "page": "central",
+  "width": 1440,
+  "scrollWidth": 1440,
+  "clientWidth": 1440,
+  "overflowX": false,
+  "wide": [],
+  "fonts": [
+   "Geist Variable",
+   "Fraunces Variable"
+  ]
+ },
+ {
+  "page": "igrejas-landing",
   "width": 360,
   "scrollWidth": 360,
   "clientWidth": 360,
@@ -371,7 +431,7 @@
   ]
  },
  {
-  "page": "landing",
+  "page": "igrejas-landing",
   "width": 390,
   "scrollWidth": 390,
   "clientWidth": 390,
@@ -382,7 +442,7 @@
   ]
  },
  {
-  "page": "landing",
+  "page": "igrejas-landing",
   "width": 768,
   "scrollWidth": 768,
   "clientWidth": 768,
@@ -393,7 +453,7 @@
   ]
  },
  {
-  "page": "landing",
+  "page": "igrejas-landing",
   "width": 1024,
   "scrollWidth": 1024,
   "clientWidth": 1024,
@@ -404,7 +464,7 @@
   ]
  },
  {
-  "page": "landing",
+  "page": "igrejas-landing",
   "width": 1440,
   "scrollWidth": 1440,
   "clientWidth": 1440,
