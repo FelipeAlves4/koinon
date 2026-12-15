@@ -20,8 +20,14 @@ set enabled = excluded.enabled,
     authorized_by = excluded.authorized_by,
     reason = excluded.reason,
     valid_until = excluded.valid_until;
-select koinon_whatsapp.channel_register(
-  '11111111-1111-4111-8111-111111111111', 'evolution', 'ci-async-campaign') as channel_id \gset
+select coalesce(
+  (select id from public.whatsapp_channels
+   where organization_id = '11111111-1111-4111-8111-111111111111'
+     and provider = 'evolution'
+   limit 1),
+  koinon_whatsapp.channel_register(
+    '11111111-1111-4111-8111-111111111111', 'evolution', 'ci-async-campaign')
+) as channel_id \gset
 select koinon_whatsapp.channel_set_state(:'channel_id',
   '11111111-1111-4111-8111-111111111111', 'connected', null);
 select koinon_whatsapp.channel_set_phone(:'channel_id',
