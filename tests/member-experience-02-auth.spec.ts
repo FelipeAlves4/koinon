@@ -102,7 +102,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await member.goto(`/convite/${slugB}`);
  await member.getByLabel("Seu nome").fill("Visitante Beta Um");
  await member.getByRole("button",{name:"Solicitar acesso"}).click();
- await expect(member.getByRole("heading",{name:"Aguardando aprovação"})).toBeVisible();
+ await expect(member).toHaveURL(/\/comunidade\?status=pending/);
  await approve(manager,beta,"Visitante Beta Um","Visitante Beta Um");
  await member.goto(`/comunidade?org=${beta}`);
  await expect(member.getByText("Comunidade Beta Sintética").first()).toBeVisible();
