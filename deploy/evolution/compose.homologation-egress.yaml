@@ -1,0 +1,45 @@
+# Candidato opt-in para egress controlado do piloto WA-LAB.
+# Só usar junto de compose.yaml em projeto exclusivo da Evolution de homologação.
+# Não é carregado pelos comandos padrão nem altera a VPS até aprovação explícita.
+services:
+  evolution:
+    environment:
+      PROXY_HOST: wa-egress-proxy
+      PROXY_PORT: "3128"
+      PROXY_PROTOCOL: http
+      PROXY_USERNAME: ""
+      PROXY_PASSWORD: ""
+    # A Evolution mantém acesso apenas ao banco privado, ao proxy e ao gateway WA-LAB.
+    # A rede externa de egress fica exclusivamente no proxy.
+    networks: !override
+      - evolution_private
+      - evolution_proxy
+      - wa_lab
+    depends_on:
+      wa-egress-proxy:
+        condition: service_started
+
+  wa-egress-proxy:
+    image: docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./pilot-egress/squid.conf:/etc/squid/squid.conf:ro
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+      - "/var/spool/squid:rw,noexec,nosuid,size=16m"
+    networks:
+      evolution_proxy: {}
+      evolution_egress: {}
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 128M, pids: 64 }
+
+networks:
+  evolution_proxy:
+    internal: true
+  wa_lab:
+    external: true
+    name: ${HML_WA_LAB_NETWORK:?configure exact existing internal WA-LAB network name}

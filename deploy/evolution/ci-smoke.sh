@@ -67,6 +67,7 @@ content = "\n".join(
         f"EVOLUTION_DATABASE_URL=postgresql://evolution:{postgres_password}@postgres:5432/evolution",
         "EVOLUTION_SERVER_URL=http://evolution:8080",
         "EVOLUTION_ALLOWED_ORIGIN=http://127.0.0.1",
+        "HML_WA_LAB_NETWORK=synthetic-wa-lab",
     ]
 ) + "\n"
 fd = os.open(sys.argv[1], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -84,6 +85,41 @@ YAML
 
 # Quiet mode validates interpolation without rendering secrets to CI logs.
 "${compose[@]}" config --quiet
+
+# Render and inspect the opt-in pilot egress proposal without starting its proxy or
+# changing the actual runtime smoke topology.
+pilot_compose=(docker compose -p "${project}-pilot" --env-file "$tmp/runtime.env" \
+  -f "$root/deploy/evolution/compose.yaml" \
+  -f "$root/deploy/evolution/compose.homologation-egress.yaml")
+"${pilot_compose[@]}" config --format json >"$tmp/pilot-compose.json"
+python3 - "$tmp/pilot-compose.json" "$root/deploy/evolution/pilot-egress/squid.conf" <<'PY'
+import json, sys
+from pathlib import Path
+
+compose = json.loads(Path(sys.argv[1]).read_text())
+services = compose["services"]
+evolution = services["evolution"]
+proxy = services["wa-egress-proxy"]
+evolution_networks = set(evolution["networks"])
+proxy_networks = set(proxy["networks"])
+assert evolution_networks == {"evolution_private", "evolution_proxy", "wa_lab"}, evolution_networks
+assert proxy_networks == {"evolution_proxy", "evolution_egress"}, proxy_networks
+assert "evolution_egress" not in evolution_networks
+assert "evolution_private" not in proxy_networks
+assert not evolution.get("ports") and not proxy.get("ports")
+assert "0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd" in proxy["image"]
+assert proxy.get("read_only") is True and "ALL" in proxy.get("cap_drop", [])
+env = evolution["environment"]
+assert env["PROXY_HOST"] == "wa-egress-proxy" and env["PROXY_PORT"] == "3128" and env["PROXY_PROTOCOL"] == "http"
+networks = compose["networks"]
+assert networks["evolution_private"].get("internal") is True
+assert networks["evolution_proxy"].get("internal") is True
+assert networks["wa_lab"].get("external") is True
+squid = Path(sys.argv[2]).read_text()
+for directive in ("acl Safe_ports port 443", "acl SSL_ports port 443", "acl whatsapp_hosts dstdomain .whatsapp.net web.whatsapp.com", "http_access allow CONNECT whatsapp_hosts", "http_access deny all"):
+    assert directive in squid, directive
+print("PASS pilot egress overlay is fail-closed, private-network isolated, digest-pinned, and has no published ports")
+PY
 "${compose[@]}" up --detach --wait --wait-timeout 240
 
 docker exec "${project}-redis-1" redis-cli ping | grep -qx PONG
