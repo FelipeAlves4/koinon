@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// PX 05 · módulo desligado. Roda SEM KOINON_WHATSAPP_CENTER_UI_ENABLED (servidor de teste separado, flags padrão intactas).
-// Prova: estado informativo, nenhuma ação operacional, nenhuma chamada de comunicação/simulação, nenhum segredo na página.
+// PX 05 · Central integrada desligada. A tela legada de modelos permanece disponível; ações WhatsApp ficam indisponíveis.
+// Roda sem KOINON_WHATSAPP_CENTER_UI_ENABLED em servidor separado, com flags padrão intactas.
+// Prova: fallback legado, sem ações operacionais da Central, chamadas de comunicação/simulação ou segredos na página.
 const alpha = "11111111-1111-4111-8111-111111111111";
 const password = process.env.E2E_PASSWORD;
 
@@ -17,7 +18,9 @@ test.describe("PX 05 · Central de Comunicação desligada", () => {
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
     await expect(page).toHaveURL(/\/area/);
     await page.goto(`/area/comunicacao/central?org=${alpha}`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Central de Comunicação indisponível" })).toBeVisible();
+    // The canonical route intentionally preserves the internal template editor when the integrated Center is off.
+    await expect(page.getByRole("heading", { name: "Mensagens com intenção, revisão humana." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo modelo" })).toBeVisible();
     for (const name of ["Criar conexão", "Parear", "Enviar mensagem", "Revisar envio", "Concluir pareamento simulado"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
     await expect(page.getByRole("tablist")).toHaveCount(0);
     expect(communicationRequests).toEqual([]);
