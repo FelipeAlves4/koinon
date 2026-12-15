@@ -28,9 +28,14 @@ async function gotoAfterTransientAbort(page: Page, url: string) {
   try {
     response = await page.goto(url);
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes("net::ERR_ABORTED")) throw error;
-    // Next dev occasionally aborts a streamed response while the preceding axe scan settles.
-    // Retry once, then require a successful document response and continue all assertions/scans.
+    const transientNavigation = error instanceof Error && (
+      error.message.includes("net::ERR_ABORTED") ||
+      /Navigation to ".+" is interrupted by another navigation to ".+"/.test(error.message)
+    );
+    if (!transientNavigation) throw error;
+    // Next dev occasionally aborts a streamed response while the preceding axe scan settles,
+    // or a pending client navigation races the next document navigation. Retry only once,
+    // then require a successful document response and continue all assertions/scans.
     await page.waitForTimeout(300);
     response = await page.goto(url);
   }
