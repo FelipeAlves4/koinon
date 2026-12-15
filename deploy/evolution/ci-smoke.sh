@@ -123,7 +123,7 @@ PY
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \
   --mount "type=bind,src=$root/deploy/evolution/pilot-egress/squid.conf,dst=/etc/squid/squid.conf,readonly" \
-  --entrypoint /usr/sbin/squid \
+  --entrypoint squid \
   docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd \
   -k parse
 echo "PASS pinned Squid parses the exact read-only pilot egress config with no network"
