@@ -28,6 +28,19 @@ const PAYMENT: Record<string, string> = {
 };
 export const paymentMessage = (code: string) => PAYMENT[code] ?? "Não foi possível confirmar o pagamento.";
 
+const COMPLIMENTARY: Record<string, string> = {
+  ok: "Cortesia registrada e igreja ativada sem cobrança.",
+  invalid_request: "Informe um motivo de 10 a 500 caracteres e confirme a concessão.",
+  contract_not_found: "Registre o contrato da igreja antes de conceder cortesia.",
+  organization_not_found: "Igreja não encontrada.",
+  plan_mismatch: "O plano do contrato não corresponde ao plano atual da igreja.",
+  zero_value_contract_required: "A cortesia exige contrato de R$ 0,00 aguardando pagamento.",
+  organization_not_pending: "A cortesia só pode ativar uma igreja pendente.",
+  complimentary_access_already_active: "A igreja já tem uma cortesia ativa.",
+  complimentary_access_not_active: "Não há cortesia ativa para revogar.",
+};
+export const complimentaryMessage = (code: string) => COMPLIMENTARY[code] ?? "Não foi possível atualizar a cortesia comercial.";
+
 const INVITE: Record<string, string> = {
   ok: "Convite criado. Copie o link agora: ele não será exibido novamente.",
   invalid_email: "Informe um e-mail válido.",
@@ -56,7 +69,7 @@ export const WHATSAPP_STATUS: Record<string, string> = {
   ready_to_connect: "Pronto para conectar", connected: "Roteiro concluído", blocked: "Bloqueado",
 };
 
-export const ACTIVATION_BLOCKED = "Confirme o contrato e o Pix da igreja antes de ativá-la.";
+export const ACTIVATION_BLOCKED = "Confirme o Pix ou conceda cortesia administrativa para contrato de R$ 0,00 antes de ativar a igreja.";
 
 /** Mesma regra do cadastro autônomo: senha longa, sem espaço nas pontas, dentro do limite do bcrypt (72 bytes). */
 export function validateSignup(email: unknown, password: unknown, confirm: unknown): "ok" | "email" | "password_short" | "password_long" | "mismatch" {

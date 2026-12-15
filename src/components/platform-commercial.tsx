@@ -1,10 +1,11 @@
 "use client";
 import { useActionState, useState } from "react";
-import { confirmPayment, createInvite, revokeInvite, saveContract, saveWhatsappSetup, type ActionResult } from "@/app/platform/actions";
+import { confirmPayment, createInvite, grantCommercialCourtesy, revokeCommercialCourtesy, revokeInvite, saveContract, saveWhatsappSetup, type ActionResult } from "@/app/platform/actions";
 import { FormFeedback } from "@/components/platform-console";
 import { CHANNEL_PROVIDER, PLAN_LABELS, WHATSAPP_STATUS, channelStateLabel } from "@/lib/platform/commercial";
 
 export type Contract = { plan_code: string; status: "awaiting_payment" | "confirmed"; amount_cents: number | null; pix_reference: string | null; notes: string | null; confirmed_at: string | null };
+export type ComplimentaryAccess = { reason: string; granted_at: string; revoked_at: string | null; revoked_reason: string | null };
 export type Invite = { id: string; email: string; role: string; expires_at: string; created_at: string; accepted_at: string | null; revoked_at: string | null };
 export type WhatsappSetup = { status: string; business_verified: boolean; number_registered: boolean; template_approved: boolean; operator_has_credentials: boolean; notes: string | null };
 
@@ -17,11 +18,15 @@ export function inviteState(invite: Invite, now = Date.now()): "accepted" | "rev
 }
 const STATE_LABEL = { accepted: "Aceito", revoked: "Revogado", expired: "Expirado", pending: "Aguardando" } as const;
 
-export function ContractPanel({ organizationId, contract, defaultPlan }: { organizationId: string; contract: Contract | null; defaultPlan: string }) {
+export function ContractPanel({ organizationId, contract, complimentaryAccess, organizationStatus, defaultPlan }: { organizationId: string; contract: Contract | null; complimentaryAccess: ComplimentaryAccess | null; organizationStatus: "active" | "pending" | "suspended"; defaultPlan: string }) {
   const [saved, save, saving] = useActionState<ActionResult | null, FormData>(saveContract, null);
   const [paid, confirm, confirming] = useActionState<ActionResult | null, FormData>(confirmPayment, null);
+  const [courtesyResult, grant, granting] = useActionState<ActionResult | null, FormData>(grantCommercialCourtesy, null);
+  const [revocationResult, revoke, revoking] = useActionState<ActionResult | null, FormData>(revokeCommercialCourtesy, null);
+  const canGrantCourtesy = organizationStatus === "pending" && contract?.amount_cents === 0 && contract.status === "awaiting_payment" && (!complimentaryAccess || Boolean(complimentaryAccess.revoked_at));
+  const courtesyPlanLabel = contract ? PLAN_LABELS[contract.plan_code] ?? contract.plan_code : "";
   return <div className="platform-form">
-    <p className="muted">{contract ? (contract.status === "confirmed" ? `Pix confirmado${contract.confirmed_at ? ` em ${date(contract.confirmed_at)}` : ""} · referência ${contract.pix_reference}` : "Contrato registrado. Aguardando a confirmação do Pix.") : "Nenhum contrato registrado. Atribua o plano e registre o valor combinado."}</p>
+    <p className="muted">{contract ? (contract.status === "confirmed" ? `Pix confirmado${contract.confirmed_at ? ` em ${date(contract.confirmed_at)}` : ""} · referência ${contract.pix_reference}` : "Contrato registrado. Aguardando confirmação do Pix ou concessão administrativa de cortesia para contrato de R$ 0,00.") : "Nenhum contrato registrado. Atribua o plano e registre o valor combinado."}</p>
     <form action={save}>
       <input type="hidden" name="organizationId" value={organizationId} />
       <div className="form-grid">
@@ -37,6 +42,25 @@ export function ContractPanel({ organizationId, contract, defaultPlan }: { organ
       <label className="form-field">Referência do Pix recebido<input className="field" name="pixReference" required maxLength={120} placeholder="Código da transação ou identificação do comprovante" /></label>
       <button className="button button-primary button-sm" disabled={confirming}>{confirming ? "Confirmando…" : "Confirmar Pix recebido"}</button>
       <FormFeedback result={paid} />
+    </form>}
+    {complimentaryAccess && !complimentaryAccess.revoked_at && <section aria-label="Cortesia comercial" className="platform-form">
+      <p role="status"><strong>Acesso gratuito por cortesia comercial.</strong> Concedido em {date(complimentaryAccess.granted_at)}. Motivo: {complimentaryAccess.reason}</p>
+      <form action={revoke}>
+        <input type="hidden" name="organizationId" value={organizationId} />
+        <label className="form-field">Motivo da revogação<textarea className="field" name="reason" rows={2} minLength={10} maxLength={500} required /></label>
+        <label className="form-field"><span><input type="checkbox" name="confirm" required /> Confirmo a revogação. Sem contrato pago confirmado, a igreja será suspensa.</span></label>
+        <button className="button button-secondary button-sm" disabled={revoking}>{revoking ? "Revogando…" : "Revogar cortesia"}</button>
+        <FormFeedback result={revocationResult} />
+      </form>
+    </section>}
+    {complimentaryAccess?.revoked_at && <p className="muted">Cortesia revogada em {date(complimentaryAccess.revoked_at)}. Motivo: {complimentaryAccess.revoked_reason}</p>}
+    {canGrantCourtesy && <form action={grant}>
+      <input type="hidden" name="organizationId" value={organizationId} />
+      <label className="form-field">Motivo da cortesia comercial<textarea className="field" name="reason" rows={2} minLength={10} maxLength={500} required aria-describedby="courtesy-reason-help" /></label>
+      <small id="courtesy-reason-help" className="field-help">A cortesia exige contrato de R$ 0,00 e fica registrada para revisão administrativa.</small>
+      <label className="form-field"><span><input type="checkbox" name="confirm" required /> Confirmo a concessão gratuita do plano {courtesyPlanLabel} e a ativação desta igreja.</span></label>
+      <button className="button button-primary button-sm" disabled={granting}>{granting ? "Concedendo…" : "Conceder cortesia e ativar igreja"}</button>
+      <FormFeedback result={courtesyResult} />
     </form>}
   </div>;
 }

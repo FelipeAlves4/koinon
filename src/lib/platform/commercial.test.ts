@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVITE_TOKEN_PATTERN, acceptMessage, hashInviteToken, invitePath, newInviteToken, paymentMessage, validateSignup } from "./commercial";
+import { INVITE_TOKEN_PATTERN, acceptMessage, complimentaryMessage, hashInviteToken, invitePath, newInviteToken, paymentMessage, validateSignup } from "./commercial";
 
 describe("commercial launch", () => {
   it("gera tokens de 256 bits, únicos, e só o hash SHA-256 sai para o banco", () => {
@@ -22,6 +22,12 @@ describe("commercial launch", () => {
   it("mensagens do Pix são claras e conhecidas", () => {
     expect(paymentMessage("invalid_reference")).toMatch(/referência/);
     expect(paymentMessage("desconhecido")).toMatch(/Não foi possível/);
+  });
+  it("mensagens da cortesia distinguem concessão de pagamento e recusas", () => {
+    expect(complimentaryMessage("ok")).toMatch(/sem cobrança/);
+    expect(complimentaryMessage("zero_value_contract_required")).toMatch(/R\$ 0,00/);
+    expect(complimentaryMessage("complimentary_access_not_active")).toMatch(/não há cortesia ativa/i);
+    expect(complimentaryMessage("unknown")).toMatch(/Não foi possível/);
   });
   it("cadastro por e-mail: senha longa, confirmada, dentro do limite", () => {
     expect(validateSignup("a@b.co", "senha-bem-longa", "senha-bem-longa")).toBe("ok");
