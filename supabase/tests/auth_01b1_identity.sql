@@ -9,6 +9,7 @@ declare
   member_tour_fks integer;
   community_fks integer;
   congregation_fks integer;
+  scripture_fks integer;
 begin
   select count(*) into canonical_fks
   from pg_constraint c
@@ -21,6 +22,7 @@ begin
       'public.community_announcements'::regclass,'public.community_announcement_audit'::regclass,
       'public.community_announcement_reads'::regclass,'public.community_notification_reads'::regclass,
       'public.community_notification_watermarks'::regclass,
+      'public.member_scripture_favorites'::regclass,
       'public.congregation_audit_log'::regclass);
   -- AUTH, journeys, signup links, WhatsApp, campaign authorization audit and LEGAL 01C;
   -- member-schema FKs are checked below.
@@ -62,6 +64,13 @@ begin
     and (select array_agg(a.attname::text) from pg_attribute a where a.attrelid = c.conrelid and a.attnum = any (c.conkey)) = array['actor_id'];
   if congregation_fks <> 1 then
     raise exception 'expected 1 validated congregation audit identity FK on actor_id, got %', congregation_fks;
+  end if;
+  select count(*) into scripture_fks from pg_constraint c
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+    and c.confrelid = 'koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid = 'public.member_scripture_favorites'::regclass;
+  if scripture_fks <> 1 then
+    raise exception 'expected 1 validated scripture favorite identity FK, got %', scripture_fks;
   end if;
   if exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace

@@ -42,6 +42,8 @@ jobs:
         run: mypy --config-file backend/pyproject.toml backend/app
       - name: Test deployment Docker wrapper
         run: bash scripts/deploy/tests/test-docker-cli.sh
+      - name: Test licensed scripture seed importer with synthetic fixture
+        run: python -m unittest scripts.test_import_scripture_seed -v
       - name: Install frontend dependencies
         run: npm ci
       - name: Test frontend
@@ -212,6 +214,7 @@ jobs:
           set -a
           source "$RUNNER_TEMP/users.env"
           set +a
+          echo "MEMBER_A_ID=$MEMBER_A_ID" >> "$GITHUB_ENV"
           psql -v ON_ERROR_STOP=1 "$DB_URL" \
             -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" \
             -v collaborator="$COLLABORATOR_ID" -v platform_admin="$PLATFORM_ADMIN_ID" \
@@ -239,6 +242,7 @@ jobs:
           grep -qx "manager_congregations: all checks passed" "$RUNNER_TEMP/manager_congregations.out"
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_02.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/member_experience_03.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_daily_scripture.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
@@ -267,6 +271,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Import pinned BLIVRE in disposable Supabase
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          source_zip="$RUNNER_TEMP/porbr2018_usfm.zip"
+          proof="$RUNNER_TEMP/porbr2018_copr.htm"
+          curl --fail --silent --show-error --location \
+            "https://www.ebible.org/Scriptures/porbr2018_usfm.zip" -o "$source_zip"
+          echo "806c23cea78938186e131c3b6b42e94fedc7c75c86f211dfcff4f5f58ff4f1c4 $source_zip" | sha256sum -c -
+          unzip -p "$source_zip" copr.htm > "$proof"
+          echo "d46e3c0d979746e4c62be69bf5f70caf18cffff63d52a8535ecb196404c8ebc9 $proof" | sha256sum -c -
+          export DATABASE_URL="$DB_URL"
+          python scripts/import_scripture_seed.py "$source_zip" --format usfm-zip \
+            --license-record docs/scripture/licenses/blivre-porbr2018.json \
+            --license-proof "$proof" --apply --activate
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v member_a="$MEMBER_A_ID" -f supabase/tests/scripture_blivre_catalog.sql
       - name: Install Flask and Chromium test dependencies
         run: |
           pip install -r backend/requirements.txt
@@ -312,6 +334,14 @@ jobs:
           mkdir -p px-audit/member-experience-02
           find test-results -type f -name 'me02-*.png' -exec cp {} px-audit/member-experience-02/ \;
             npx playwright test tests/member-experience-03-auth.spec.ts
+          npx playwright test tests/member-daily-scripture.spec.ts --workers=1
+          MEMBER_DAILY_SCRIPTURE_ENABLED=true SCRIPTURE_LICENSE_APPROVED=true \
+            SCRIPTURE_LICENSE_RECORD_ID=public-license:blivre:cc-by-3.0-br:porbr2018:2026-11-28 \
+            SCRIPTURE_TRANSLATION_CODE=blivre \
+            npx playwright test tests/member-daily-scripture.spec.ts --workers=1 --grep "member reads and shares the real licensed BLIVRE catalog"
+          mkdir -p px-audit/member-scripture-blivre
+          find test-results -type f -name 'scripture-live-*.png' \
+            -exec cp {} px-audit/member-scripture-blivre/ \;
             mkdir -p px-audit/member-experience-03
             find test-results -type f -name 'me03-*.png' -exec cp {} px-audit/member-experience-03/ \;
           # Seeded after the earlier flow, which counts the synthetic people of tenant one.
@@ -468,6 +498,14 @@ jobs:
             px-audit/campaigns/*.png
           if-no-files-found: ignore
           retention-days: 7
+      - name: Save live BLIVRE interface screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member-scripture-blivre-live
+          path: px-audit/member-scripture-blivre/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Stop isolated stack
         if: always()
         run: supabase stop --no-backup > /dev/null 2>&1 || true
