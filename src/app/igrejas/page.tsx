@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: { absolute: `${BRAND.name} — ${BRAND.tagline}` },
   description: BRAND.description,
   alternates: { canonical: "/igrejas" },
-  openGraph: { siteName: BRAND.name, title: `${BRAND.name} — ${BRAND.tagline}`, description: BRAND.description, locale: "pt_BR", type: "website", url: "/igrejas" },
+  openGraph: { siteName: BRAND.name, title: `${BRAND.name} — ${BRAND.tagline}`, description: BRAND.description, locale: "pt_BR", type: "website" },
 };
 
 const rawContact = process.env.NEXT_PUBLIC_SALMO23_CONTACT_URL ?? "";
