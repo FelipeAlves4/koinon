@@ -179,7 +179,7 @@ assert "ALL" in (c["HostConfig"].get("CapDrop") or [])
 assert not c["HostConfig"].get("CapAdd")
 assert "no-new-privileges:true" in c["HostConfig"].get("SecurityOpt", [])
 assert not any(p and any(b.get("HostPort") for b in p) for p in (c["NetworkSettings"].get("Ports") or {}).values())
-assert set(c["HostConfig"].get("Tmpfs", {})) >= {"/tmp", "/var/spool/squid", "/var/lib/pebble"}
+assert set(c["HostConfig"].get("Tmpfs", {})) >= {"/tmp", "/var/spool/squid", "/run"}
 '
 docker rm -f "$squid_runtime" >/dev/null
 echo "PASS pinned Squid runs with read-only root, no network, no capabilities, no ports, and bounded runtime tmpfs"
