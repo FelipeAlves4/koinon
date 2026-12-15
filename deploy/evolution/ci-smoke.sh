@@ -114,7 +114,7 @@ assert "0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd" in pro
 assert proxy.get("read_only") is True and "ALL" in proxy.get("cap_drop", [])
 mounts = proxy.get("tmpfs") or []
 mount_targets = set(mounts) if isinstance(mounts, dict) else {mount.split(":", 1)[0] for mount in mounts}
-assert {"/tmp", "/var/spool/squid", "/var/lib/pebble"} <= mount_targets
+assert {"/tmp", "/var/spool/squid", "/run"} <= mount_targets
 env = evolution["environment"]
 assert env["PROXY_HOST"] == "wa-egress-proxy" and env["PROXY_PORT"] == "3128" and env["PROXY_PROTOCOL"] == "http"
 networks = compose["networks"]
@@ -145,7 +145,6 @@ print("PASS versioned homologation baseline remains isolated and preserves the W
 PY
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \
-  --tmpfs /var/lib/pebble:rw,noexec,nosuid,size=16m \
   --mount "type=bind,src=$root/deploy/evolution/pilot-egress/squid.conf,dst=/etc/squid/squid.conf,readonly" \
   --entrypoint /usr/sbin/squid-gnutls \
   docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd \
@@ -156,9 +155,11 @@ docker run --detach --name "$squid_runtime" --network none --read-only --cap-dro
   --security-opt no-new-privileges:true --memory 128m --cpus 0.10 --pids-limit 64 \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m \
   --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \
-  --tmpfs /var/lib/pebble:rw,noexec,nosuid,size=16m \
+  --tmpfs /run:rw,noexec,nosuid,size=16m,mode=1777 \
   --mount "type=bind,src=$root/deploy/evolution/pilot-egress/squid.conf,dst=/etc/squid/squid.conf,readonly" \
-  docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd >/dev/null
+  --entrypoint /usr/sbin/squid-gnutls \
+  docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd \
+  -N -f /etc/squid/squid.conf >/dev/null
 for _ in $(seq 1 10); do
   state="$(docker inspect --format '{{.State.Status}}' "$squid_runtime")"
   [ "$state" = running ] && break

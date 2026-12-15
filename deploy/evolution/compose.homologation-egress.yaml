@@ -25,14 +25,15 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    entrypoint: ["/usr/sbin/squid-gnutls"]
+    command: ["-N", "-f", "/etc/squid/squid.conf"]
     volumes:
       - ./pilot-egress/squid.conf:/etc/squid/squid.conf:ro
     tmpfs:
       - "/tmp:rw,noexec,nosuid,size=16m"
       - "/var/spool/squid:rw,noexec,nosuid,size=16m"
-      # The Canonical image starts Squid through Pebble, which writes runtime
-      # state here. Keep the image root read-only and bound this writable area.
-      - "/var/lib/pebble:rw,noexec,nosuid,size=16m"
+      # Squid runs unprivileged and writes its PID file under /run.
+      - "/run:rw,noexec,nosuid,size=16m,mode=1777"
     networks:
       evolution_proxy: {}
       evolution_egress: {}
