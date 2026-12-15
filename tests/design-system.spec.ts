@@ -57,7 +57,7 @@ test.describe("teclado nas abas", () => {
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: names[0] })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByRole("tab", { name: names[3] })).toBeFocused();
+    await expect(page.getByRole("tab", { name: names[names.length - 1] })).toBeFocused();
     await page.keyboard.press("Home");
     await expect(page.getByRole("tab", { name: names[0] })).toBeFocused();
     const tabIndexes = await page.getByRole("tab").evaluateAll(nodes => nodes.map(n => (n as HTMLElement).tabIndex));
