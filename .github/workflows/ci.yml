@@ -376,6 +376,12 @@ jobs:
           # PX 05: pairing reliability, accessibility and keyboard (blocking); disabled module runs on a separate dev server with default flags
           npx playwright test tests/px05-pairing-reliability.spec.ts tests/px05-accessibility.spec.ts
           KOINON_WHATSAPP_CENTER_UI_ENABLED=true npx playwright test tests/px05-keyboard-auth.spec.ts
+          # The previous Playwright invocation may leave its Next dev server running with the UI flag enabled.
+          # Terminate it so the disabled-module test starts a fresh server with the default flag off.
+          pkill -f "next-server" || true
+          pkill -f "next dev" || true
+          sleep 2
+          if curl --silent --max-time 2 http://localhost:3000/ > /dev/null; then echo "::error::Next dev server still running before disabled-module isolation"; exit 1; fi
           npx playwright test tests/px05-central-disabled.spec.ts
           # PX 05: axe on authenticated routes writes px-audit/px-axe-auth.json; blocks on critical/serious only when KOINON_AXE_GATE=true
           KOINON_AXE_GATE=true KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_SIMULATION_ENABLED=true npx playwright test tests/px05-a11y-auth.spec.ts
