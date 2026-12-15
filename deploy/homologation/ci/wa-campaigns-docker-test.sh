@@ -109,6 +109,10 @@ dc --profile tools run --rm -T pki-export
 dc build api web
 dc up -d --no-build --wait --wait-timeout 180 api web
 dc_lab up -d --no-build --wait --wait-timeout 180 api wa-gw
+[ "$(dc exec -T web printenv MEMBER_DAILY_SCRIPTURE_ENABLED | tr -d '\r')" = false ] \
+  || { echo "base HML must keep the daily scripture feature disabled unless explicitly approved" >&2; exit 1; }
+[ "$(dc exec -T web printenv SCRIPTURE_LICENSE_APPROVED | tr -d '\r')" = false ] \
+  || { echo "base HML must keep the Scripture license gate disabled unless explicitly approved" >&2; exit 1; }
 [ "$(dc exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED | tr -d '\r')" = false ] \
   || { echo "base web unexpectedly has campaign drafts enabled" >&2; exit 1; }
 
