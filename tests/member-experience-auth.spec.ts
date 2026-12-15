@@ -55,7 +55,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await expect(manager.locator("article").filter({hasText:"Membro Sintético ME01"})).toHaveCount(0);
  await expect(manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"})).toHaveCount(1);
  await member.reload();
- await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
+ await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
  for(const width of [320,390,768,1280]){
   await member.setViewportSize({width,height:844});
   await expect.poll(()=>member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -99,14 +99,14 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await expect(activeCard.getByRole("button",{name:"Revogar acesso"})).toHaveCount(1);
  // Open session recovers access without a new login, and the original profile is intact.
  await member.goto("/comunidade");
- await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
+ await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
  // A brand new login with the original account also works.
  await member.context().clearCookies();
  await member.goto("/login?next=/comunidade");
  await member.getByRole("textbox",{name:"E-mail"}).fill(email);
  await member.getByLabel("Senha").fill(password);
  await member.getByRole("button",{name:"Entrar com segurança"}).click();
- await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
+ await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
  await manager.close();await member.close();
 });
 

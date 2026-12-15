@@ -278,3 +278,6 @@ input[type="checkbox"], input[type="radio"] { flex: none; width: 20px; height: 2
 @media (min-width: 801px) and (pointer: fine) {
   .text-link:not(:is(p, li, small, span) .text-link), p > .text-link:only-child { display: inline-flex; align-items: center; min-height: 24px; }
 }
+
+/* Margem sobre os 44 px: evita que arredondamento de layout deixe os botões do pareamento em 43,99 px no CI. */
+.cc-pairing-actions .button { min-height: 46px; }

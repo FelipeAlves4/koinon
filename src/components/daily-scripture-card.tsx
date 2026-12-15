@@ -34,7 +34,7 @@ export function DailyScriptureCard({ verse, unavailable = false, orgId }: { vers
   }
 
   return <section className={`daily-scripture-card${verse ? " has-verse" : " is-unavailable"}`} aria-labelledby="daily-scripture-heading">
-    <div className="daily-scripture-topline"><span><BookOpen size={17} aria-hidden="true"/> Palavra para hoje</span><span className="daily-scripture-ornament" aria-hidden="true">S23</span></div>
+    <div className="daily-scripture-topline"><span><BookOpen size={17} aria-hidden="true"/> Palavra para hoje</span></div>
     <h2 id="daily-scripture-heading">Versículo do dia</h2>
     {verse ? <>
       <blockquote><p>{verse.text}</p><footer>{verse.book} {verse.chapter}:{verse.verse}</footer></blockquote>

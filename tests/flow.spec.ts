@@ -8,7 +8,7 @@ test("administração global bloqueia visitante sem sessão",async({page})=>{
   await expect(page).toHaveURL(/\/login\?next=%2Fplatform/);
 });
 test("visitante, cuidado, presença, conversão e restauração",async({page})=>{
-  await page.goto("/");
+  await page.goto("/igrejas");
   await page.getByRole("link",{name:"Explorar demonstração"}).first().click();
   await expect(page.getByRole("heading",{name:"Visão geral"})).toBeVisible();
   await expect(page.locator(".recharts-area")).toHaveCount(1);
@@ -52,7 +52,7 @@ test("visitante, cuidado, presença, conversão e restauração",async({page})=>
 });
 test("landing e navegação mobile sem rolagem horizontal",async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto("/");
+  await page.goto("/igrejas");
   await expect(page.getByRole("heading",{name:/cuidar de pessoas/})).toBeVisible();
   await expect(page.getByRole("img",{name:/ao cumprimentar uma senhora/})).toBeVisible();
   await page.screenshot({path:"docs/screenshots/landing-mobile.png"});
