@@ -26,59 +26,59 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: "Parear conexão
 async function open(page: Page, ready = true) {
   await page.getByRole("button", { name: "Parear" }).click();
   await expect(dialog(page)).toBeVisible();
-  if (ready) await expect(dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" })).toBeVisible();
+  if (ready) await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
 }
 const tick = async (page: Page, ms: number) => { await page.clock.runFor(ms); await page.evaluate(() => new Promise(r => setTimeout(r, 0))); };
 
 test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do polling", () => {
-  test("pede o código uma vez e consulta o estado a cada 3 s, uma consulta por vez", async ({ page }) => {
+  test("pede o código uma vez e consulta o estado a cada 6 s, uma consulta por vez", async ({ page }) => {
     const errors = await start(page);
     await open(page);
     expect((await calls(page)).pairing).toBe(1);
-    await tick(page, 2900); expect((await calls(page)).get).toBe(0);
+    await tick(page, 5900); expect((await calls(page)).get).toBe(0);
     await tick(page, 200); await expect.poll(async () => (await calls(page)).get).toBe(1);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(2);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(2);
     expect((await calls(page)).maxInflight).toBe(1);
-    await expect(dialog(page).getByText(/Expira em \d+s\./)).toBeVisible();
+    await expect(dialog(page).getByText(/ocultará o QR Code em \d+s/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test("o QR expira, some, e Novo pareamento gera outro código", async ({ page }) => {
+  test("o QR expira, some, e Novo QR Code gera outro código", async ({ page }) => {
     await start(page, { ttlMs: 10_000 });
     await open(page);
-    const qr = dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" });
+    const qr = dialog(page).getByRole("img", { name: "QR Code de demonstração" });
     await tick(page, 11_000);
-    await expect(dialog(page).getByText("Código expirado.")).toBeVisible();
+    await expect(dialog(page).getByText(/QR Code expirou nesta tela/)).toBeVisible();
     await expect(qr).toBeHidden();
-    await dialog(page).getByRole("button", { name: "Novo pareamento" }).click();
+    await dialog(page).getByRole("button", { name: "Novo QR Code" }).click();
     await expect(qr).toBeVisible();
     expect((await calls(page)).pairing).toBe(2);
-    await expect(dialog(page).getByText(/Expira em \d+s\./)).toBeVisible();
+    await expect(dialog(page).getByText(/ocultará o QR Code em \d+s/)).toBeVisible();
   });
 
-  test("serviço indisponível no pedido do código: mensagem, e Novo pareamento recupera", async ({ page }) => {
+  test("serviço indisponível no pedido do código: mensagem, e Novo QR Code recupera", async ({ page }) => {
     await start(page, { failPairing: 1 });
     await open(page, false);
     await expect(dialog(page).getByRole("alert")).toBeVisible();
-    await expect(dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" })).toBeHidden();
-    await dialog(page).getByRole("button", { name: "Novo pareamento" }).click();
-    await expect(dialog(page).getByRole("img", { name: "Código de pareamento de demonstração" })).toBeVisible();
+    await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeHidden();
+    await dialog(page).getByRole("button", { name: "Novo QR Code" }).click();
+    await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
     await expect(dialog(page).getByRole("alert")).toBeHidden();
   });
 
   test("falhas temporárias na consulta não encerram o polling: ele segue e se recupera", async ({ page }) => {
     const errors = await start(page, { failGet: 2 });
     await open(page);
-    for (const n of [1, 2, 3]) { await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(n); }
+    for (const n of [1, 2, 3]) { await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(n); }
     await expect(dialog(page)).toBeVisible();
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(4);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(4);
     expect(errors.filter(e => !/503|Failed to load resource/.test(e))).toEqual([]);
   });
 
   test("fechar cancela o polling, devolve o foco ao botão e uma resposta atrasada não reabre nada", async ({ page }) => {
     const errors = await start(page, { getDelayMs: 4000 });
     await open(page);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).inflight).toBe(1); // consulta em voo
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).inflight).toBe(1); // consulta em voo
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "Parear" })).toBeFocused();
@@ -106,8 +106,8 @@ test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do
   test("estado terminal (conectado) para o polling", async ({ page }) => {
     await start(page, { connectOnGet: 2 });
     await open(page);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(1);
-    await tick(page, 3000);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(1);
+    await tick(page, 6000);
     await expect(dialog(page).getByText(/Conectado\./)).toBeVisible();
     const after = (await calls(page)).get;
     await tick(page, 120_000);
@@ -117,19 +117,19 @@ test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do
   test("reabrir o diálogo reinicia um único polling, sem consultas concorrentes", async ({ page }) => {
     await start(page);
     await open(page);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(1);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(1);
     await page.keyboard.press("Escape"); await expect(dialog(page)).toBeHidden();
     await open(page);
     expect((await calls(page)).pairing).toBe(2);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(2);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(3);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(2);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(3);
     expect((await calls(page)).maxInflight).toBe(1);
   });
 
   test("consulta lenta não gera uma segunda consulta em paralelo", async ({ page }) => {
     await start(page, { getDelayMs: 4000 });
     await open(page);
-    await tick(page, 3000); await expect.poll(async () => (await calls(page)).get).toBe(1);
+    await tick(page, 6000); await expect.poll(async () => (await calls(page)).get).toBe(1);
     await tick(page, 3000); // a primeira ainda não terminou
     expect((await calls(page)).get).toBe(1);
     expect((await calls(page)).maxInflight).toBe(1);
@@ -140,7 +140,7 @@ test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do
     await open(page);
     await tick(page, 5 * 60_000 + 6000);
     const after = (await calls(page)).get;
-    expect(after).toBeGreaterThan(50);
+    expect(after).toBe(50);
     await tick(page, 120_000);
     expect((await calls(page)).get).toBe(after);
   });

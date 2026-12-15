@@ -2,7 +2,7 @@
 # Perfil OPCIONAL WA-LAB da homologação (laboratório WhatsApp / Evolution, WA 01). Nunca é carregado por up.sh, down.sh nem preflight.
 # Uso: wa-lab.sh status            somente leitura: estado do perfil, redes, portas, provedor ativo (nomes, nunca valores)
 #      wa-lab.sh check             valida wa-lab.env, a política do overlay renderizado e o contêiner da Evolution (não altera nada)
-#      wa-lab.sh on                liga: portão wa-gw + api com provedor Evolution + conecta a Evolution à rede wa-lab
+#      wa-lab.sh on                liga: portão wa-gw + flags Evolution reais + conecta Evolution à rede wa-lab
 #      wa-lab.sh probe             prova o isolamento a partir da rede wa-lab (mesma posição da Evolution) e a partir da api
 #      wa-lab.sh off               desliga: desconecta a Evolution, remove o portão e as redes wa-*, recria a api em Mock (configuração convencional)
 # Não toca no contêiner, nos volumes nem nas instâncias da Evolution (só conecta/desconecta UMA rede). Sem prune, sem down -v.
@@ -14,6 +14,7 @@ set_version
 
 NET_LAB="${HML_PROJECT}_wa-lab"
 NET_API="${HML_PROJECT}_wa-api"
+NET_WORKER_GATEWAY="${HML_PROJECT}_wa-worker-gateway"
 GW_ALIAS="evolution-lab"
 dcl() { HML_WA_LAB=1 dc "$@"; }                       # único ponto que liga o overlay
 docker_() { "${DOCKER[@]}" "$@"; }
@@ -94,7 +95,7 @@ gw_id() { docker_ ps -aq --filter "label=com.docker.compose.project=$HML_PROJECT
 case "$cmd" in
 status)
   log "Perfil WA-LAB da homologação $HML_PROJECT (somente leitura; nenhum valor secreto é impresso)"
-  log "provedor ativo da api: $(api_provider || echo '?') | variáveis KOINON_EVOLUTION_* na api: $(api_has_evolution_env && echo sim || echo não)"
+  log "seletor legado da api: $(api_provider || echo '?') (a Central resolve por canal) | variáveis KOINON_EVOLUTION_* na api: $(api_has_evolution_env && echo sim || echo não)"
   gid="$(gw_id)"
   if [ -n "$gid" ]; then log "portão wa-gw: presente ($(docker_ inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$gid"))"; else log "portão wa-gw: ausente"; fi
   for n in "$NET_API" "$NET_LAB"; do
@@ -119,8 +120,9 @@ on)
   [ -n "$(dc ps -q --status running api)" ] || die "a homologação convencional precisa estar no ar (api em execução). Rode up.sh antes."
   check_policy
   check_evolution "$LAB"
-  # Sobe SÓ o portão e a api (recriada com o provedor Evolution); nenhum outro serviço é tocado, sem build.
-  dcl up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw api
+  # Recria api e web com as flags efetivas do perfil; o web mantém a rede normal e não acessa Evolution.
+  # O portão continua sendo o único serviço novo. Nenhum volume ou instância é alterado.
+  dcl up -d --no-build --no-deps --wait --wait-timeout 180 wa-gw api web
   if evolution_attached "$LAB"; then ok "Evolution '$LAB' já está conectada a $NET_LAB"
   else docker_ network connect --alias "$GW_ALIAS" "$NET_LAB" "$LAB"; ok "Evolution '$LAB' conectada a $NET_LAB (alias $GW_ALIAS)"; fi
   log "Provedor ativo: $(api_provider). A Evolution deve registrar o webhook em http://wa-gw:9000/api/v1/communication/whatsapp/evolution/webhook (o Salmo23 faz isso ao criar o canal)."
@@ -197,6 +199,12 @@ PY
   ;;
 
 off)
+  if docker_ network inspect "$NET_WORKER_GATEWAY" >/dev/null 2>&1; then
+    members="$(docker_ network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$NET_WORKER_GATEWAY")"
+    if printf '%s' "$members" | grep -qE 'campaign-(worker|scheduler)'; then
+      die "runtime de campanhas ainda conectado ($members): rode wa-campaigns.sh off antes."
+    fi
+  fi
   LAB=""; [ -f "$HML_WA_LAB_ENV" ] && LAB="$(walval HML_WA_LAB_CONTAINER)"
   # 1. Desconecta a Evolution da rede wa-lab (qualquer contêiner de fora do projeto ligado a ela; o contêiner em si não é tocado).
   if docker_ network inspect "$NET_LAB" >/dev/null 2>&1; then
@@ -208,10 +216,10 @@ off)
   fi
   # 2. Remove o portão (por rótulo do projeto, sem depender do wa-lab.env).
   gid="$(gw_id)"; [ -z "$gid" ] || { docker_ rm -f "$gid" >/dev/null; ok "portão wa-gw removido"; }
-  # 3. Volta à configuração convencional: a api é recriada SÓ com o compose.yaml padrão (Mock, sem variáveis Evolution).
-  dc up -d --no-build --no-deps --wait --wait-timeout 180 api
+  # 3. Volta à configuração convencional: api e web são recriados pelo compose.yaml padrão.
+  dc up -d --no-build --no-deps --wait --wait-timeout 180 api web
   # 4. Remove as redes wa-* do projeto (por nome e rótulo; sem prune).
-  for n in "$NET_API" "$NET_LAB"; do
+  for n in "$NET_API" "$NET_LAB" "$NET_WORKER_GATEWAY"; do
     if docker_ network inspect "$n" >/dev/null 2>&1; then
       [ "$(docker_ network inspect -f '{{ index .Labels "com.docker.compose.project" }}' "$n")" = "$HML_PROJECT" ] || die "a rede $n não pertence ao projeto: recusado."
       docker_ network rm "$n" >/dev/null && ok "rede $n removida"
@@ -221,6 +229,8 @@ off)
   prov="$(api_provider)"
   [ "$prov" = "mock" ] || die "a api não voltou ao Mock (provedor=$prov)."
   ! api_has_evolution_env || die "a api ainda tem variáveis KOINON_EVOLUTION_*."
+  [ "$(dc exec -T web printenv KOINON_WHATSAPP_SIMULATION_ENABLED 2>/dev/null | tr -d '\r')" = "true" ] \
+    || die "o BFF não voltou à configuração convencional de simulação."
   [ -z "$(gw_id)" ] || die "o portão ainda existe."
   ok "WA-LAB desligado: api em Mock, sem variáveis Evolution, sem portão e sem redes wa-*. wa-lab.env foi preservado (apague-o à mão se não for reusar)."
   ;;

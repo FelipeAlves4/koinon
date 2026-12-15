@@ -7,7 +7,7 @@
 # Segredos: config/wa-lab.env (modo 600, fora do hml.env), referenciados por HML_WA_*.
 services:
   wa-gw:
-    image: caddy:2.11.9-alpine
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: "no"
     read_only: true
     cap_drop: [ALL]
@@ -33,8 +33,14 @@ services:
 
   api:
     environment:
-      KOINON_WHATSAPP_CONNECTIONS_PROVIDER: evolution
+      # A Central now resolves the persisted provider by organization/channel. This legacy
+      # value is retained for unrelated legacy consumers; it does not select this channel.
+      KOINON_WHATSAPP_CONNECTIONS_PROVIDER: mock
+      KOINON_WHATSAPP_CONNECTIONS_ENABLED: "true"
+      KOINON_WHATSAPP_MOCK_ENABLED: "false"
+      KOINON_WHATSAPP_SIMULATION_ENABLED: "false"
       KOINON_EVOLUTION_ENABLED: "true"
+      KOINON_EVOLUTION_COMMERCIAL_ENABLED: "true"
       KOINON_EVOLUTION_BASE_URL: http://wa-gw:9100
       KOINON_EVOLUTION_ORIGIN: ${HML_WA_EVOLUTION_ORIGIN}
       KOINON_EVOLUTION_API_KEY: ${HML_WA_EVOLUTION_API_KEY}
@@ -42,6 +48,13 @@ services:
       KOINON_EVOLUTION_WEBHOOK_URL: http://wa-gw:9000/api/v1/communication/whatsapp/evolution/webhook
     networks:
       wa-api: {}
+
+  web:
+    environment:
+      KOINON_WHATSAPP_CENTER_UI_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED: "false"
+      KOINON_WHATSAPP_SIMULATION_ENABLED: "false"
 
 networks:
   wa-api:

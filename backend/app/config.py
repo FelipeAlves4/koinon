@@ -75,6 +75,8 @@ class Settings:
     wa_cloud_enabled: bool = False
     whatsapp_verify_token: str | None = None
     evolution_enabled: bool = False
+    evolution_commercial_enabled: bool = False
+    evolution_campaigns_enabled: bool = False
     evolution_base_url: str | None = None
     evolution_api_key: str | None = None
     evolution_origin: str | None = None
@@ -136,9 +138,16 @@ class Settings:
         for secret in (idempotency_secret, idempotency_previous):
             if secret and len(secret) < 32:
                 raise RuntimeError("WhatsApp idempotency secrets must have at least 32 characters")
+        # Real Evolution and Mock/simulation must never coexist in one runtime: a UI or wiring
+        # mistake must not expose synthetic sends beside a real provider.
+        evolution_enabled = os.getenv("KOINON_EVOLUTION_ENABLED", "false").lower() == "true"
+        mock_enabled = os.getenv("KOINON_WHATSAPP_MOCK_ENABLED", "false").lower() == "true"
+        simulation_requested = os.getenv(
+            "KOINON_WHATSAPP_SIMULATION_ENABLED", "false").lower() == "true"
+        if evolution_enabled and (mock_enabled or simulation_requested):
+            raise RuntimeError("Evolution cannot run with Mock or simulation enabled")
         # Never honored outside development and test, whatever the variable says.
-        simulation = (os.getenv("KOINON_WHATSAPP_SIMULATION_ENABLED", "false").lower() == "true"
-                      and environment in {"development", "test"})
+        simulation = simulation_requested and environment in {"development", "test"}
         return cls(
             environment=environment,
             testing=environment == "test",
@@ -197,10 +206,14 @@ class Settings:
             wa_connections_enabled=os.getenv(
                 "KOINON_WHATSAPP_CONNECTIONS_ENABLED", "false").lower() == "true",
             wa_connections_provider=connections_provider,
-            wa_mock_enabled=os.getenv("KOINON_WHATSAPP_MOCK_ENABLED", "false").lower() == "true",
+            wa_mock_enabled=mock_enabled,
             wa_cloud_enabled=os.getenv("KOINON_WHATSAPP_CLOUD_ENABLED", "false").lower() == "true",
             whatsapp_verify_token=_optional("WHATSAPP_WEBHOOK_VERIFY_TOKEN"),
-            evolution_enabled=os.getenv("KOINON_EVOLUTION_ENABLED", "false").lower() == "true",
+            evolution_enabled=evolution_enabled,
+            evolution_commercial_enabled=os.getenv(
+                "KOINON_EVOLUTION_COMMERCIAL_ENABLED", "false").lower() == "true",
+            evolution_campaigns_enabled=os.getenv(
+                "KOINON_EVOLUTION_CAMPAIGNS_ENABLED", "false").lower() == "true",
             evolution_base_url=_optional("KOINON_EVOLUTION_BASE_URL"),
             evolution_api_key=_optional("KOINON_EVOLUTION_API_KEY"),
             evolution_origin=_optional("KOINON_EVOLUTION_ORIGIN"),

@@ -1,6 +1,11 @@
 {
-  "git": { "deploymentEnabled": {
-    "docs/rc2-go-live": false,
-    "hotfix/unified-authentication": false
-  } }
+  "git": {
+    "deploymentEnabled": {
+      "docs/rc2-go-live": false,
+      "hotfix/unified-authentication": false,
+      "feature/evolution-commercial-integration": false,
+      "feature/member-daily-scripture": false,
+      "release/salmo23-v1": false
+    }
+  }
 }

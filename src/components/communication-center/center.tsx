@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createCenterApi, messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
+import { useRouter } from "next/navigation";
 import {
   channelStateLabels, contextualAction, currentChannel, failureText, formatWhen, isOfficial, providerLabel,
   type ActivityItem, type Channel, type Summary,
@@ -14,16 +15,17 @@ import { Messages } from "./messages";
 import { Activity } from "./activity";
 import { EmptyConnection, type TabId } from "./shared";
 
-export const tabs: [TabId, string][] = [["overview", "Visão geral"], ["connections", "Conexões"], ["messages", "Mensagens"], ["activity", "Atividade"]];
+export const tabs: [TabId, string][] = [["overview", "Visão geral"], ["campaigns", "Campanhas"], ["messages", "Mensagens"], ["templates", "Modelos"], ["connections", "Conexões"], ["activity", "Atividade"]];
 
-type Props = { organizationId: string; simulationEnabled: boolean; api?: CenterApi; initialTab?: TabId };
+type Props = { organizationId: string; simulationEnabled: boolean; api?: CenterApi; initialTab?: TabId; scheduleRequested?: boolean;
+  campaignsContent?: ReactNode; templatesContent?: ReactNode; canCreateDrafts?: boolean };
 
-export function CommunicationCenter({ organizationId, simulationEnabled, api: injected, initialTab = "overview" }: Props) {
+export function CommunicationCenter({ organizationId, simulationEnabled, api: injected, initialTab = "overview", scheduleRequested = false, campaignsContent, templatesContent, canCreateDrafts = false }: Props) {
+  const router = useRouter();
   const api = useMemo(() => injected ?? createCenterApi(organizationId), [injected, organizationId]);
   const [tab, setTab] = useState<TabId>(initialTab);
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [problem, setProblem] = useState<{ error: string; status: number } | null>(null);
-
   const apply = useCallback((result: Awaited<ReturnType<CenterApi["list"]>>) => {
     if (!result.ok) {
       if (result.error !== "aborted") setProblem({ error: result.error, status: result.status });
@@ -45,14 +47,23 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
 
   if (problem && !channels) return <Unavailable problem={problem} onRetry={() => { setProblem(null); void reload(); }} />;
   return <div className="cc">
+    <section className="cc-launch-actions" aria-label="Ações de comunicação">
+      <Button onClick={() => router.push(`/area/comunicacao?org=${encodeURIComponent(organizationId)}&campaign=new`)}>Nova campanha</Button>
+      <Button variant="secondary" onClick={() => setTab("messages")}>Nova mensagem</Button>
+      <Button variant="secondary" onClick={() => router.push(`/area/comunicacao?org=${encodeURIComponent(organizationId)}&campaign=schedule`)}>Agendar mensagem</Button>
+      <Button variant="secondary" onClick={() => setTab("templates")}>Gerenciar modelos</Button>
+      <Button variant="secondary" onClick={() => setTab("connections")}>Conectar WhatsApp</Button>
+    </section>
     <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
       {channels === null ? <LoadingState /> : <>
         {channel && isOfficial(channel) && <p className="cc-banner" role="note"><strong>API oficial da Meta.</strong> Os envios são reais. Texto livre só é possível dentro de 24 horas após a pessoa escrever; fora disso, use um modelo aprovado. “Aceita” não é “entregue”: o estado real vem dos recibos da Meta.</p>}
         {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
         {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}
+        {tab === "campaigns" && (canCreateDrafts ? <div data-campaign-schedule-requested={scheduleRequested ? "true" : "false"}>{campaignsContent}</div> : <section className="cc-card" role="status"><h2>Campanhas</h2><p>A criação de rascunhos está disponível apenas para gestores desta organização.</p></section>)}
         {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
         {tab === "messages" && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
+        {tab === "templates" && templatesContent}
         {tab === "activity" && <Activity api={api} channel={channel} onGo={setTab} />}
       </>}
     </div>

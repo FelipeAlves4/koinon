@@ -6,15 +6,15 @@ import * as serverActions from "@/app/area/comunicacao/whatsapp-actions";
 import { Button } from "@/components/ui/button";
 import {
   connectionStateLabels, consentPurposes, exclusionLabels, hasWork, purposeLabels, statusLabels,
-  type ConsentPurpose, type WhatsAppAudience, type WhatsAppCampaign, type WhatsAppConnection,
+  type ConsentPurpose, type WhatsAppAudience, type WhatsAppCampaign, type WhatsAppChannel, type WhatsAppConnection,
   type WhatsAppMessage, type WhatsAppPreview, type WhatsAppTemplate,
 } from "@/domain/whatsapp";
 
-export type WhatsAppActions = Pick<typeof serverActions, "previewCampaign" | "createCampaign" | "cancelCampaign" | "setConnection">;
+export type WhatsAppActions = Pick<typeof serverActions, "previewCampaign" | "createCampaign" | "cancelCampaign" | "setConnection" | "previewEvolutionCampaign" | "createEvolutionCampaign" | "setEvolutionCampaignPaused">;
 export type WhatsAppPerson = { id: string; name: string; status: string };
 type Props = {
   organizationId: string; connection: WhatsAppConnection | null; templates: WhatsAppTemplate[];
-  campaigns: WhatsAppCampaign[]; people: WhatsAppPerson[]; congregations: { id: string; name: string }[];
+  campaigns: WhatsAppCampaign[]; channels: WhatsAppChannel[]; people: WhatsAppPerson[]; congregations: { id: string; name: string }[];
   actions?: WhatsAppActions;
 };
 
@@ -32,8 +32,8 @@ export function WhatsAppCenter({ actions = serverActions, ...props }: Props) {
   }, [working, router]);
   return <div className="wa-center">
     <Connection organizationId={props.organizationId} connection={props.connection} actions={actions}/>
-    {props.connection?.state === "conectado" && <Composer {...props} actions={actions}/>}
-    <History organizationId={props.organizationId} campaigns={props.campaigns} actions={actions}/>
+    {(props.connection?.state === "conectado" || props.channels.some(channel => channel.provider === "evolution" && channel.state === "connected" && !channel.sending_paused)) && <Composer {...props} actions={actions}/>}
+    <WhatsAppCampaignHistory organizationId={props.organizationId} campaigns={props.campaigns} actions={actions}/>
   </div>;
 }
 
@@ -77,9 +77,13 @@ function Connection({ organizationId, connection, actions }: { organizationId: s
   </section>;
 }
 
-function Composer({ organizationId, templates, people, congregations, actions }: Props & { actions: WhatsAppActions }) {
+function Composer({ organizationId, templates, people, congregations, channels, connection, actions }: Props & { actions: WhatsAppActions }) {
+  const evolutionChannels = channels.filter(channel => channel.provider === "evolution" && channel.state === "connected" && !channel.sending_paused && channel.connected_phone);
+  const [channelId, setChannelId] = useState(connection?.state === "conectado" ? "" : evolutionChannels[0]?.id ?? "");
+  const selectedChannel = evolutionChannels.find(channel => channel.id === channelId);
+  const useEvolution = Boolean(selectedChannel);
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<"template" | "livre">("template");
+  const [kind, setKind] = useState<"template" | "livre">(connection?.state === "conectado" ? "template" : "livre");
   const [templateId, setTemplateId] = useState("");
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [body, setBody] = useState("");
@@ -95,21 +99,25 @@ function Composer({ organizationId, templates, people, congregations, actions }:
   // One key per checked selection: a double click or retry creates one campaign.
   const requestKey = useRef("");
   const template = templates.find(item => item.id === templateId);
-  const message: WhatsAppMessage = kind === "template" ? { kind, templateId, texts } : { kind, purpose, body };
+  const message: WhatsAppMessage = kind === "template" && !useEvolution ? { kind, templateId, texts } : { kind: "livre", purpose, body };
   const audience: WhatsAppAudience = mode === "pessoas" ? { personIds } : { status, congregationIds };
   const toggle = (list: string[], id: string) => list.includes(id) ? list.filter(item => item !== id) : [...list, id];
   const found = people.filter(person => person.name.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR"))).slice(0, 50);
   const changed = () => { setPreview(null); setNotice(null); };
 
   const check = () => start(async () => {
-    const result = await actions.previewCampaign(organizationId, message, audience);
+    const result = useEvolution && selectedChannel
+      ? await actions.previewEvolutionCampaign(organizationId, selectedChannel.id, message, audience)
+      : await actions.previewCampaign(organizationId, message, audience);
     if (!result.ok) { setPreview(null); setNotice({ error: true, text: result.message }); return; }
     requestKey.current = crypto.randomUUID();
     setNotice(null);
     setPreview(result.data);
   });
   const confirm = () => start(async () => {
-    const result = await actions.createCampaign(organizationId, requestKey.current, name, message, audience, preview!.eligible);
+    const result = useEvolution && selectedChannel
+      ? await actions.createEvolutionCampaign(organizationId, selectedChannel.id, requestKey.current, name, message, audience, preview!.eligible)
+      : await actions.createCampaign(organizationId, requestKey.current, name, message, audience, preview!.eligible);
     if (!result.ok) { setNotice({ error: true, text: result.message }); return; }
     setPreview(null);
     setName("");
@@ -120,11 +128,16 @@ function Composer({ organizationId, templates, people, congregations, actions }:
     <h2 id="wa-compose">Novo disparo</h2>
     <form className="wa-form" onSubmit={event => { event.preventDefault(); check(); }} onChange={changed}>
       <label>Nome do disparo<input className="field" value={name} maxLength={100} onChange={event => setName(event.target.value)}/></label>
-      <label>Tipo de mensagem<select className="select" value={kind} onChange={event => setKind(event.target.value as "template" | "livre")}>
+      <label>Canal de envio<select className="select" value={channelId} onChange={event => { setChannelId(event.target.value); changed(); }}>
+        {connection?.state === "conectado" && <option value="">WhatsApp Business (Meta)</option>}
+        {evolutionChannels.map(channel => <option key={channel.id} value={channel.id}>Evolution · {channel.connected_phone}</option>)}
+      </select></label>
+      {connection?.state !== "conectado" && evolutionChannels.length > 0 && <p className="wa-note">Canal Evolution · envio por sessão vinculada. Confira autorização e consentimento antes de disparar.</p>}
+      {!useEvolution && <label>Tipo de mensagem<select className="select" value={kind} onChange={event => setKind(event.target.value as "template" | "livre")}>
         <option value="template">Modelo aprovado pela Meta</option>
         <option value="livre">Mensagem livre (só na janela de 24 horas)</option>
-      </select></label>
-      {kind === "template" ? <>
+      </select></label>}
+      {kind === "template" && !useEvolution ? <>
         <label>Modelo<select className="select" required value={templateId} onChange={event => { setTemplateId(event.target.value); setTexts({}); }}>
           <option value="">Selecione</option>
           {templates.map(item => <option key={item.id} value={item.id}>{item.name} ({item.language})</option>)}
@@ -138,7 +151,7 @@ function Composer({ organizationId, templates, people, congregations, actions }:
           {consentPurposes.map(item => <option key={item} value={item}>{purposeLabels[item]}</option>)}
         </select></label>
         <label>Mensagem<textarea className="textarea" required rows={4} maxLength={800} value={body} onChange={event => setBody(event.target.value)}/></label>
-        <p className="wa-note">Chega apenas a quem escreveu para o número nas últimas 24 horas. Campos: {"{primeiro_nome} {nome_completo} {igreja} {congregacao}"}.</p>
+        <p className="wa-note">{useEvolution ? "Envie apenas a contatos com consentimento válido para esta finalidade." : "Chega apenas a quem escreveu para o número nas últimas 24 horas."} Campos: {"{primeiro_nome} {nome_completo} {igreja} {congregacao}"}.</p>
       </>}
       <fieldset><legend>Público</legend>
         <label className="wa-inline"><input type="radio" name="mode" checked={mode === "filtro"} onChange={() => setMode("filtro")}/>Por perfil e congregação</label>
@@ -151,7 +164,11 @@ function Composer({ organizationId, templates, people, congregations, actions }:
           <div className="wa-options">{congregations.map(item => <label className="wa-inline" key={item.id}><input type="checkbox" checked={congregationIds.includes(item.id)} onChange={() => setCongregationIds(toggle(congregationIds, item.id))}/>{item.name}</label>)}</div>
         </> : <>
           <label>Buscar pessoa<input className="field" type="search" value={search} onChange={event => setSearch(event.target.value)}/></label>
-          <p className="wa-note">{personIds.length} selecionada(s).</p>
+          <p className="wa-note">{personIds.length} selecionada(s) · limite de 500 por disparo.</p>
+          <div className="wa-actions">
+            <Button type="button" variant="ghost" size="sm" disabled={personIds.length >= 500 || !found.length} onClick={() => { setPersonIds(current => [...new Set([...current, ...found.map(person => person.id)])].slice(0, 500)); changed(); }}>Selecionar resultados visíveis ({found.length})</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={!personIds.length} onClick={() => { setPersonIds([]); changed(); }}>Limpar seleção</Button>
+          </div>
           <div className="wa-options wa-people">{found.map(person => <label className="wa-inline" key={person.id}><input type="checkbox" checked={personIds.includes(person.id)} onChange={() => setPersonIds(toggle(personIds, person.id))}/>{person.name} · {person.status}</label>)}</div>
         </>}
       </fieldset>
@@ -161,14 +178,14 @@ function Composer({ organizationId, templates, people, congregations, actions }:
       <p><b>{preview.eligible}</b> destinatário(s) elegível(is) para {purposeLabels[preview.purpose]}.</p>
       {Object.entries(preview.excluded).map(([reason, total]) => <p key={reason} className="wa-note">{exclusionLabels[reason] ?? reason}: {total}</p>)}
       {preview.sample && <figure><figcaption>Prévia com o primeiro destinatário</figcaption><blockquote>{preview.sample}</blockquote></figure>}
-      <p className="wa-note">A Meta pode cobrar por mensagem entregue, conforme a categoria e o país.</p>
+      <p className="wa-note">{useEvolution ? "O canal Evolution será processado em fila, com limite de cinco envios por minuto e cem por dia." : "A Meta pode cobrar por mensagem entregue, conforme a categoria e o país."}</p>
       <Button disabled={pending || preview.eligible === 0} onClick={confirm}>Confirmar disparo para {preview.eligible}</Button>
     </div>}
     {notice && <p className={notice.error ? "wa-error" : "wa-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
   </section>;
 }
 
-function History({ organizationId, campaigns, actions }: { organizationId: string; campaigns: WhatsAppCampaign[]; actions: WhatsAppActions }) {
+export function WhatsAppCampaignHistory({ organizationId, campaigns, actions }: { organizationId: string; campaigns: WhatsAppCampaign[]; actions: WhatsAppActions }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const router = useRouter();
@@ -179,11 +196,16 @@ function History({ organizationId, campaigns, actions }: { organizationId: strin
     {!campaigns.length && <p>Nenhum disparo ainda.</p>}
     <ul className="wa-history">{campaigns.map(campaign => <li key={campaign.id}>
       <h3>{campaign.name}{campaign.mocked ? " · simulação" : ""}</h3>
-      <p className="wa-note">{when(campaign.created_at)} · {campaign.author} · {campaign.kind === "template" ? `modelo ${campaign.template_name}` : "mensagem livre"} · {purposeLabels[campaign.purpose]}</p>
+      <p className="wa-note">{when(campaign.created_at)} · {campaign.author} · {campaign.provider === "evolution" ? "Evolution" : "Meta"} · {campaign.kind === "template" ? `modelo ${campaign.template_name}` : "mensagem livre"} · {purposeLabels[campaign.purpose]}{campaign.paused_at ? " · pausado" : ""}</p>
       <dl className="wa-facts">
         <div><dt>Elegíveis</dt><dd>{campaign.eligible}</dd></div>
         {statusLabels.filter(([key]) => campaign.statuses[key]).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{campaign.statuses[key]}</dd></div>)}
       </dl>
+      {campaign.provider === "evolution" && !campaign.cancelled_at && <Button variant="secondary" size="sm" disabled={pending} onClick={() => start(async () => {
+        const result = await actions.setEvolutionCampaignPaused(organizationId, campaign.id, !campaign.paused_at);
+        setError(result.ok ? "" : result.message);
+        if (result.ok) router.refresh();
+      })}>{campaign.paused_at ? "Retomar campanha" : "Pausar campanha"}</Button>}
       {Boolean(campaign.statuses.pendente) && <Button variant="secondary" size="sm" disabled={pending} onClick={() => start(async () => {
         const result = await actions.cancelCampaign(organizationId, campaign.id);
         setError(result.ok ? "" : result.message);

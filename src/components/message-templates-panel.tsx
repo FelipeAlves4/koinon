@@ -11,7 +11,7 @@ export function MessageTemplatesPanel({ organizationId, templates }: { organizat
   const [editor, setEditor] = useState<MessageTemplate | { name: string; purpose: TemplatePurpose; body: string } | null>(null);
   return <div className="templates-page">
     <header className="templates-heading">
-      <div><span>KOINON COMUNICAÇÃO</span><h2>Mensagens com intenção, revisão humana.</h2><p>Crie modelos reutilizáveis para sua equipe. Estes modelos internos não são enviados daqui nem substituem os modelos aprovados pela Meta.</p></div>
+      <div><span>SALMO23 COMUNICAÇÃO</span><h2>Mensagens com intenção, revisão humana.</h2><p>Crie modelos reutilizáveis para sua equipe. Estes modelos internos não são enviados daqui nem substituem os modelos aprovados pela Meta.</p></div>
       <button className="button button-primary button-md" onClick={() => setEditor({ name: "", purpose: "boas-vindas", body: "" })}><Plus size={17} />Novo modelo</button>
     </header>
     <section className="templates-notice"><MessageCircle size={18} /><div><b>Modelos internos</b><p>Servem às automações simuladas. Disparos pelo WhatsApp usam somente modelos aprovados pela Meta.</p></div></section>

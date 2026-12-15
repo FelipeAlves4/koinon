@@ -7,7 +7,7 @@ vi.mock("@/lib/auth/session", () => ({
   getSessionUser: async () => session.token === null ? null : { accessToken: async () => session.token },
 }));
 
-import { allowed, handleCenter } from "./whatsapp-center-bff";
+import { allowed, handleCenter, simulationEnabled } from "./whatsapp-center-bff";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const CH = "22222222-2222-4222-8222-222222222222";
@@ -28,6 +28,9 @@ beforeEach(() => {
   fetched = [];
   process.env.KOINON_WHATSAPP_CENTER_UI_ENABLED = "true";
   process.env.KOINON_WHATSAPP_SIMULATION_ENABLED = "true";
+  process.env.KOINON_ENV = "test";
+  process.env.KOINON_EVOLUTION_ENABLED = "false";
+  process.env.KOINON_EVOLUTION_COMMERCIAL_ENABLED = "false";
   process.env.BACKEND_API_BASE_URL = "http://flask.test";
   vi.stubGlobal("fetch", async (url: URL, init: RequestInit) => {
     fetched.push({ url: url.toString(), init });
@@ -39,12 +42,22 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe("allowlist", () => {
   it("only exposes the documented routes", () => {
     expect(allowed("GET", [], true)).toBe(true);
+    expect(allowed("GET", ["providers"], true)).toBe(true);
+    expect(allowed("POST", ["providers"], true)).toBe(false);
     expect(allowed("POST", [CH, "pairing"], true)).toBe(true);
     expect(allowed("GET", [CH, "events"], true)).toBe(true);
     expect(allowed("DELETE", [CH], true)).toBe(false);
     expect(allowed("POST", [CH, "secrets"], true)).toBe(false);
     expect(allowed("GET", ["not-a-uuid"], true)).toBe(false);
     expect(allowed("GET", [CH, "events", "x"], true)).toBe(false);
+  });
+  it("validates the selected provider before forwarding channel creation", async () => {
+    const invalid = await call("POST", [], { body: { provider: "unknown", externalInstanceId: "foreign" } });
+    expect(invalid.status).toBe(400);
+    expect(fetched).toHaveLength(0);
+    const accepted = await call("POST", [], { body: { provider: "evolution" } });
+    expect(accepted.status).toBe(200);
+    expect(fetched[0].init.body).toBe(JSON.stringify({ provider: "evolution" }));
   });
   it("exposes the approved-template routes and nothing wider", () => {
     expect(allowed("GET", ["templates"], false)).toBe(true);
@@ -53,9 +66,13 @@ describe("allowlist", () => {
     expect(allowed("GET", [CH, "template-messages"], false)).toBe(false);
     expect(allowed("POST", [CH, "template-messages", "x"], false)).toBe(false);
   });
-  it("hides simulation unless its flag is on", () => {
+  it("hides simulation unless its flag is on and a real Evolution provider is off", () => {
     expect(allowed("POST", [CH, "simulate"], false)).toBe(false);
     expect(allowed("POST", [CH, "simulate"], true)).toBe(true);
+    process.env.KOINON_EVOLUTION_ENABLED = "true";
+    expect(simulationEnabled()).toBe(false);
+    expect(allowed("POST", [CH, "simulate"], simulationEnabled())).toBe(false);
+    expect(allowed("POST", [CH, "pause"], false)).toBe(true);
   });
 });
 

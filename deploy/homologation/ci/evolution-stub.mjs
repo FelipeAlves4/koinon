@@ -6,8 +6,11 @@ import http from "node:http";
 
 const ORIGIN = process.env.STUB_ORIGIN;
 const KEY = process.env.STUB_KEY;
+const ASYNC_MARKER = process.env.STUB_ASYNC_MARKER;
 if (!ORIGIN || !KEY) { console.error("STUB_ORIGIN e STUB_KEY são obrigatórios"); process.exit(2); }
 const seen = [];
+let asyncMarkerRequests = 0;
+let sendSequence = 0;
 let hook = null;
 
 const send = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -18,6 +21,7 @@ http.createServer((req, res) => {
   if (url.pathname.startsWith("/__")) {   // controle do CI: só pelo loopback do próprio contêiner
     if (!local) return send(res, 404, {});
     if (url.pathname === "/__seen") return send(res, 200, seen);
+    if (url.pathname === "/__campaign_seen") return send(res, 200, { asyncMarkerRequests });
     if (url.pathname === "/__fire") {
       if (!hook) return send(res, 409, { error: "sem webhook registrado" });
       const bad = url.searchParams.get("bad") === "1";
@@ -43,11 +47,19 @@ http.createServer((req, res) => {
     if (req.method === "GET" && p.startsWith("/instance/connectionState/")) return send(res, 200, { instance: { instanceName: "probe-instance", state: "connecting" } });
     if (req.method === "GET" && p.startsWith("/instance/connect/")) return send(res, 200, { count: 0 });
     if (req.method === "DELETE" && p.startsWith("/instance/logout/")) return send(res, 200, { status: "SUCCESS" });
-    if (req.method === "POST" && p.startsWith("/message/sendText/")) return send(res, 201, { key: { id: "STUB-1" }, status: "PENDING" });
+    if (req.method === "POST" && p.startsWith("/message/sendText/")) {
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString()); } catch { body = null; }
+      if (ASYNC_MARKER && typeof body?.text === "string" && body.text.includes(ASYNC_MARKER)) {
+        asyncMarkerRequests += 1;
+      }
+      sendSequence += 1;
+      return send(res, 201, { key: { id: `STUB-${sendSequence}` }, status: "PENDING" });
+    }
     if (req.method === "POST" && p.startsWith("/webhook/set/")) {
       try { const w = JSON.parse(Buffer.concat(chunks).toString()).webhook; hook = { url: w.url, headers: w.headers }; } catch { return send(res, 400, {}); }
       return send(res, 200, { webhook: { enabled: true } });
     }
     return send(res, 404, { message: "Cannot " + req.method + " " + p });
   });
-}).listen(8080, "0.0.0.0");
+}).listen(Number(process.env.STUB_PORT || 8080), "0.0.0.0");

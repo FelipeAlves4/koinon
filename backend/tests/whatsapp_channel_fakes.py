@@ -9,8 +9,39 @@ from app.domain.whatsapp_provider import (
     EventType,
     MessageState,
     NormalizedEvent,
+    ProviderDisabled,
     advance_message_state,
 )
+
+
+class ProviderRegistry:
+    """Synthetic provider resolver for unit tests; channels select from this fixed registry."""
+
+    def __init__(self, providers: dict[str, object]) -> None:
+        self.providers = providers
+
+    def resolve(self, provider_name: str):
+        provider = self.providers.get(provider_name)
+        if provider is None:
+            raise ProviderDisabled("provider_not_enabled")
+        return provider
+
+    def enabled(self, provider_name: str) -> bool:
+        return provider_name in self.providers
+
+    def available_for(self, organization_id: str) -> list[str]:
+        return list(self.providers)
+
+
+class DisabledProviderRegistry:
+    def resolve(self, provider_name: str):
+        raise ProviderDisabled()
+
+    def enabled(self, provider_name: str) -> bool:
+        return False
+
+    def available_for(self, organization_id: str) -> list[str]:
+        return []
 
 
 class MemoryChannelStore:
@@ -34,7 +65,8 @@ class MemoryChannelStore:
         channel_id = f"00000000-0000-4000-8000-{next(self._ids):012d}"
         self.channels[channel_id] = {"org": organization_id, "provider": provider,
                                      "external": external_id,
-                                     "state": ConnectionState.CONNECTING, "at": None}
+                                     "state": ConnectionState.CONNECTING, "at": None,
+                                     "phone": None, "paused": False}
         return channel_id
 
     def get(self, channel_id: str, organization_id: str) -> Channel | None:
@@ -42,13 +74,24 @@ class MemoryChannelStore:
         if c is None or c["org"] != organization_id or organization_id in self.suspended:
             return None
         return Channel(channel_id, c["org"], c["provider"], c["external"], c["state"],
-                       c["provider"] == "mock")
+                       c["provider"] == "mock", phone_number=c.get("phone"),
+                       sending_paused=c.get("paused", False))
 
     def set_state(self, channel_id: str, organization_id: str, state: ConnectionState,
                   failure_code: str | None) -> None:
         c = self.channels[channel_id]
         assert c["org"] == organization_id
         c["state"] = state
+
+    def set_phone(self, channel_id: str, organization_id: str, phone_number: str | None) -> None:
+        c = self.channels[channel_id]
+        assert c["org"] == organization_id
+        c["phone"] = phone_number
+
+    def set_sending_paused(self, channel_id: str, organization_id: str, paused: bool) -> None:
+        c = self.channels[channel_id]
+        assert c["org"] == organization_id
+        c["paused"] = paused
 
     def message_begin(self, channel_id: str, organization_id: str, idempotency_key: str,
                       person_id: str | None, purpose: str = "comunicados", body_length: int = 1,

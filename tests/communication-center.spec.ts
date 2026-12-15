@@ -24,16 +24,15 @@ test.describe("Central de Comunicação (Fase 02) com Mock persistente e dados s
   }
 
   test("jornada completa: criar, parear, enviar, receber recibo, recarregar, desconectar e isolar", async ({ page, browser }, info) => {
-    // 1-2. Manager A signs in and reaches the Central from the Comunicação area.
+    // 1-2. Manager A signs in and reaches the Central directly from Comunicação.
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/comunicacao?org=${alpha}`);
-    await page.getByRole("link", { name: "Abrir a Central" }).click();
     await expect(page.getByRole("tablist", { name: "Seções da Central de Comunicação" })).toBeVisible();
     await expect(page.getByText("Nenhuma conexão ainda")).toBeVisible();
 
     // 3. Create the Mock connection.
     await page.getByRole("tab", { name: "Conexões" }).click();
-    await page.getByRole("button", { name: "Criar conexão" }).click();
+    await page.getByRole("button", { name: "Criar conexão simulada" }).click();
     await expect(page.getByText("Aguardando pareamento").first()).toBeVisible();
     await expect(page.getByText("Conexão de demonstração: não usa um número real.")).toBeVisible();
 
@@ -41,7 +40,7 @@ test.describe("Central de Comunicação (Fase 02) com Mock persistente e dados s
     await page.getByRole("button", { name: "Parear" }).click();
     const dialog = page.getByRole("dialog", { name: "Parear conexão" });
     await expect(dialog.getByText("QR SIMULADO — demonstração.")).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "Código de pareamento de demonstração" })).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
 
     // 5. Complete the simulated pairing.
     await dialog.getByRole("button", { name: "Concluir pareamento simulado" }).click();

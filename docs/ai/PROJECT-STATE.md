@@ -99,3 +99,14 @@ Não alterar Supabase/Firebase remotos, VPS ou configurações remotas do Vercel
 ## Próxima tarefa
 
 Revisar o PR de `hotfix/unified-authentication`; antes de aprová-lo, confirmar com operador se flags Firebase estão desligadas na produção ou se há usuários Firebase-password ativos que precisam de plano de compatibilidade. Não fazer merge/deploy sem autorização. Depois do hotfix, **AUTH-01C.2** segue com o operador (`docs/design/auth-01c1-preflight.md`).
+
+## Evolution Integration 01 — provider resolution (2026-12-13)
+
+Authorized branch `feature/evolution-commercial-integration` from approved main SHA
+`782af73dc0b7189fb324c4637d9b219a0dc500c6`. Central now selects a provider per channel and
+resolves it after tenant-scoped lookup. Meta webhook/outbox path preserved. Existing schema
+reused; no migration. Evolution commercial flag is off by default. Decision/contracts:
+`docs/architecture/adr/0016-whatsapp-tenant-provider-resolution.md`; private network example:
+`deploy/evolution/`. Local implementation checks are recorded in HANDOFF; CI, PR and merge are still pending.
+
+Runtime Compatibility 02B is in PR #24 on `feature/evolution-commercial-integration`, based on `3ba6ebeed63aaa995c648f3774f25f7661101e55`. The runtime omits the removed WhatsApp Web version override, persists `/evolution/instances`, keeps a read-only root with scoped writable mounts (instances and narrowly scoped Prisma migration/client directories required by `db:deploy` and `prisma generate`), disables telemetry, and sets explicit database retention flags. Its real-image smoke isolates egress and does not pair/send. WA-LAB remains off. Docker is unavailable locally; GitHub Actions run `49286106968` passed all five jobs on runtime SHA `b627cc5`: quality, isolated SQL, auth stack smoke, infrastructure, and Evolution runtime compatibility. The real-image smoke started Evolution, PostgreSQL, and Redis with fixed approved digests; checked API/PostgreSQL health, authenticated exact-Origin read-only probe, capabilities, volume/tmpfs permissions, absence of published ports, isolated CI networks, and session persistence after recreation. An earlier assertion was corrected to inspect tmpfs through Docker `HostConfig.Tmpfs`; no runtime security control was relaxed. CI had no external egress and did not pair or send. Local Docker is unavailable. No deploy, merge, VPS access, remote migration, pairing, send, or remote Supabase change was performed. See current detailed handoff.

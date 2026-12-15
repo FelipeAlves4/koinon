@@ -6,6 +6,7 @@ export type Purpose = "acolhimento" | "eventos" | "comunicados";
 export type Channel = {
   id: string; provider: string; state: ChannelState; simulated: boolean;
   lastChangeAt: string | null; lastFailure: string | null;
+  phoneNumber?: string | null; sendingPaused?: boolean;
   capabilities: { qrPairing: boolean; deliveryReceipts: boolean; officialApi: boolean } | null;
 };
 export type ChannelMessage = {
@@ -69,9 +70,9 @@ export const templatePreview = (body: string) => body.replace(/\{\{(\d+)\}\}/g, 
 /** A connection still occupying the organization's slot (a disconnected or failed one frees it). */
 export const isLive = (channel: Channel) => channel.state !== "disconnected" && channel.state !== "failed";
 export const canPair = (channel: Channel) =>
-  Boolean(channel.capabilities?.qrPairing) && (channel.state === "awaiting_pairing" || channel.state === "connecting" || channel.state === "degraded");
+  Boolean(channel.capabilities?.qrPairing) && (channel.state === "awaiting_pairing" || channel.state === "connecting" || channel.state === "degraded" || (channel.provider === "evolution" && channel.state === "disconnected"));
 export const canDisconnect = (channel: Channel) => channel.state !== "disconnected";
-export const canSend = (channel: Channel) => channel.state === "connected";
+export const canSend = (channel: Channel) => channel.state === "connected" && !channel.sendingPaused;
 /** Messages that a simulated receipt can still move forward. */
 export const canSimulateReceipt = (state: MessageState) => state === "accepted" || state === "sent" || state === "delivery_unknown";
 
