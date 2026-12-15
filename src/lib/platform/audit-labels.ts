@@ -9,6 +9,8 @@ const ACTIONS: Record<string, string> = {
   congregation_updated: "Congregação atualizada",
   commercial_contract_recorded: "Contrato registrado",
   commercial_payment_confirmed: "Pix confirmado",
+  commercial_courtesy_granted: "Cortesia comercial concedida",
+  commercial_courtesy_revoked: "Cortesia comercial revogada",
   organization_invite_created: "Convite criado",
   organization_invite_revoked: "Convite revogado",
   organization_invite_accepted: "Convite aceito",

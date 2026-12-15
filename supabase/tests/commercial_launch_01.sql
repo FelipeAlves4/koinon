@@ -22,6 +22,7 @@ set local role authenticated;
 do $$
 declare
   beta constant uuid := '22222222-2222-4222-8222-222222222222';
+  courtesy_org uuid;
   v_invite uuid;
 begin
   -- Gestor não usa nenhuma operação comercial.
@@ -32,6 +33,9 @@ begin
   exception when others then if sqlerrm not like '%platform administrator required%' then raise; end if; end;
   begin perform public.save_organization_whatsapp_setup(beta, 'collecting_data', false, false, false, false, null); raise exception 'manager must not edit setup';
   exception when others then if sqlerrm not like '%platform administrator required%' then raise; end if; end;
+  begin perform public.grant_organization_complimentary_access(beta, 'Uso interno comercial autorizado.'); raise exception 'manager must not grant courtesy';
+  exception when others then if sqlerrm not like '%platform administrator required%' then raise; end if; end;
+  perform pg_temp.assert((select count(*) from public.organization_complimentary_access) = 0, 'manager reads no courtesy grants');
   perform pg_temp.assert((select count(*) from public.organization_contracts) = 0, 'manager reads no contracts');
   perform pg_temp.assert((select count(*) from public.organization_invites) = 0, 'manager reads no invites');
 
@@ -56,6 +60,36 @@ begin
   begin perform public.change_organization_status(beta, 'active'); raise exception 'reactivation after plan change must need payment';
   exception when others then if sqlerrm not like '%payment not confirmed%' then raise; end if; end;
   perform pg_temp.assert((select count(*) from public.platform_audit_log where action in ('commercial_contract_recorded','commercial_payment_confirmed')) >= 3, 'audited');
+
+  -- Courtesy is a separate zero-value entitlement; it never fabricates Pix and remains global-admin only.
+  courtesy_org := public.create_organization('Igreja de cortesia sintética', null, null, null, null, null, null, 'premium');
+  perform pg_temp.assert(public.record_organization_contract(courtesy_org, 'premium', 0, 'Uso interno comercial autorizado.') = 'ok', 'record zero-value contract');
+  perform pg_temp.assert(public.grant_organization_complimentary_access(courtesy_org, '   ') = 'invalid_request', 'courtesy requires a reason');
+  perform pg_temp.assert(public.grant_organization_complimentary_access(beta, 'Uso interno comercial autorizado.') = 'zero_value_contract_required', 'nonzero contract cannot receive courtesy');
+  begin perform public.change_organization_status(courtesy_org, 'active'); raise exception 'unpaid courtesy org must not activate';
+  exception when others then if sqlerrm not like '%payment not confirmed%' then raise; end if; end;
+  perform pg_temp.assert(public.grant_organization_complimentary_access(courtesy_org, 'Cortesia comercial para apresentações internas.') = 'ok', 'grant courtesy and activate atomically');
+  perform pg_temp.assert((select status from public.organizations where id = courtesy_org) = 'active', 'courtesy activates organization');
+  perform pg_temp.assert((select amount_cents = 0 and pix_reference is null and status = 'awaiting_payment' from public.organization_contracts where organization_id = courtesy_org), 'courtesy leaves Pix unrecorded');
+  perform pg_temp.assert((select reason = 'Cortesia comercial para apresentações internas.' and revoked_at is null from public.organization_complimentary_access where organization_id = courtesy_org), 'courtesy reason recorded');
+  perform pg_temp.assert((select count(*) from public.platform_audit_log where organization_id = courtesy_org and action = 'commercial_courtesy_granted') = 1, 'courtesy grant audited');
+
+  perform pg_temp.become('manager_a');
+  perform pg_temp.assert((select count(*) from public.organization_complimentary_access) = 0, 'manager cannot read courtesy record');
+  begin perform public.revoke_organization_complimentary_access(courtesy_org, 'Tentativa de gestor.'); raise exception 'manager must not revoke courtesy';
+  exception when others then if sqlerrm not like '%platform administrator required%' then raise; end if; end;
+  begin insert into public.organization_complimentary_access(organization_id, reason, granted_by)
+        values (courtesy_org, 'direct write test', current_setting('px.manager_a')::uuid);
+        raise exception 'direct courtesy write must fail';
+  exception when insufficient_privilege then null; end;
+
+  perform pg_temp.become('admin');
+  perform pg_temp.assert(public.revoke_organization_complimentary_access(courtesy_org, 'Encerramento da concessão interna.') = 'ok', 'revoke courtesy');
+  perform pg_temp.assert((select status = 'suspended' from public.organizations where id = courtesy_org), 'revocation suspends unpaid organization');
+  perform pg_temp.assert((select revoked_at is not null and revoked_reason = 'Encerramento da concessão interna.' from public.organization_complimentary_access where organization_id = courtesy_org), 'revocation reason recorded');
+  begin perform public.change_organization_status(courtesy_org, 'active'); raise exception 'revoked courtesy cannot reactivate';
+  exception when others then if sqlerrm not like '%payment not confirmed%' then raise; end if; end;
+  perform pg_temp.assert((select count(*) from public.platform_audit_log where organization_id = courtesy_org and action = 'commercial_courtesy_revoked') = 1, 'courtesy revocation audited');
 
   -- Convite: validações.
   perform pg_temp.assert(public.create_organization_invite(beta, 'isto não é e-mail', 'gestor', pg_temp.hash('t1'), 72) = 'invalid_email', 'invite invalid email');
@@ -148,6 +182,11 @@ begin
   exception when check_violation then null; end;
   perform pg_temp.assert(not has_function_privilege('anon', 'public.accept_organization_invite(text)', 'EXECUTE'), 'anon cannot accept');
   perform pg_temp.assert(not has_function_privilege('anon', 'public.confirm_organization_payment(uuid,text)', 'EXECUTE'), 'anon cannot confirm');
+  perform pg_temp.assert(not has_function_privilege('anon', 'public.grant_organization_complimentary_access(uuid,text)', 'EXECUTE'), 'anon cannot grant courtesy');
+  perform pg_temp.assert(not has_function_privilege('anon', 'public.revoke_organization_complimentary_access(uuid,text)', 'EXECUTE'), 'anon cannot revoke courtesy');
   perform pg_temp.assert(not has_table_privilege('authenticated', 'public.organization_contracts', 'INSERT'), 'no direct contract writes');
+  perform pg_temp.assert(not has_table_privilege('authenticated', 'public.organization_complimentary_access', 'INSERT'), 'no direct courtesy writes');
+  perform pg_temp.assert(not has_table_privilege('authenticated', 'public.organization_complimentary_access', 'UPDATE'), 'no direct courtesy updates');
+  perform pg_temp.assert(not has_table_privilege('authenticated', 'public.organization_complimentary_access', 'DELETE'), 'no direct courtesy deletes');
 end$$;
 rollback;

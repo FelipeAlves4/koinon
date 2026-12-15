@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requirePlatformAdministrator } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
 import { membershipOutcome } from "@/lib/platform/membership-messages";
-import { ACTIVATION_BLOCKED, INVITE_VALID_HOURS, contractMessage, invitePath, inviteMessage, newInviteToken, paymentMessage, whatsappMessage } from "@/lib/platform/commercial";
+import { ACTIVATION_BLOCKED, INVITE_VALID_HOURS, complimentaryMessage, contractMessage, invitePath, inviteMessage, newInviteToken, paymentMessage, whatsappMessage } from "@/lib/platform/commercial";
 
 /** Server actions answer with a result, never with a thrown error: a throw becomes the generic Next.js error screen. */
 export type ActionResult = { ok: boolean; message: string; values?: Record<string, string> };
@@ -103,6 +103,34 @@ export async function confirmPayment(_previous: ActionResult | null, formData: F
   if (error) return fail(paymentMessage("error"));
   refresh(id.data);
   return data === "ok" ? done(paymentMessage("ok")) : fail(paymentMessage(String(data)));
+}
+
+export async function grantCommercialCourtesy(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const id = orgId(formData);
+  const reason = z.string().trim().min(10).max(500).safeParse(text(formData, "reason"));
+  if (!id.success || !reason.success || text(formData, "confirm") !== "on") {
+    return fail(complimentaryMessage("invalid_request"));
+  }
+  const s = await createClient();
+  const { data, error } = await s.rpc("grant_organization_complimentary_access", { p_organization_id: id.data, p_reason: reason.data });
+  if (error) return fail("Não foi possível conceder a cortesia. A igreja não foi ativada.");
+  refresh(id.data);
+  return data === "ok" ? done(complimentaryMessage("ok")) : fail(complimentaryMessage(String(data)));
+}
+
+export async function revokeCommercialCourtesy(_previous: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requirePlatformAdministrator();
+  const id = orgId(formData);
+  const reason = z.string().trim().min(10).max(500).safeParse(text(formData, "reason"));
+  if (!id.success || !reason.success || text(formData, "confirm") !== "on") {
+    return fail("Informe um motivo de 10 a 500 caracteres e confirme a revogação.");
+  }
+  const s = await createClient();
+  const { data, error } = await s.rpc("revoke_organization_complimentary_access", { p_organization_id: id.data, p_reason: reason.data });
+  if (error) return fail("Não foi possível revogar a cortesia.");
+  refresh(id.data);
+  return data === "ok" ? done("Cortesia revogada e alteração registrada.") : fail(complimentaryMessage(String(data)));
 }
 
 /** O link com o token só existe na resposta desta ação: o banco guarda apenas o hash. */
