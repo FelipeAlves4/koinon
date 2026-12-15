@@ -105,3 +105,4 @@ Barra inferior de 4 destinos (Início, Pessoas, Cuidado, Mais) com menu completo
 - **Home do membro:** saudação pelo horário de Brasília e nome ("Bom dia, Rodrigo") com a data em segundo plano; o versículo do dia é o único bloco escuro. Só dados reais; sem eventos ou jornada inventados.
 - **Camada de estilo:** `src/app/salmo23-refresh.css`, carregada por último, com seletores `body ...` (sem `!important`). Detalhes e evidências em `docs/evidence/salmo23-unslop/`.
 - Proposta tipográfica comparada (A, B, C): `docs/design/proposals/salmo23-direcao-tipografica.html`.
+- **Central de acesso (`/`):** três caminhos (comunidade, igreja, conhecer o Salmo23) sobre o login existente; a landing comercial vive em `/igrejas`. A escolha na central nunca define perfil: cada área autoriza no servidor. Estilo em `src/app/central.css`.

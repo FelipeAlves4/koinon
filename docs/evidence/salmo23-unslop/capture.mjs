@@ -15,7 +15,8 @@ const pages = [
   ["membro-home", "/visual-test/member-experience-03?view=home"],
   ["membro-avisos", "/visual-test/member-experience-03?view=announcements"],
   ["membro-biblia", "/visual-test/member-experience-04"],
-  ["landing", "/"],
+  ["central", "/"],
+  ["igrejas-landing", "/igrejas"],
   ["login", "/login"],
   ["membro-versiculo-indisponivel", "/visual-test/member-experience-03?view=scripture-unavailable"],
 ];
