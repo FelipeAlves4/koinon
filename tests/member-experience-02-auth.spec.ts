@@ -56,7 +56,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await member.screenshot({path:info.outputPath("me02-pending-390.png"),fullPage:true});
  await approve(manager,alpha,"Visitante Alfa Dois","Visitante Alfa Dois");
  await member.goto(`/comunidade?org=${alpha}`);
- await expect(member.getByRole("heading",{name:"Olá, Visitante."})).toBeVisible();
+ await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
  const tour=member.getByRole("dialog");
  await expect(tour).toBeVisible();
  await member.screenshot({path:info.outputPath("me02-tour-390.png"),fullPage:true});
@@ -88,7 +88,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("dialog")).toHaveCount(0);
  for(const width of [320,390,768,1280,1600]){
   await member.setViewportSize({width,height:900});
-  await expect(member.getByRole("heading",{name:"Olá, Visitante."})).toBeVisible();
+  await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
   await expect.poll(()=>member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await member.screenshot({path:info.outputPath(`me02-home-${width}.png`),fullPage:true});
   await member.goto(`/comunidade/perfil?org=${alpha}`);

@@ -3,7 +3,7 @@
 .signup-head { padding: 22px 22px 4px; text-align: center; overflow-wrap: anywhere; }
 .signup-icon { display: block; font-size: 40px; line-height: 1.2; }
 .signup-church { margin: 8px 0 0; color: var(--signup-accent); font-size: 13px; font-weight: 700; }
-.signup-head h1, .signup-head h4 { margin: 6px 0; font: 600 27px/1.2 Georgia, "Times New Roman", serif; }
+.signup-head h1, .signup-head h4 { margin: 6px 0; font: 600 27px/1.2 var(--font-ui); }
 .signup-head p:not(.signup-church) { margin: 0; color: var(--k-text-muted); font-size: 15px; line-height: 1.5; }
 .signup-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; padding: 18px 22px 24px; }
 .signup-field { display: grid; gap: 6px; }

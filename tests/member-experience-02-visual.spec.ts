@@ -4,7 +4,7 @@ test("ME 02: shell sintético responsivo e estados",async({page})=>{
  for(const width of [320,390,768,1280,1600]){
   await page.setViewportSize({width,height:900});
   await page.goto("/visual-test/member-experience-02");
-  await expect(page.getByRole("heading",{name:"Olá, Ana."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Ana/})).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:`docs/evidence/member-experience-02/home-${width}.png`,fullPage:true});
  }

@@ -26,13 +26,13 @@ As três experiências compartilham marca, escala tipográfica, cores semântica
 
 ## Proposta de tokens
 
-Preserve a paleta atual como identidade: Deep `#102D29`, Emerald `#258C78`, Mint `#8DDAB9`, Ivory `#F5F3EB`, Gold `#C9A76A`. Use os tokens semânticos por função; não presuma que toda cor de marca serve como texto, fundo ou estado. Valores candidatos e pares iniciais estão em [tokens](docs/design/design-tokens.md).
+Preserve a paleta atual como identidade: Deep `#102D29`, Emerald `#258C78`, Mint `#8DDAB9`, Ivory `#F5F3EB`, Gold `#C9A76A`. Use os tokens semânticos por função; não presuma que toda cor de marca serve como texto, fundo ou estado. Valores candidatos e pares iniciais estão em [tokens](docs/design/design-tokens.md). **Gold Ink `#7A5F28`** (`--gold-ink`, cerca de 5,3:1 sobre Ivory) é o ouro para texto sobre superfície clara; o Gold oficial fica para linhas, pontos e texto sobre Deep.
 
 O contraste foi calculado pela fórmula de luminância relativa WCAG para as combinações representativas: Deep/Ivory 13,22:1; Emerald/branco 4,12:1; `#176B59`/branco 6,40:1; Gold/Ivory 2,05:1. Portanto, Emerald é adequado a grandes elementos e gráficos, mas não como texto normal branco; `#176B59` é candidato a ação com texto branco; Gold fica em detalhe decorativo sobre claro. Medição de cor não certifica a interface inteira.
 
 ## Tipografia e layout
 
-Georgia e Arial continuam como fallback/estado atual até comparação visual, carregamento, estabilidade de layout e legibilidade serem avaliados. Fraunces + Geist + Geist Mono é uma hipótese para experimento controlado, não uma mudança aprovada. Regras detalhadas em [tipografia](docs/design/typography.md) e [layout](docs/design/layout-system.md).
+**Decisão (direção C, aprovada):** Geist é a fonte da interface; Fraunces aparece só em momentos editoriais (título de página, saudação da Home do membro, versículo do dia, nome Salmo23). Ambas autohospedadas via `@fontsource-variable/geist` e `@fontsource-variable/fraunces` (licença OFL), expostas em `--font-ui` e `--font-editorial` (`globals.css`). Georgia e Arial permanecem apenas na landing pública, que tem direção própria. Geist Mono não foi adotada. Regras detalhadas em [tipografia](docs/design/typography.md) e [layout](docs/design/layout-system.md).
 
 Usar uma escala de espaço baseada em 4 px, containers responsivos, grade adaptável, conteúdo com `min-width: 0`, tabelas que declaram sua estratégia mobile e áreas seguras em dispositivos móveis. A sidebar pode ser reduzida/recolhida apenas com nome acessível e controle de teclado; no mobile, priorize navegação visível e alvos confortáveis. Evitar cartões aninhados sem necessidade funcional.
 
@@ -97,3 +97,11 @@ Camada semântica estendida em `src/app/design-system.css` (tokens `--k-*`, esca
 
 Barra inferior de 4 destinos (Início, Pessoas, Cuidado, Mais) com menu completo em folha inferior; Cuidado em lista por etapa no celular; Perfil com navegação de seções fixa; pareamento em folha inferior; densidade da Visão geral por organização do conteúdo. Paleta, tipografia e tokens da PX 02 inalterados. Detalhes em `docs/design/product-experience-03.md`.
 
+
+## Redesign Salmo23 (2026-12, branch `design/salmo23-unslop`)
+
+- **Linha dourada:** assinatura visual das jornadas de cuidado (`JourneyThread`, `src/components/journey-thread.tsx`). Só aparece com etapa real; jornadas personalizadas não a mostram.
+- **Gestor, Visão geral:** o foco é "Acompanhar hoje" (pessoa, etapa, prazo, responsável); os indicadores viram uma lista compacta ("A comunidade em números") e continuam links. Painéis sem cartões, separados por espaço e filetes.
+- **Home do membro:** saudação pelo horário de Brasília e nome ("Bom dia, Rodrigo") com a data em segundo plano; o versículo do dia é o único bloco escuro. Só dados reais; sem eventos ou jornada inventados.
+- **Camada de estilo:** `src/app/salmo23-refresh.css`, carregada por último, com seletores `body ...` (sem `!important`). Detalhes e evidências em `docs/evidence/salmo23-unslop/`.
+- Proposta tipográfica comparada (A, B, C): `docs/design/proposals/salmo23-direcao-tipografica.html`.

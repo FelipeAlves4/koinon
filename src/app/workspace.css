@@ -93,7 +93,7 @@
 .area-header-heading { min-width: 0; }
 .area-breadcrumbs { display: flex; align-items: center; gap: 5px; color: var(--k-text-muted); font-size: 11px; margin-bottom: 6px; }
 .area-breadcrumbs a:hover { text-decoration: underline; }
-.area-header h1 { font-family: Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.area-header h1 { font-family: var(--font-ui); font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .area-header-context { display: grid; gap: 3px; text-align: right; min-width: 0; }
 .area-header-context span { color: var(--k-text-muted); font-size: 11px; }
 .area-header-context strong { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
@@ -103,14 +103,14 @@
 .area-metrics { margin: 26px 0; }
 .area-metrics article, .area-panel { border-color: var(--k-border); box-shadow: var(--k-elevation-1); }
 .area-metrics article { min-height: 136px; }
-.area-metrics strong { font-family: Arial, Helvetica, sans-serif; font-size: clamp(28px, 2vw, 35px); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--deep); }
+.area-metrics strong { font-family: var(--font-ui); font-size: clamp(28px, 2vw, 35px); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--deep); }
 .area-empty { background: var(--k-bg-subtle); border-color: var(--k-border); }
 .area-empty > div { color: var(--k-warning); }
 .area-panel .area-empty { margin: 0; max-width: none; border: 0; box-shadow: none; background: transparent; padding: 42px 18px; }
 .area-mobile-trigger { display: none; color: var(--deep); }
 .area-drawer-overlay { position: fixed; inset: 0; z-index: 39; background: #081c18a8; }
 .area-drawer { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(320px, calc(100vw - 42px)); height: 100dvh; overflow-y: auto; padding: 17px 15px max(20px, env(safe-area-inset-bottom)); background: var(--deep); color: #fff; box-shadow: var(--k-elevation-menu); }
-.area-drawer-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; font: 23px Georgia, serif; }
+.area-drawer-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; font: 23px var(--font-ui); }
 .area-drawer .area-org-switcher { margin-bottom: 24px; }
 .area-drawer .area-nav { gap: 20px; }
 .area-drawer-account { border-top: 1px solid var(--k-on-dark-border); margin-top: 26px; padding-top: 13px; }
@@ -169,7 +169,7 @@
 }
 
 /* Salmo23 launch: modern sans UI type inside the workspace (the wordmark stays as is). */
-.area-shell, .platform-shell { --font-ui: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; font-family: var(--font-ui); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+.area-shell, .platform-shell { font-family: var(--font-ui); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
 .area-shell.area-shell :is(h1, h2, h3, h4), .platform-shell.platform-shell :is(h1, h2, h3, h4) { font-family: var(--font-ui); letter-spacing: -.015em; font-weight: 650; }
 .area-shell.area-shell .work-intro h2 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; letter-spacing: -.02em; margin-bottom: 6px; }
 .area-shell.area-shell :is(.work-card, section, article) > header h2, .area-shell.area-shell :is(.work-card, section, article) > header h3 { font-size: 17px; line-height: 1.3; }
