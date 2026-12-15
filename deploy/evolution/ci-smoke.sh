@@ -120,6 +120,13 @@ for directive in ("acl Safe_ports port 443", "acl SSL_ports port 443", "acl what
     assert directive in squid, directive
 print("PASS pilot egress overlay is fail-closed, private-network isolated, digest-pinned, and has no published ports")
 PY
+docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \
+  --mount "type=bind,src=$root/deploy/evolution/pilot-egress/squid.conf,dst=/etc/squid/squid.conf,readonly" \
+  --entrypoint /usr/sbin/squid \
+  docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd \
+  -k parse
+echo "PASS pinned Squid parses the exact read-only pilot egress config with no network"
 "${compose[@]}" up --detach --wait --wait-timeout 240
 
 docker exec "${project}-redis-1" redis-cli ping | grep -qx PONG
