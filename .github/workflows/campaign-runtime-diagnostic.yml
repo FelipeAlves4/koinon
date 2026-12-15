@@ -37,6 +37,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+      - name: Install synthetic Auth client dependencies
+        run: npm ci
       - name: Verify distinct fake provider IDs
         run: node --test deploy/homologation/ci/evolution-stub.test.mjs
       - name: Create disposable signing key
