@@ -75,7 +75,7 @@ proof="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -c "select
           and external_message_id like 'STUB-%') =
         (select count(*) from koinon_whatsapp.channel_messages
           where channel_id = m.channel_id and direction = 'outbound'
-            and external_message_id like 'STUB-%')))
+            and external_message_id like 'STUB-%'))
   and exists (select 1 from public.communication_delivery_attempts a
     join public.communication_outbox o on o.id = a.outbox_id
     where o.campaign_id = '$campaign_id'::uuid and a.outcome = 'sent')")"
