@@ -53,7 +53,7 @@ select public.review_whatsapp_campaign_draft(
   '11111111-1111-4111-8111-111111111111', :'draft_id'::uuid) as review \gset
 select public.authorize_whatsapp_campaign_draft(
   '11111111-1111-4111-8111-111111111111', :'draft_id'::uuid,
-  'e3000000-0000-4000-8000-000000000091', 1, true) as result \gset
+  1, true) as result \gset
 select (:'result'::jsonb ->> 'campaignId') as campaign_id \gset
 reset role;
 commit;
