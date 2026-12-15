@@ -112,7 +112,9 @@ assert "evolution_private" not in proxy_networks
 assert not evolution.get("ports") and not proxy.get("ports")
 assert "0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd" in proxy["image"]
 assert proxy.get("read_only") is True and "ALL" in proxy.get("cap_drop", [])
-assert {"/tmp", "/var/spool/squid", "/var/lib/pebble"} <= set(proxy.get("tmpfs", {}))
+mounts = proxy.get("tmpfs") or []
+mount_targets = set(mounts) if isinstance(mounts, dict) else {mount.split(":", 1)[0] for mount in mounts}
+assert {"/tmp", "/var/spool/squid", "/var/lib/pebble"} <= mount_targets
 env = evolution["environment"]
 assert env["PROXY_HOST"] == "wa-egress-proxy" and env["PROXY_PORT"] == "3128" and env["PROXY_PROTOCOL"] == "http"
 networks = compose["networks"]
