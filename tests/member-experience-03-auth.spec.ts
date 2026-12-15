@@ -66,7 +66,7 @@ test("ME 03: rascunho, publicação, avisos, notificações e arquivo",async({br
  }
  await member.setViewportSize({width:390,height:900});
  await member.goto(`/comunidade?org=${org}`);
- await expect(member.getByRole("heading",{name:/Olá, Visitante/})).toBeVisible();
+ await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
  await expect(member.getByRole("link",{name:/Aviso sintético da comunidade/})).toBeVisible();
  for(const width of [320,390,768,1280,1600]){
   await member.setViewportSize({width,height:900});

@@ -31,6 +31,8 @@ export type DashboardWork = {
   journeys: DashboardJourney[] | null;
   recentTasks: DashboardTask[] | null;
   today: string;
+  /** Usuário da sessão, só para rotular "Você" no responsável da jornada. */
+  userId?: string;
 };
 
 export function businessToday(date = new Date()): string {
@@ -96,5 +98,6 @@ export async function getDashboardWork(context: AreaContext): Promise<DashboardW
     })) as DashboardJourney[],
     recentTasks: recentTasks.error ? null : (recentTasks.data ?? []) as DashboardTask[],
     today,
+    userId: user.id,
   };
 }

@@ -17,8 +17,8 @@ const context = {
 const work = {
   mine: [task], pending: [task, otherTask], overdueCount: 1,
   visitors: [{ id: "person-a", name: "Visitante Exemplo", created_at: "2026-12-05T14:00:00Z" }],
-  journeys: [{ id: "journey-a", person_id: "person-a", stage: "contato pendente", due_date: "2026-12-08", assigned_user_id: "user-a", people: { name: "Pessoa de exemplo" } }],
-  recentTasks: [task, otherTask], today: "2026-12-07",
+  journeys: [{ id: "journey-a", person_id: "person-a", stage: "contato pendente", due_date: "2026-12-05", assigned_user_id: "user-a", people: { name: "Pessoa de exemplo" } }, { id: "journey-b", person_id: "person-b", stage: "primeira visita", due_date: "2026-12-07", assigned_user_id: null, people: { name: "Visitante Exemplo" } }, { id: "journey-c", person_id: "person-c", stage: "integracao", due_date: "2026-12-12", assigned_user_id: "user-z", people: { name: "Pessoa Sintética" } }],
+  recentTasks: [task, otherTask], today: "2026-12-07", userId: "user-a",
 } satisfies DashboardWork;
 
 export default async function WorkspaceVisualFixture({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
