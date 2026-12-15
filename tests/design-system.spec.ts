@@ -47,7 +47,7 @@ test.describe("teclado nas abas", () => {
   test.use({ viewport: { width: 390, height: 800 } });
   test("setas, Home e End movem seleção e foco; só a aba ativa entra na ordem de Tab", async ({ page }) => {
     await page.goto(fixture);
-    const names = ["Visão geral", "Conexões", "Mensagens", "Atividade"];
+    const names = ["Visão geral", "Campanhas", "Mensagens", "Modelos", "Conexões", "Atividade"];
     await page.getByRole("tab", { name: names[0] }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: names[1] })).toBeFocused();
