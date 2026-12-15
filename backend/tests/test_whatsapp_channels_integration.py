@@ -504,12 +504,18 @@ def test_service_flow_against_postgres(admin, store) -> None:
     assert service.disconnect(ctx(org), channel.id).state is ConnectionState.DISCONNECTED
 
 
-def test_service_never_drives_a_stored_channel_of_another_provider(admin, store) -> None:
+def test_service_never_drives_a_stored_channel_of_another_provider(
+    admin, store, monkeypatch
+) -> None:
     org, _ = make_org(admin)
     authorize_evolution_pilot(admin, org)
     channel_id = store.register(org, "evolution", external())
     mock = MockWhatsAppProvider("test", clock=lambda: NOW)
-    service = ChannelService(ProviderRegistry({"mock": mock}), store, None)
+    registry = ProviderRegistry({"mock": mock})
+    # This case targets provider resolution after the organization has passed the pilot
+    # gate; keep the registered channel unavailable in the resolver.
+    monkeypatch.setattr(registry, "available_for", lambda _organization_id: ["evolution"])
+    service = ChannelService(registry, store, None)
     # Anything that would drive the foreign link through the active provider stays refused.
     # Resolution follows the persisted provider. Since Evolution is not registered,
     # availability fails closed instead of silently selecting the active Mock.
