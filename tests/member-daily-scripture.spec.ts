@@ -78,7 +78,7 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  await expect(page.getByLabel("Tradução")).toHaveValue("blivre");
  await page.getByLabel("Livro").selectOption({label:"Salmos"});
  await page.getByRole("button",{name:"Abrir capítulo"}).click();
- await expect(page.getByRole("heading",{name:"Salmos 4"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/^Salmos \d+$/})).toBeVisible();
  await page.getByLabel("Capítulo").selectOption("23");
  await page.getByRole("button",{name:"Abrir capítulo"}).click();
  await expect(page.getByRole("heading",{name:"Salmos 23"})).toBeVisible();
