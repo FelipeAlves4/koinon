@@ -7,6 +7,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 project="evolution-smoke-${GITHUB_RUN_ID:-local}-$$"
+squid_runtime=""
 compose=(docker compose -p "$project" --env-file "$tmp/runtime.env" -f "$root/deploy/evolution/compose.yaml" -f "$tmp/ci-network.yaml")
 cleanup() {
   rc=$?
@@ -46,6 +47,7 @@ PY
       fi
     done
   fi
+  if [ -n "$squid_runtime" ]; then docker rm -f "$squid_runtime" >/dev/null 2>&1 || true; fi
   "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$tmp"
   exit "$rc"
@@ -110,6 +112,7 @@ assert "evolution_private" not in proxy_networks
 assert not evolution.get("ports") and not proxy.get("ports")
 assert "0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd" in proxy["image"]
 assert proxy.get("read_only") is True and "ALL" in proxy.get("cap_drop", [])
+assert {"/tmp", "/var/spool/squid", "/var/lib/pebble"} <= set(proxy.get("tmpfs", {}))
 env = evolution["environment"]
 assert env["PROXY_HOST"] == "wa-egress-proxy" and env["PROXY_PORT"] == "3128" and env["PROXY_PROTOCOL"] == "http"
 networks = compose["networks"]
@@ -140,11 +143,43 @@ print("PASS versioned homologation baseline remains isolated and preserves the W
 PY
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \
+  --tmpfs /var/lib/pebble:rw,noexec,nosuid,size=16m \
   --mount "type=bind,src=$root/deploy/evolution/pilot-egress/squid.conf,dst=/etc/squid/squid.conf,readonly" \
   --entrypoint /usr/sbin/squid-gnutls \
   docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd \
   -k parse
 echo "PASS pinned Squid parses the exact read-only pilot egress config with no network"
+squid_runtime="${project}-squid-runtime"
+docker run --detach --name "$squid_runtime" --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true --memory 128m --cpus 0.10 --pids-limit 64 \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  --tmpfs /var/spool/squid:rw,noexec,nosuid,size=16m \
+  --tmpfs /var/lib/pebble:rw,noexec,nosuid,size=16m \
+  --mount "type=bind,src=$root/deploy/evolution/pilot-egress/squid.conf,dst=/etc/squid/squid.conf,readonly" \
+  docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd >/dev/null
+for _ in $(seq 1 10); do
+  state="$(docker inspect --format '{{.State.Status}}' "$squid_runtime")"
+  [ "$state" = running ] && break
+  sleep 1
+done
+if [ "$(docker inspect --format '{{.State.Status}}' "$squid_runtime")" != running ]; then
+  docker logs "$squid_runtime" >&2 || true
+  echo "pinned Squid failed to start with read-only root and bounded tmpfs mounts." >&2
+  exit 1
+fi
+docker top "$squid_runtime" | grep -q '[s]quid'
+docker inspect "$squid_runtime" | python3 -c '
+import json, sys
+c=json.load(sys.stdin)[0]
+assert c["HostConfig"]["ReadonlyRootfs"] is True
+assert "ALL" in (c["HostConfig"].get("CapDrop") or [])
+assert not c["HostConfig"].get("CapAdd")
+assert "no-new-privileges:true" in c["HostConfig"].get("SecurityOpt", [])
+assert not any(p and any(b.get("HostPort") for b in p) for p in (c["NetworkSettings"].get("Ports") or {}).values())
+assert set(c["HostConfig"].get("Tmpfs", {})) >= {"/tmp", "/var/spool/squid", "/var/lib/pebble"}
+'
+docker rm -f "$squid_runtime" >/dev/null
+echo "PASS pinned Squid runs with read-only root, no network, no capabilities, no ports, and bounded runtime tmpfs"
 "${compose[@]}" up --detach --wait --wait-timeout 240
 
 docker exec "${project}-redis-1" redis-cli ping | grep -qx PONG

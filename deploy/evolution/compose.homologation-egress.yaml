@@ -30,6 +30,9 @@ services:
     tmpfs:
       - "/tmp:rw,noexec,nosuid,size=16m"
       - "/var/spool/squid:rw,noexec,nosuid,size=16m"
+      # The Canonical image starts Squid through Pebble, which writes runtime
+      # state here. Keep the image root read-only and bound this writable area.
+      - "/var/lib/pebble:rw,noexec,nosuid,size=16m"
     networks:
       evolution_proxy: {}
       evolution_egress: {}
