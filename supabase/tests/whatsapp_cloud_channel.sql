@@ -3,6 +3,11 @@
 begin;
 grant koinon_whatsapp_gateway, koinon_whatsapp_operator to current_user;
 
+insert into koinon_whatsapp.evolution_campaign_pilots
+  (organization_id, enabled, authorized_by, reason, valid_until)
+values ('11111111-1111-4111-8111-111111111111', true, 'isolated CI fixture',
+        'Synthetic tenant authorization for provider channel checks.', now() + interval '1 hour');
+
 create function pg_temp.expect_error(p_sql text, p_message text) returns void
 language plpgsql as $$
 begin

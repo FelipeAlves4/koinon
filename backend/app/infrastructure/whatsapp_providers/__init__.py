@@ -1,6 +1,8 @@
 """Provider selection. Fails closed: anything not deliberately enabled is disabled."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from app.config import Settings
 from app.domain.whatsapp_provider import (
     ProviderConfigurationError,
@@ -66,11 +68,13 @@ class ChannelProviderResolver:
     def __init__(self, settings: Settings, *,
                  mock_state: MockStateStore | None = None,
                  cloud_binding: CloudBinding | None = None,
-                 transport: HttpTransport | None = None) -> None:
+                 transport: HttpTransport | None = None,
+                 evolution_pilot_authorized: Callable[[str], bool] | None = None) -> None:
         self._settings = settings
         self._mock_state = mock_state
         self._cloud_binding = cloud_binding
         self._transport = transport
+        self._evolution_pilot_authorized = evolution_pilot_authorized
 
     def resolve(self, provider_name: str) -> WhatsAppProvider:
         return build_provider(self._settings, provider_name, self._transport,
@@ -88,6 +92,12 @@ class ChannelProviderResolver:
         """Expose only providers configured for this organization, without credentials."""
         result: list[str] = []
         for name in ("cloud", "evolution", "mock"):
+            if name == "evolution" and self._settings.environment in {"staging", "production"}:
+                # The audited pilot record is the organization boundary. Missing DB access,
+                # a missing callback, revoked authorization, and expiry all fail closed.
+                if (self._evolution_pilot_authorized is None
+                        or not self._evolution_pilot_authorized(organization_id)):
+                    continue
             if not self.enabled(name):
                 continue
             try:

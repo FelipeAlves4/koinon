@@ -1,0 +1,44 @@
+# Controlled production egress, reusing the tested homologation Squid allowlist.
+# Evolution itself has no direct Internet network; PostgreSQL and Redis remain private.
+services:
+  evolution:
+    environment:
+      PROXY_HOST: evolution-egress-proxy
+      PROXY_PORT: "3128"
+      PROXY_PROTOCOL: http
+      PROXY_USERNAME: ""
+      PROXY_PASSWORD: ""
+    networks: !override
+      - evolution_private
+      - evolution_proxy
+      - evolution_provider
+    depends_on:
+      wa-egress-proxy:
+        condition: service_started
+
+  wa-egress-proxy:
+    image: docker.io/ubuntu/squid:7.2-26.04_stable@sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["/usr/sbin/squid-gnutls"]
+    command: ["-N", "-f", "/etc/squid/squid.conf"]
+    volumes:
+      - ./pilot-egress/squid.conf:/etc/squid/squid.conf:ro
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+      - "/var/spool/squid:rw,noexec,nosuid,size=16m"
+      - "/run:rw,noexec,nosuid,size=16m,mode=1777"
+    networks:
+      evolution_proxy: {}
+      evolution_egress: {}
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 128M, pids: 64 }
+
+networks:
+  evolution_egress:
+    internal: false
+  evolution_proxy:
+    internal: true

@@ -15,6 +15,9 @@ expect() { [[ "$2" == "$3" ]] || { echo "FAIL: $1 (got $2, expected $3)" >&2; ex
 
 sql <<SQL
 insert into public.organizations(id, name) values ('$org', 'Synthetic send race');
+insert into koinon_whatsapp.evolution_campaign_pilots
+  (organization_id, enabled, authorized_by, reason, valid_until)
+values ('$org', true, 'CI', 'Synthetic campaign concurrency authorization', now()+interval '1 day');
 insert into public.congregations(id, organization_id, name) values ('$congregation', '$org', 'Sintética');
 insert into public.people(id, organization_id, congregation_id, name, status, phone)
 select ('c8000000-0000-4000-8000-00000000010' || n)::uuid, '$org', '$congregation',
@@ -76,9 +79,6 @@ select :'org', id, 'whatsapp', 'eventos', true, now() from public.people
 where organization_id = :'org' and id >= 'c8000000-0000-4000-8000-000000000101';
 select koinon_whatsapp.channel_set_state(:'channel_a'::uuid, 'c8000000-0000-4000-8000-0000000000aa', 'connected', null);
 select koinon_whatsapp.channel_set_phone(:'channel_a'::uuid, 'c8000000-0000-4000-8000-0000000000aa', '5511980000001');
-insert into koinon_whatsapp.evolution_campaign_pilots
-  (organization_id, enabled, authorized_by, reason, valid_until)
-values ('c8000000-0000-4000-8000-0000000000aa', true, 'CI', 'Campaign concurrency proof', now()+interval '1 day');
 insert into public.whatsapp_campaigns
   (id, organization_id, name, kind, purpose, phone_number_id, body, request_key,
    eligible, created_by, channel_id)

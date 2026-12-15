@@ -83,6 +83,17 @@ def make_org(admin: psycopg.Connection) -> str:
     return org
 
 
+def authorize_evolution_pilot(admin: psycopg.Connection, organization_id: str) -> None:
+    """Explicit synthetic authorization for integration cases that register Evolution."""
+    admin.execute(
+        "insert into koinon_whatsapp.evolution_campaign_pilots"
+        " (organization_id, enabled, authorized_by, reason, valid_until)"
+        " values (%s, true, 'isolated CI fixture',"
+        " 'Synthetic channel integration test.', now() + interval '1 hour')",
+        [organization_id],
+    )
+
+
 def make_person(
     admin: psycopg.Connection,
     org: str,
@@ -281,6 +292,7 @@ def test_simulation_requires_the_flag_and_a_simulated_channel(admin) -> None:
     channel_id = connected_channel(build_service(), org)
     with pytest.raises(SimulationDisabled):
         build_service(simulation=False).simulate(ctx(org), channel_id, "inbound")
+    authorize_evolution_pilot(admin, org)
     real = PostgresChannelStore(GATEWAY_DSN).register(
         org, "evolution", f"s23-it-{uuid4().hex[:12]}"
     )

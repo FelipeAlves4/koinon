@@ -46,6 +46,15 @@ class PostgresChannelStore(PostgresWhatsAppStore):
             "select koinon_whatsapp.channel_register(%s::uuid, %s, %s)",
             [organization_id, provider, external_id]))
 
+    def evolution_pilot_authorized(self, organization_id: str) -> bool:
+        """Read only the audited pilot decision; DB errors and missing grants fail closed."""
+        try:
+            return super()._call(
+                "select koinon_private.evolution_campaign_pilot_enabled(%s::uuid)",
+                [organization_id]) is True
+        except WhatsAppUnavailable:
+            return False
+
     def get(self, channel_id: str, organization_id: str) -> Channel | None:
         row: Any = self._call("select koinon_whatsapp.channel_get(%s::uuid, %s::uuid)",
                               [channel_id, organization_id])

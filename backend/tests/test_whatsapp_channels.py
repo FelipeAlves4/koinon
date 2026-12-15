@@ -190,6 +190,22 @@ def test_send_requires_connected_channel_policy_and_consent(world) -> None:
             service.send_text(ctx(ORG_A), channel, "p-ok", text, key)
 
 
+def test_evolution_single_send_requires_its_explicit_runtime_switch() -> None:
+    class EvolutionStub:
+        name = "evolution"
+        capabilities = Capabilities(False, True, True, False, False)
+
+    store = MemoryChannelStore()
+    channel_id = store.register(ORG_A, "evolution", "evo-pilot")
+    store.set_state(channel_id, ORG_A, ConnectionState.CONNECTED, None)
+    service = ChannelService(ProviderRegistry({"evolution": EvolutionStub()}), store, Recipients())
+
+    with pytest.raises(SendRefused, match="single_send_disabled"):
+        service.send_text(ctx(ORG_A), channel_id, "p-ok", "mensagem sintética",
+                          "stable-idempotency-key")
+    assert store.msgs == {}
+
+
 def test_idempotent_send_never_duplicates(world) -> None:
     mock, _, service = world
     channel = connected(world)

@@ -104,9 +104,12 @@ def build_evolution_campaign_dispatcher(
     dsn = configured.whatsapp_database_url
     mock_state = PostgresMockState(dsn)
     cloud_binding = PostgresCloudBinding(dsn)
+    channel_store = PostgresChannelStore(dsn)
     channels = ChannelService(
-        ChannelProviderResolver(configured, mock_state=mock_state, cloud_binding=cloud_binding),
-        PostgresChannelStore(dsn), PostgresRecipientPolicy(dsn),
+        ChannelProviderResolver(
+            configured, mock_state=mock_state, cloud_binding=cloud_binding,
+            evolution_pilot_authorized=channel_store.evolution_pilot_authorized),
+        channel_store, PostgresRecipientPolicy(dsn),
         fingerprint_secrets=tuple(secret for secret in (
             configured.wa_idempotency_secret, configured.wa_idempotency_secret_previous)
             if secret),
@@ -114,6 +117,8 @@ def build_evolution_campaign_dispatcher(
         webhook_url=configured.evolution_webhook_url,
         webhook_secret=configured.evolution_webhook_secret,
         templates=cloud_binding,
+        # The campaign dispatcher has its own feature flags and audited pilot checks.
+        evolution_single_send_enabled=True,
     )
     return EvolutionCampaignDispatcher(PostgresWhatsAppStore(dsn), channels)
 

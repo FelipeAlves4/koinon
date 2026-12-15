@@ -182,7 +182,8 @@ class ChannelService:
                  simulation_enabled: bool = False,
                  webhook_url: str | None = None, webhook_secret: str | None = None,
                  clock: Callable[[], datetime] = lambda: datetime.now(UTC),
-                 templates: TemplateCatalog | None = None) -> None:
+                 templates: TemplateCatalog | None = None,
+                 evolution_single_send_enabled: bool = False) -> None:
         self._provider_resolver = provider_resolver
         self._store = store
         self._recipients = recipients
@@ -194,6 +195,7 @@ class ChannelService:
         self._webhook_url = webhook_url
         self._webhook_secret = webhook_secret
         self._clock = clock
+        self._evolution_single_send_enabled = evolution_single_send_enabled
 
     # -- helpers ---------------------------------------------------------------------------
     def _provider(self, provider_name: str) -> WhatsAppProvider:
@@ -201,6 +203,12 @@ class ChannelService:
         if provider.name != provider_name:
             raise ProviderDisabled("provider_resolution_mismatch")
         return provider
+
+    def _provider_for(self, provider_name: str, organization_id: str) -> WhatsAppProvider:
+        if (provider_name == "evolution"
+                and provider_name not in self._provider_resolver.available_for(organization_id)):
+            raise ProviderDisabled("evolution_pilot_unavailable")
+        return self._provider(provider_name)
 
     def available_providers(self, context: TenantContext) -> list[str]:
         self._require_manager(context)
@@ -224,7 +232,7 @@ class ChannelService:
     def _bound(self, context: TenantContext, channel_id: str) -> tuple[Channel, WhatsAppProvider]:
         """Channel of this tenant plus the provider that owns it; anything else is refused."""
         channel = self._channel(context, channel_id)
-        provider = self._provider(channel.provider)
+        provider = self._provider_for(channel.provider, context.organization_id)
         if channel.simulated != provider.capabilities.simulated:
             raise ChannelProviderMismatch()
         return channel, provider
@@ -271,7 +279,7 @@ class ChannelService:
     # -- connections -----------------------------------------------------------------------
     def create_channel(self, context: TenantContext, provider_name: str) -> Channel:
         self._require_manager(context)
-        provider = self._provider(provider_name)
+        provider = self._provider_for(provider_name, context.organization_id)
         # The external id is generated here: users never choose provider identifiers.
         # A Cloud channel has no generated id: it is the number the operator configured for THIS
         # organization (raises ProviderConfigurationError when there is none).
@@ -405,6 +413,8 @@ class ChannelService:
             channel, provider = self._bound(context, channel_id)
         except ChannelProviderMismatch:
             raise SendRefused("provider_mismatch") from None
+        if provider.name == "evolution" and not self._evolution_single_send_enabled:
+            raise SendRefused("single_send_disabled")
         if channel.state is not ConnectionState.CONNECTED:
             raise SendRefused("channel_not_connected")
         if channel.sending_paused:
@@ -468,6 +478,8 @@ class ChannelService:
             channel, provider = self._bound(context, channel_id)
         except ChannelProviderMismatch:
             raise SendRefused("provider_mismatch") from None
+        if provider.name == "evolution" and not self._evolution_single_send_enabled:
+            raise SendRefused("single_send_disabled")
         send = getattr(provider, "send_template", None)
         if send is None or self._templates is None:
             raise SendRefused("templates_unavailable")
