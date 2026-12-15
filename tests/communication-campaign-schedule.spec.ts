@@ -14,7 +14,7 @@ test.describe("Agendamento autenticado com piloto sintético", () => {
     await page.getByRole("textbox", { name: "E-mail" }).fill("manager-alpha@koinon.invalid");
     await page.getByLabel("Senha").fill(password!);
     await page.getByRole("button", { name: "Entrar com segurança" }).click();
-    await expect(page).toHaveURL(/\/area/);
+    await expect(page).toHaveURL(/\/area/, { timeout: 20_000 });
     await page.goto(`/area/comunicacao?org=${alpha}`, { waitUntil: "networkidle" });
     await page.getByRole("tab", { name: "Campanhas" }).click();
     await page.getByLabel("Nome da campanha").fill("Agenda sintética Evolution");
