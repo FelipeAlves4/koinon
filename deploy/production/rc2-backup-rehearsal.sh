@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# RC2 · backup do Supabase de produção, prova de restauração e ensaio das 15 migrations numa CÓPIA descartável.
+# Salmo23 v1 · backup do Supabase de produção, prova de restauração e ensaio das migrations novas numa CÓPIA descartável.
 # No banco de produção só LÊ. Qualquer erro de restauração ou diferença de conteúdo/estrutura interrompe o script.
 # Uso (VPS): sudo bash rc2-backup-rehearsal.sh
 #      retomar o ensaio a partir de um dump já feito, sem conectar à produção e sem alterar a pasta original:
-#            sudo bash rc2-backup-rehearsal.sh --retomar /srv/backups/salmo23/pre-rc2-<data>
+#            sudo bash rc2-backup-rehearsal.sh --retomar /srv/backups/salmo23/pre-salmo23-v1-<data>
 set -euo pipefail
 umask 077
 
 # A cópia precisa ser do mesmo minor do servidor ou mais novo: o 17.12 grava a opção de coluna pg_attver, que o 17.11 recusa.
 IMAGE=public.ecr.aws/supabase/postgres:17.12.0.006
-BASE=cb462460d66cd960797053febf2e05d6b2f34694
-TARGET=3cb6d330b6e2ba1e14f3feae1a3bc29118a37461
+BASE="${S23_MIGRATION_BASE:-23fbc9fc59212c72259ab576e890c951be3f5b90}"
+TARGET="${S23_MIGRATION_TARGET:-HEAD}"
+EXPECTED_MIGRATION_COUNT="${S23_EXPECTED_MIGRATION_COUNT:-5}"
 APP=/opt/koinon/app
 PRODENV=/opt/koinon/config/production.env
 ENVFILE=/etc/koinon/db.env
@@ -24,7 +25,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${S23_CI_ENVFILE:-}" ] && grep -qx 
 fi
 RESUME=""
 if [ "${1:-}" = "--retomar" ]; then RESUME="${2:?informe a pasta do backup}"; fi
-OUT="$BACKUPS/${RESUME:+retomada-}pre-rc2-$(date -u +%Y%m%dT%H%M%SZ)"
+OUT="$BACKUPS/${RESUME:+retomada-}pre-salmo23-v1-$(date -u +%Y%m%dT%H%M%SZ)"
 NAME="s23-ensaio-$$"
 
 die() { echo "PARE: $*" >&2; exit 1; }
@@ -177,7 +178,7 @@ SQL
 adm -d ensaio -At -f - < "$OUT/preservar.sql" > "$OUT/preservar-consultas.sql"
 adm -d ensaio -At -f - < "$OUT/preservar-consultas.sql" > "$OUT/antes.txt"
 mapfile -t files < <(repo diff --name-only --diff-filter=A "$BASE" "$TARGET" -- supabase/migrations)
-[ "${#files[@]}" = 15 ] || die "esperava 15 migrations, achei ${#files[@]}."
+[ "${#files[@]}" = "$EXPECTED_MIGRATION_COUNT" ] || die "esperava $EXPECTED_MIGRATION_COUNT migrations novas entre $BASE e $TARGET, achei ${#files[@]}."
 for f in "${files[@]}"; do
   repo show "$TARGET:$f" | docker exec -i "$NAME" psql -h 127.0.0.1 -U postgres -d ensaio -v ON_ERROR_STOP=1 -q -1 -f - \
     > "$OUT/ensaio.log" 2>&1 || { tail -n 15 "$OUT/ensaio.log" >&2; die "falhou no ensaio: $f. A produção NÃO foi alterada."; }
