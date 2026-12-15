@@ -47,21 +47,21 @@ test.describe("teclado nas abas", () => {
   test.use({ viewport: { width: 390, height: 800 } });
   test("setas, Home e End movem seleção e foco; só a aba ativa entra na ordem de Tab", async ({ page }) => {
     await page.goto(fixture);
-    const names = ["Visão geral", "Conexões", "Mensagens", "Atividade"];
+    const names = ["Visão geral", "Campanhas", "Mensagens", "Modelos", "Conexões", "Atividade"];
     await page.getByRole("tab", { name: names[0] }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: names[1] })).toBeFocused();
     await expect(page.getByRole("tab", { name: names[1] })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("End");
-    await expect(page.getByRole("tab", { name: names[3] })).toBeFocused();
+    await expect(page.getByRole("tab", { name: names[names.length - 1] })).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: names[0] })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByRole("tab", { name: names[3] })).toBeFocused();
+    await expect(page.getByRole("tab", { name: names[names.length - 1] })).toBeFocused();
     await page.keyboard.press("Home");
     await expect(page.getByRole("tab", { name: names[0] })).toBeFocused();
     const tabIndexes = await page.getByRole("tab").evaluateAll(nodes => nodes.map(n => (n as HTMLElement).tabIndex));
-    expect(tabIndexes).toEqual([0, -1, -1, -1]);
+    expect(tabIndexes).toEqual([0, -1, -1, -1, -1, -1]);
     await expect(page.getByRole("tab", { name: names[0] })).toHaveCSS("outline-style", "solid"); // visible focus ring
   });
 });
@@ -71,7 +71,7 @@ test.describe("diálogo", () => {
   test("devolve o foco ao botão que abriu o pareamento e cabe na tela", async ({ page }) => {
     await page.goto(fixture);
     await page.getByRole("tab", { name: "Conexões" }).click();
-    await page.getByRole("button", { name: "Criar conexão" }).click();
+    await page.getByRole("button", { name: "Criar conexão simulada" }).click();
     const open = page.getByRole("button", { name: "Parear" });
     await open.click();
     const dialog = page.getByRole("dialog", { name: "Parear conexão" });

@@ -6,8 +6,8 @@ import { isSameOrigin, readJsonBody } from "@/lib/auth/request-guard";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const idempotencyKey = /^[A-Za-z0-9._:-]{8,120}$/;
 const ALLOWED_QUERY = new Set(["limit", "cursor", "type", "purpose", "q"]);
-const ACTIONS = new Set(["refresh", "pairing", "disconnect", "simulate"]);
-const BODY_PARTS = new Set(["messages", "template-messages", "simulate"]);
+const ACTIONS = new Set(["refresh", "pairing", "disconnect", "pause", "simulate"]);
+const BODY_PARTS = new Set(["messages", "template-messages", "simulate", "pause"]);
 const HEADERS = { "Cache-Control": "no-store" } as const;
 
 const fail = (error: string, status: number, requestId?: string) =>
@@ -18,7 +18,7 @@ export function allowed(method: string, path: string[], simulation: boolean): bo
   const [id, part, extra] = path;
   if (extra !== undefined || path.length > 2) return false;
   if (path.length === 0) return method === "GET" || method === "POST";
-  if (id === "recipients" || id === "templates") return path.length === 1 && method === "GET";
+  if (id === "recipients" || id === "templates" || id === "providers") return path.length === 1 && method === "GET";
   if (!uuid.test(id)) return false;
   if (path.length === 1) return method === "GET";
   if (part === "simulate") return method === "POST" && simulation;
@@ -33,7 +33,12 @@ export function centerEnabled() {
 }
 
 export function simulationEnabled() {
-  return process.env.KOINON_WHATSAPP_SIMULATION_ENABLED === "true";
+  const environment = process.env.KOINON_ENV
+    ?? (process.env.NODE_ENV === "production" ? "production" : "development");
+  return process.env.KOINON_WHATSAPP_SIMULATION_ENABLED === "true"
+    && ["development", "test"].includes(environment)
+    && process.env.KOINON_EVOLUTION_ENABLED !== "true"
+    && process.env.KOINON_EVOLUTION_COMMERCIAL_ENABLED !== "true";
 }
 
 export async function handleCenter(
@@ -63,10 +68,15 @@ export async function handleCenter(
   const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "X-Request-ID": requestId };
   let body: string | undefined;
   if (method === "POST") {
-    const hasBody = path.length === 0 ? false : BODY_PARTS.has(path[1]);
+    const hasBody = path.length === 0 || BODY_PARTS.has(path[1]);
     if (hasBody) {
       const parsed = await readJsonBody(request);
       if (!parsed) return fail("invalid_request", 400, requestId);
+      if (path.length === 0 && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)
+          || Object.keys(parsed).length !== 1
+          || !["mock", "cloud", "evolution"].includes(String((parsed as { provider?: unknown }).provider)))) {
+        return fail("invalid_request", 400, requestId);
+      }
       body = JSON.stringify(parsed);
       headers["Content-Type"] = "application/json";
     }
@@ -83,7 +93,7 @@ export async function handleCenter(
     const payload: unknown = await upstream.json().catch(() => null);
     if (!payload || typeof payload !== "object") return fail("dependency_unavailable", 503, requestId);
     // Only documented statuses pass through; anything else is an upstream failure.
-    const status = [200, 201, 202, 400, 401, 403, 404, 409, 422, 429, 503].includes(upstream.status)
+    const status = [200, 201, 202, 400, 401, 403, 404, 409, 422, 423, 429, 503].includes(upstream.status)
       ? upstream.status : 503;
     return Response.json(status === 503 && upstream.status !== 503 ? { error: "dependency_unavailable" } : payload,
       { status, headers: { ...HEADERS, "X-Request-ID": requestId } });

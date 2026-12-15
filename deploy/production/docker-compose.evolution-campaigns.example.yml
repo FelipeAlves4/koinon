@@ -1,0 +1,124 @@
+# Optional production Evolution campaign integration. Always compose alongside
+# docker-compose.production.yml; all switches default off in production.env.
+services:
+  api:
+    env_file:
+      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/evolution-campaign-api.env
+    environment: &evolution-gates
+      KOINON_WHATSAPP_CONNECTIONS_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_COMMERCIAL_ENABLED: ${KOINON_EVOLUTION_COMMERCIAL_ENABLED:-false}
+      KOINON_EVOLUTION_CAMPAIGNS_ENABLED: ${KOINON_EVOLUTION_CAMPAIGNS_ENABLED:-false}
+      WHATSAPP_OUTBOUND_ENABLED: ${WHATSAPP_OUTBOUND_ENABLED:-false}
+      KOINON_EVOLUTION_BASE_URL: http://evolution-gateway:9100
+      KOINON_EVOLUTION_WEBHOOK_URL: http://evolution-gateway:9000/api/v1/communication/whatsapp/evolution/webhook
+    networks: [ingress, frontend_api, services, egress, evolution-campaign-gateway]
+
+  worker-whatsapp-evolution:
+    image: koinon/backend:${KOINON_VERSION:?Set KOINON_VERSION to a committed Git revision}
+    command: ["celery", "-A", "app.celery_app.celery", "worker", "--loglevel=INFO", "--queues=whatsapp_evolution", "--concurrency=1", "--prefetch-multiplier=1", "--hostname=evolution@%h"]
+    env_file:
+      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/evolution-campaign-worker.env
+    environment:
+      KOINON_ENV: production
+      KOINON_CORS_ALLOWED_ORIGINS: ${KOINON_CORS_ALLOWED_ORIGINS:?Set the exact HTTPS origin, e.g. https://salmo23.tech}
+      KOINON_WHATSAPP_CONNECTIONS_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_COMMERCIAL_ENABLED: ${KOINON_EVOLUTION_COMMERCIAL_ENABLED:-false}
+      KOINON_EVOLUTION_CAMPAIGNS_ENABLED: ${KOINON_EVOLUTION_CAMPAIGNS_ENABLED:-false}
+      WHATSAPP_OUTBOUND_ENABLED: ${WHATSAPP_OUTBOUND_ENABLED:-false}
+      KOINON_EVOLUTION_BASE_URL: http://evolution-gateway:9100
+      KOINON_EVOLUTION_WEBHOOK_URL: http://evolution-gateway:9000/api/v1/communication/whatsapp/evolution/webhook
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set production Redis password}@redis:6379/0
+      CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:?Set production RabbitMQ user}:${RABBITMQ_DEFAULT_PASS:?Set production RabbitMQ password}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:?Set production RabbitMQ vhost}
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/1
+    depends_on:
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      evolution-gateway: { condition: service_healthy }
+    networks: [services, egress, evolution-campaign-gateway]
+    secrets: [db_ca]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=32m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { cpus: "0.35", memory: 384M, pids: 96 }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping -d evolution@$$(hostname) --timeout=3 2>/dev/null | grep -q pong"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  worker-evolution-scheduler:
+    image: koinon/backend:${KOINON_VERSION:?Set KOINON_VERSION to a committed Git revision}
+    command: ["celery", "-A", "app.celery_app.celery", "beat", "--loglevel=INFO", "--schedule=/tmp/evolution-celerybeat"]
+    env_file:
+      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/evolution-campaign-scheduler.env
+    environment:
+      KOINON_ENV: production
+      KOINON_CORS_ALLOWED_ORIGINS: ${KOINON_CORS_ALLOWED_ORIGINS:?Set the exact HTTPS origin}
+      KOINON_WHATSAPP_CONNECTIONS_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_COMMERCIAL_ENABLED: ${KOINON_EVOLUTION_COMMERCIAL_ENABLED:-false}
+      KOINON_EVOLUTION_CAMPAIGNS_ENABLED: ${KOINON_EVOLUTION_CAMPAIGNS_ENABLED:-false}
+      WHATSAPP_OUTBOUND_ENABLED: ${WHATSAPP_OUTBOUND_ENABLED:-false}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set production Redis password}@redis:6379/0
+      CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:?Set production RabbitMQ user}:${RABBITMQ_DEFAULT_PASS:?Set production RabbitMQ password}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:?Set production RabbitMQ vhost}
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/1
+    depends_on:
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    networks: [services]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 128M, pids: 64 }
+    healthcheck:
+      test: ["CMD", "test", "-s", "/tmp/evolution-celerybeat"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  evolution-gateway:
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes: [./deploy/production/evolution-gateway.Caddyfile:/etc/caddy/Caddyfile:ro]
+    networks: [evolution-provider, evolution-campaign-gateway]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+      - "/data:rw,noexec,nosuid,size=16m"
+      - "/config:rw,noexec,nosuid,size=16m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 48M, pids: 32 }
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9001/healthz"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    restart: unless-stopped
+
+networks:
+  evolution-provider:
+    external: true
+    name: koinon-evolution-provider
+  evolution-campaign-gateway:
+    name: koinon-evolution-campaign-gateway
+    internal: true
+
+secrets:
+  db_ca:
+    file: ${KOINON_DB_CA_HOST_FILE:?Set the host path of the production DB CA certificate}

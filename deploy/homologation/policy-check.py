@@ -28,8 +28,12 @@ PROD_TEXT = re.compile(r"/opt/koinon/|koinon/frontend|koinon/backend|koinon_(egr
                        r"koinon-isolated-e2e|/var/run/docker\.sock")
 WA_LAB = False   # True só com --wa-lab: aceita exatamente o overlay do laboratório e nada além dele
 WA_EVOLUTION_KEYS = {"KOINON_EVOLUTION_ENABLED", "KOINON_EVOLUTION_BASE_URL", "KOINON_EVOLUTION_ORIGIN", "KOINON_EVOLUTION_API_KEY",
-                     "KOINON_EVOLUTION_WEBHOOK_SECRET", "KOINON_EVOLUTION_WEBHOOK_URL"}
+                     "KOINON_EVOLUTION_WEBHOOK_SECRET", "KOINON_EVOLUTION_WEBHOOK_URL",
+                     "KOINON_EVOLUTION_COMMERCIAL_ENABLED"}
+WA_CHANNEL_KEYS = {"KOINON_WHATSAPP_CONNECTIONS_ENABLED", "KOINON_WHATSAPP_MOCK_ENABLED",
+                   "KOINON_WHATSAPP_SIMULATION_ENABLED"}
 WA_GATEWAY = "wa-gw"
+WA_GATEWAY_IMAGE = "docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
 WA_WEBHOOK_PATH = "/api/v1/communication/whatsapp/evolution/webhook"
 WA_BASE_URL = "http://wa-gw:9100"
 WA_WEBHOOK_URL = "http://wa-gw:9000" + WA_WEBHOOK_PATH
@@ -126,6 +130,8 @@ def check_compose(doc: dict) -> None:
         for key in env:
             if WA_LAB and name == "api" and key in WA_EVOLUTION_KEYS:
                 continue            # as únicas variáveis Evolution do perfil WA-LAB, e só na api (conferidas em check_wa_lab)
+            if WA_LAB and name in ("api", "web") and key in WA_CHANNEL_KEYS:
+                continue            # configuração explícita do perfil real; mock/simulação devem ficar desligados
             if WA_META and name == "api" and key in META_API_KEYS:
                 continue            # segredos do perfil WA-META, só na api (valores conferidos em check_wa_meta)
             if FORBIDDEN_ENV_KEYS.match(key):
@@ -134,8 +140,10 @@ def check_compose(doc: dict) -> None:
             if env.get("KOINON_ENV") != "test":
                 fail(f"{where}: KOINON_ENV deve ser 'test'")
         if name == "api":
-            provider = "evolution" if WA_LAB else "cloud" if WA_META else "mock"
-            expected = {"KOINON_WHATSAPP_CONNECTIONS_PROVIDER": provider, "KOINON_WHATSAPP_MOCK_ENABLED": "true"}
+            provider = "mock" if WA_LAB else "cloud" if WA_META else "mock"
+            mock_value = "false" if WA_LAB else "true"
+            expected = {"KOINON_WHATSAPP_CONNECTIONS_PROVIDER": provider,
+                        "KOINON_WHATSAPP_MOCK_ENABLED": mock_value}
             for key, value in expected.items():
                 if env.get(key) != value:
                     fail(f"{where}: {key} deve ser {value!r} ({'perfil WA-LAB: Evolution do laboratório' if WA_LAB else 'perfil WA-META: Meta Cloud API' if WA_META else 'WhatsApp somente Mock'})")
@@ -197,8 +205,8 @@ def check_wa_lab(services: dict, networks: dict) -> None:
         fail(f"{WA_GATEWAY}: sem portas publicadas, cap_add, ambiente ou depends_on")
     if gw.get("read_only") is not True:
         fail(f"{WA_GATEWAY}: read_only deve ser true")
-    if not str(gw.get("image", "")).startswith("caddy:"):
-        fail(f"{WA_GATEWAY}: imagem deve ser a mesma do Caddy da borda (caddy:<tag>)")
+    if gw.get("image") != WA_GATEWAY_IMAGE:
+        fail(f"{WA_GATEWAY}: use a imagem Caddy 2.11.9-alpine fixada por digest")
     mounts = []
     for vol in gw.get("volumes") or []:
         source = str(vol.get("source", "")) if isinstance(vol, dict) else str(vol).split(":", 1)[0]
@@ -209,6 +217,14 @@ def check_wa_lab(services: dict, networks: dict) -> None:
     env = env_of(services.get("api") or {})
     if env.get("KOINON_EVOLUTION_ENABLED") != "true":
         fail("api: KOINON_EVOLUTION_ENABLED deve ser 'true' no perfil WA-LAB")
+    if env.get("KOINON_EVOLUTION_COMMERCIAL_ENABLED") != "true":
+        fail("api: KOINON_EVOLUTION_COMMERCIAL_ENABLED deve ser 'true' somente no perfil WA-LAB real")
+    if env.get("KOINON_WHATSAPP_CONNECTIONS_ENABLED") != "true":
+        fail("api: KOINON_WHATSAPP_CONNECTIONS_ENABLED deve ser 'true' no perfil WA-LAB")
+    if env.get("KOINON_WHATSAPP_MOCK_ENABLED") != "false" or env.get("KOINON_WHATSAPP_SIMULATION_ENABLED") != "false":
+        fail("api: Mock e simulação devem permanecer 'false' no perfil WA-LAB real")
+    if env.get("KOINON_WHATSAPP_CONNECTIONS_PROVIDER") != "mock":
+        fail("api: o seletor legado deve permanecer 'mock'; a Central resolve o provedor pelo canal")
     if env.get("KOINON_EVOLUTION_BASE_URL") != WA_BASE_URL:
         fail(f"api: KOINON_EVOLUTION_BASE_URL deve ser {WA_BASE_URL} (a api só fala com o portão)")
     if env.get("KOINON_EVOLUTION_WEBHOOK_URL") != WA_WEBHOOK_URL:

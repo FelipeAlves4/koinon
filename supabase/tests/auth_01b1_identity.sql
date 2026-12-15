@@ -22,9 +22,10 @@ begin
       'public.community_announcement_reads'::regclass,'public.community_notification_reads'::regclass,
       'public.community_notification_watermarks'::regclass,
       'public.congregation_audit_log'::regclass);
-  -- AUTH, journeys, signup links, WhatsApp and LEGAL 01C; member FKs checked below.
-  if canonical_fks <> 33 then
-    raise exception 'expected 33 validated canonical FKs outside member tables, got %', canonical_fks;
+  -- AUTH, journeys, signup links, WhatsApp, campaign authorization audit and LEGAL 01C;
+  -- member-schema FKs are checked below.
+  if canonical_fks <> 34 then
+    raise exception 'expected 34 validated canonical FKs outside member tables, got %', canonical_fks;
   end if;
   select count(*) into member_fks from pg_constraint c
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace

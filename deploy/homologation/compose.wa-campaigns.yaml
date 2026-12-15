@@ -1,0 +1,146 @@
+# Runtime opcional de campanhas Evolution da homologação. Carregado somente por wa-campaigns.sh.
+# Broker e backend são exclusivos; worker só alcança o banco, esses serviços e o gateway Caddy autorizado.
+x-campaign-flags: &campaign-flags
+  KOINON_ENV: test
+  KOINON_CORS_ALLOWED_ORIGINS: ${HML_APP_ORIGIN}
+  KOINON_WHATSAPP_CONNECTIONS_ENABLED: "true"
+  KOINON_WHATSAPP_CONNECTIONS_PROVIDER: mock
+  KOINON_WHATSAPP_MOCK_ENABLED: "false"
+  KOINON_WHATSAPP_SIMULATION_ENABLED: "false"
+  WHATSAPP_OUTBOUND_ENABLED: "true"
+  KOINON_EVOLUTION_ENABLED: "true"
+  KOINON_EVOLUTION_COMMERCIAL_ENABLED: "true"
+  KOINON_EVOLUTION_CAMPAIGNS_ENABLED: "true"
+  CELERY_BROKER_URL: amqp://salmo23_hml_campaigns:${HML_WA_CAMPAIGN_BROKER_PASSWORD}@campaign-broker:5672/campaigns
+  CELERY_RESULT_BACKEND: redis://campaign-results:6379/1
+  REDIS_URL: redis://campaign-results:6379/0
+services:
+  # The web application owns campaign draft RPCs. Dispatch authorization stays
+  # disabled in homologation; the worker remains separately gated below.
+  web:
+    environment:
+      KOINON_WHATSAPP_CENTER_UI_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED: "true"
+      KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED: "false"
+
+  campaign-broker:
+    image: docker.io/library/rabbitmq:4.1.8-alpine
+    restart: "no"
+    environment:
+      RABBITMQ_DEFAULT_USER: salmo23_hml_campaigns
+      RABBITMQ_DEFAULT_PASS: ${HML_WA_CAMPAIGN_BROKER_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: campaigns
+    networks: [wa-campaign-broker]
+    read_only: true
+    user: "100:101"
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=32m"
+      - "/var/lib/rabbitmq:rw,noexec,nosuid,size=128m,uid=100,gid=101,mode=0770"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 4s
+      retries: 8
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 256M, pids: 96 }
+
+  campaign-results:
+    image: docker.io/library/redis:7.4.12-alpine3.22
+    restart: "no"
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    user: "999:1000"
+    networks: [wa-campaign-broker]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 8
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 96M, pids: 64 }
+
+  campaign-worker:
+    image: koinon-hml/backend:${HML_VERSION}
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+      args:
+        KOINON_VERSION: ${HML_VERSION}
+    command: ["celery", "-A", "app.celery_app.celery", "worker", "--loglevel=INFO", "--queues=whatsapp_evolution", "--concurrency=1", "--prefetch-multiplier=1", "--hostname=campaign@%h"]
+    environment:
+      <<: *campaign-flags
+      KOINON_WHATSAPP_DATABASE_URL: postgresql://koinon_center_local:${HML_CENTER_DB_PASSWORD}@db:5432/postgres
+      KOINON_WHATSAPP_IDEMPOTENCY_SECRET: ${HML_IDEMPOTENCY_SECRET}
+      KOINON_EVOLUTION_BASE_URL: http://wa-gw:9100
+      KOINON_EVOLUTION_ORIGIN: ${HML_WA_EVOLUTION_ORIGIN}
+      KOINON_EVOLUTION_API_KEY: ${HML_WA_EVOLUTION_API_KEY}
+      KOINON_EVOLUTION_WEBHOOK_SECRET: ${HML_WA_WEBHOOK_SECRET}
+      KOINON_EVOLUTION_WEBHOOK_URL: http://wa-gw:9000/api/v1/communication/whatsapp/evolution/webhook
+      KOINON_WHATSAPP_IDEMPOTENCY_SECRET_PREVIOUS: ${HML_WA_IDEMPOTENCY_SECRET_PREVIOUS:-}
+    depends_on:
+      campaign-broker: { condition: service_healthy }
+      campaign-results: { condition: service_healthy }
+      db: { condition: service_healthy }
+      wa-gw: { condition: service_healthy }
+    networks: [data, wa-campaign-broker, wa-worker-gateway]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=32m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; p=open('/proc/1/cmdline','rb').read(); sys.exit(0 if b'worker' in p and b'whatsapp_evolution' in p else 1)"]
+      interval: 15s
+      timeout: 3s
+      retries: 8
+      start_period: 30s
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 256M, pids: 96 }
+
+  campaign-scheduler:
+    image: koinon-hml/backend:${HML_VERSION}
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+      args:
+        KOINON_VERSION: ${HML_VERSION}
+    command: ["celery", "-A", "app.celery_app.celery", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    environment: *campaign-flags
+    depends_on:
+      campaign-broker: { condition: service_healthy }
+      campaign-results: { condition: service_healthy }
+      db: { condition: service_healthy }
+    networks: [wa-campaign-broker]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/tmp/celerybeat-schedule"]
+      interval: 20s
+      timeout: 4s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 128M, pids: 64 }
+
+  wa-gw:
+    networks:
+      wa-worker-gateway: {}
+
+networks:
+  wa-worker-gateway:
+    internal: true
+  wa-campaign-broker:
+    internal: true

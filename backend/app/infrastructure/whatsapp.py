@@ -232,6 +232,14 @@ class PostgresWhatsAppStore:
         result = self._call("select koinon_whatsapp.claim_send(%s)", [mock])
         return result if isinstance(result, dict) else None
 
+    def claim_evolution_campaign(self) -> dict[str, Any] | None:
+        result = self._call("select koinon_whatsapp.evolution_campaign_claim_serialized()", [])
+        return result if isinstance(result, dict) else None
+
+    def release_evolution_campaign(self, outbox_id: str, error: str) -> None:
+        self._call("select koinon_whatsapp.evolution_campaign_release(%s::uuid, %s)",
+                   [outbox_id, error])
+
     def record_send(self, message_id: str, result: SendResult) -> None:
         self._call("select koinon_whatsapp.record_send(%s::uuid, %s, %s, %s)",
                    [message_id, result.outcome, result.message_id, result.error_code])

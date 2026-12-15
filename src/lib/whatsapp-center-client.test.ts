@@ -15,8 +15,17 @@ describe("center client", () => {
   });
   it("keeps the server error code and never leaks other fields", async () => {
     const api = createCenterApi(ORG, reply(409, { error: "idempotency_conflict", detail: "secret" }) as unknown as typeof fetch);
-    const result = await api.create();
+    const result = await api.create("evolution");
     expect(result).toEqual({ ok: false, status: 409, error: "idempotency_conflict" });
+  });
+  it("sends only the selected provider when creating a channel", async () => {
+    const seen: { url: string; init: RequestInit }[] = [];
+    const api = createCenterApi(ORG, (async (url: string, init: RequestInit) => {
+      seen.push({ url, init }); return new Response("{}", { status: 201 });
+    }) as unknown as typeof fetch);
+    await api.create("evolution");
+    expect(seen[0].url).toBe(`/api/v1/communication/organizations/${ORG}/channels`);
+    expect(seen[0].init.body).toBe(JSON.stringify({ provider: "evolution" }));
   });
   it("reports network failures and aborts distinctly", async () => {
     const down = createCenterApi(ORG, (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch);

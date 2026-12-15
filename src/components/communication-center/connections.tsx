@@ -16,8 +16,15 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pairing, setPairing] = useState<Channel | null>(null);
+  const [providers, setProviders] = useState<("mock" | "cloud" | "evolution")[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const live = channels.some(isLive);
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.providers(controller.signal).then(result => {
+      if (!controller.signal.aborted) setProviders(result.ok ? result.data.items.map(item => item.provider) : []);
+    });
+    return () => controller.abort();
+  }, [api]);
 
   async function run(name: string, action: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) {
     if (busy) return;
@@ -32,10 +39,17 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   return <div className="cc-stack">
     <section className="cc-card">
       <div className="cc-row">
-        <div><h2>Conexões</h2><p className="cc-note">Uma conexão ativa por igreja. Desconectar libera o espaço para uma nova.</p></div>
-        <Button disabled={live || busy !== null} onClick={() => run("create", () => api.create(), "Conexão criada. Confira o estado abaixo.")}>{busy === "create" ? "Criando…" : "Criar conexão"}</Button>
+        <div><h2>Conexões</h2><p className="cc-note">Escolha o provedor autorizado para esta igreja. Cada conexão mantém seu histórico e suas credenciais separados.</p></div>
+        <div className="cc-actions">
+          {providers === null ? <span className="cc-note" role="status">Verificando provedores…</span>
+            : providers.length === 0 ? <span className="cc-note">Nenhum provedor está disponível para esta igreja.</span>
+            : providers.map(provider => {
+              const occupied = channels.some(channel => channel.provider === provider && isLive(channel));
+              const label = provider === "cloud" ? "Conectar Meta Cloud API" : provider === "evolution" ? "Conectar Evolution" : "Criar conexão simulada";
+              return <Button key={provider} disabled={occupied || busy !== null} onClick={() => run(`create-${provider}`, () => api.create(provider), "Conexão criada. Confira o estado abaixo.")}>{busy === `create-${provider}` ? "Conectando…" : label}</Button>;
+            })}
+        </div>
       </div>
-      {live && <p className="cc-note">Já existe uma conexão ativa; desconecte-a para criar outra.</p>}
       <p className={message?.tone === "error" ? "cc-alert" : "cc-ok"} role={message?.tone === "error" ? "alert" : "status"}>{message?.text}</p>
     </section>
     {channels.length === 0 ? <section className="cc-card" role="status"><h2>Nenhuma conexão</h2><p>Crie a primeira conexão para começar.</p></section>
@@ -48,11 +62,15 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
           <span className={`cc-badge cc-state-${channel.state}`}>{channelStateLabels[channel.state]}</span>
         </div>
         {channel.simulated && <p className="cc-note">Conexão de demonstração: não usa um número real.</p>}
+        {channel.provider === "evolution" && <p className="cc-alert">Evolution usa um provedor não oficial baseado no WhatsApp Web. Há risco de desconexão ou bloqueio pela plataforma. Use somente com autorização e consentimento dos destinatários.</p>}
+        {channel.phoneNumber && <p className="cc-note">WhatsApp conectado: <strong>+{channel.phoneNumber}</strong></p>}
+        {channel.sendingPaused && <p className="cc-alert" role="status">Envios pausados. Nenhuma mensagem nova será enviada por este canal.</p>}
         {isOfficial(channel) && <p className="cc-note">Número oficial da sua igreja na Meta, configurado pela equipe Salmo23. O token nunca aparece aqui. Atualizar o estado confere a conta na Meta.</p>}
         {failureText(channel) && <p className="cc-alert" role="status">{failureText(channel)}</p>}
         <div className="cc-actions">
           <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run(`r-${channel.id}`, () => api.refresh(channel.id), "Estado atualizado.")}>Atualizar estado</Button>
-          {canPair(channel) && <Button size="sm" disabled={busy !== null} onClick={() => setPairing(channel)}>Parear</Button>}
+          {canPair(channel) && <Button size="sm" disabled={busy !== null} onClick={() => setPairing(channel)}>{channel.state === "disconnected" ? "Reconectar" : "Parear"}</Button>}
+          {!channel.simulated && <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run(`pause-${channel.id}`, () => api.pause(channel.id, !channel.sendingPaused), channel.sendingPaused ? "Envios retomados." : "Envios pausados.")}>{channel.sendingPaused ? "Retomar envios" : "Pausar envios"}</Button>}
           {canDisconnect(channel) && confirming !== channel.id && <Button variant="danger" size="sm" disabled={busy !== null} onClick={() => setConfirming(channel.id)}>Desconectar</Button>}
         </div>
         {confirming === channel.id && <div className="cc-confirm" role="group" aria-label="Confirmar desconexão">
@@ -65,8 +83,9 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   </div>;
 }
 
-export const POLL_MS = 3000;
+export const POLL_MS = 6000;
 export const MAX_POLL_MS = 5 * 60 * 1000;
+export const MAX_POLL_ATTEMPTS = 50;
 
 export function PairingDialog({ api, channel, simulationEnabled, onClose, onChanged }: {
   api: CenterApi; channel: Channel; simulationEnabled: boolean; onClose: () => void; onChanged: () => Promise<void> | void;
@@ -78,6 +97,7 @@ export function PairingDialog({ api, channel, simulationEnabled, onClose, onChan
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
   const [round, setRound] = useState(0);
+  const [pollLimitReached, setPollLimitReached] = useState(false);
   const connected = state === "connected";
 
   // A fresh code on open and on "Novo pareamento"; aborted if the dialog closes meanwhile.
@@ -98,13 +118,21 @@ export function PairingDialog({ api, channel, simulationEnabled, onClose, onChan
     const started = Date.now();
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
     const tick = async () => {
-      if (!alive || Date.now() - started > MAX_POLL_MS) return;
-      const result = await api.get(channel.id, controller.signal);
+      if (!alive || Date.now() - started > MAX_POLL_MS || attempts >= MAX_POLL_ATTEMPTS) {
+        if (alive) setPollLimitReached(true);
+        return;
+      }
+      attempts += 1;
+      const result = await api.refresh(channel.id, controller.signal);
       if (!alive) return;
       if (result.ok) {
         setState(result.data.state);
         if (["connected", "failed", "disconnected"].includes(result.data.state)) { void onChanged(); return; }
+      } else {
+        setError(messageFor(result.error));
+        if (result.status === 429) return;
       }
       timer = setTimeout(() => void tick(), POLL_MS);
     };
@@ -119,7 +147,12 @@ export function PairingDialog({ api, channel, simulationEnabled, onClose, onChan
 
   const left = secondsLeft(pairing?.expiresAt ?? null, now);
   const expired = left === 0;
-  const image = useMemo(() => pairing && !expired ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg(pairing.code))}` : null, [pairing, expired]);
+  const image = useMemo(() => {
+    if (!pairing || expired) return null;
+    return pairing.code.startsWith("data:image/")
+      ? pairing.code
+      : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg(pairing.code))}`;
+  }, [pairing, expired]);
 
   const complete = useCallback(async () => {
     setCompleting(true);
@@ -142,13 +175,14 @@ export function PairingDialog({ api, channel, simulationEnabled, onClose, onChan
         {error && <p className="cc-alert" role="alert">{error}</p>}
         {image && <figure className="cc-qr">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="Código de pareamento de demonstração" width={200} height={200}/>
+          <img src={image} alt={pairing?.simulated ? "QR Code de demonstração" : "QR Code para conectar o WhatsApp"} width={200} height={200}/>
           {pairing?.simulated && <figcaption><strong>QR SIMULADO — demonstração.</strong> Este código não conecta nenhum WhatsApp real.</figcaption>}
         </figure>}
-        {pairing && <p className="cc-note" aria-live="polite">{expired ? "Código expirado." : left === null ? "" : `Expira em ${left}s.`}</p>}
+        {pairing && <p className="cc-note" aria-live="polite">{expired ? "Este QR Code expirou nesta tela. Gere um novo para continuar." : left === null ? "" : `Esta tela ocultará o QR Code em ${left}s; o WhatsApp pode invalidá-lo antes.`}</p>}
+        {pollLimitReached && <p className="cc-note" role="status">A consulta automática foi pausada após 5 minutos. Feche e abra o pareamento para iniciar uma nova consulta.</p>}
         <div className="cc-actions cc-pairing-actions">
           {simulationEnabled && channel.simulated && <Button size="sm" disabled={completing || loading} onClick={() => void complete()}>{completing ? "Concluindo…" : "Concluir pareamento simulado"}</Button>}
-          <Button variant="secondary" size="sm" disabled={loading} onClick={() => { setLoading(true); setError(null); setRound(value => value + 1); }}>Novo pareamento</Button>
+          <Button variant="secondary" size="sm" disabled={loading} onClick={() => { setLoading(true); setError(null); setPairing(null); setRound(value => value + 1); }}>Novo QR Code</Button>
           <Button variant="ghost" size="sm" onClick={onClose}>Fechar</Button>
         </div>
         {simulationEnabled && channel.simulated && <p className="cc-note">Concluir o pareamento simulado apenas marca a conexão de demonstração como conectada; nenhum WhatsApp real é conectado.</p>}

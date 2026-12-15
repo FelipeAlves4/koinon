@@ -78,6 +78,7 @@ class ConnectionInfo:
     external_id: str
     state: ConnectionState
     failure_code: str | None = None
+    phone_number: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

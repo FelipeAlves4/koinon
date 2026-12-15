@@ -18,7 +18,7 @@ import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from typing import Any, Protocol
 from urllib.parse import quote, urlsplit
@@ -50,6 +50,7 @@ _MAX_RESPONSE = 1_048_576
 WEBHOOK_EVENTS = ("CONNECTION_UPDATE", "MESSAGES_UPSERT", "MESSAGES_UPDATE", "QRCODE_UPDATED")
 INTEGRATION = "WHATSAPP-BAILEYS"
 CREATE_TIMEOUT_SECONDS = 30.0
+PAIRING_QR_LEASE_SECONDS = 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,7 +206,7 @@ class EvolutionProvider:
         # The server waits ~5 s for the QR before answering: allow more than the default.
         body = self._call("POST", "/instance/create", {
             "instanceName": name, "integration": INTEGRATION, "qrcode": True},
-            timeout=max(self._timeout, CREATE_TIMEOUT_SECONDS))
+            uncertain_on_failure=True, timeout=max(self._timeout, CREATE_TIMEOUT_SECONDS))
         # The response also carries the instance token: it is discarded on purpose.
         if not isinstance(body, dict) or not isinstance(body.get("instance"), dict):
             raise ProviderProtocolError()
@@ -215,8 +216,24 @@ class EvolutionProvider:
             external_id, ConnectionState.AWAITING_PAIRING if has_qr else ConnectionState.CONNECTING)
 
     def get_connection_status(self, external_id: str) -> ConnectionInfo:
-        body = self._call("GET", f"/instance/connectionState/{self._instance(external_id)}")
-        return ConnectionInfo(external_id, _state(_nested(body, "instance", "state")))
+        name = self._instance(external_id)
+        body = self._call("GET", f"/instance/connectionState/{name}")
+        state = _state(_nested(body, "instance", "state"))
+        phone_number = None
+        if state is ConnectionState.CONNECTED:
+            # Read only the selected instance and only the owner identity. The fetch response
+            # also contains provider API keys, so it is never logged or returned wholesale.
+            instances = self._call("GET", f"/instance/fetchInstances?instanceName={name}")
+            if isinstance(instances, list):
+                for item in instances:
+                    if isinstance(item, dict) and item.get("instanceName") == external_id:
+                        owner = item.get("owner")
+                        if isinstance(owner, str):
+                            digits = re.sub(r"\D", "", owner)
+                            if 8 <= len(digits) <= 15:
+                                phone_number = digits
+                        break
+        return ConnectionInfo(external_id, state, phone_number=phone_number)
 
     def get_pairing_qr(self, external_id: str) -> PairingQr:
         body = self._call("GET", f"/instance/connect/{self._instance(external_id)}")
@@ -225,7 +242,13 @@ class EvolutionProvider:
         code = body.get("code")
         if isinstance(code, str) and code:
             # Real pairing material: transient, and the caller must not log or cache it.
-            return PairingQr(code, simulated=False)
+            image = body.get("base64")
+            payload = (
+                image if image.startswith("data:image/") else f"data:image/png;base64,{image}"
+            ) if isinstance(image, str) and image else code
+            return PairingQr(payload, simulated=False,
+                             expires_at=datetime.now(UTC) + timedelta(
+                                 seconds=PAIRING_QR_LEASE_SECONDS))
         instance = body.get("instance")
         if isinstance(instance, dict) and instance.get("state") == "open":
             raise ProviderRejected("already_connected")   # connect on an open instance
