@@ -3,6 +3,7 @@
 -- the underlying pilot table remains inaccessible to API and worker logins.
 grant execute on function koinon_private.evolution_campaign_pilot_enabled(uuid)
   to koinon_whatsapp_gateway;
+grant usage on schema koinon_private to koinon_whatsapp_gateway;
 
 -- The organization pilot alone is not enough to authorize an individual send. Keep the
 -- recipient allowlist private, expiring, and separately auditable under that pilot.
