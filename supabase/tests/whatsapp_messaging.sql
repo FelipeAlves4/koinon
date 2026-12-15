@@ -440,14 +440,14 @@ select pg_temp.ensure(not exists (select 1 from koinon_whatsapp.credentials
   where organization_id = '11111111-1111-4111-8111-111111111111'), 'credential erased');
 
 -- 9. Evolution campaigns use the same outbox and the provider-neutral channel ledger.
-set local role koinon_whatsapp_gateway;
-insert into wa values ('evolution_channel', koinon_whatsapp.channel_register(
-  '11111111-1111-4111-8111-111111111111', 'evolution', 'evolution-campaign-01')::text);
-reset role;
 insert into koinon_whatsapp.evolution_campaign_pilots
   (organization_id, enabled, authorized_by, reason, valid_until)
 values ('11111111-1111-4111-8111-111111111111', true, 'CI synthetic operator',
   'Synthetic campaign runtime authorization', now() + interval '1 day');
+set local role koinon_whatsapp_gateway;
+insert into wa values ('evolution_channel', koinon_whatsapp.channel_register(
+  '11111111-1111-4111-8111-111111111111', 'evolution', 'evolution-campaign-01')::text);
+reset role;
 set local role koinon_whatsapp_gateway;
 select koinon_whatsapp.channel_set_state(
   (select value::uuid from wa where name = 'evolution_channel'),
