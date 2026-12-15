@@ -31,6 +31,12 @@ end$$;
 grant execute on all functions in schema pg_temp
   to authenticated, anon, koinon_whatsapp_gateway, koinon_whatsapp_operator;
 
+-- The runtime pilot is explicit and tenant scoped in CI just as it is in production.
+insert into koinon_whatsapp.evolution_campaign_pilots
+  (organization_id, enabled, authorized_by, reason, valid_until)
+values ('22222222-2222-4222-8222-222222222222', true, 'isolated CI fixture',
+        'Synthetic tenant authorization for provider isolation checks.', now() + interval '1 hour');
+
 -- WhatsApp Foundation 01 (provider channels). Not executed locally: no Docker here; the CI
 -- job auth-stack-smoke / isolated SQL is the first run.
 set local role koinon_whatsapp_gateway;
@@ -38,6 +44,9 @@ select pg_temp.ensure(koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'mock', 's23-mock-one') is not null, 'register A');
 select koinon_whatsapp.channel_register(
   '22222222-2222-4222-8222-222222222222', 'evolution', 's23-evo-two');
+select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
+  '11111111-1111-4111-8111-111111111111', 'evolution', 's23-evo-not-pilot')$q$,
+  'Evolution pilot is not authorized');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
   '22222222-2222-4222-8222-222222222222', 'mock', 's23-mock-one')$q$,
   'whatsapp_channels_provider_external_instance_id_key');

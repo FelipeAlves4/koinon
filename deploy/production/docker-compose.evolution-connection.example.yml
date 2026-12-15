@@ -1,0 +1,46 @@
+# QR/connectivity only. Campaign worker and scheduler are intentionally absent.
+# Compose with docker-compose.production.yml and this overlay; use Evolution 2.3.8 stack separately.
+services:
+  api:
+    env_file:
+      - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/evolution-connection-api.env
+    environment:
+      KOINON_WHATSAPP_CONNECTIONS_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_WHATSAPP_CONNECTIONS_PROVIDER: evolution
+      KOINON_EVOLUTION_ENABLED: ${KOINON_EVOLUTION_ENABLED:-false}
+      KOINON_EVOLUTION_COMMERCIAL_ENABLED: ${KOINON_EVOLUTION_COMMERCIAL_ENABLED:-false}
+      KOINON_EVOLUTION_SINGLE_SEND_ENABLED: ${KOINON_EVOLUTION_SINGLE_SEND_ENABLED:-false}
+      KOINON_EVOLUTION_CAMPAIGNS_ENABLED: "false"
+      WHATSAPP_OUTBOUND_ENABLED: "false"
+      KOINON_EVOLUTION_BASE_URL: http://evolution-gateway:9100
+      KOINON_EVOLUTION_WEBHOOK_URL: http://evolution-gateway:9000/api/v1/communication/whatsapp/evolution/webhook
+    networks: [ingress, frontend_api, services, egress, evolution-provider, evolution-gateway]
+
+  evolution-gateway:
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes: [./deploy/production/evolution-gateway.Caddyfile:/etc/caddy/Caddyfile:ro]
+    networks: [evolution-provider, evolution-gateway]
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,size=16m"
+      - "/data:rw,noexec,nosuid,size=16m"
+      - "/config:rw,noexec,nosuid,size=16m"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { cpus: "0.10", memory: 48M, pids: 32 }
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9001/healthz"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    restart: unless-stopped
+
+networks:
+  evolution-provider:
+    external: true
+    name: koinon-evolution-provider
+  evolution-gateway:
+    name: koinon-evolution-gateway
+    internal: true

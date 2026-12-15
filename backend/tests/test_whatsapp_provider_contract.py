@@ -148,6 +148,29 @@ def test_evolution_commercial_gate_is_separate_and_off_by_default(monkeypatch) -
     )
 
 
+def test_production_evolution_visibility_is_scoped_to_a_live_pilot(monkeypatch) -> None:
+    configured = replace(
+        settings(
+            monkeypatch,
+            wa_connections_enabled=True,
+            environment="production",
+            evolution_enabled=True,
+            evolution_commercial_enabled=True,
+            evolution_base_url="https://evo.example.test",
+            evolution_api_key=KEY,
+            evolution_origin="https://api.example.test",
+            evolution_webhook_url="https://api.example.test/webhook",
+        ),
+        wa_connections_provider="evolution",
+    )
+    resolver = ChannelProviderResolver(
+        configured, evolution_pilot_authorized=lambda organization_id: organization_id == "pilot"
+    )
+
+    assert resolver.available_for("pilot") == ["evolution"]
+    assert resolver.available_for("another-org") == []
+
+
 def test_invalid_provider_name_is_rejected_at_startup(monkeypatch) -> None:
     monkeypatch.setenv("KOINON_ENV", "test")
     monkeypatch.setenv("KOINON_WHATSAPP_CONNECTIONS_PROVIDER", "baileys")

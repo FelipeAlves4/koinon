@@ -214,17 +214,20 @@ def _wire_channels(app: Flask, settings: Settings) -> None:
 
     mock_state = PostgresMockState(settings.whatsapp_database_url)
     cloud_binding = PostgresCloudBinding(settings.whatsapp_database_url)
+    channel_store = PostgresChannelStore(settings.whatsapp_database_url)
     provider_resolver = ChannelProviderResolver(
-        settings, mock_state=mock_state, cloud_binding=cloud_binding)
+        settings, mock_state=mock_state, cloud_binding=cloud_binding,
+        evolution_pilot_authorized=channel_store.evolution_pilot_authorized)
     secrets = tuple(s for s in (settings.wa_idempotency_secret,
                                 settings.wa_idempotency_secret_previous) if s)
     app.extensions["koinon_channel_service"] = ChannelService(
         provider_resolver,
-        PostgresChannelStore(settings.whatsapp_database_url),
+        channel_store,
         PostgresRecipientPolicy(settings.whatsapp_database_url),
         templates=cloud_binding,
         fingerprint_secrets=secrets,
         simulation_enabled=settings.wa_simulation_enabled,
         webhook_url=settings.evolution_webhook_url,
         webhook_secret=settings.evolution_webhook_secret,
+        evolution_single_send_enabled=settings.evolution_single_send_enabled,
     )

@@ -77,6 +77,7 @@ _SEND_ERRORS: dict[str, tuple[str, int]] = {
     "recipient_policy_unavailable": ("dependency_unavailable", 503),
     "idempotency_unavailable": ("dependency_unavailable", 503),
     "sending_paused": ("sending_paused", 423),
+    "single_send_disabled": ("module_unavailable", 503),
 }
 _CAPABILITIES: dict[str, Capabilities] = {
     "mock": MockWhatsAppProvider.capabilities,

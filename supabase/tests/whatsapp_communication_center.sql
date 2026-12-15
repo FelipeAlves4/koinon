@@ -31,6 +31,11 @@ end$$;
 grant execute on all functions in schema pg_temp
   to authenticated, anon, koinon_whatsapp_gateway, koinon_whatsapp_operator;
 
+insert into koinon_whatsapp.evolution_campaign_pilots
+  (organization_id, enabled, authorized_by, reason, valid_until)
+values ('11111111-1111-4111-8111-111111111111', true, 'isolated CI fixture',
+        'Synthetic tenant authorization for provider channel checks.', now() + interval '1 hour');
+
 -- WhatsApp Foundation 01 (provider channels). Not executed locally: no Docker here; the CI
 -- job auth-stack-smoke / isolated SQL is the first run.
 
@@ -50,7 +55,9 @@ values
   ('e1000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111',
    '31111111-1111-4111-8111-111111111111', 'Cc Telefone Invalido', 'membro', '+55111234'),
   ('e1000000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111',
-   '31111111-1111-4111-8111-111111111111', 'Cc Arquivada', 'arquivado', '+5511960000105');
+   '31111111-1111-4111-8111-111111111111', 'Cc Arquivada', 'arquivado', '+5511960000105'),
+  ('e1000000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111',
+   '31111111-1111-4111-8111-111111111111', 'Cc Outro Consentido', 'membro', '+5511960000107');
 insert into public.people (id, organization_id, congregation_id, name, status, phone)
 select 'e2000000-0000-4000-8000-000000000006', '22222222-2222-4222-8222-222222222222',
        c.id, 'Cc Outra Igreja', 'membro', '+5511960000106'
@@ -61,6 +68,10 @@ insert into public.communication_preferences
 select '11111111-1111-4111-8111-111111111111', ('e1000000-0000-4000-8000-00000000000' || n)::uuid,
        'whatsapp', 'comunicados', true, now()
 from generate_series(1, 5) n where n <> 2;
+insert into public.communication_preferences
+  (organization_id, person_id, channel, purpose, allowed, recorded_at)
+values ('11111111-1111-4111-8111-111111111111',
+        'e1000000-0000-4000-8000-000000000007', 'whatsapp', 'comunicados', true, now());
 insert into koinon_whatsapp.contacts (organization_id, phone_key, opted_out_at)
 values ('11111111-1111-4111-8111-111111111111',
         koinon_whatsapp.phone_key('+5511960000103'), now());
@@ -106,6 +117,35 @@ insert into cc values ('mock', koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'mock', 's23-cc-mock-one')::text);
 insert into cc values ('real', koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'evolution', 's23-cc-real-one')::text);
+select pg_temp.ensure(koinon_private.evolution_campaign_pilot_enabled(
+  '11111111-1111-4111-8111-111111111111'), 'pilot is visible to gateway role');
+select pg_temp.ensure(not koinon_private.evolution_campaign_pilot_enabled(
+  '22222222-2222-4222-8222-222222222222'), 'another organization has no pilot');
+insert into koinon_whatsapp.evolution_campaign_pilot_recipients
+  (organization_id, person_id, authorized_by, reason, valid_until)
+values ('11111111-1111-4111-8111-111111111111',
+        'e1000000-0000-4000-8000-000000000001', 'isolated CI fixture',
+        'Synthetic explicit recipient authorization for the test.', now() + interval '1 hour');
+select koinon_whatsapp.channel_set_state((select value::uuid from cc where name = 'real'),
+  '11111111-1111-4111-8111-111111111111', 'connected', null);
+select pg_temp.ensure((koinon_whatsapp.channel_message_begin(
+  (select value::uuid from cc where name = 'real'), '11111111-1111-4111-8111-111111111111',
+  'evolution-authorized-1', 'e1000000-0000-4000-8000-000000000001', 'comunicados', 12,
+  repeat('e', 64), 1::smallint, array[]::text[]) ->> 'created')::boolean,
+  'Evolution allows only the explicitly listed consented recipient');
+select pg_temp.ensure((koinon_whatsapp.channel_message_begin(
+  (select value::uuid from cc where name = 'real'), '11111111-1111-4111-8111-111111111111',
+  'evolution-unauthorized-2', 'e1000000-0000-4000-8000-000000000007', 'comunicados', 12,
+  repeat('f', 64), 1::smallint, array[]::text[]) ->> 'error') = 'recipient_not_authorized',
+  'another consented recipient is blocked by the pilot allowlist');
+update koinon_whatsapp.evolution_campaign_pilot_recipients set enabled = false
+where organization_id = '11111111-1111-4111-8111-111111111111'
+  and person_id = 'e1000000-0000-4000-8000-000000000001';
+select pg_temp.ensure((koinon_whatsapp.channel_message_begin(
+  (select value::uuid from cc where name = 'real'), '11111111-1111-4111-8111-111111111111',
+  'evolution-expired-3', 'e1000000-0000-4000-8000-000000000001', 'comunicados', 12,
+  repeat('a', 64), 1::smallint, array[]::text[]) ->> 'error') = 'recipient_not_authorized',
+  'revoked test recipient is blocked');
 select pg_temp.ensure(koinon_whatsapp.mock_create('s23-cc-mock-one') = 'awaiting_pairing',
   'mock instance created');
 select pg_temp.ensure(koinon_whatsapp.mock_create('s23-cc-mock-one') = 'awaiting_pairing',
