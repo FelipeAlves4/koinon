@@ -1,7 +1,8 @@
 name: Campaign runtime diagnostic
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [release/salmo23-v1]
 
 permissions:
   contents: read
