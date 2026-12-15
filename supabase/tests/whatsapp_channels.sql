@@ -54,7 +54,7 @@ select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
   '11111111-1111-4111-8111-111111111111', 'mock', 's23-mock-dup')$q$,
   'whatsapp_channel_live_unique');
 select pg_temp.expect_error($q$select koinon_whatsapp.channel_register(
-  '11111111-1111-4111-8111-111111111111', 'evolution', '../bad')$q$, 'external_instance_id');
+  '22222222-2222-4222-8222-222222222222', 'evolution', '../bad')$q$, 'external_instance_id');
 reset role;
 
 -- Isolation: a manager reads only the tenants they manage; direct writes are denied.
