@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -54,6 +55,54 @@ def main() -> None:
         "sha256:0f742e6877a7f1dfd8cd0d1af4911fda2f917fe89f7efde733b30c2b8a7ee8dd"
     )
     print("PASS production Evolution proxy-only network; private data services; no published ports")
+
+    with tempfile.TemporaryDirectory(prefix="salmo23-evolution-compose-") as config_dir:
+        config = Path(config_dir)
+        (config / "api.env").write_text(
+            "SUPABASE_URL=https://supabase.invalid\n"
+            "SUPABASE_PUBLISHABLE_KEY=synthetic\n"
+            "SUPABASE_JWT_ISSUER=https://supabase.invalid/auth/v1\n",
+            encoding="utf-8",
+        )
+        for name in ("frontend.env", "worker.env", "evolution-connection-api.env"):
+            (config / name).write_text("SYNTHETIC_CI=true\n", encoding="utf-8")
+        env = os.environ.copy()
+        env.update({
+            "KOINON_CONFIG_DIR": config_dir,
+            "KOINON_VERSION": "synthetic",
+            "NEXT_PUBLIC_SUPABASE_URL": "https://supabase.invalid",
+            "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "synthetic",
+            "KOINON_CORS_ALLOWED_ORIGINS": "https://salmo23.tech",
+            "REDIS_PASSWORD": "synthetic",
+            "RABBITMQ_DEFAULT_USER": "synthetic",
+            "RABBITMQ_DEFAULT_PASS": "synthetic",
+            "RABBITMQ_DEFAULT_VHOST": "synthetic",
+        })
+        completed = subprocess.run(
+            [
+                "docker", "compose", "-p", "koinon-validation",
+                "-f", "docker-compose.production.yml",
+                "-f", "deploy/production/docker-compose.evolution-connection.example.yml",
+                "config", "--format", "json",
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+        application = json.loads(completed.stdout)["services"]
+        api_networks = set(application["api"]["networks"])
+        gateway_networks = set(application["evolution-gateway"]["networks"])
+        assert "evolution-gateway" in api_networks
+        assert "evolution-provider" not in api_networks
+        assert gateway_networks == {"evolution-gateway", "evolution-provider"}
+        assert not application["evolution-gateway"].get("ports")
+        api_flags = application["api"]["environment"]
+        assert api_flags["KOINON_EVOLUTION_CAMPAIGNS_ENABLED"] == "false"
+        assert api_flags["WHATSAPP_OUTBOUND_ENABLED"] == "false"
+        assert api_flags["KOINON_EVOLUTION_SINGLE_SEND_ENABLED"] == "false"
+        print("PASS production API reaches Evolution only through the private restricted gateway")
 
 
 if __name__ == "__main__":
