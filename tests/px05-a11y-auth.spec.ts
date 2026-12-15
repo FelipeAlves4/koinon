@@ -23,6 +23,20 @@ async function scan(page: Page, role: string, scenario: string, width: number) {
   rows.push({ role, scenario, width, violations: await runAxe(page) });
 }
 
+async function gotoAfterTransientAbort(page: Page, url: string) {
+  let response;
+  try {
+    response = await page.goto(url);
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes("net::ERR_ABORTED")) throw error;
+    // Next dev occasionally aborts a streamed response while the preceding axe scan settles.
+    // Retry once, then require a successful document response and continue all assertions/scans.
+    await page.waitForTimeout(300);
+    response = await page.goto(url);
+  }
+  expect(response?.status(), `Navigation failed for ${url}`).toBe(200);
+}
+
 test.describe("PX 05 · axe nas rotas autenticadas", () => {
   test.skip(!password, "Pilha Supabase descartável não configurada");
   test.setTimeout(600_000);
@@ -78,7 +92,7 @@ test.describe("PX 05 · axe nas rotas autenticadas", () => {
       const pair = page.getByRole("button", { name: "Parear" });
       if (await pair.count()) { await pair.first().click(); await expect(page.getByRole("dialog", { name: "Parear conexão" })).toBeVisible(); await scan(page, "gestor", "central-pareamento", 390); }
     }
-    await page.goto(`/area/cuidado?org=${alpha}`);
+    await gotoAfterTransientAbort(page, `/area/cuidado?org=${alpha}`);
     for (const label of ["Acompanhamento legado", "Jornadas personalizadas"]) { const b = page.getByRole("button", { name: label }); if (await b.count()) { await b.first().click(); await scan(page, "gestor", `cuidado-${label}`, 390); } }
   });
 
