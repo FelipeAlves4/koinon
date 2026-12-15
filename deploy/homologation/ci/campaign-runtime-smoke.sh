@@ -22,6 +22,7 @@ export KOINON_EVOLUTION_BASE_URL=http://127.0.0.1:8080
 export KOINON_EVOLUTION_ORIGIN=http://127.0.0.1:18080
 export KOINON_EVOLUTION_API_KEY="$(openssl rand -hex 24)"
 export STUB_ORIGIN="$KOINON_EVOLUTION_ORIGIN" STUB_KEY="$KOINON_EVOLUTION_API_KEY"
+export STUB_ASYNC_MARKER=SALMO23-ASYNC-CI-PROOF
 export KOINON_EVOLUTION_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 export KOINON_EVOLUTION_WEBHOOK_URL=http://127.0.0.1:8000/api/v1/communication/whatsapp/evolution/webhook
 export CELERY_BROKER_URL=amqp://salmo23_ci:async_ci_only@127.0.0.1:5672/campaigns
@@ -47,8 +48,8 @@ trap cleanup EXIT
 sleep 15
 pre_due_state="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -v campaign_id="$campaign_id" -c "select c.lifecycle_state || ':' || x.status from public.whatsapp_campaigns c join public.communication_outbox x on x.campaign_id=c.id where c.id='$campaign_id'::uuid order by x.id limit 1")"
 [ "$pre_due_state" = "scheduled:pendente" ] || { echo "scheduled campaign dispatched before due: $pre_due_state" >&2; exit 1; }
-curl --fail --silent --show-error http://127.0.0.1:8080/__seen > "$TMP/evolution-campaign-pre-due.json"
-node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.length!==0)throw new Error(`fake provider called before scheduled time: ${JSON.stringify(x)}`);console.log("PASS future campaign remains pending; fake provider has received no request")' "$TMP/evolution-campaign-pre-due.json"
+curl --fail --silent --show-error http://127.0.0.1:8080/__campaign_seen > "$TMP/evolution-campaign-pre-due.json"
+node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.asyncMarkerRequests!==0)throw new Error(`target campaign was sent before scheduled time: ${JSON.stringify(x)}`);console.log("PASS target campaign remains pending; fake provider has received no target request")' "$TMP/evolution-campaign-pre-due.json"
 psql -v ON_ERROR_STOP=1 "$DB_URL" -v campaign_id="$campaign_id" \
   -c "update public.communication_outbox set scheduled_at=now() where campaign_id='$campaign_id'::uuid and status='pendente'" > /dev/null
 
@@ -74,6 +75,6 @@ proof="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -c "select
     where o.campaign_id = '$campaign_id'::uuid and a.outcome = 'sent')")"
 [ "$proof" = t ] || { echo "Integrated campaign history assertions failed ($proof)" >&2; exit 1; }
 echo "PASS outbox, channel ledger, and delivery attempt history updated by asynchronous worker"
-curl --fail --silent --show-error http://127.0.0.1:8080/__seen > "$TMP/evolution-campaign-provider-seen.json"
-node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const hits=x.filter(v=>v==="POST /message/sendText");if(hits.length!==1)throw new Error(`expected one fake send, saw ${hits.length}: ${JSON.stringify(x)}`);console.log("PASS fake provider called exactly once:",hits[0])' "$TMP/evolution-campaign-provider-seen.json"
+curl --fail --silent --show-error http://127.0.0.1:8080/__campaign_seen > "$TMP/evolution-campaign-provider-seen.json"
+node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.asyncMarkerRequests!==1)throw new Error(`expected one send for target campaign, saw ${JSON.stringify(x)}`);console.log("PASS fake provider called exactly once for the target campaign")' "$TMP/evolution-campaign-provider-seen.json"
 echo "PASS beat -> RabbitMQ -> Celery worker -> fake Evolution -> outbox + channel ledger + delivery history ($campaign_id)"

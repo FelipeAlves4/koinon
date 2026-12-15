@@ -39,7 +39,7 @@ set local role authenticated;
 select public.save_whatsapp_campaign_draft(
   '11111111-1111-4111-8111-111111111111', null, 'CI runtime async synthetic', 'evolution',
   :'channel_id'::uuid,
-  '{"kind":"livre","purpose":"eventos","body":"Mensagem sintética do teste assíncrono"}'::jsonb,
+  '{"kind":"livre","purpose":"eventos","body":"SALMO23-ASYNC-CI-PROOF"}'::jsonb,
   '{"personIds":["d3000000-0000-4000-8000-000000000091"]}'::jsonb,
   now()+interval '6 minutes', 'UTC') as draft_id \gset
 do $$ begin
