@@ -23,7 +23,9 @@ http://127.0.0.1:9001 {
 			header_up Host {upstream_hostport}
 		}
 	}
-	handle { respond "not found" 404 }
+	handle {
+		respond "not found" 404
+	}
 }
 
 # Salmo23 -> Evolution: only adapter operations. No admin/delete/chats/groups/settings endpoints.

@@ -44,7 +44,7 @@ def main() -> None:
         "evolution_private", "evolution_proxy", "evolution_provider"
     }
     assert "evolution_egress" not in evolution["networks"]
-    assert evolution["environment"]["PROXY_HOST"] == "evolution-egress-proxy"
+    assert evolution["environment"]["PROXY_HOST"] == "wa-egress-proxy"
     assert evolution["environment"]["PROXY_PORT"] == "3128"
     assert set(services["postgres"]["networks"]) == {"evolution_private"}
     assert set(services["redis"]["networks"]) == {"evolution_private"}

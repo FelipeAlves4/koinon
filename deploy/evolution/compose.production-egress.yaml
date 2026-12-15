@@ -3,7 +3,7 @@
 services:
   evolution:
     environment:
-      PROXY_HOST: evolution-egress-proxy
+      PROXY_HOST: wa-egress-proxy
       PROXY_PORT: "3128"
       PROXY_PROTOCOL: http
       PROXY_USERNAME: ""
