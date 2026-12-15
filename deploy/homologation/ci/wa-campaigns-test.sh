@@ -199,6 +199,8 @@ bash "$SCRIPT" on > "$TMP/on.out" 2>&1 || { cat "$TMP/on.out" >&2; fail "on comm
 grep -q 'PASS flags efetivas do worker' "$TMP/on.out" || fail "on effective worker flags"
 grep -q 'worker confirmou comunicação pelo broker' "$TMP/on.out" || fail "on did not verify the Celery worker against the broker"
 grep -q 'PASS scheduler agenda fila whatsapp_evolution' "$TMP/on.out" || fail "on scheduler queue"
+grep -q 'up -d --no-build --no-deps --wait --wait-timeout 180 web' "$MOCK_DOCKER_LOG" \
+  || fail "on did not apply the draft-enabled campaign overlay to the web container without rebuilding"
 grep -q 'up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw campaign-worker campaign-scheduler' "$MOCK_DOCKER_LOG" \
   || fail "on did not start the expected services without rebuilding the approved backend image"
 grep -q 'image inspect koinon-hml/backend:' "$MOCK_DOCKER_LOG" || fail "on did not verify the approved backend image"

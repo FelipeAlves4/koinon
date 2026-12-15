@@ -114,6 +114,9 @@ PY
     for image in "koinon-hml/backend:$HML_VERSION"; do
       "${DOCKER[@]}" image inspect "$image" >/dev/null 2>&1 || die "imagem aprovada ausente: $image (atualize a homologação antes de ligar campanhas)."
     done
+    # Apply the opt-in UI/draft flags to the existing web container without rebuilding
+    # or restarting its API dependency. The ordinary HML stack remains draft-disabled.
+    dcc up -d --no-build --no-deps --wait --wait-timeout 180 web
     dcc up -d --no-build --wait --wait-timeout 180 campaign-broker campaign-results wa-gw campaign-worker campaign-scheduler
     worker_ready=0
     for _ in $(seq 1 8); do

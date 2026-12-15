@@ -108,7 +108,9 @@ dc up -d --wait --wait-timeout 180 db edge
 dc --profile tools run --rm -T pki-export
 dc build api web
 dc up -d --no-build --wait --wait-timeout 180 api web
-dc_lab up -d --no-build --wait --wait-timeout 180 api web wa-gw
+dc_lab up -d --no-build --wait --wait-timeout 180 api wa-gw
+[ "$(dc exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED | tr -d '\r')" = false ] \
+  || { echo "base web unexpectedly has campaign drafts enabled" >&2; exit 1; }
 
 # Call the production operator script from the clean, identity-checked worktree.
 run_operator() {
@@ -123,6 +125,8 @@ dc_lab --file "$HML_DIR/compose.wa-campaigns.yaml" --env-file "$ROOT/config/wa-c
   up -d --no-build --wait --wait-timeout 90 campaign-broker
 run_operator on
 run_operator status
+[ "$(dc exec -T web printenv KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED | tr -d '\r')" = true ] \
+  || { echo "campaign operator did not apply the draft-enabled web overlay" >&2; exit 1; }
 
 for svc in campaign-broker campaign-results campaign-worker campaign-scheduler wa-gw; do
   id="$(dc_lab --file "$HML_DIR/compose.wa-campaigns.yaml" --env-file "$ROOT/config/wa-campaigns.env" ps -q "$svc")"
