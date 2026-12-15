@@ -114,7 +114,7 @@ env = evolution["environment"]
 assert env["PROXY_HOST"] == "wa-egress-proxy" and env["PROXY_PORT"] == "3128" and env["PROXY_PROTOCOL"] == "http"
 networks = compose["networks"]
 assert networks["evolution_private"].get("internal") is True
-assert networks["evolution_egress"].get("internal") is False
+assert not networks["evolution_egress"].get("internal", False)
 assert networks["evolution_proxy"].get("internal") is True
 assert networks["wa_lab"].get("external") is True
 squid = Path(sys.argv[2]).read_text()
