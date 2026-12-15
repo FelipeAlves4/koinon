@@ -42,6 +42,8 @@ jobs:
         run: mypy --config-file backend/pyproject.toml backend/app
       - name: Test deployment Docker wrapper
         run: bash scripts/deploy/tests/test-docker-cli.sh
+      - name: Test the homologation Evolution network peer policy
+        run: python deploy/homologation/ci/network-peer-policy-test.py
       - name: Test Evolution fake provider unique IDs
         run: node --test deploy/homologation/ci/evolution-stub.test.mjs
       - name: Test licensed scripture seed importer with synthetic fixture

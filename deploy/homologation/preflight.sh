@@ -85,7 +85,15 @@ done
 while IFS= read -r net; do
   [ -n "$net" ] || continue
   foreign="$("${DOCKER[@]}" network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "$net" | tr ' ' '\n' | grep -v '^koinon-hml-' | grep -v '^$' || true)"
-  [ -z "$foreign" ] || fail "contêineres de fora anexados à rede $net: $foreign"
+  if [ -z "$foreign" ]; then
+    pass "nenhum contêiner externo na rede $net"
+  elif [ "$foreign" = "salmo23-evolution-hml-evolution-1" ] &&
+       "${DOCKER[@]}" inspect "$foreign" 2>/dev/null |
+         python3 "$HML_DIR/network-peer-policy.py" "$net" "$foreign"; then
+    pass "Evolution homologation autorizada como peer isolado na rede $net"
+  else
+    fail "contêineres de fora anexados à rede $net: $foreign"
+  fi
 done < <("${DOCKER[@]}" network ls --format '{{.Name}}' | grep -E '^koinon-hml_' || true)
 conflict="$("${DOCKER[@]}" ps -a --format '{{.Names}} {{.Label "com.docker.compose.project"}}' | awk '$1 ~ /^koinon-hml-/ && $2 != "koinon-hml" {print $1}')"
 [ -z "$conflict" ] && pass "nenhum contêiner com nome do projeto fora dele" || fail "contêineres com prefixo koinon-hml- fora do projeto: $conflict"
