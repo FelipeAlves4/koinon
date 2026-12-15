@@ -14,6 +14,11 @@ cleanup() {
   trap - EXIT
   if [ "$rc" -ne 0 ]; then
     "${compose[@]}" ps --all >&2 || true
+    if [ -n "$squid_runtime" ]; then
+      docker inspect --format '{{.State.Status}} {{.State.Error}} {{json .State.Health}}' "$squid_runtime" >&2 || true
+      docker logs --tail 80 "$squid_runtime" >&2 || true
+      docker top "$squid_runtime" >&2 || true
+    fi
     for service in postgres redis evolution; do
       id="$("${compose[@]}" ps --all -q "$service" 2>/dev/null || true)"
       if [ -n "$id" ]; then
@@ -170,7 +175,13 @@ if [ "$(docker inspect --format '{{.State.Status}}' "$squid_runtime")" != runnin
   echo "pinned Squid failed to start with read-only root and bounded tmpfs mounts." >&2
   exit 1
 fi
-docker top "$squid_runtime" | grep -q '[s]quid'
+docker top "$squid_runtime" >"$tmp/squid-processes.txt"
+if ! grep -q '[s]quid-gnutls' "$tmp/squid-processes.txt"; then
+  cat "$tmp/squid-processes.txt" >&2
+  docker logs --tail 80 "$squid_runtime" >&2 || true
+  echo "pinned Squid container is running without its Squid worker process." >&2
+  exit 1
+fi
 docker inspect "$squid_runtime" | python3 -c '
 import json, sys
 c=json.load(sys.stdin)[0]
