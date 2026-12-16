@@ -1,5 +1,10 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 8: DIAGNÓSTICO DAS CAMPANHAS NA VPS (branch `worktree-ux-pr8-campanhas-vps`, sobre o PR 40; só documentação; sem acesso à VPS)
+
+- **Documento:** `deploy/production/campaigns-activation-diagnosis.md`. Riscos: piloto Evolution do runbook vence em 2026-12-22; só o overlay de campanhas perde o provedor `evolution` e o envio individual; a lista de destinatários permitidos não limita campanhas; flags web só valem em `frontend.env`.
+- **Não verificado:** ambiente real e combinação de overlays com Docker.
+
 ## 2026-12-16 · UX PR 7: NAVEGAÇÃO PERSISTENTE (branch `worktree-ux-pr7-navegacao`, sobre o PR 39; sem merge nem deploy)
 
 - **Mudanças:** a moldura de `/area` é montada uma vez no layout (`getShellContext` + `AreaShellFrame`); `AreaShell` das páginas só repassa o conteúdo; cada página continua chamando `getAreaContext` e o RLS não mudou. Vínculos ordenados por igreja para layout e página escolherem a mesma quando o endereço não informa. Menus fecham ao navegar; esqueleto cobre só o conteúdo.
