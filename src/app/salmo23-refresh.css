@@ -169,4 +169,7 @@ body .community-active-church span { font-size: 12px; font-weight: 400; letter-s
   body .community-home-shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body .community-home-shortcut-grid > a { padding-inline: 10px; gap: 8px; grid-template-columns: 32px minmax(0, 1fr); }
 }
+/* Zoom de 200% em tela estreita: os atalhos passam a uma coluna (a consulta de contêiner acompanha o zoom). */
+body .community-home-shortcuts { container-type: inline-size; }
+@container (max-width: 239px) { body .community-home-shortcut-grid { grid-template-columns: minmax(0, 1fr); } }
 body .community-wordmark-suffix { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; }

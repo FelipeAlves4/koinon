@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-16 · TRÊS TESTES PLAYWRIGHT QUE FALHAVAM NO `main` @ 167441f (branch `fix/testes-visuais-main`, base 167441f; sem push, PR, deploy ou merge)
+
+- **ME 02** (teste e produto): o início redesenhado não usa mais `.community-button`; o teste agora mede os atalhos e exige nenhuma transição no portal com movimento reduzido. Passando desse ponto apareceu um defeito real: com zoom de 200% a 390 px havia rolagem horizontal pela grade de atalhos. Corrigido em `salmo23-refresh.css` com consulta de contêiner (uma coluna abaixo de 239 px de largura útil).
+- **Shell** (teste): desde o LEGAL 01 o menu recolhido só é gravado com cookies de preferências. O teste cobre a recusa (não grava) e a autorização (persiste).
+- **PX 05** (teste): `clock.install` deixa o relógio correr com o tempo real; o caso de cadência agora usa `pauseAt`, e `tick` cede por `MessageChannel` (o `setTimeout` falso trava com o relógio parado).
+- **Verificado:** os três specs, 13 casos, 3 repetições (39/39); `member-daily-scripture` e `member-experience-prototype` 5 passam, 1 pulado. Imagens de `docs/evidence` restauradas depois das execuções.
+- **CI:** `px05-pairing-reliability` já roda no `ci.yml`. ME 02 e shell passam a rodar no `auth-stack-smoke`. Outros casos de PX 05 seguem com o relógio correndo (passam).
+
 ## 2026-12-16 · RELEASE UI/UX: PRs 34–41 PRONTOS PARA INTEGRAÇÃO (sem merge nem deploy)
 
 - Roteiro: `deploy/production/ui-ux-release-runbook.md`. Merge na ordem, com commit de merge. Publicar só o frontend; **não** usar `scripts/deploy/update.sh` com overlay Evolution (`--remove-orphans`).
