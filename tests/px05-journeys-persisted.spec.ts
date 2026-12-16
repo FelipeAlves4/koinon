@@ -54,6 +54,9 @@ test.describe("PX 05 · jornadas personalizadas persistidas", () => {
     await expect(section.getByRole("button", { name: "Concluir etapa de Visitante Alfa Um" })).toHaveCount(1);
 
     // Lista por etapa no celular.
+    // No celular, o alternador Lista/Quadro fica dentro de "Filtros".
+    await expect(section.getByRole("button", { name: "Quadro" }).or(section.getByRole("button", { name: "Filtros" })).first()).toBeVisible();
+    if (await section.getByRole("button", { name: "Filtros" }).isVisible()) await section.getByRole("button", { name: "Filtros" }).click();
     await section.getByRole("button", { name: "Quadro" }).click();
     const chips = section.getByRole("group", { name: "Etapa da jornada" });
     await expect(chips).toBeVisible();
@@ -76,6 +79,9 @@ test.describe("PX 05 · jornadas personalizadas persistidas", () => {
     if (await again.count()) await again.first().click();
     const sec2 = page.getByRole("region", { name: "Jornadas personalizadas" });
     await expect(sec2.getByText("Etapa 2 de 4").first()).toBeVisible();
+    // No celular, o alternador Lista/Quadro fica dentro de "Filtros".
+    await expect(sec2.getByRole("button", { name: "Quadro" }).or(sec2.getByRole("button", { name: "Filtros" })).first()).toBeVisible();
+    if (await sec2.getByRole("button", { name: "Filtros" }).isVisible()) await sec2.getByRole("button", { name: "Filtros" }).click();
     const view = sec2.getByRole("button", { name: "Quadro" }); if (await view.count()) await view.click();
     const chips2 = sec2.getByRole("group", { name: "Etapa da jornada" });
     await chips2.getByRole("button").nth(1).click();

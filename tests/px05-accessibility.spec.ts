@@ -59,6 +59,9 @@ test.describe("PX 05 · teclado e foco", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test("etapas das jornadas: Tab chega ao botão, Espaço e Enter escolhem, foco visível", async ({ page }) => {
     await page.goto("/visual-test/cuidado");
+    // No celular, o alternador Lista/Quadro fica dentro de "Filtros".
+    await expect(page.getByRole("button", { name: "Quadro" }).or(page.getByRole("button", { name: "Filtros" })).first()).toBeVisible();
+    if (await page.getByRole("button", { name: "Filtros" }).isVisible()) await page.getByRole("button", { name: "Filtros" }).click();
     await page.getByRole("button", { name: "Quadro" }).click();
     const chips = page.getByRole("group", { name: "Etapa da jornada" }).getByRole("button");
     await chips.nth(0).focus();
