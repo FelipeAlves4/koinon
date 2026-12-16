@@ -74,6 +74,8 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  const access=await manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"}).first();
  await access.click();
  await manager.getByRole("dialog").getByRole("button",{name:"Revogar acesso"}).click();
+ // O diálogo aberto esconde o resto da árvore acessível; espera o efeito real antes de recarregar o membro.
+ await expect(manager.locator(".platform-card").filter({hasText:"Acessos revogados"}).getByRole("button",{name:"Reativar acesso"})).toHaveCount(1);
  await expect(access).toHaveCount(0);
  await member.reload();
  await expect(member.getByRole("heading",{name:"Acesso revogado"})).toBeVisible();
