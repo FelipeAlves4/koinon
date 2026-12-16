@@ -69,6 +69,7 @@ const rpcs = {
   list_whatsapp_campaigns: () => [],
   list_whatsapp_campaign_drafts: () => [],
   save_whatsapp_campaign_draft: () => id(990),
+  review_whatsapp_campaign_draft: () => ({ eligible: 1, purpose: "comunicados", excluded: {}, sample: "Olá Carlos, até domingo." }),
   community_announcement_read_count: () => 7,
 };
 
