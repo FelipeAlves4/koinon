@@ -118,6 +118,9 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await member.goto(`/comunidade?org=${beta}`);
  await manager.goto(`/area/membros?org=${beta}`);
  await manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"}).first().click();
+ await manager.getByRole("dialog").getByRole("button",{name:"Revogar acesso"}).click();
+ // O diálogo aberto esconde o resto da árvore acessível; espera o efeito real antes de recarregar o membro.
+ await expect(manager.locator(".platform-card").filter({hasText:"Acessos revogados"}).getByRole("button",{name:"Reativar acesso"})).not.toHaveCount(0);
  await expect(manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"})).toHaveCount(0);
  await member.reload();
  await expect(member.getByRole("heading",{name:"Igreja indisponível"})).toBeVisible();

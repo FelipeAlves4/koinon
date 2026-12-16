@@ -4,6 +4,7 @@ import { getAreaContext } from "@/lib/area-data";
 import { createClient } from "@/lib/supabase/server";
 import { AreaShell } from "@/components/area-shell";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { CONGREGATION_MESSAGES } from "@/lib/congregations";
 import { saveManagerCongregation, setManagerCongregationActive } from "./actions";
 import "../membros/members.css";
@@ -44,8 +45,8 @@ export default async function CongregationSettings({ searchParams }: { searchPar
             <label htmlFor={`state-${c.id}`}>Estado (sigla)</label><input className="field" id={`state-${c.id}`} name="state" defaultValue={c.state ?? ""} maxLength={2} pattern="[A-Za-z]{2}" />
             <SubmitButton pending="Salvando…">Salvar alterações</SubmitButton>
           </form></details>
-        <form action={setManagerCongregationActive}>{hidden}<input type="hidden" name="congregation" value={c.id} /><input type="hidden" name="active" value={c.active ? "false" : "true"} />
-          <SubmitButton pending="Aguarde…">{c.active ? "Desativar" : "Reativar"}</SubmitButton></form>
+        <form id={`active-${c.id}`} action={setManagerCongregationActive}>{hidden}<input type="hidden" name="congregation" value={c.id} /><input type="hidden" name="active" value={c.active ? "false" : "true"} />
+          {c.active ? <ConfirmButton title="Desativar congregação?" description={`${c.name} deixa de aceitar novos cadastros. Pessoas e histórico continuam vinculados e é possível reativar.`} confirmLabel="Desativar" formId={`active-${c.id}`}>Desativar</ConfirmButton> : <SubmitButton pending="Aguarde…">Reativar</SubmitButton>}</form>
       </article>)}
       {!churches.length && !error && <p>Nenhuma congregação cadastrada.</p>}
     </section>
