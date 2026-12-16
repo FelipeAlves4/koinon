@@ -23,3 +23,10 @@ export function campaignDraftBlockers({ name, message, audience }: Pick<Campaign
   if ("personIds" in audience && audience.personIds.length === 0) missing.push("pelo menos um destinatário");
   return missing;
 }
+
+/** Pendências da etapa 1 (mensagem), 2 (destinatários) ou 3 (agendamento) do fluxo de criação. */
+export function campaignStepBlockers(step: number, values: CampaignFormValues): string[] {
+  if (step === 3) return values.scheduleMode === "scheduled" && !values.scheduleLocal ? ["a data e o horário"] : [];
+  const audienceItem = "pelo menos um destinatário";
+  return campaignDraftBlockers(values).filter(item => (item === audienceItem) === (step === 2));
+}

@@ -31,6 +31,7 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
     await page.screenshot({ path: info.outputPath("campaign-draft-desktop.png"), fullPage: true });
     await page.getByLabel("Nome da campanha").fill("Rascunho piloto sintético");
     await page.getByLabel("Mensagem").fill("Mensagem sintética para revisão {primeiro_nome}");
+    await page.getByRole("button", { name: "Avançar" }).click();
     await page.getByRole("checkbox", { name: /Pessoa Central Sintética/ }).check();
     await page.getByRole("checkbox", { name: /Sem Consentimento Central/ }).check();
     await expect(page.getByText("2 selecionada(s)")).toBeVisible();
@@ -48,14 +49,11 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await expect(page.getByText("Rascunho salvo. Nenhuma mensagem foi colocada na fila.")).toBeVisible();
 
-    // A revisão age sobre o rascunho salvo: com edição pendente, ela fica indisponível.
-    const review = page.getByRole("button", { name: "Revisar destinatários" });
-    await expect(review).toBeEnabled();
+    // Edição pendente é avisada: a revisão sempre salva antes de conferir os destinatários.
     await page.getByLabel("Mensagem").fill("Edição ainda não salva");
-    await expect(review).toBeDisabled();
     await expect(page.getByText("Há alterações não salvas.")).toBeVisible();
     await page.getByLabel("Mensagem").fill("Texto editado; continua somente rascunho");
-    await expect(review).toBeEnabled();
+    await expect(page.getByText("Há alterações não salvas.")).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);

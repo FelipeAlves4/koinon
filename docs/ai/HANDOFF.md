@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 4: CAMPANHA EM QUATRO ETAPAS (branch `worktree-ux-pr4-campanha-etapas`, sobre o PR 36; sem merge nem deploy)
+
+- **Mudanças:** Mensagem, Destinatários, Agendamento e Revisão; o rascunho é salvo pelo botão ou ao pedir a revisão, que sempre age sobre o salvo; botões da Central que repetiam as abas removidos (fica "Nova campanha"). Ações de servidor, RPCs, consentimento, limites, idempotência, cancelamento e flags inalterados.
+- **Verificado:** typecheck, lint, Vitest (378 passam, 2 pulados; falha conhecida `connect-ai.integration`); quatro etapas percorridas em 320, 390 e 1440 px com backend sintético. E2E de campanhas atualizados, a validar no CI.
+- **Próximo:** Dashboard e Cuidado no celular.
+
 ## 2026-12-16 · UX PR 3: TEXTOS, CONFIRMAÇÕES E ESTADOS (branch `worktree-ux-pr3-textos-estados`, sobre os PRs 34 e 35; sem merge nem deploy)
 
 - **Mudanças:** confirmação antes de revogar acesso/convite, rejeitar solicitação, desativar congregação, cancelar tarefa, excluir rascunho e cancelar envios (`components/ui/confirm-button.tsx`); acessos de membros por nome; rótulos em português (`domain/care-labels.ts`); o que falta para salvar rascunho; aviso com rascunhos desativados; falha do serviço de envio não esconde mais Campanhas e Modelos; erro da Inteligência com saída. Sem API, RLS, migration ou flag.

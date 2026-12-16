@@ -21,8 +21,10 @@ test.describe("Agendamento autenticado com piloto sintético", () => {
     await page.getByLabel("Conexão Evolution").selectOption({ label: "5511970000092 · conectado" });
     await page.getByLabel("Finalidade").selectOption("eventos");
     await page.getByLabel("Mensagem").fill("Convite sintético para {primeiro_nome}");
+    await page.getByRole("button", { name: "Avançar" }).click();
     await page.getByRole("checkbox", { name: /Pessoa Central Sintética/ }).check();
     await page.getByRole("checkbox", { name: /Sem Consentimento Central/ }).check();
+    await page.getByRole("button", { name: "Avançar" }).click();
     await page.getByRole("button", { name: "Agendar", exact: true }).click();
     const localTime = new Date(Date.now() + 8 * 60_000);
     const value = `${localTime.getFullYear()}-${String(localTime.getMonth()+1).padStart(2,"0")}-${String(localTime.getDate()).padStart(2,"0")}T${String(localTime.getHours()).padStart(2,"0")}:${String(localTime.getMinutes()).padStart(2,"0")}`;
@@ -31,7 +33,14 @@ test.describe("Agendamento autenticado com piloto sintético", () => {
     await expect(page.getByText("Rascunho salvo. Nenhuma mensagem foi colocada na fila.")).toBeVisible();
     await page.getByRole("button", { name: "Revisar destinatários" }).click();
     await expect(page.getByRole("heading", { name: "Revise antes de autorizar" })).toBeVisible();
-    await expect(page.getByText("2", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("region", { name: "Revisão da campanha" }).getByText("2", { exact: true })).toBeVisible();
+    // Editar depois de revisar descarta a revisão; a etapa 4 salva e confere de novo.
+    await page.getByRole("button", { name: "Mensagem", exact: true }).click();
+    await page.getByLabel("Mensagem").fill("Convite sintético atualizado para {primeiro_nome}");
+    await expect(page.getByRole("button", { name: "Confirmar agendamento" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Revisão", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Revise antes de autorizar" })).toBeVisible();
+    await expect(page.locator(".cc-summary")).toContainText("Convite sintético atualizado");
     await page.getByRole("button", { name: "Confirmar agendamento" }).click();
     await expect(page.getByText(/Ao confirmar, os itens elegíveis poderão ser processados/)).toBeVisible();
     await page.getByRole("button", { name: "Confirmar operação" }).click();

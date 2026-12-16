@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignDraftBlockers, campaignFormSignature, type CampaignFormValues } from "./campaign-form";
+import { campaignDraftBlockers, campaignFormSignature, campaignStepBlockers, type CampaignFormValues } from "./campaign-form";
 
 const saved: CampaignFormValues = {
   name: "Retiro", provider: "evolution", channelId: "", message: { kind: "livre", purpose: "comunicados", body: "Olá" },
@@ -34,5 +34,18 @@ describe("campaignDraftBlockers", () => {
   });
   it("aceita modelo aprovado e público por filtro", () => {
     expect(campaignDraftBlockers({ name: "Culto", message: { kind: "template", templateId: "t", texts: {} }, audience: { status: "todos", congregationIds: [] } })).toEqual([]);
+  });
+});
+
+describe("campaignStepBlockers", () => {
+  const values: CampaignFormValues = { name: "Culto", provider: "evolution", channelId: "", message: { kind: "livre", purpose: "comunicados", body: "Olá" }, audience: { personIds: ["a"] }, scheduleMode: "immediate", scheduleLocal: "" };
+  it("libera cada etapa quando ela está completa", () => {
+    expect([1, 2, 3].flatMap(step => campaignStepBlockers(step, values))).toEqual([]);
+  });
+  it("cobra em cada etapa apenas o que é dela", () => {
+    const empty: CampaignFormValues = { ...values, name: "", message: { kind: "livre", purpose: "comunicados", body: "" }, audience: { personIds: [] }, scheduleMode: "scheduled" };
+    expect(campaignStepBlockers(1, empty)).toEqual(["um nome com pelo menos 3 letras", "a mensagem"]);
+    expect(campaignStepBlockers(2, empty)).toEqual(["pelo menos um destinatário"]);
+    expect(campaignStepBlockers(3, empty)).toEqual(["a data e o horário"]);
   });
 });

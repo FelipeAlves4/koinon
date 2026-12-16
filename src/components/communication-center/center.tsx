@@ -52,11 +52,7 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
   const local = tab === "campaigns" || tab === "templates";
   return <div className="cc">
     <section className="cc-launch-actions" aria-label="Ações de comunicação">
-      <Button onClick={() => router.push(`/area/comunicacao?org=${encodeURIComponent(organizationId)}&campaign=new`)}>Nova campanha</Button>
-      <Button variant="secondary" onClick={() => setTab("messages")}>Nova mensagem</Button>
-      <Button variant="secondary" onClick={() => router.push(`/area/comunicacao?org=${encodeURIComponent(organizationId)}&campaign=schedule`)}>Agendar mensagem</Button>
-      <Button variant="secondary" onClick={() => setTab("templates")}>Gerenciar modelos</Button>
-      <Button variant="secondary" onClick={() => setTab("connections")}>Conectar WhatsApp</Button>
+      <Button onClick={() => { setTab("campaigns"); router.push(`/area/comunicacao?org=${encodeURIComponent(organizationId)}&campaign=new`); }}>Nova campanha</Button>
     </section>
     <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">

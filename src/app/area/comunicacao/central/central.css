@@ -84,3 +84,12 @@
   .cc-pairing-actions .button { flex: 1 1 100%; }
   .cc-pairing-actions .button:nth-child(n+2) { flex: 1 1 40%; }
 }
+.cc-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cc-steps button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; border: 1px solid var(--k-border); border-radius: 8px; background: transparent; color: var(--k-text-subtle); font-size: var(--k-fs-label); font-weight: 700; cursor: pointer; }
+.cc-steps button[aria-current="step"] { border-color: var(--k-text); color: var(--k-text); }
+.cc-steps button:disabled { opacity: .55; cursor: not-allowed; }
+.cc-step-title { margin: 0; font-size: var(--k-fs-label); }
+.cc-summary { display: grid; gap: 10px; margin: 0; }
+.cc-summary dt { color: var(--k-text-subtle); font-size: var(--k-fs-label); }
+.cc-summary dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .cc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cc-steps button { justify-content: flex-start; } }

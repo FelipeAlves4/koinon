@@ -98,7 +98,7 @@ Ativação controlada (não executada; exige autorização explícita): seguir `
 
 Mensagem → Destinatários → Agendamento → Revisão, sobre as ações já existentes, sem migration:
 
-- cada avanço salva o rascunho (resolve U-01 por construção: revisa-se sempre o salvo);
+- o rascunho é salvo pelo botão ou ao pedir a revisão (o banco não precisa aceitar rascunho incompleto), e revisa-se sempre o salvo, o que mantém U-01 resolvido;
 - Revisão chama `review_whatsapp_campaign_draft` e autorizar continua exigindo confirmação explícita;
 - consentimento, limites, idempotência (`authorization_key`, `source_draft_id`) e cancelamento permanecem no banco;
 - com a autorização desligada, a etapa 4 diz o que falta.
