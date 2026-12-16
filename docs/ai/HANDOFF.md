@@ -10,6 +10,7 @@
 - **Mudanças:** a moldura de `/area` é montada uma vez no layout (`getShellContext` + `AreaShellFrame`); `AreaShell` das páginas só repassa o conteúdo; cada página continua chamando `getAreaContext` e o RLS não mudou. Vínculos ordenados por igreja para layout e página escolherem a mesma quando o endereço não informa. Menus fecham ao navegar; esqueleto cobre só o conteúdo.
 - **Limite:** o menu pode ficar desatualizado após revogar ou mudar um vínculo, até recarregar; as páginas continuam recusando.
 - **Verificado:** typecheck, lint, Vitest (381 passam, 2 pulados; falha conhecida `connect-ai.integration`); no navegador, a mesma moldura em cinco telas a 1440 e 390 px e troca entre duas igrejas, sem erro de console.
+- **Correção do CI:** como a tela fica montada, "Reiniciar tutorial" não reabria o tour; o componente agora segue o progresso enviado pelo servidor, e o conteúdo é remontado ao trocar de igreja.
 - **Próximo:** separar as consultas do painel de `getAreaContext` (desempenho).
 
 ## 2026-12-16 · UX PR 6: PLATAFORMA E MEMBRO NO CELULAR (branch `worktree-ux-pr6-admin-membro`, sobre o PR 38; sem merge nem deploy)
