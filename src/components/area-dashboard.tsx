@@ -12,7 +12,7 @@ const priorityLabel = { alta: "Alta", media: "Média", baixa: "Baixa" };
 
 function TaskItem({ task, today, organizationId }: { task: DashboardTask; today: string; organizationId: string }) {
   const overdue = Boolean(task.due_date && task.due_date < today);
-  return <li className="work-item"><div className="work-item-main"><Link href={`/area/pessoas/${task.person_id}?org=${encodeURIComponent(organizationId)}`}>{task.title}</Link><span>{task.due_date ? `${overdue ? "Atrasada desde" : "Prazo"} ${date(task.due_date)}` : "Sem prazo definido"}</span></div><span className={`work-priority work-priority-${task.priority}`}>{overdue ? "Atrasada" : `Prioridade ${priorityLabel[task.priority].toLowerCase()}`}</span></li>;
+  return <li className="work-item"><div className="work-item-main"><Link href={`/area/pessoas/${task.person_id}?org=${encodeURIComponent(organizationId)}`}>{task.title}</Link><span>{task.due_date ? `${overdue ? "Atrasada desde" : "Prazo"} ${date(task.due_date)}` : "Sem prazo definido"}</span></div><span className={`work-priority work-priority-${task.priority}${overdue ? " work-priority-overdue" : ""}`}>{overdue ? "Atrasada" : `Prioridade ${priorityLabel[task.priority].toLowerCase()}`}</span></li>;
 }
 
 function PanelHeading({ id, title, description, href, action }: { id?: string; title: string; description: string; href?: string; action?: string }) {

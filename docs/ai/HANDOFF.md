@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-16 · GESTOR UNSLOP: VISÃO GERAL E NAVEGAÇÃO (branch `design/gestor-cuidado-unslop`, base `8b434ad`)
+
+- Direção aprovada pelo usuário: cuidado pastoral humano, acolhedor e organizado. Preservados marca, Geist/Fraunces, rotas, contratos e autenticação. Nenhuma mudança de produção, banco, integrações ou área do membro.
+- Auditoria: referência anterior com superfícies de peso equivalente, números pequenos e descrições ocultas, atraso sem cor própria quando a prioridade é baixa/média e trilhas com pouca presença. Refinamento em `src/app/salmo23-refresh.css`: cuidado como foco, indicadores em bloco com detalhe, atalhos agrupados, navegação discreta, estados semânticos e composição pela largura disponível. `src/components/area-dashboard.tsx` só distingue a classe visual de atraso.
+- Verificado: `npm run typecheck` passou; `npm test -- --run src/lib/area-shell-state.test.ts` 4/4; `product-evolution-dashboard.spec.ts` + `product-evolution-shell.spec.ts` 4/4 em Chromium local, com config temporária para o executável (sem alterações em testes). Reflow 320/390/768/1024/1440/1920, zoom 200%, foco, estados vazio/erro/restrito, drawer e colapso. Inspeção adicional via Playwright direto: console sem erros e movimento reduzido 0s. CLI dedicada bloqueada por EPERM no socket; não executou a inspeção. Evidências originais restauradas. Sem alegação WCAG integral.
+- Próximo: revisão visual do usuário e adoção incremental nos módulos, sem merge/deploy automático. CI e homologação da branch ainda pendentes.
+
 ## 2026-12-16 · PRs 34–41 INTEGRADOS NA `main` (`ac2f3a8`); SEM DEPLOY
 
 - CI da `main` verde. `salmo23.tech` (VPS) e `koinon-seven.vercel.app` inalterados após os merges.

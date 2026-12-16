@@ -106,3 +106,10 @@ Barra inferior de 4 destinos (Início, Pessoas, Cuidado, Mais) com menu completo
 - **Camada de estilo:** `src/app/salmo23-refresh.css`, carregada por último, com seletores `body ...` (sem `!important`). Detalhes e evidências em `docs/evidence/salmo23-unslop/`.
 - Proposta tipográfica comparada (A, B, C): `docs/design/proposals/salmo23-direcao-tipografica.html`.
 - **Central de acesso (`/`):** três caminhos (comunidade, igreja, conhecer o Salmo23) sobre o login existente; a landing comercial vive em `/igrejas`. A escolha na central nunca define perfil: cada área autoriza no servidor. Estilo em `src/app/central.css`.
+
+
+## Gestor · refinamento Unslop (2026-12-16)
+
+Direção aprovada para a Visão geral e a moldura compartilhada de `/area`: humana, acolhedora e organizada. Mantém a paleta e tipografia C já adotadas. Acompanhamentos ganham a superfície focal; os indicadores ficam agrupados com rótulos e contexto visíveis, não como cartões isolados. A linha dourada continua restrita a etapas reais de jornada. Âmbar distingue vencimento hoje e ausência de responsável; vermelho distingue atraso/alta prioridade. A navegação usa destaque discreto de seleção, sem depender apenas da cor (estado ativo existente e `aria-current`). A composição se adapta à largura útil do painel, inclusive com menu recolhido. Sem mudança de dados, permissões, navegação funcional ou CSS da área do membro.
+
+Aplicação de Unslop, por Damir Sokolovsky (@heydamir), CC BY 4.0; subordinada ao Design System do Salmo23.
