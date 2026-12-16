@@ -8,7 +8,7 @@ Somente o **frontend**. Sem mudanças em `backend/`, `supabase/`, Compose ou Evo
 
 ## Integrado em 2026-12-16
 
-Os PRs 34–41 entraram na `main` com commits de merge. **Commit da release: `ac2f3a8`** (idêntico ao topo da pilha testada), com os cinco trabalhos do CI verdes. O PR 26 (congregações) conflita e ficou fora.
+Os PRs 34–41 e o 42 (três testes visuais e rolagem com zoom de 200% no início do membro) entraram na `main` com commits de merge. **Commit de código da release: `ba61427`**; o que vier depois dele na `main` é só documentação. O PR 26 (congregações) conflita e ficou fora.
 
 Publicação observada:
 
@@ -22,7 +22,7 @@ Use o SHA da release. Contas e dados sintéticos; nunca o projeto Supabase de pr
 1. Gere o pacote na sua máquina (`<BASE>` = SHA completo atual de `/opt/koinon-hml/app`):
 
 ```bash
-git fetch origin && git tag ux-release ac2f3a8
+git fetch origin && git tag ux-release ba61427
 git bundle create ux-release.bundle <BASE>..refs/tags/ux-release
 sha256sum ux-release.bundle
 git rev-parse ux-release
@@ -45,6 +45,7 @@ bash deploy/homologation/import-bundle.sh <pacote> <sha256> ux-release <SHA comp
 | Central | Abas, rascunho em quatro etapas, revisão; confirmação de disparo bloqueada com a flag desligada |
 | Envio individual | Na aba Mensagens, com provedor de teste: enviar, ver o status e o histórico |
 | Conexão | Parear e desconectar com o provedor de teste |
+| Zoom | Início do membro a 390 px com zoom de 200%: atalhos em uma coluna, sem rolagem lateral |
 | Permissões | Colaborador não vê dados restritos; membro em `/area` vai para `/comunidade`; anônimo vai para o login; administração só para administrador |
 | Conta | Login, aceite de termos, tutorial do gestor (inclusive "Reiniciar tutorial"), sair |
 | Acessibilidade | Teclado e um leitor de tela nas confirmações e no menu móvel |
@@ -60,7 +61,7 @@ docker inspect "$(docker ps -qf label=com.docker.compose.project=koinon -f label
   --format '{{.Config.Image}} | {{ index .Config.Labels "com.docker.compose.project.config_files" }}'
 ```
 
-2. **Código.** `git fetch`, confirme árvore limpa e faça `git checkout --detach ac2f3a8` (o SHA homologado).
+2. **Código.** `git fetch`, confirme árvore limpa e faça `git checkout --detach ba61427` (o SHA homologado).
 3. **Build** (não recria nada). Use em `FILES` os mesmos `-f` do passo 1:
 
 ```bash
@@ -94,5 +95,4 @@ A imagem anterior precisa continuar na VPS: não limpe imagens antes de concluir
 ## Limites conhecidos
 
 - O menu pode ficar desatualizado após mudar um vínculo, até recarregar; páginas e RLS continuam recusando.
-- Três testes visuais já falhavam na `main` e não rodam no CI; correção em sessão e branch próprias.
 - Não medidos: aparelhos reais, leitor de tela, zoom e desempenho em produção.

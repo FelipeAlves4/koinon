@@ -375,6 +375,8 @@ jobs:
           KOINON_WHATSAPP_CENTER_UI_ENABLED=true KOINON_WHATSAPP_CAMPAIGN_DRAFTS_ENABLED=true KOINON_WHATSAPP_CAMPAIGN_AUTHORIZATION_ENABLED=true npx playwright test tests/communication-campaign-schedule.spec.ts
           # PX 02: shared components on dev-only fixtures and the demo (no login needed)
           npx playwright test tests/design-system.spec.ts
+          # ME 02 e shell do gestor: fixtures /visual-test, sem banco (responsivo, zoom de 200%, movimento reduzido, consentimento)
+          npx playwright test tests/member-experience-02-visual.spec.ts tests/product-evolution-shell.spec.ts
           npx playwright test tests/mobile-navigation.spec.ts
           npx playwright test tests/px04-auth-flows.spec.ts
           # PX 06: acesso por papel, administração global e telefone/Connect (serial: compartilham o banco sintético)

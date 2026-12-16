@@ -4,7 +4,15 @@
 
 - CI da `main` verde. `salmo23.tech` (VPS) e `koinon-seven.vercel.app` inalterados após os merges.
 - Próximo, por operador: homologação e deploy só do frontend conforme `deploy/production/ui-ux-release-runbook.md`. Campanhas e flags da Evolution sem mudança.
-- Pendentes: branch local `fix/testes-visuais-main` (sem push), PR 26, piloto Evolution vence em 2026-12-22.
+- PR 42 integrado (`ba61427`): é o commit de código da release. Pendentes: PR 26 e piloto Evolution, que vence em 2026-12-22.
+## 2026-12-16 · TRÊS TESTES PLAYWRIGHT QUE FALHAVAM NO `main` @ 167441f (branch `fix/testes-visuais-main`, rebaseada em ac2f3a8 com as PRs 34–41; PR aberto, sem deploy ou merge)
+
+- **ME 02** (teste e produto): o início redesenhado não usa mais `.community-button`; o teste agora mede os atalhos e exige nenhuma transição no portal com movimento reduzido. Passando desse ponto apareceu um defeito real: com zoom de 200% a 390 px havia rolagem horizontal pela grade de atalhos. Corrigido em `salmo23-refresh.css` com consulta de contêiner (uma coluna abaixo de 239 px de largura útil).
+- **Shell** (teste): desde o LEGAL 01 o menu recolhido só é gravado com cookies de preferências. O teste cobre a recusa (não grava) e a autorização (persiste).
+- **PX 05** (teste): `clock.install` deixa o relógio correr com o tempo real; o caso de cadência agora usa `pauseAt`, e `tick` cede por `MessageChannel` (o `setTimeout` falso trava com o relógio parado).
+- **Verificado:** os três specs, 13 casos, 3 repetições (39/39); `member-daily-scripture` e `member-experience-prototype` 5 passam, 1 pulado. Imagens de `docs/evidence` restauradas depois das execuções.
+- **CI:** `px05-pairing-reliability` já roda no `ci.yml`. ME 02 e shell passam a rodar no `auth-stack-smoke`. Outros casos de PX 05 seguem com o relógio correndo (passam).
+- **Sobre ac2f3a8 (sem `.env`, sem Supabase):** Playwright completo 132 passam, 55 pulados, 9 falham; os mesmos 9 (`commercial-01`, `flow`, `member-experience-*-auth`) falham na `main` pura nesse ambiente.
 
 ## 2026-12-16 · RELEASE UI/UX: PRs 34–41 PRONTOS PARA INTEGRAÇÃO (sem merge nem deploy)
 
