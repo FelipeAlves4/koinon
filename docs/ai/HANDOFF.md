@@ -1,5 +1,10 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PRs 36–41: CORREÇÕES APÓS O CI
+
+- Testes ajustados às mudanças de interface (filtros no celular, texto do cancelar, formulário de inscrição); abas da Central voltaram a rolar com indicador; tutorial reabre na moldura persistente.
+- Suíte sem backend no último ramo: 111 passam, 1 pulado; 3 falhas iguais às do `main` e fora do CI (`member-experience-02-visual`, `product-evolution-shell`, `px05-pairing-reliability` consulta a cada 6 s).
+
 ## 2026-12-16 · UX PR 8: DIAGNÓSTICO DAS CAMPANHAS NA VPS (branch `worktree-ux-pr8-campanhas-vps`, sobre o PR 40; só documentação; sem acesso à VPS)
 
 - **Documento:** `deploy/production/campaigns-activation-diagnosis.md`. Riscos: piloto Evolution do runbook vence em 2026-12-22; só o overlay de campanhas perde o provedor `evolution` e o envio individual; a lista de destinatários permitidos não limita campanhas; flags web só valem em `frontend.env`.
