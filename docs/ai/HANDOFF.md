@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · RELEASE UI/UX: PRs 34–41 PRONTOS PARA INTEGRAÇÃO (sem merge nem deploy)
+
+- Roteiro: `deploy/production/ui-ux-release-runbook.md`. Merge na ordem, com commit de merge. Publicar só o frontend; **não** usar `scripts/deploy/update.sh` com overlay Evolution (`--remove-orphans`).
+- Ensaio sobre `main` @ `167441f`: sem conflitos. PR 26 conflita e ficou fora.
+- Os três testes visuais antigos estão em sessão e branch separadas.
+
 ## 2026-12-16 · UX PR 7: CONSULTAS DE SESSÃO COMPARTILHADAS NA RENDERIZAÇÃO
 
 - `getSessionUser`, `getPilotSession` e `loadPendingLegal` usam `cache()` do React: o layout e a página não repetem as consultas no mesmo pedido (sem efeito entre pedidos nem em actions).
