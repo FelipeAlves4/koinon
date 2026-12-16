@@ -110,3 +110,6 @@
 .care-close-confirm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .care-close-confirm small{flex:1 1 100%;color:var(--k-text-muted,#4a5a52)}
 .care-close{margin:6px 0;min-height:36px}
+.care-mobile-tools{display:none}
+@media(max-width:800px){.care-mobile-tools{display:flex;gap:8px;margin:10px 0}.care-mobile-tools .button{flex:1;min-height:44px}.care-page [data-collapsed="true"]{display:none}
+.flow-heading p{display:none}.flow-metrics article{min-height:0;padding:10px 12px}}

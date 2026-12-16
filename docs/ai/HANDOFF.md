@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 5: DASHBOARD E CUIDADO NO CELULAR (branch `worktree-ux-pr5-dashboard-cuidado`, sobre o PR 37; sem merge nem deploy)
+
+- **Mudanças:** "Minhas prioridades" antes de "Acompanhar hoje" (vale também no desktop); no celular, listas de apoio com 3 itens, formulário de inscrição e filtros do Cuidado recolhidos, cabeçalhos de Pessoas e Automações compactos. Só interface.
+- **Verificado:** typecheck, lint, Vitest (378 passam, 2 pulados; falha conhecida `connect-ai.integration`); sem rolagem lateral nem violação axe nas telas medidas. E2E de jornadas ajustados para o botão "Inserir pessoa", a validar no CI.
+- **Próximo:** área administrativa e área do membro.
+
 ## 2026-12-16 · UX PR 4: CAMPANHA EM QUATRO ETAPAS (branch `worktree-ux-pr4-campanha-etapas`, sobre o PR 36; sem merge nem deploy)
 
 - **Mudanças:** Mensagem, Destinatários, Agendamento e Revisão; o rascunho é salvo pelo botão ou ao pedir a revisão, que sempre age sobre o salvo; botões da Central que repetiam as abas removidos (fica "Nova campanha"). Ações de servidor, RPCs, consentimento, limites, idempotência, cancelamento e flags inalterados.

@@ -28,6 +28,7 @@ export function JourneyInstances({ organizationId, instances, options, people: c
   const [view, setView] = useState(initialView);
   const [mobileStep, setMobileStep] = useState<string | null>(null); // celular: uma etapa por vez; mesmos dados do quadro
   const [filters, setFilters] = useState<BoardFilters>(noFilters);
+  const [openTool, setOpenTool] = useState<"enroll" | "filters" | null>(null); // celular: formulário e filtros ficam recolhidos
   const closeTrigger = useRef<HTMLButtonElement | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const org = encodeURIComponent(organizationId);
@@ -82,7 +83,11 @@ export function JourneyInstances({ organizationId, instances, options, people: c
 
   return <section className="journey-instances" aria-label="Jornadas personalizadas">
     <div className="journey-head"><div><h3>Jornadas personalizadas</h3><p>Etapas publicadas pela sua organização. Conclua cada uma quando acontecer.</p></div><Link className="people-v2-context-link" href={`/area/jornadas?org=${org}`}>Gerenciar jornadas →</Link></div>
-    {options.length ? <form className="journey-enroll" onSubmit={event => { event.preventDefault(); const form = event.currentTarget, data = new FormData(form); run(() => enrollPerson(organizationId, personId ?? String(data.get("personId")), String(data.get("versionId")), crypto.randomUUID()), result => result.outcome === "created" ? "Pessoa inserida na jornada." : result.outcome === "idempotent_retry" ? "Esta solicitação já foi concluída. Nenhuma nova jornada foi criada." : "Esta pessoa já está nesta jornada. Nenhuma nova jornada foi criada."); }}>
+    {workspace && <div className="care-mobile-tools">
+      {options.length > 0 && <button type="button" className="button button-secondary button-md" aria-expanded={openTool === "enroll"} onClick={() => setOpenTool(openTool === "enroll" ? null : "enroll")}>Inserir pessoa</button>}
+      {versions.length > 0 && <button type="button" className="button button-secondary button-md" aria-expanded={openTool === "filters"} onClick={() => setOpenTool(openTool === "filters" ? null : "filters")}>Filtros</button>}
+    </div>}
+    {options.length ? <form data-collapsed={workspace && openTool !== "enroll"} className="journey-enroll" onSubmit={event => { event.preventDefault(); const form = event.currentTarget, data = new FormData(form); run(() => enrollPerson(organizationId, personId ?? String(data.get("personId")), String(data.get("versionId")), crypto.randomUUID()), result => result.outcome === "created" ? "Pessoa inserida na jornada." : result.outcome === "idempotent_retry" ? "Esta solicitação já foi concluída. Nenhuma nova jornada foi criada." : "Esta pessoa já está nesta jornada. Nenhuma nova jornada foi criada."); }}>
       {!personId && <label className="form-field">Pessoa<select className="select" name="personId" required defaultValue=""><option value="" disabled>Selecione</option>{candidates?.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}
       <label className="form-field">Jornada<select className="select" name="versionId" required defaultValue=""><option value="" disabled>Selecione</option>{options.map(option => <option key={option.versionId} value={option.versionId}>{option.label}</option>)}</select></label>
       <button className="button button-primary button-md" type="submit" disabled={pending || disabled}>Inserir na jornada</button>
@@ -92,7 +97,7 @@ export function JourneyInstances({ organizationId, instances, options, people: c
       <p role="status" aria-live="polite" className="people-v2-success">{status}</p>
     </div>
     {workspace && versions.length > 0 && <>
-      <div className="journey-toolbar" role="group" aria-label="Filtros das jornadas">
+      <div className="journey-toolbar" data-collapsed={openTool !== "filters"} role="group" aria-label="Filtros das jornadas">
         <label className="form-field">Jornada exibida<select className="select" value={chosen?.versionId ?? "all"} onChange={event => set({ versionId: event.target.value })}>{view === "list" && <option value="all">Todas as jornadas</option>}{versions.map(item => <option key={item.versionId} value={item.versionId}>{item.label}</option>)}</select></label>
         {assignees && <label className="form-field">Responsável<select className="select" value={filters.assignee} onChange={event => set({ assignee: event.target.value })}><option value="all">Todos</option><option value="none">Sem responsável</option>{assignees.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
         <label className="form-field">Situação<select className="select" value={filters.situation} onChange={event => set({ situation: event.target.value as BoardFilters["situation"] })}><option value="open">Em andamento</option><option value="completed">Concluídas</option><option value="cancelled">Encerradas</option><option value="all">Todas</option></select></label>

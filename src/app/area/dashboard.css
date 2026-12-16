@@ -90,3 +90,5 @@
   .work-item-main a { display: block; padding: 13px 0; margin: -13px 0 -9px; }
 }
 .area-shell{--community-deep:#102d29;--community-action:#176b59}
+/* Celular: listas de apoio curtas; o restante fica no "ver todas" de cada seção. Prioridades aparecem inteiras. */
+@media (max-width: 800px) { .work-dashboard .work-panel:not(.work-panel-priorities) .work-list > li:nth-child(n+4) { display: none; } }
