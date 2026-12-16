@@ -49,13 +49,16 @@
 .cc-campaign-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
 .cc-campaign-metrics span { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border: 1px solid var(--k-border); border-radius: 8px; color: var(--k-text-subtle); font-size: var(--k-fs-help); }
 .cc-campaign-metrics b { color: var(--k-text); font-size: var(--k-fs-metric); }
-.cc-audience { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--k-border); border-radius: 8px; display: grid; gap: 10px; }
+.cc-audience { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--k-border); border-radius: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.cc-audience .button { min-width: 0; height: auto; white-space: normal; }
 .cc-audience legend { padding: 0 5px; font-size: var(--k-fs-label); font-weight: 700; }
 .cc-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
-.cc-filter-grid label { display: grid; gap: 5px; font-size: var(--k-fs-label); font-weight: 700; }
+.cc-filter-grid .select { width: 100%; min-width: 0; }
+.cc-filter-grid label { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 5px; font-size: var(--k-fs-label); font-weight: 700; }
 .cc-recipient-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); max-height: 270px; overflow: auto; border: 1px solid var(--k-border); border-radius: 8px; }
 .cc-recipient-list label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; border-bottom: 1px solid var(--k-border); font-size: var(--k-fs-ui); }
-.cc-recipient-list label small { margin-left: auto; color: var(--k-text-muted); }
+.cc-recipient-list label input { flex-shrink: 0; }
+.cc-recipient-list label small { flex-shrink: 0; margin-left: auto; color: var(--k-text-muted); }
 .cc-review { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--gold); border-radius: var(--k-radius-card); background: var(--k-surface-2); }
 .cc-review h3 { margin: 0; }
 .cc-campaign-history { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }

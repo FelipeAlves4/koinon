@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 2: ROLAGEM LATERAL E RASCUNHO DESATUALIZADO (branch `worktree-ux-fase2-correcoes`, sobre `worktree-ux-fase1-auditoria`; sem push, deploy ou merge)
+
+- **Mudanças:** revisão/autorização de campanha bloqueadas com edição não salva (`src/domain/campaign-form.ts`); rolagem lateral corrigida em Pessoas, Automações e Campanhas; perfil do destinatário sem quebra. Sem API, RLS, migration ou flag.
+- **Verificado:** typecheck e lint ok; Vitest 370 passam, 2 pulados, falha só `connect-ai.integration` (servidor Flask sintético não sobe neste Windows, já registrado antes); capturas em `docs/evidence/ux-fase1/after/`. E2E de campanhas não executado (sem Supabase local).
+- **Próximo:** PR 3 (textos, confirmações e estados), conforme `docs/design/ux-fase1-auditoria.md`.
+
 ## 2026-12-15 · DESEMPENHO E ESPERA DE CARREGAMENTO (branch `worktree-perf-loading-salmo23`, base 88262ed; sem push, deploy ou merge)
 
 - **Escopo:** só rotas de gestor/membro e esperas. Nenhum arquivo de Evolution/WhatsApp tocado (sem interseção com `feature/whatsapp-evolution-pilot`). Sem mudança de RLS, auth, permissões ou banco.

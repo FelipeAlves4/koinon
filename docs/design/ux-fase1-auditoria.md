@@ -114,3 +114,10 @@ Mensagem → Destinatários → Agendamento → Revisão, sobre as ações já e
 7. Contexto leve e shell persistente (U-17, desempenho).
 
 Relatórios e Configurações (U-13) ficam fora até haver definição do que devem mostrar.
+
+## Depois do PR 2 (U-01, U-03, U-04)
+
+- U-01: "Revisar destinatários" e a confirmação ficam indisponíveis enquanto houver edição não salva. Coberto por `src/domain/campaign-form.test.ts`, verificado no navegador com o backend sintético e acrescentado a `tests/communication-campaigns.spec.ts` (esse E2E só roda no CI; não foi executado aqui).
+- U-03: sem rolagem lateral em Pessoas, Automações e Campanhas nas seis larguras.
+- U-04: o perfil do destinatário não quebra mais no meio da palavra.
+- Capturas: `docs/evidence/ux-fase1/after/` (mesmos nomes de `before/`).

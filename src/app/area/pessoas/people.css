@@ -15,9 +15,9 @@
 .people-v2-list h3, .people-v2-section h3 { margin: 0 0 5px; color: var(--k-text); font: 600 23px/1.2 Georgia, "Times New Roman", serif; }
 .people-v2-list-head p { margin: 0; color: var(--k-text-muted); font-size: 13px; }
 .people-v2-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 21px 0 16px; padding: 16px; background: var(--k-bg-subtle); border: 1px solid var(--k-border); border-radius: 9px; }
-.people-v2-filters label { display: grid; gap: 6px; min-width: 140px; color: var(--k-text-muted); font-size: 12px; font-weight: 700; }
+.people-v2-filters label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 140px; color: var(--k-text-muted); font-size: 12px; font-weight: 700; }
 .people-v2-filters .people-v2-search { flex: 1 1 230px; }
-.people-v2-filters .select { padding-inline: 9px; }
+.people-v2-filters .select { width: 100%; min-width: 0; padding-inline: 9px; }
 .people-v2-search-field { position: relative; }
 .people-v2-search-field svg { position: absolute; top: 12px; left: 12px; color: var(--k-text-muted); pointer-events: none; }
 .people-v2-search-field .field { width: 100%; padding-left: 38px; }
