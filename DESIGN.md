@@ -40,6 +40,10 @@ Usar uma escala de espaço baseada em 4 px, containers responsivos, grade adapt�
 
 No gestor, concentre indicadores da organização em um único resumo e dê prioridade ao nome de cada pessoa. Iniciais locais (sem foto ou busca externa) ajudam a reconhecer registros. Membro usa verde; visitante usa Ivory e Gold Ink como acolhimento, não como alerta; arquivado é neutro. A situação permanece escrita e não depende da cor. Em telas estreitas, a listagem se reorganiza em linhas empilhadas com rótulos visíveis. A ficha individual destaca a próxima ação e mantém as seções e ações existentes.
 
+## Cuidado pastoral · aplicação incremental
+
+O resumo do Cuidado destaca pessoas únicas sobre Deep, sem confundir contagem, prazo e integração. O próximo passo das jornadas usa Ivory e uma linha Gold; a ação continua verde. Vermelho indica prazo vencido, não prioridade alta; prioridade alta/média usam tons quentes com rótulos e baixa é neutra. O histórico usa verde para conclusão e neutro para cancelamento. Indicadores indisponíveis mostram traço com rótulo explícito. No celular, preserve a sequência de trabalho e a estratégia por etapa do quadro.
+
 ## Componentes e motion
 
 Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).

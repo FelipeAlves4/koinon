@@ -60,7 +60,7 @@ export function JourneyInstances({ organizationId, instances, options, people: c
       <div><Heading>{personId ? item.journeyName : <Link href={`/area/pessoas/${item.personId}?org=${org}`}>{item.personName}</Link>}</Heading><span className={`journey-badge${late ? " is-late" : item.state === "open" ? " is-published" : ""}`}>{late ? "Atrasada" : stateLabel[item.state]}</span></div>
       {!board && <small>{personId ? "" : `${item.journeyName} · `}versão {item.version}</small>}
       {item.state === "open" ? <>
-        <p><span className="journey-label">Próximo passo</span><strong>{`Etapa ${current.position} de ${current.total}: ${current.step?.title}`}</strong></p>
+        <p className="journey-next-step"><span className="journey-label">Próximo passo</span><strong>{`Etapa ${current.position} de ${current.total}: ${current.step?.title}`}</strong></p>
         {!board && current.step?.instructions && <p>{current.step.instructions}</p>}
         <small>{next ? `Depois: ${next.title}` : "Depois: a jornada é concluída"}</small>
       </> : <small>{item.state === "completed" ? "Todas as etapas foram concluídas." : `Encerrada na etapa ${current.position} de ${current.total}: ${current.step?.title}`}</small>}

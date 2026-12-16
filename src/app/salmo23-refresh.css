@@ -214,3 +214,124 @@ body .community-active-church span { font-size: 12px; font-weight: 400; letter-s
 body .community-home-shortcuts { container-type: inline-size; }
 @container (max-width: 239px) { body .community-home-shortcut-grid { grid-template-columns: minmax(0, 1fr); } }
 body .community-wordmark-suffix { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+/* 7. Gestor: Cuidado pastoral -------------------------------------------------------------
+ * O número de pessoas e a próxima ação são o foco; o ouro sinaliza a continuidade da jornada.
+ * Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+ * Escopo exclusivo do Cuidado, inclusive quando JourneyInstances é compartilhado com o perfil.
+ */
+body .area-shell .care-page { --care: var(--k-action); --care-soft: var(--k-action-secondary-hover); container-type: inline-size; }
+body .area-shell .care-heading { gap: 24px; margin-bottom: 24px; align-items: end; }
+body .area-shell .care-heading h2 { margin: 0 0 8px; color: var(--deep); font: 400 clamp(30px, 3.2vw, 40px)/1.15 var(--font-editorial); letter-spacing: -.015em; }
+body .care-heading p { max-width: 62ch; line-height: 1.5; color: var(--k-text-muted); }
+body .care-page .care-metrics { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 12px; margin: 0 0 24px; }
+body .care-page .care-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 16px; box-shadow: none; border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
+body .care-page .care-metric > i { flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--k-surface-2); color: var(--k-action); }
+body .care-page .care-metric > i svg { width: 18px; height: 18px; stroke-width: 1.7; }
+body .care-page .care-metric > div { width: 100%; }
+body .area-shell .care-metric strong { color: var(--deep); font: 500 32px/1.1 var(--font-ui); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+body .care-page .care-metric span { margin: 8px 0 4px; font-weight: 500; line-height: 1.4; color: var(--k-text); }
+body .care-page .care-metric small { margin-top: 4px; line-height: 1.45; color: var(--k-text-muted); }
+body .care-page .care-metric:first-child { background: var(--deep); border-color: var(--deep); }
+body .care-page .care-metric:first-child > i { color: var(--mint); background: var(--k-on-dark-hover); }
+body .care-page .care-metric:first-child strong { color: var(--ivory); font-size: 40px; }
+body .care-page .care-metric:first-child span { color: var(--ivory); }
+body .care-page .care-metric:first-child small { color: #c7ddd3; }
+body .care-page .care-metric:first-child .care-metric-detail { border-top: 1px solid var(--k-on-dark-border); padding-top: 8px; margin-top: 8px; color: var(--mint); }
+body .care-page .care-metric.is-alert { background: var(--k-danger-bg); }
+body .care-page .care-metric.is-alert :is(strong, i) { color: var(--k-danger); }
+body .care-page .care-metric.is-alert > i { background: var(--k-surface); }
+body .care-page .care-metric[data-unavailable="true"] strong { font-size: 28px; }
+body .care-page .care-metric:nth-child(2) > i { background: var(--ivory); color: var(--gold-ink); }
+body .care-page .ds-tab { font-weight: 500; }
+body .care-page .care-tabpanel { padding-top: 16px; }
+body .care-page .care-views { margin-bottom: 24px; border-radius: var(--k-radius-control); }
+body .care-page .care-views button { font-weight: 500; }
+body .care-page .care-views button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--k-action); }
+body .care-page .care-views button:focus-visible { outline-offset: -4px; }
+
+/* Personalizadas: ações e contexto de cada pessoa ganham uma hierarquia própria. */
+body .care-page .journey-instances { margin-bottom: 24px; min-width: 0; }
+body .area-shell .care-page .journey-head h3 { font: 400 26px/1.25 var(--font-editorial); color: var(--deep); }
+body .care-page .journey-enroll, body .care-page .journey-toolbar { padding: 12px; border: 1px solid var(--k-border); background: var(--k-surface); border-radius: 12px; }
+body .care-page .journey-toolbar { margin-top: 12px; background: var(--k-surface-2); }
+body .care-page .journey-grid { gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+body .care-page .journey-card { padding: 20px; gap: 12px; border-radius: 12px; background: var(--k-surface); }
+body .area-shell .care-page .journey-card :is(h4, h5) { font-weight: 500; font-size: 18px; line-height: 1.3; }
+body .care-page .journey-card a:hover { text-decoration: underline; text-underline-offset: 3px; }
+body .care-page .journey-card .journey-next-step { padding: 12px; background: var(--ivory); border-radius: 8px; border-inline-start: 3px solid var(--gold); color: var(--deep); }
+body .care-page .journey-next-step .journey-label { margin-bottom: 4px; color: var(--gold-ink); font-weight: 500; }
+body .care-page .journey-next-step strong { font-weight: 500; }
+body .care-page .journey-card progress { height: 8px; background: var(--k-border); }
+body .care-page .journey-card progress::-webkit-progress-value { background: var(--k-action); }
+body .care-page .journey-card progress::-moz-progress-bar { background: var(--k-action); }
+body .care-page .journey-card-actions { padding-top: 12px; border-top: 1px solid var(--k-border); margin-top: auto; }
+body .care-page .journey-card-actions .button { font-weight: 500; }
+body .care-page .journey-badge.is-late { background: var(--k-danger-bg); color: var(--k-danger); border-color: var(--k-danger-bg); }
+body .care-page .journey-badge.is-published { background: var(--k-success-bg); color: var(--k-success); border-color: var(--k-success-bg); }
+body .care-page .journey-column { background: var(--k-surface-2); }
+body .care-page .journey-column > h4 { font-weight: 500; }
+body .care-page .journey-column .journey-card { padding: 12px; }
+
+/* Legado: colunas silenciosas, ouro nas etapas em curso, verde na integração concluída. */
+body .care-page .care-rate-line { padding: 16px; background: var(--k-action-secondary-hover); border-radius: 12px; line-height: 1.5; }
+body .care-page .care-rate-line b { display: block; margin-bottom: 4px; font-weight: 500; }
+body .care-page .care-column { background: var(--k-surface-2); border-color: var(--k-border); }
+body .care-page .care-column > header { padding: 12px; border-top: 3px solid var(--gold); background: var(--ivory); }
+body .area-shell .care-page .care-column > header h3 { font-size: 15px; font-weight: 500; }
+body .care-page .care-column > header span { font-weight: 500; color: var(--gold-ink); }
+body .care-page .care-column[data-stage="integrado"] > header { background: var(--k-success-bg); border-top-color: var(--k-action); }
+body .care-page .care-column[data-stage="integrado"] > header span { color: var(--k-success); }
+body .care-page .care-card { box-shadow: none; padding: 12px; border-radius: 8px; }
+body .care-page .care-card:hover { transform: none; box-shadow: none; }
+body .care-page .care-card-name b { white-space: normal; overflow-wrap: anywhere; font-weight: 500; }
+body .care-page .care-card dd { overflow-wrap: anywhere; white-space: normal; font-weight: 500; }
+body .care-page .care-card dl { gap: 8px; }
+body .care-page .care-card dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+body .care-page .care-card dl > div:nth-child(3) { padding: 8px; background: var(--ivory); border-inline-start: 3px solid var(--gold); border-radius: 4px; }
+body .care-page .care-avatar { flex: none; width: 32px; height: 32px; font-weight: 500; }
+
+/* Tarefas: atraso é prazo vencido, não sinônimo de prioridade. Histórico usa estados textuais. */
+body .care-page .care-toolbar { padding: 12px; border: 1px solid var(--k-border); border-radius: 12px; background: var(--k-surface-2); }
+body .care-page .care-task-rows .care-task-row { padding: 16px; border-color: var(--k-border); gap: 12px; border-radius: 12px; overflow-wrap: anywhere; }
+body .care-page .care-task-rows .care-task-row[data-late="true"] { border-inline-start: 3px solid var(--k-danger); }
+body .care-page .care-task-row b { font-size: 16px; font-weight: 500; }
+body .care-page :is(.care-priority, .care-state, .care-late) { font-weight: 500; text-transform: none; padding: 4px 8px; }
+body .care-page .care-priority.alta { background: var(--k-warning-bg); color: var(--gold-ink); }
+body .care-page .care-priority.media { background: var(--ivory); color: var(--gold-ink); }
+body .care-page .care-priority.baixa { background: var(--k-surface-2); color: var(--k-text-muted); }
+body .care-page .care-late { background: var(--k-danger-bg); color: var(--k-danger); }
+body .care-page .care-state[data-completed="true"] { background: var(--k-success-bg); border-color: var(--k-success-bg); color: var(--k-success); }
+body .care-page .care-history { display: grid; gap: 24px; }
+body .care-page .care-history > section { padding: 20px; background: var(--k-surface); border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
+body .area-shell .care-page .care-history h3 { font: 500 20px/1.3 var(--font-ui); margin: 0 0 16px; }
+body .care-page .care-history .care-task-row { border-radius: 0; border: 0; border-bottom: 1px solid var(--k-border); padding: 12px 0; }
+body .care-page .care-history .muted { margin: 12px 0 0; }
+
+@container (max-width: 900px) {
+  body .care-page .care-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body .care-page .care-metric:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  body .care-page .care-task-row { flex-wrap: wrap; }
+  body .care-page .care-task-row > div { flex-basis: 100%; }
+}
+@media (max-width: 800px) {
+  body .area-shell .care-heading { align-items: start; gap: 12px; margin-bottom: 16px; }
+  body .care-heading .button { justify-self: start; }
+  body .care-page .care-metrics { /* mantém a prioridade das tarefas no mobile */ margin: 24px 0 0; }
+  body .care-page .care-metric { padding: 12px; }
+  body .care-page .care-metric:first-child { grid-column: 1 / -1; }
+  body .care-page .care-views { margin-bottom: 16px; }
+  body .area-shell .care-page .journey-head h3 { font-size: 24px; }
+  body .care-page .journey-card { padding: 16px; }
+  body .care-page .care-legacy .care-filterbar { order: 0; grid-template-columns: minmax(0, 1fr); }
+  body .care-page .care-legacy .care-filterbar[data-collapsed="true"] { display: none; }
+  body .care-page .care-card dl { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  body .care-page .care-card dl > div:nth-child(3) { grid-column: 1 / -1; }
+  body .care-page .care-history > section { padding: 16px; }
+}
+@container (max-width: 340px) {
+  body .care-page .care-metrics { grid-template-columns: minmax(0, 1fr); }
+  body .care-page .care-toolbar .form-field { min-width: 0; flex-basis: 100%; }
+  body .care-page .journey-card > div:first-child { flex-wrap: wrap; }
+  body .care-page .care-views button { padding-inline: 8px; }
+}

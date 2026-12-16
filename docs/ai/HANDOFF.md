@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · GESTOR UNSLOP: CUIDADO PASTORAL (branch `design/gestor-cuidado-unslop`, PR 44)
+
+- Terceira etapa aprovada: destaque Deep para pessoas únicas, números tabulares, próximo passo com linha Gold, tarefas atrasadas em vermelho e prioridades/estados escritos. Layout das jornadas, quadro legado, abas, tarefas e histórico refinados sem alterar dados, permissões, endpoints ou regras de acompanhamento. Indicador indisponível explicitado; prioridade não é inventada quando não há tarefa. Corrigida precedência CSS do recolhimento dos filtros legados no celular; regressões cobertas.
+- Verificado: `npm run typecheck`, ESLint focado, Vitest care-workspace, care-legacy-board, care-tasks e care-overview 37/37, Playwright `care-unified.spec.ts` 19/19 em Chromium local com fixture sintética, 320/375/768/1280/1920 px, abas, filtros, teclado, URL, tarefa e visões. Capturas locais revisadas; evidências rastreadas restauradas. CLI dedicada bloqueada por EPERM, Playwright direto e suíte utilizados. Inspeção adicional: 12 combinações (320/390/1024/1440 × ambos/vazio/indisponível) e quadro personalizado em quatro larguras, sem overflow nem erro de página. Teste de ação recusada na fixture gera erro esperado de Supabase ausente; autenticação real não validada neste ambiente.
+- CI do commit anterior (run 49930508500) novamente 4 jobs verdes e timeout de 180 s no ME 02 (`member-experience-02-auth.spec.ts`). Causa não comprovada; não mesclar ou publicar até investigar/testar a branch. Sem deploy.
+
 ## 2026-12-16 · GESTOR UNSLOP: PESSOAS (branch `design/gestor-cuidado-unslop`, PR 44)
 
 - Segunda etapa aprovada: lista, filtros, cadastro/edição e ficha da pessoa. Indicadores agrupados, iniciais locais, membro verde, visitante Ivory/Gold Ink, arquivado neutro; perfil com foco na visão geral. Sem alteração de rotas, dados, regras, permissões, consentimentos, integrações ou dependências.

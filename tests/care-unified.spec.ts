@@ -112,6 +112,19 @@ for (const [width, name] of [[320, "320"], [375, "mobile"], [768, "768"], [1280,
   });
 }
 
+test("filtros do legado no celular abrem e recolhem junto ao botão", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/visual-test/cuidado?cenario=ambos&visao=legado");
+  const trigger = page.getByRole("button", { name: "Filtros", exact: true });
+  const filters = page.locator(".care-filterbar");
+  await expect(filters).toBeHidden();
+  await trigger.click();
+  await expect(filters).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await trigger.click();
+  await expect(filters).toBeHidden();
+});
+
 test("a visão e a aba escolhidas sobrevivem ao recarregamento", async ({ page }) => {
   await page.goto("/visual-test/cuidado?cenario=ambos");
   await page.getByRole("button", { name: "Acompanhamento legado" }).click();
