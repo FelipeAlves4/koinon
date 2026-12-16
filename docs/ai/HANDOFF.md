@@ -1,5 +1,18 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 7: CONSULTAS DE SESSÃO COMPARTILHADAS NA RENDERIZAÇÃO
+
+- `getSessionUser`, `getPilotSession` e `loadPendingLegal` usam `cache()` do React: o layout e a página não repetem as consultas no mesmo pedido (sem efeito entre pedidos nem em actions).
+- Medido em `next dev` com 150 ms por consulta (mediana da primeira carga): Pessoas 1298 ms na `main`, 1677 ms antes e 1265 ms depois do ajuste.
+
+## 2026-12-16 · UX PR 7: NAVEGAÇÃO PERSISTENTE (branch `worktree-ux-pr7-navegacao`, sobre o PR 39; sem merge nem deploy)
+
+- **Mudanças:** a moldura de `/area` é montada uma vez no layout (`getShellContext` + `AreaShellFrame`); `AreaShell` das páginas só repassa o conteúdo; cada página continua chamando `getAreaContext` e o RLS não mudou. Vínculos ordenados por igreja para layout e página escolherem a mesma quando o endereço não informa. Menus fecham ao navegar; esqueleto cobre só o conteúdo.
+- **Limite:** o menu pode ficar desatualizado após revogar ou mudar um vínculo, até recarregar; as páginas continuam recusando.
+- **Verificado:** typecheck, lint, Vitest (381 passam, 2 pulados; falha conhecida `connect-ai.integration`); no navegador, a mesma moldura em cinco telas a 1440 e 390 px e troca entre duas igrejas, sem erro de console.
+- **Correção do CI:** como a tela fica montada, "Reiniciar tutorial" não reabria o tour; o componente agora segue o progresso enviado pelo servidor, e o conteúdo é remontado ao trocar de igreja.
+- **Próximo:** separar as consultas do painel de `getAreaContext` (desempenho).
+
 ## 2026-12-16 · UX PR 6: PLATAFORMA E MEMBRO NO CELULAR (branch `worktree-ux-pr6-admin-membro`, sobre o PR 38; sem merge nem deploy)
 
 - **Mudanças:** cabeçalho da plataforma compacto e com a navegação inteira; igrejas em cartões até 640 px; contraste do avatar da igreja e nome do link inicial do membro; abas da Central quebram linha. Só interface.

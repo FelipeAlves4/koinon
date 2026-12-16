@@ -11,6 +11,9 @@ export function MemberProductTour({progress,preview=false,tour=MEMBER_WELCOME_TO
  const [busy,setBusy]=useState(false),[error,setError]=useState(false);
  const titleRef=useRef<HTMLHeadingElement>(null),returnFocus=useRef<HTMLElement|null>(null);
  const [position,setPosition]=useState({top:24,left:16});
+ // A tela continua montada entre navegações (ex.: "Reiniciar tutorial"): segue o que o servidor enviar.
+ const [seen,setSeen]=useState(progress);
+ if(seen!==progress){setSeen(progress);setOpen(!progress||progress.status==="active");setStep(Math.min(progress?.step??0,tour.steps.length-1));}
  const current=tour.steps[step];
 
  const persist=useCallback(async(status:MemberTourStatus,nextStep:number)=>{

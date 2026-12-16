@@ -38,7 +38,8 @@ const orgs = [
 
 const tables = (uid) => ({
   organizations: orgs,
-  organization_memberships: uid === USERS.gestor ? [{ organization_id: ORG, user_id: uid, role: "gestor", active: true }] : [],
+  // MULTI=1 dá ao gestor um segundo vínculo, para conferir a troca de igreja.
+  organization_memberships: uid === USERS.gestor ? [{ organization_id: ORG, user_id: uid, role: "gestor", active: true }, ...(process.env.MULTI ? [{ organization_id: ORG2, user_id: uid, role: "colaborador", active: true }] : [])] : [],
   platform_administrators: uid === USERS.admin ? [{ user_id: uid, active: true }] : [],
   platform_audit_log: [{ id: id(700), action: "organization_created", created_at: iso(-2), organization_id: ORG2, details: {} }],
   congregations,

@@ -1,54 +1,38 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), maybeSingle: vi.fn(), from: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), user: vi.fn(), from: vi.fn(), administrator: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  auth: { getUser: mocks.getUser },
-  from: mocks.from,
-}) }));
-vi.mock("@/components/area-shell-client", () => ({ AreaShellClient: () => null }));
+vi.mock("@/lib/pilot-auth", () => ({ requirePilotSession: mocks.session }));
+vi.mock("@/lib/auth/session", () => ({ getSessionUser: mocks.user }));
+vi.mock("@/lib/legal/acceptance", () => ({ requireLegalAcceptance: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: mocks.from }) }));
 
-import { AreaShell } from "./area-shell";
-import type { AreaContext } from "@/lib/area-data";
+import { getShellContext } from "@/lib/area-data";
 
-const context = { userEmail: "pessoa@exemplo.invalid", organization: { id: "org-1", name: "Exemplo" }, organizations: [{ id: "org-1", name: "Exemplo" }], memberships: [{ organization_id: "org-1", role: "gestor", active: true }] } as AreaContext;
-const collaborator = { ...context, memberships: [{ organization_id: "org-1", role: "colaborador", active: true }] } as AreaContext;
+const memberships = [{ organization_id: "org-1", role: "gestor", active: true }];
 
-describe("administration link presentation", () => {
-  it("sends access to the client only when the server query confirms an active administrator", async () => {
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", is_anonymous: false } } });
-    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }) }) });
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { user_id: "user-1" } }).mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: null });
-    const allowed = await AreaShell({ context, module: "visao-geral", children: null });
-    const denied = await AreaShell({ context, module: "visao-geral", children: null });
-    expect(allowed.props.canAdminister).toBe(true);
-    expect(allowed.props.canManage).toBe(true);
-    expect((await AreaShell({ context: collaborator, module: "visao-geral", children: null })).props.canManage).toBe(false);
-    expect(denied.props.canAdminister).toBe(false);
-    expect(mocks.from).toHaveBeenCalledWith("platform_administrators");
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.session.mockResolvedValue({ state: "active", memberships });
+  mocks.user.mockResolvedValue({ id: "user-1", email: "pessoa@exemplo.invalid", provider: "supabase" });
+  mocks.from.mockImplementation((table: string) => table === "organizations"
+    ? { select: () => ({ in: async () => ({ data: [{ id: "org-1", name: "Exemplo" }] }) }) }
+    : { select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: mocks.administrator }) }) }) });
+  mocks.administrator.mockResolvedValue({ data: null });
+});
+
+describe("contexto da moldura persistente", () => {
+  it("leva ao cliente só os vínculos do usuário e os nomes dessas igrejas", async () => {
+    await expect(getShellContext()).resolves.toMatchObject({ userEmail: "pessoa@exemplo.invalid", memberships, organizations: [{ id: "org-1", name: "Exemplo" }], canAdminister: false });
+    expect(mocks.from.mock.calls.map(call => call[0]).sort()).toEqual(["organizations", "platform_administrators"]);
   });
-
-  it("does not query administrator records for an anonymous user", async () => {
-    mocks.from.mockClear();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "anon", is_anonymous: true } } });
-    const result = await AreaShell({ context, module: "visao-geral", children: null });
-    expect(result.props.canAdminister).toBe(false);
+  it("mostra a administração apenas quando o servidor confirma um administrador ativo", async () => {
+    mocks.administrator.mockResolvedValue({ data: { user_id: "user-1" } });
+    expect((await getShellContext())?.canAdminister).toBe(true);
+  });
+  it("não monta moldura nem consulta nada sem vínculo ativo", async () => {
+    mocks.session.mockResolvedValue({ state: "pending", memberships: [] });
+    await expect(getShellContext()).resolves.toBeNull();
     expect(mocks.from).not.toHaveBeenCalled();
-  });
-  it("uses the administrator flag resolved with the area context and runs no extra query", async () => {
-    mocks.from.mockClear();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", is_anonymous: false } } });
-    expect((await AreaShell({ context: { ...context, canAdminister: true }, module: "visao-geral", children: null })).props.canAdminister).toBe(true);
-    expect((await AreaShell({ context: { ...context, canAdminister: false }, module: "visao-geral", children: null })).props.canAdminister).toBe(false);
-    expect(mocks.from).not.toHaveBeenCalled();
-  });
-  it("shows member access management only for the active church manager", async () => {
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "manager", is_anonymous: false } } });
-    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }) }) });
-    mocks.maybeSingle.mockResolvedValue({ data: null });
-    const manager = await AreaShell({ context: { ...context, memberships: [{ organization_id: "org-1", role: "gestor", active: true }] }, module: "pessoas", children: null });
-    const otherChurch = await AreaShell({ context: { ...context, memberships: [{ organization_id: "org-2", role: "gestor", active: true }] }, module: "pessoas", children: null });
-    expect(manager.props.canManageMembers).toBe(true);
-    expect(otherChurch.props.canManageMembers).toBe(false);
   });
 });
