@@ -1,5 +1,10 @@
 # Handoff entre agentes
 
+## 2026-12-16 · PRs 34–41 INTEGRADOS NA `main` (`ac2f3a8`); SEM DEPLOY
+
+- CI da `main` verde. `salmo23.tech` (VPS) e `koinon-seven.vercel.app` inalterados após os merges.
+- Próximo, por operador: homologação e deploy só do frontend conforme `deploy/production/ui-ux-release-runbook.md`. Campanhas e flags da Evolution sem mudança.
+- PR 42 integrado (`ba61427`): é o commit de código da release. Pendentes: PR 26 e piloto Evolution, que vence em 2026-12-22.
 ## 2026-12-16 · TRÊS TESTES PLAYWRIGHT QUE FALHAVAM NO `main` @ 167441f (branch `fix/testes-visuais-main`, rebaseada em ac2f3a8 com as PRs 34–41; PR aberto, sem deploy ou merge)
 
 - **ME 02** (teste e produto): o início redesenhado não usa mais `.community-button`; o teste agora mede os atalhos e exige nenhuma transição no portal com movimento reduzido. Passando desse ponto apareceu um defeito real: com zoom de 200% a 390 px havia rolagem horizontal pela grade de atalhos. Corrigido em `salmo23-refresh.css` com consulta de contêiner (uma coluna abaixo de 239 px de largura útil).
