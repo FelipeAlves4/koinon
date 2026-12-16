@@ -290,6 +290,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
 
     await page.goto(`/area/cuidado?org=${beta}`);
     const section = page.getByRole("region", { name: "Jornadas personalizadas" });
+    await section.getByRole("button", { name: "Inserir pessoa" }).click();
     await section.getByRole("combobox", { name: "Pessoa" }).selectOption("42222222-2222-4222-8222-222222222222");
     await section.getByRole("combobox", { name: "Jornada", exact: true }).selectOption({ label: "Acolhimento Beta (v1)" });
     await section.getByRole("button", { name: "Inserir na jornada" }).click();

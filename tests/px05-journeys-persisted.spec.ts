@@ -37,6 +37,7 @@ test.describe("PX 05 · jornadas personalizadas persistidas", () => {
     const toggle = page.getByRole("button", { name: "Jornadas personalizadas", exact: true });
     if (await toggle.count()) await toggle.first().click();
     const section = page.getByRole("region", { name: "Jornadas personalizadas" });
+    await section.getByRole("button", { name: "Inserir pessoa" }).click();
     await section.getByRole("combobox", { name: "Pessoa" }).selectOption({ label: "Visitante Alfa Um" });
     await section.getByRole("combobox", { name: "Jornada", exact: true }).selectOption({ label: `${name} (v1)` });
     await section.getByRole("button", { name: "Inserir na jornada" }).click();
