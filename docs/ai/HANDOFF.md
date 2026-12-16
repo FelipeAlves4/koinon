@@ -1,5 +1,9 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 7: CONSULTAS DE SESSÃO COMPARTILHADAS NA RENDERIZAÇÃO
+
+- `getSessionUser`, `getPilotSession` e `loadPendingLegal` usam `cache()` do React: o layout e a página não repetem as consultas no mesmo pedido (sem efeito entre pedidos nem em actions).
+- Medido em `next dev` com 150 ms por consulta (mediana da primeira carga): Pessoas 1298 ms na `main`, 1677 ms antes e 1265 ms depois do ajuste.
 ## 2026-12-16 · UX PRs 36–41: CORREÇÕES APÓS O CI
 
 - Testes ajustados às mudanças de interface (filtros no celular, texto do cancelar, formulário de inscrição); abas da Central voltaram a rolar com indicador; tutorial reabre na moldura persistente.
