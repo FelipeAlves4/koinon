@@ -3,6 +3,7 @@ import { ArrowRight, HeartHandshake, MessageCircle, Route, Sparkles, UserRoundPl
 import type { AreaContext } from "@/lib/area-data";
 import type { DashboardJourney, DashboardTask, DashboardWork } from "@/lib/area-dashboard";
 import { careStages } from "@/components/care-types";
+import { stageLabel } from "@/domain/care-labels";
 import { JourneyThread } from "@/components/journey-thread";
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" });
@@ -50,7 +51,7 @@ function JourneyRow({ journey, today, organizationId, userId }: { journey: Dashb
   const step = stageIndex(journey.stage);
   const responsible = journey.assigned_user_id === null ? { text: "Sem responsável", none: true } : userId && journey.assigned_user_id === userId ? { text: "Você", none: false } : { text: "Com responsável", none: false };
   return <li className="care-row">
-    <div className="care-who"><span className="care-avatar" aria-hidden="true">{initials(name)}</span><div className="care-who-text"><Link href={`/area/pessoas/${journey.person_id}?org=${encodeURIComponent(organizationId)}`}>{name}</Link>{!step&&<span>{journey.stage}</span>}</div></div>
+    <div className="care-who"><span className="care-avatar" aria-hidden="true">{initials(name)}</span><div className="care-who-text"><Link href={`/area/pessoas/${journey.person_id}?org=${encodeURIComponent(organizationId)}`}>{name}</Link>{!step&&<span>{stageLabel(journey.stage)}</span>}</div></div>
     <div className="care-thread-cell">{step ? <><JourneyThread index={step.index} total={step.total} label={step.label}/><span className="care-stage">{step.label}</span></> : null}</div>
     <div className={`care-due care-due-${due.tone}`}>{due.text}</div>
     <div className={`care-resp${responsible.none ? " is-none" : ""}`}>{responsible.text}</div>

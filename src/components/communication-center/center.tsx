@@ -45,7 +45,11 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
   const channel = channels ? currentChannel(channels) : null;
 
 
-  if (problem && !channels) return <Unavailable problem={problem} onRetry={() => { setProblem(null); void reload(); }} />;
+  const retry = () => { setProblem(null); void reload(); };
+  // Recurso desligado esconde a Central inteira. Falha de conexão afeta só as abas que dependem do serviço de envio;
+  // Campanhas e Modelos vêm do banco e continuam utilizáveis.
+  if (problem && !channels && isDisabled(problem)) return <Unavailable problem={problem} onRetry={retry} />;
+  const local = tab === "campaigns" || tab === "templates";
   return <div className="cc">
     <section className="cc-launch-actions" aria-label="Ações de comunicação">
       <Button onClick={() => router.push(`/area/comunicacao?org=${encodeURIComponent(organizationId)}&campaign=new`)}>Nova campanha</Button>
@@ -56,26 +60,28 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
     </section>
     <Tabs idPrefix="cc" label="Seções da Central de Comunicação" value={tab} onChange={id => setTab(id as TabId)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`cc-panel-${tab}`} aria-labelledby={`cc-tab-${tab}`} tabIndex={0} className="cc-panel">
-      {channels === null ? <LoadingState /> : <>
+      {channels === null && !local ? (problem ? <Unavailable problem={problem} onRetry={retry} /> : <LoadingState />) : <>
         {channel && isOfficial(channel) && <p className="cc-banner" role="note"><strong>API oficial da Meta.</strong> Os envios são reais. Texto livre só é possível dentro de 24 horas após a pessoa escrever; fora disso, use um modelo aprovado. “Aceita” não é “entregue”: o estado real vem dos recibos da Meta.</p>}
         {channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Os dados desta central são simulados: nenhuma mensagem real é enviada e nenhum WhatsApp real está conectado.</p>}
-        {tab === "overview" && <Overview api={api} channel={channel} onGo={setTab} />}
+        {tab === "overview" && channels !== null && <Overview api={api} channel={channel} onGo={setTab} />}
         {tab === "campaigns" && (canCreateDrafts ? <div data-campaign-schedule-requested={scheduleRequested ? "true" : "false"}>{campaignsContent}</div> : <section className="cc-card" role="status"><h2>Campanhas</h2><p>A criação de rascunhos está disponível apenas para gestores desta organização.</p></section>)}
-        {tab === "connections" && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
-        {tab === "messages" && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
+        {tab === "connections" && channels !== null && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
+        {tab === "messages" && channels !== null && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
         {tab === "templates" && templatesContent}
-        {tab === "activity" && <Activity api={api} channel={channel} onGo={setTab} />}
+        {tab === "activity" && channels !== null && <Activity api={api} channel={channel} onGo={setTab} />}
       </>}
     </div>
   </div>;
 }
+
+const isDisabled = (problem: { error: string; status: number }) => problem.status === 404 || problem.error === "module_unavailable";
 
 function LoadingState() {
   return <div className="cc-loading" role="status" aria-label="Carregando"><Skeleton className="cc-sk-line"/><Skeleton className="cc-sk-block"/><Skeleton className="cc-sk-block"/></div>;
 }
 
 function Unavailable({ problem, onRetry }: { problem: { error: string; status: number }; onRetry: () => void }) {
-  const disabled = problem.status === 404 || problem.error === "module_unavailable";
+  const disabled = isDisabled(problem);
   return <section className="cc-card" role="status">
     <h2>{disabled ? "Central de Comunicação indisponível" : "Não foi possível carregar a Central"}</h2>
     <p>{disabled ? "Este recurso ainda não está habilitado para a sua igreja neste ambiente. Nenhuma ação é necessária." : messageFor(problem.error)}</p>

@@ -302,7 +302,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.getByText("Acolhimento Beta: Convidar para o próximo encontro", { exact: false })).toBeVisible();
     await page.goto(`/area/pessoas/42222222-2222-4222-8222-222222222222?org=${beta}`);
     await expect(page.locator("#jornadas")).toContainText("Etapa 2 de 4");
-    await expect(page.locator("#acompanhamento")).toContainText("contato pendente");
+    await expect(page.locator("#acompanhamento")).toContainText("Contato pendente");
     await page.screenshot({ path: info.outputPath("journeys-profile.png"), fullPage: true });
 
     await clearSession(page);
@@ -484,6 +484,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await tasks.getByRole("button", { name: "Concluir tarefa: Tarefa vinculada Beta" }).click();
     await expect(tasks.getByText("Tarefa vinculada Beta")).toHaveCount(0);
     await tasks.getByRole("button", { name: "Cancelar tarefa: Tarefa cancelável Beta" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar tarefa" }).click();
     await expect(tasks.getByText("Tarefa cancelável Beta")).toHaveCount(0);
     await page.getByRole("tab", { name: "Histórico" }).click();
     const finished = page.getByRole("region", { name: "Tarefas encerradas" });

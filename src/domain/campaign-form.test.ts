@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignFormSignature, type CampaignFormValues } from "./campaign-form";
+import { campaignDraftBlockers, campaignFormSignature, type CampaignFormValues } from "./campaign-form";
 
 const saved: CampaignFormValues = {
   name: "Retiro", provider: "evolution", channelId: "", message: { kind: "livre", purpose: "comunicados", body: "Olá" },
@@ -20,5 +20,19 @@ describe("campaignFormSignature", () => {
     ["channel", { channelId: "c1" }],
   ])("changes when the %s changes", (_, change) => {
     expect(signature(change)).not.toBe(signature());
+  });
+});
+
+describe("campaignDraftBlockers", () => {
+  const ready = { name: "Culto", message: { kind: "livre", purpose: "comunicados", body: "Olá" } as const, audience: { personIds: ["a"] } };
+  it("não aponta nada quando o rascunho pode ser salvo", () => {
+    expect(campaignDraftBlockers(ready)).toEqual([]);
+  });
+  it("diz o que falta, na ordem do formulário", () => {
+    expect(campaignDraftBlockers({ name: " a ", message: { kind: "livre", purpose: "comunicados", body: "  " }, audience: { personIds: [] } }))
+      .toEqual(["um nome com pelo menos 3 letras", "a mensagem", "pelo menos um destinatário"]);
+  });
+  it("aceita modelo aprovado e público por filtro", () => {
+    expect(campaignDraftBlockers({ name: "Culto", message: { kind: "template", templateId: "t", texts: {} }, audience: { status: "todos", congregationIds: [] } })).toEqual([]);
   });
 });

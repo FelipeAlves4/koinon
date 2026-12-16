@@ -3,11 +3,12 @@
 import { useMemo, useState, useTransition } from "react";
 import { CheckCircle2, ClipboardPlus } from "lucide-react";
 import { saveCareTask, setCareTaskStatus } from "@/app/area/cuidado/actions";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { priorityLabel, taskStatusLabel } from "@/domain/care-labels";
 import type { Assignee, CarePerson, CareTask, TaskJourneyOption } from "./care-types";
 
 type TaskFilters = { status: CareTask["status"] | "all"; owner: "all" | "mine" | "none" };
 const noTaskFilters: TaskFilters = { status: "pendente", owner: "all" };
-const statusLabel = { pendente: "Pendente", concluida: "Concluída", cancelada: "Cancelada" };
 const date = (value: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`)) : "Sem prazo";
 const isLate = (value: string | null, today: string) => Boolean(value && value < today);
 
@@ -45,9 +46,9 @@ function TaskRow({ task, organizationId, person, journey, owner, late }: { task:
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível atualizar a tarefa."); }
   });
   return <li className="care-task-row"><div><b>{task.title}</b><small>{person?.name ?? "Pessoa"} · {task.due_date ? `prazo ${date(task.due_date)}` : "sem prazo"} · {owner}</small>{journey && <small>Jornada: {journey.label}</small>}{error && <small className="field-error" role="alert">{error}</small>}</div>
-    <span className={`care-priority ${task.priority}`}>{task.priority}</span>
+    <span className={`care-priority ${task.priority}`}>{priorityLabel(task.priority)}</span>
     {late && <span className="care-late">Em atraso</span>}
-    {task.status === "pendente" ? <><button type="button" className="button button-secondary button-sm" disabled={pending} aria-label={`Concluir tarefa: ${task.title}`} onClick={() => update("concluida")}><CheckCircle2 size={14} aria-hidden="true" />Concluir</button><button type="button" className="text-link" disabled={pending} aria-label={`Cancelar tarefa: ${task.title}`} onClick={() => update("cancelada")}>Cancelar</button></> : <span className="care-state">{statusLabel[task.status]}</span>}
+    {task.status === "pendente" ? <><button type="button" className="button button-secondary button-sm" disabled={pending} aria-label={`Concluir tarefa: ${task.title}`} onClick={() => update("concluida")}><CheckCircle2 size={14} aria-hidden="true" />Concluir</button><ConfirmButton variant="ghost" disabled={pending} title="Cancelar tarefa?" description={`“${task.title}” sai da fila de pendentes.`} confirmLabel="Cancelar tarefa" onConfirm={() => update("cancelada")}><span className="sr-only">Cancelar tarefa: {task.title}</span><span aria-hidden="true">Cancelar</span></ConfirmButton></> : <span className="care-state">{taskStatusLabel(task.status)}</span>}
   </li>;
 }
 

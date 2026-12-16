@@ -73,6 +73,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  expect(pastoral.ok()).toBe(false);
  const access=await manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"}).first();
  await access.click();
+ await manager.getByRole("dialog").getByRole("button",{name:"Revogar acesso"}).click();
  await expect(access).toHaveCount(0);
  await member.reload();
  await expect(member.getByRole("heading",{name:"Acesso revogado"})).toBeVisible();

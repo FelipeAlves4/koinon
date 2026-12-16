@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 3: TEXTOS, CONFIRMAÇÕES E ESTADOS (branch `worktree-ux-pr3-textos-estados`, sobre os PRs 34 e 35; sem merge nem deploy)
+
+- **Mudanças:** confirmação antes de revogar acesso/convite, rejeitar solicitação, desativar congregação, cancelar tarefa, excluir rascunho e cancelar envios (`components/ui/confirm-button.tsx`); acessos de membros por nome; rótulos em português (`domain/care-labels.ts`); o que falta para salvar rascunho; aviso com rascunhos desativados; falha do serviço de envio não esconde mais Campanhas e Modelos; erro da Inteligência com saída. Sem API, RLS, migration ou flag.
+- **Verificado:** typecheck, lint e Vitest (376 passam, 2 pulados; só `connect-ai.integration` falha neste Windows); diálogos e envio de formulário conferidos no navegador com backend sintético; sem rolagem lateral nem violação axe nas telas medidas. E2E atualizados para o passo de confirmação, a validar no CI.
+- **Próximo:** campanha em quatro etapas.
+
 ## 2026-12-16 · UX PR 2: ROLAGEM LATERAL E RASCUNHO DESATUALIZADO (branch `worktree-ux-fase2-correcoes`, sobre `worktree-ux-fase1-auditoria`; sem push, deploy ou merge)
 
 - **Mudanças:** revisão/autorização de campanha bloqueadas com edição não salva (`src/domain/campaign-form.ts`); rolagem lateral corrigida em Pessoas, Automações e Campanhas; perfil do destinatário sem quebra. Sem API, RLS, migration ou flag.

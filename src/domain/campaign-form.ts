@@ -14,3 +14,12 @@ export function campaignFormSignature(values: CampaignFormValues): string {
   const { name, provider, channelId, message, audience, scheduleMode, scheduleLocal } = values;
   return JSON.stringify([name.trim(), provider, channelId, message, audience, scheduleMode, scheduleLocal]);
 }
+
+/** O que ainda falta para o rascunho poder ser salvo, em linguagem da tela. Lista vazia libera o botão. */
+export function campaignDraftBlockers({ name, message, audience }: Pick<CampaignFormValues, "name" | "message" | "audience">): string[] {
+  const missing: string[] = [];
+  if (name.trim().length < 3) missing.push("um nome com pelo menos 3 letras");
+  if (message.kind === "livre" && !message.body.trim()) missing.push("a mensagem");
+  if ("personIds" in audience && audience.personIds.length === 0) missing.push("pelo menos um destinatário");
+  return missing;
+}
