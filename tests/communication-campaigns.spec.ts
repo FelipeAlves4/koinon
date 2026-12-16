@@ -48,6 +48,15 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await expect(page.getByText("Rascunho salvo. Nenhuma mensagem foi colocada na fila.")).toBeVisible();
 
+    // A revisão age sobre o rascunho salvo: com edição pendente, ela fica indisponível.
+    const review = page.getByRole("button", { name: "Revisar destinatários" });
+    await expect(review).toBeEnabled();
+    await page.getByLabel("Mensagem").fill("Edição ainda não salva");
+    await expect(review).toBeDisabled();
+    await expect(page.getByText("Há alterações não salvas.")).toBeVisible();
+    await page.getByLabel("Mensagem").fill("Texto editado; continua somente rascunho");
+    await expect(review).toBeEnabled();
+
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);
     await page.getByRole("tab", { name: "Visão geral" }).click();

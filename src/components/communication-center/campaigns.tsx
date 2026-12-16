@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { authorizeCampaignDraft, deleteCampaignDraft, reviewCampaignDraft, saveCampaignDraft, setEvolutionCampaignPaused, cancelCampaign } from "@/app/area/comunicacao/whatsapp-actions";
 import { Button } from "@/components/ui/button";
+import { campaignFormSignature } from "@/domain/campaign-form";
 import { exclusionLabels, purposeLabels, statusLabels, type ConsentPurpose, type WhatsAppCampaign, type WhatsAppChannel, type WhatsAppMessage, type WhatsAppAudience, type WhatsAppPreview, type WhatsAppTemplate } from "@/domain/whatsapp";
 
 type Person = { id: string; name: string; status: string; congregation_id: string | null };
@@ -45,6 +46,7 @@ export function CampaignsWorkspace(props: Props) {
   const [preview, setPreview] = useState<WhatsAppPreview | null>(null);
   const [reviewedDraft, setReviewedDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const template = props.templates.find(item => item.id === templateId);
@@ -59,6 +61,9 @@ export function CampaignsWorkspace(props: Props) {
   const audience: WhatsAppAudience = audienceKind === "filter"
     ? { status: statusFilter, congregationIds: congregationId ? [congregationId] : [] }
     : { personIds };
+  const signature = campaignFormSignature({ name, provider, channelId, message, audience, scheduleMode, scheduleLocal });
+  // A revisão e a autorização agem sobre o rascunho salvo; com edição pendente, elas ficam indisponíveis.
+  const unsaved = draftId !== null && signature !== savedSignature;
   const scheduleIso = () => {
     if (scheduleMode === "immediate") return { at: null, zone: null };
     const date = new Date(scheduleLocal);
@@ -68,7 +73,7 @@ export function CampaignsWorkspace(props: Props) {
   function reset() {
     setDraftId(null); setName(""); setProvider("evolution"); setChannelId(""); setPurpose("comunicados");
     setBody(""); setTemplateId(""); setTemplateTexts({}); setPersonIds([]); setAudienceKind("people");
-    setScheduleMode("immediate"); setScheduleLocal(""); setPreview(null); setReviewedDraft(null); setConfirming(false);
+    setScheduleMode("immediate"); setScheduleLocal(""); setPreview(null); setReviewedDraft(null); setConfirming(false); setSavedSignature(null);
   }
   function editDraft(draft: CampaignDraftView) {
     setDraftId(draft.id); setName(draft.name); setProvider(draft.provider); setChannelId(draft.channel_id || "");
@@ -80,7 +85,13 @@ export function CampaignsWorkspace(props: Props) {
     else { setTemplateId(draft.message.templateId); setTemplateTexts(draft.message.texts); }
     setScheduleMode(draft.scheduled_at ? "scheduled" : "immediate");
     setScheduleLocal(localInput(draft.scheduled_at, draft.schedule_timezone));
-    setPreview(null); setReviewedDraft(null); setNotice(null);
+    setPreview(null); setReviewedDraft(null); setNotice(null); setConfirming(false);
+    setSavedSignature(campaignFormSignature({
+      name: draft.name, provider: draft.provider, channelId: draft.channel_id || "",
+      message: draft.message.kind === "livre" ? { kind: "livre", purpose: draft.message.purpose, body: draft.message.body } : { kind: "template", templateId: draft.message.templateId, texts: draft.message.texts },
+      audience: "personIds" in draft.audience ? { personIds: draft.audience.personIds } : { status: draft.audience.status, congregationIds: draft.audience.congregationIds.slice(0, 1) },
+      scheduleMode: draft.scheduled_at ? "scheduled" : "immediate", scheduleLocal: localInput(draft.scheduled_at, draft.schedule_timezone),
+    }));
     document.getElementById("campaign-composer")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function save() {
@@ -95,12 +106,12 @@ export function CampaignsWorkspace(props: Props) {
         message, audience, scheduledAt: schedule.at, scheduleTimezone: schedule.zone,
       });
       if (!result.ok) { setNotice({ error: true, text: result.message }); return; }
-      setDraftId(result.data); setReviewedDraft(null); setPreview(null); setNotice({ error: false, text: "Rascunho salvo. Nenhuma mensagem foi colocada na fila." });
+      setDraftId(result.data); setSavedSignature(signature); setReviewedDraft(null); setConfirming(false); setPreview(null); setNotice({ error: false, text: "Rascunho salvo. Nenhuma mensagem foi colocada na fila." });
       router.refresh();
     });
   }
   function review() {
-    if (!draftId) { setNotice({ error: true, text: "Salve o rascunho antes de revisar destinatários." }); return; }
+    if (!draftId || unsaved) { setNotice({ error: true, text: "Salve o rascunho antes de revisar destinatários." }); return; }
     start(async () => {
       const result = await reviewCampaignDraft(props.organizationId, draftId);
       if (!result.ok) { setPreview(null); setNotice({ error: true, text: result.message }); return; }
@@ -108,7 +119,7 @@ export function CampaignsWorkspace(props: Props) {
     });
   }
   function authorize() {
-    if (!draftId || reviewedDraft !== draftId || !preview) return;
+    if (!draftId || unsaved || reviewedDraft !== draftId || !preview) return;
     start(async () => {
       const result = await authorizeCampaignDraft(props.organizationId, draftId, preview.eligible);
       if (!result.ok) { setNotice({ error: true, text: result.message }); return; }
@@ -143,9 +154,10 @@ export function CampaignsWorkspace(props: Props) {
           {audienceKind === "people" && <><p className="cc-note">{personIds.length} selecionada(s). A elegibilidade final é conferida novamente no servidor.</p><div className="cc-actions"><Button type="button" size="sm" variant="ghost" disabled={!filteredPeople.length} onClick={() => { setPersonIds([...new Set([...personIds, ...filteredPeople.map(p => p.id)])].slice(0,500)); setPreview(null); }}>Selecionar resultados visíveis ({filteredPeople.length})</Button><Button type="button" size="sm" variant="ghost" disabled={!personIds.length} onClick={() => { setPersonIds([]); setPreview(null); }}>Limpar seleção</Button></div><div className="cc-recipient-list">{filteredPeople.map(p => <label key={p.id}><input type="checkbox" checked={personIds.includes(p.id)} onChange={e => { setPersonIds(e.target.checked ? [...personIds,p.id].slice(0,500) : personIds.filter(id => id !== p.id)); setPreview(null); }} />{p.name}<small>{p.status}</small></label>)}{!filteredPeople.length && <p className="cc-note">Nenhuma pessoa corresponde aos filtros.</p>}</div></>}
         </fieldset>
         <fieldset className="cc-audience"><legend>Quando enviar</legend><div className="cc-actions"><Button type="button" variant={scheduleMode === "immediate" ? "default" : "secondary"} aria-pressed={scheduleMode === "immediate"} onClick={() => { setScheduleMode("immediate"); setScheduleLocal(""); }}>Imediatamente após autorização</Button><Button type="button" variant={scheduleMode === "scheduled" ? "default" : "secondary"} aria-pressed={scheduleMode === "scheduled"} onClick={() => setScheduleMode("scheduled")}>Agendar</Button></div>{scheduleMode === "scheduled" && <label>Data e horário · {timezone()}<input className="field" type="datetime-local" value={scheduleLocal} min={minScheduleLocal} onChange={e => { setScheduleLocal(e.target.value); setPreview(null); }} /></label>}</fieldset>
-        <div className="cc-actions"><Button onClick={save} disabled={pending || !name.trim() || (audienceKind === "people" && personIds.length === 0) || (!body.trim() && !templateId)}>Salvar rascunho</Button>{draftId && <Button variant="secondary" onClick={review} disabled={pending}>Revisar destinatários</Button>}</div>
+        <div className="cc-actions"><Button onClick={save} disabled={pending || !name.trim() || (audienceKind === "people" && personIds.length === 0) || (!body.trim() && !templateId)}>Salvar rascunho</Button>{draftId && <Button variant="secondary" onClick={review} disabled={pending || unsaved}>Revisar destinatários</Button>}</div>
+        {unsaved && <p className="cc-note" role="status">Há alterações não salvas. Salve o rascunho para revisar o que será enviado.</p>}
       </div>
-      {preview && reviewedDraft === draftId && <section className="cc-review" aria-label="Revisão da campanha"><h3>Revise antes de autorizar</h3><p><b>{preview.eligible}</b> destinatário(s) elegível(is) para {purposeLabels[preview.purpose]}.</p>{Object.entries(preview.excluded).map(([reason,total]) => <p className="cc-note" key={reason}>{exclusionLabels[reason] || reason}: {total}</p>)}{preview.sample && <blockquote className="cc-preview">{preview.sample}</blockquote>}<p>Provedor: {provider === "evolution" ? "Evolution" : "WhatsApp oficial (Meta)"} · {scheduleMode === "scheduled" ? `Agendada para ${new Date(scheduleLocal).toLocaleString("pt-BR")} (${timezone()})` : "Envio imediato"}</p>{props.authorizationEnabled ? <div className="cc-actions">{!confirming ? <Button disabled={pending || preview.eligible < 1} onClick={() => setConfirming(true)}>{scheduleMode === "scheduled" ? "Confirmar agendamento" : "Confirmar e enviar"}</Button> : <><p role="alert">Ao confirmar, os itens elegíveis poderão ser processados. Consentimento, conexão, organização piloto e limites serão verificados novamente.</p><Button disabled={pending || preview.eligible < 1} onClick={authorize}>Confirmar operação</Button><Button variant="secondary" onClick={() => setConfirming(false)}>Voltar à revisão</Button></>}</div> : <p className="cc-banner" role="status">Envio bloqueado: a autorização operacional está desligada. O rascunho permanece salvo.</p>}</section>}
+      {preview && !unsaved && reviewedDraft === draftId && <section className="cc-review" aria-label="Revisão da campanha"><h3>Revise antes de autorizar</h3><p><b>{preview.eligible}</b> destinatário(s) elegível(is) para {purposeLabels[preview.purpose]}.</p>{Object.entries(preview.excluded).map(([reason,total]) => <p className="cc-note" key={reason}>{exclusionLabels[reason] || reason}: {total}</p>)}{preview.sample && <blockquote className="cc-preview">{preview.sample}</blockquote>}<p>Provedor: {provider === "evolution" ? "Evolution" : "WhatsApp oficial (Meta)"} · {scheduleMode === "scheduled" ? `Agendada para ${new Date(scheduleLocal).toLocaleString("pt-BR")} (${timezone()})` : "Envio imediato"}</p>{props.authorizationEnabled ? <div className="cc-actions">{!confirming ? <Button disabled={pending || preview.eligible < 1} onClick={() => setConfirming(true)}>{scheduleMode === "scheduled" ? "Confirmar agendamento" : "Confirmar e enviar"}</Button> : <><p role="alert">Ao confirmar, os itens elegíveis poderão ser processados. Consentimento, conexão, organização piloto e limites serão verificados novamente.</p><Button disabled={pending || preview.eligible < 1} onClick={authorize}>Confirmar operação</Button><Button variant="secondary" onClick={() => setConfirming(false)}>Voltar à revisão</Button></>}</div> : <p className="cc-banner" role="status">Envio bloqueado: a autorização operacional está desligada. O rascunho permanece salvo.</p>}</section>}
       {notice && <p className={notice.error ? "cc-alert" : "cc-ok"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
     </section>}
     <section className="cc-card"><div className="cc-row"><h2>Rascunhos</h2><span className="cc-note">Somente gestores desta organização</span></div>{!props.drafts.length ? <p className="cc-note">Rascunhos aparecerão aqui. Eles não geram itens na fila até uma revisão e confirmação autorizada.</p> : <ul className="cc-list">{props.drafts.map(d => <li key={d.id}><div><b>{d.name}</b><p className="cc-note">{d.provider === "evolution" ? "Evolution" : "Meta Cloud API"} · {dateLabel(d.scheduled_at,d.schedule_timezone)} · Atualizado {dateLabel(d.updated_at, null)}</p></div><div className="cc-actions"><Button size="sm" variant="secondary" onClick={() => editDraft(d)}>Editar</Button><Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { await deleteCampaignDraft(props.organizationId,d.id); router.refresh(); })}>Excluir rascunho</Button></div></li>)}</ul>}</section>

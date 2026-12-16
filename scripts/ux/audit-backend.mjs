@@ -68,6 +68,7 @@ const rpcs = {
   legal_pending_documents: () => [],
   list_whatsapp_campaigns: () => [],
   list_whatsapp_campaign_drafts: () => [],
+  save_whatsapp_campaign_draft: () => id(990),
   community_announcement_read_count: () => 7,
 };
 
