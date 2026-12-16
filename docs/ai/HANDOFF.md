@@ -1,9 +1,24 @@
 # Handoff entre agentes
 
+## 2026-12-16 · RELEASE UI/UX: PRs 34–41 PRONTOS PARA INTEGRAÇÃO (sem merge nem deploy)
+
+- Roteiro: `deploy/production/ui-ux-release-runbook.md`. Merge na ordem, com commit de merge. Publicar só o frontend; **não** usar `scripts/deploy/update.sh` com overlay Evolution (`--remove-orphans`).
+- Ensaio sobre `main` @ `167441f`: sem conflitos. PR 26 conflita e ficou fora.
+- Os três testes visuais antigos estão em sessão e branch separadas.
+
 ## 2026-12-16 · UX PR 7: CONSULTAS DE SESSÃO COMPARTILHADAS NA RENDERIZAÇÃO
 
 - `getSessionUser`, `getPilotSession` e `loadPendingLegal` usam `cache()` do React: o layout e a página não repetem as consultas no mesmo pedido (sem efeito entre pedidos nem em actions).
 - Medido em `next dev` com 150 ms por consulta (mediana da primeira carga): Pessoas 1298 ms na `main`, 1677 ms antes e 1265 ms depois do ajuste.
+## 2026-12-16 · UX PRs 36–41: CORREÇÕES APÓS O CI
+
+- Testes ajustados às mudanças de interface (filtros no celular, texto do cancelar, formulário de inscrição); abas da Central voltaram a rolar com indicador; tutorial reabre na moldura persistente.
+- Suíte sem backend no último ramo: 111 passam, 1 pulado; 3 falhas iguais às do `main` e fora do CI (`member-experience-02-visual`, `product-evolution-shell`, `px05-pairing-reliability` consulta a cada 6 s).
+
+## 2026-12-16 · UX PR 8: DIAGNÓSTICO DAS CAMPANHAS NA VPS (branch `worktree-ux-pr8-campanhas-vps`, sobre o PR 40; só documentação; sem acesso à VPS)
+
+- **Documento:** `deploy/production/campaigns-activation-diagnosis.md`. Riscos: piloto Evolution do runbook vence em 2026-12-22; só o overlay de campanhas perde o provedor `evolution` e o envio individual; a lista de destinatários permitidos não limita campanhas; flags web só valem em `frontend.env`.
+- **Não verificado:** ambiente real e combinação de overlays com Docker.
 
 ## 2026-12-16 · UX PR 7: NAVEGAÇÃO PERSISTENTE (branch `worktree-ux-pr7-navegacao`, sobre o PR 39; sem merge nem deploy)
 
