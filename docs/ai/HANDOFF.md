@@ -1,5 +1,10 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 7: CONSULTAS DE SESSÃO COMPARTILHADAS NA RENDERIZAÇÃO
+
+- `getSessionUser`, `getPilotSession` e `loadPendingLegal` usam `cache()` do React: o layout e a página não repetem as consultas no mesmo pedido (sem efeito entre pedidos nem em actions).
+- Medido em `next dev` com 150 ms por consulta (mediana da primeira carga): Pessoas 1298 ms na `main`, 1677 ms antes e 1265 ms depois do ajuste.
+
 ## 2026-12-16 · UX PR 7: NAVEGAÇÃO PERSISTENTE (branch `worktree-ux-pr7-navegacao`, sobre o PR 39; sem merge nem deploy)
 
 - **Mudanças:** a moldura de `/area` é montada uma vez no layout (`getShellContext` + `AreaShellFrame`); `AreaShell` das páginas só repassa o conteúdo; cada página continua chamando `getAreaContext` e o RLS não mudou. Vínculos ordenados por igreja para layout e página escolherem a mesma quando o endereço não informa. Menus fecham ao navegar; esqueleto cobre só o conteúdo.

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getFirebaseSession } from "./principal";
 
@@ -10,7 +11,8 @@ export type SessionUser = {
   accessToken: () => Promise<string | null>;
 };
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+/** `cache`: layout e página compartilham a resposta dentro da mesma renderização, nunca entre pedidos. */
+export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const firebase = await getFirebaseSession();
   // A Firebase cookie selects Firebase: both logins clear the other provider, and
   // an invalid Firebase session never silently falls back to another account.
@@ -28,4 +30,4 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       return sessionError ? null : data.session?.access_token ?? null;
     },
   };
-}
+});
