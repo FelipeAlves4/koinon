@@ -28,11 +28,13 @@ async function open(page: Page, ready = true) {
   await expect(dialog(page)).toBeVisible();
   if (ready) await expect(dialog(page).getByRole("img", { name: "QR Code de demonstração" })).toBeVisible();
 }
-const tick = async (page: Page, ms: number) => { await page.clock.runFor(ms); await page.evaluate(() => new Promise(r => setTimeout(r, 0))); };
+const tick = async (page: Page, ms: number) => { await page.clock.runFor(ms); await page.evaluate(() => new Promise<void>(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); })); };
 
 test.describe("PX 05 · pareamento: expiração, recuperação e cancelamento do polling", () => {
   test("pede o código uma vez e consulta o estado a cada 6 s, uma consulta por vez", async ({ page }) => {
     const errors = await start(page);
+    // clock.install deixa o tempo correr junto com o real; parado, só tick() avança e os limites de 6 s são exatos.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await open(page);
     expect((await calls(page)).pairing).toBe(1);
     await tick(page, 5900); expect((await calls(page)).get).toBe(0);
