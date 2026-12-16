@@ -35,6 +35,13 @@ describe("administration link presentation", () => {
     expect(result.props.canAdminister).toBe(false);
     expect(mocks.from).not.toHaveBeenCalled();
   });
+  it("uses the administrator flag resolved with the area context and runs no extra query", async () => {
+    mocks.from.mockClear();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", is_anonymous: false } } });
+    expect((await AreaShell({ context: { ...context, canAdminister: true }, module: "visao-geral", children: null })).props.canAdminister).toBe(true);
+    expect((await AreaShell({ context: { ...context, canAdminister: false }, module: "visao-geral", children: null })).props.canAdminister).toBe(false);
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
   it("shows member access management only for the active church manager", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "manager", is_anonymous: false } } });
     mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }) }) });
