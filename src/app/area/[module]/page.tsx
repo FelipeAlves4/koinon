@@ -26,7 +26,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (module === "pessoas") {
     if (!canManagePeople(context)) return <AreaShell context={context} module={module}><EmptyState title="Pessoas com acesso restrito" body="Os registros de pessoas exigem vínculo ativo de gestor nesta organização." /></AreaShell>;
     const s = await createClient(), organizationId = context.organization.id;
-    const congregations = await s.from("congregations").select("id,name,active").eq("organization_id", organizationId).order("name");
+    // Congregações definem os filtros válidos; o link de cadastro e a contagem de arquivados não dependem delas.
+    const [congregations, signupAdmin, archived] = await Promise.all([
+      s.from("congregations").select("id,name,active").eq("organization_id", organizationId).order("name"),
+      getSignupAdmin(organizationId),
+      s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "arquivado"),
+    ]);
     if (congregations.error) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="Não foi possível carregar as congregações. Tente novamente mais tarde." /></AreaShell>;
     const allowed = (congregations.data ?? []) as Congregation[];
     const filters = parsePeopleFilters(q, allowed.map(item => item.id));
@@ -35,17 +40,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (filters.status !== "all") peopleQuery = peopleQuery.eq("status", filters.status);
     if (filters.congregation !== "all") peopleQuery = peopleQuery.eq("congregation_id", filters.congregation);
     peopleQuery = filters.sort === "recent" ? peopleQuery.order("created_at", { ascending: false }).order("id") : peopleQuery.order("name", { ascending: filters.sort === "name-asc" }).order("id");
-    const [signupAdmin, people, archived] = await Promise.all([
-      getSignupAdmin(organizationId),
-      peopleQuery.range((filters.page - 1) * PEOPLE_PAGE_SIZE, filters.page * PEOPLE_PAGE_SIZE - 1),
-      s.from("people").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "arquivado"),
-    ]);
+    const people = await peopleQuery.range((filters.page - 1) * PEOPLE_PAGE_SIZE, filters.page * PEOPLE_PAGE_SIZE - 1);
     if (people.error || people.count === null) return <AreaShell context={context} module={module}><EmptyState title="Pessoas indisponíveis" body="Não foi possível consultar esta lista. Revise os filtros ou tente novamente." /></AreaShell>;
     return <AreaShell context={context} module={module}><PeoplePanel startNew={q.novo === "visitante"} signup={<SignupLinksButton organizationId={organizationId} organizationName={context.organization.name} congregations={allowed} admin={signupAdmin}/>} organizationId={organizationId} people={(people.data ?? []) as Person[]} congregations={allowed} filters={filters} resultCount={people.count} metrics={{ total: context.unavailable ? null : context.metrics.people, members: context.unavailable ? null : context.metrics.members, visitors: context.unavailable ? null : context.metrics.visitors, archived: archived.error ? null : archived.count }} /></AreaShell>;
   }
   if (module === "cuidado") {
     const s = await createClient(), organizationId = context.organization.id, today = businessToday();
-    const [user, people, journeys, pendingTasks, closedTasks, pendingCount, overdueCount] = await Promise.all([
+    const manage = canManagePeople(context);
+    // As jornadas personalizadas só dependem da organização: correm na mesma rodada das consultas legadas.
+    const [user, people, journeys, pendingTasks, closedTasks, pendingCount, overdueCount, definitions, open, closed, assignees] = await Promise.all([
       getSessionUser(),
       s.from("people").select("id,name,status,created_at,congregation_id,congregations(name)", { count: "exact" }).eq("organization_id", organizationId).neq("status", "arquivado").order("created_at", { ascending: false }),
       s.from("journeys").select("id,person_id,stage,due_date,last_interaction_at,assigned_user_id,people(id,name,status,created_at,congregation_id,congregations(name))", { count: "exact" }).eq("organization_id", organizationId).is("definition_version_id", null).order("updated_at", { ascending: false }),
@@ -54,6 +57,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       s.from("care_tasks").select("id,person_id,journey_id,title,priority,status,due_date,assigned_user_id").eq("organization_id", organizationId).neq("status", "pendente").order("updated_at", { ascending: false }).limit(CARE_CLOSED_TASK_LIMIT + 1),
       s.from("care_tasks").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "pendente"),
       s.from("care_tasks").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "pendente").lt("due_date", today),
+      getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { state: "open" }), getJourneyInstances(organizationId, { state: "closed" }), getJourneyAssignees(organizationId),
     ]);
     if (people.error || journeys.error || pendingTasks.error || closedTasks.error || !user) {
       console.error("care load failed", people.error?.code, journeys.error?.code, pendingTasks.error?.code, closedTasks.error?.code);
@@ -64,8 +68,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return { ...row, congregations: Array.isArray(row.congregations) ? row.congregations[0] ?? null : row.congregations ?? null } as CarePerson;
     };
     const carePeople = (people.data ?? []).map(normalizePerson);
-    const manage = canManagePeople(context);
-    const [definitions, open, closed, assignees] = await Promise.all([getJourneyDefinitions(organizationId), getJourneyInstances(organizationId, { state: "open" }), getJourneyInstances(organizationId, { state: "closed" }), getJourneyAssignees(organizationId)]);
     const customReady = manage && definitions !== null && open !== null && closed !== null;
     const published = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, name: item.published.name, number: item.published.number, steps: item.published.steps }] : []);
     const options = (definitions ?? []).flatMap(item => item.published && !item.archived ? [{ versionId: item.published.versionId, label: `${item.published.name} (v${item.published.number})` }] : []);

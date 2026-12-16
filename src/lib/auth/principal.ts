@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { createClient as createTokenClient } from "@supabase/supabase-js";
 import { requireSupabaseConfig } from "@/lib/supabase/config";
+import { fetchWithDataTimeout } from "@/lib/supabase/fetch-timeout";
 import { callIdentity, FIREBASE_COOKIE, firebaseSessionEnabled, peekIdToken, remainingSeconds } from "./firebase-session";
 
 export type FirebaseSession =
@@ -12,7 +13,7 @@ export type FirebaseSession =
 export function dataClientFor(accessToken: string | null) {
   const { url, publishableKey } = requireSupabaseConfig();
   // `accessToken` mode: the client has no auth methods and sends only this token.
-  return createTokenClient(url, publishableKey, { accessToken: async () => accessToken });
+  return createTokenClient(url, publishableKey, { accessToken: async () => accessToken, global: { fetch: fetchWithDataTimeout() } });
 }
 
 /** Verifies an ID token and resolves the canonical identity under the user's own token. */

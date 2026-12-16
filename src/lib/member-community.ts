@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
-import { requireLegalAcceptance } from "@/lib/legal/acceptance";
+import { enforceLegalAcceptance, loadPendingLegal } from "@/lib/legal/acceptance";
 import { createClient } from "@/lib/supabase/server";
 
 export type MemberChurch={organization_id:string;organization_name:string;person_name:string};
@@ -16,11 +16,13 @@ export type MemberCommunityContext={
 };
 
 export async function getMemberCommunityContext(requested?:string):Promise<MemberCommunityContext>{
- const user=await getSessionUser();
- if(!user)redirect("/login?next=/comunidade");
- await requireLegalAcceptance();
  const supabase=await createClient();
- const {data,error}=await supabase.rpc("my_member_churches");
+ // Sessão, aceite legal e vínculos usam o token da requisição (RLS/auth.uid()), não o usuário já resolvido:
+ // correm juntos. A decisão segue a ordem de antes: sem sessão -> login; aceite pendente -> /aceite; só então os dados.
+ const [user,legal,churchesResult]=await Promise.all([getSessionUser(),loadPendingLegal(),supabase.rpc("my_member_churches")]);
+ if(!user)redirect("/login?next=/comunidade");
+ enforceLegalAcceptance(legal);
+ const {data,error}=churchesResult;
  const churches=(!error&&Array.isArray(data)?data:[]) as MemberChurch[];
  const invalidSelection=Boolean(requested&&!churches.some(c=>c.organization_id===requested));
  const current=invalidSelection?null:requested?churches.find(c=>c.organization_id===requested)??null:churches[0]??null;

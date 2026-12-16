@@ -4,7 +4,7 @@ import { supabaseConfig } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { getFirebaseSession } from "@/lib/auth/principal";
 import { getSessionUser } from "@/lib/auth/session";
-import { requireLegalAcceptance } from "@/lib/legal/acceptance";
+import { enforceLegalAcceptance, loadPendingLegal } from "@/lib/legal/acceptance";
 import { validMemberships, type Membership } from "@/lib/auth-policy";
 export { canAccessOrganization, validMemberships, type Membership, type Role } from "@/lib/auth-policy";
 type PilotSession = { state: "active"; memberships: Membership[] } | { state: "unauthenticated" | "pending" | "unavailable"; memberships: [] };
@@ -23,9 +23,13 @@ export async function getPilotSession(): Promise<PilotSession> {
   return memberships.length ? { state: "active", memberships } : { state: "pending", memberships: [] };
 }
 export async function requirePilotSession() {
+  // A consulta de aceite legal não depende da sessão já resolvida (ela usa o token da requisição),
+  // então corre em paralelo e poupa uma ida ao banco. A decisão continua na ordem original.
+  const legal = authConfigured() ? loadPendingLegal() : null;
+  legal?.catch(() => undefined);
   const session = await getPilotSession();
   if (session.state === "unauthenticated") redirect("/login?error=session");
   // Termos e ciência da Política: exigidos no servidor para qualquer provedor de login, antes de qualquer dado.
-  if (session.state !== "unavailable") await requireLegalAcceptance();
+  if (session.state !== "unavailable") enforceLegalAcceptance(await (legal ?? loadPendingLegal()));
   return session;
 }

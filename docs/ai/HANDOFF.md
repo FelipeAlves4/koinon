@@ -1,5 +1,15 @@
 # Handoff entre agentes
 
+## 2026-12-15 · DESEMPENHO E ESPERA DE CARREGAMENTO (branch `worktree-perf-loading-salmo23`, base 88262ed; sem push, deploy ou merge)
+
+- **Escopo:** só rotas de gestor/membro e esperas. Nenhum arquivo de Evolution/WhatsApp tocado (sem interseção com `feature/whatsapp-evolution-pilot`). Sem mudança de RLS, auth, permissões ou banco.
+- **Servidor (menos rodadas em série, mesmas consultas):** `requirePilotSession` e `getMemberCommunityContext` buscam o aceite legal em paralelo com a sessão e decidem na mesma ordem (`enforceLegalAcceptance` em `legal/acceptance.ts`); `getAreaContext` traz a consulta de administrador de plataforma na mesma rodada (`context.canAdminister`; `AreaShell` só consulta sozinho se o campo faltar); `/area` roda tour e trabalho do dia juntos; Cuidado junta as jornadas personalizadas à primeira rodada; Pessoas roda link de cadastro e arquivados junto das congregações. `legal-gate.test.ts` agora exige `enforceLegalAcceptance` nas portas.
+- **Esperas:** `area/loading.tsx` -> `AreaRouteLoading` (cliente, escolhe título/formato por `usePathname`) -> `AreaLoadingShell` com as classes reais do shell (sidebar no desktop, cabeçalho e barra inferior no celular). Novos `loading.tsx` em `/platform`, `/f/[slug]`, `/convite/[token]`, `/aceite`, `/meus-dados` e `error.tsx` na raiz. Pulso por opacidade, desligado com `prefers-reduced-motion`. Atenção: páginas com `loading.tsx` que chamam `redirect()` passam a redirecionar no cliente (200 + redirect), não 307.
+- **Robustez:** `src/lib/supabase/fetch-timeout.ts` (15 s só em `/rest/v1/`, nunca em `/auth/v1/`, estouro vira 504 sem retry) em `createClient` e `dataClientFor`; `SlowLoadingNotice` avisa aos 10 s com "Recarregar a página". Não aplicado ao proxy (timeout lá deslogaria).
+- **Medição:** backend Supabase **sintético** (`scripts/perf/`), 60 ms por chamada. `/area` 626 -> 424 ms, Cuidado 596 -> 426, Comunidade 363 -> 234. Detalhes, limites e como repetir em `docs/evidence/perf-loading/README.md`. Não houve medição com dados reais.
+- **Testes:** lint, tsc, build ok; Vitest 363 passam (exceto `connect-ai.integration`, falha de base no Windows); Playwright mobile-navigation, dashboard, design-system, access-central, scripture: 45 passam; `access-central` teve 1-2 falhas de compilação a frio do dev server na rodada combinada e passa 10/10 isolado. Sem Supabase local, os fluxos autenticados reais não foram exercitados (só o backend sintético).
+- **Não feito / próximos passos:** medir em staging com dados reais; shell persistente em layout (hoje cada página monta seu `AreaShell`, então a barra lateral real é trocada pelo esqueleto); segundo `auth.getUser()` por requisição (proxy + página) só cai com `getClaims()`, que muda a semântica de revogação, então ficou fora; `staleTimes`/cache de cliente ficou fora por risco de dado velho.
+
 ## 2026-12-15 · CENTRAL DE ACESSO + rebase (branch `design/salmo23-unslop`; sem push, deploy ou merge)
 
 - **Rebase:** a branch foi reaplicada sobre `origin/release/salmo23-v1` (3689d17), sem conflitos. Nenhum upstream configurado de propósito.

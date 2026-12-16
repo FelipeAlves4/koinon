@@ -1,0 +1,65 @@
+/* Esperas do espaço de trabalho. Só usa propriedades do shell real + blocos neutros. */
+.k-skeleton { background: var(--k-skeleton); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Pulso por opacidade (mesma linguagem do esqueleto da comunidade): roda no compositor e é discreto. */
+  .k-skeleton { animation: k-skeleton-pulse 1.45s ease-in-out infinite alternate; }
+}
+@keyframes k-skeleton-pulse { from { opacity: .62; } to { opacity: 1; } }
+
+.area-skel-dark { background: #ffffff1f; }
+.area-skel-org { height: 52px; border-radius: 10px; }
+.area-skel-nav { display: grid; gap: 8px; }
+.area-skel-nav .k-skeleton { height: 42px; border-radius: 7px; }
+.area-skel-trigger { display: none; }
+.area-skel-crumb { width: 160px; margin-bottom: 8px; }
+.area-skel-crumb .k-skeleton { height: 12px; }
+
+.area-skel-intro { display: grid; gap: 12px; margin-bottom: 24px; }
+.area-skel-kicker { width: 150px; height: 14px; }
+.area-skel-h2 { width: min(380px, 70%); height: 36px; }
+.area-skel-line { height: 14px; width: 100%; max-width: 560px; }
+.area-skel-short { width: 55%; }
+.area-skel-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.area-skel-metrics .k-skeleton { height: 116px; border-radius: 12px; }
+.area-skel-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.area-skel-panel { height: 260px; border-radius: 14px; }
+.area-skel-toolbar { display: flex; gap: 12px; margin-bottom: 18px; }
+.area-skel-search { flex: 1; height: 46px; border-radius: 10px; }
+.area-skel-action { width: 140px; height: 46px; border-radius: 10px; }
+.area-skel-list { display: grid; gap: 10px; }
+.area-skel-row { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--k-border); border-radius: 12px; background: var(--k-surface); }
+.area-skel-row > div { display: grid; gap: 8px; flex: 1; min-width: 0; }
+.area-skel-avatar { width: 42px; height: 42px; border-radius: 50%; flex: none; }
+.area-skel-avatar-lg { width: 72px; height: 72px; }
+.area-skel-profile { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.area-skel-profile > div { display: grid; gap: 10px; flex: 1; }
+.area-skel-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; overflow: hidden; }
+.area-skel-column { display: grid; gap: 10px; align-content: start; }
+.area-skel-card { height: 120px; border-radius: 12px; }
+.area-skel-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.area-skel-form { display: grid; gap: 18px; max-width: 560px; }
+.area-skel-form > div { display: grid; gap: 8px; }
+.area-skel-label { width: 140px; height: 14px; }
+.area-skel-field { height: 46px; border-radius: 10px; }
+
+/* Barra inferior: só aparece no celular (a regra base do shell esconde fora dele). */
+.area-skel-tab { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 56px; }
+.area-skel-tabicon { width: 28px; height: 28px; border-radius: 8px; }
+
+.page-loading { min-height: 100vh; padding: 28px clamp(16px, 4vw, 48px); background: var(--k-bg-canvas); }
+.page-loading-brand { margin-bottom: 32px; }
+.page-loading-body { display: grid; gap: 14px; max-width: 720px; }
+
+@media (max-width: 800px) {
+  .area-skel-trigger { display: block; width: 44px; height: 44px; border-radius: 10px; background: var(--k-skeleton); flex: none; }
+  .area-skel-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .area-skel-metrics .k-skeleton { height: 96px; }
+  .area-skel-split, .area-skel-cards { grid-template-columns: 1fr; }
+  .area-skel-action { width: 48px; }
+  .area-skel-board { grid-template-columns: repeat(4, 78%); }
+  .area-skel-profile { gap: 14px; }
+}
+
+.slow-loading-notice { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; max-width: 520px; margin-inline: auto; padding: 12px 14px; border: 1px solid var(--k-border); border-radius: 12px; background: var(--k-surface); box-shadow: 0 10px 30px #06161226; font-size: 14px; }
+.slow-loading-notice p { margin: 0; flex: 1 1 220px; }
+@media (min-width: 801px) { .slow-loading-notice { bottom: 24px; } }

@@ -3,12 +3,13 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { dataClientFor, firebaseCookieToken, getFirebaseSession } from "@/lib/auth/principal";
 import { requireSupabaseConfig } from "./config";
+import { fetchWithDataTimeout } from "./fetch-timeout";
 
 /** Supabase Auth client bound to the request cookies. */
 export async function createSupabaseAuthClient() {
   const cookieStore = await cookies();
   const { url, publishableKey } = requireSupabaseConfig();
-  return createServerClient(url, publishableKey, { cookies: {
+  return createServerClient(url, publishableKey, { global: { fetch: fetchWithDataTimeout() }, cookies: {
     getAll() { return cookieStore.getAll(); },
     setAll(cookiesToSet) {
       try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); }

@@ -5,7 +5,9 @@ const read = (path: string) => readFileSync(path, "utf8");
 
 describe("exigência do aceite no servidor", () => {
   it("as portas de entrada autenticadas passam pelo mesmo portão, qualquer que seja o provedor de login", () => {
-    expect(read("src/lib/pilot-auth.ts")).toContain("requireLegalAcceptance");
+    // pilot-auth e member-community buscam o aceite em paralelo com a sessão, mas decidem pelo mesmo portão.
+    expect(read("src/lib/pilot-auth.ts")).toContain("enforceLegalAcceptance(await");
+    expect(read("src/lib/member-community.ts")).toContain("enforceLegalAcceptance(legal)");
     expect(read("src/lib/area-data.ts")).toContain("requireLegalAcceptance");
   });
 

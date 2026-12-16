@@ -20,6 +20,14 @@ export async function loadPendingLegal(): Promise<PendingState> {
  * na página protegida, não no formulário de entrada, então nenhum provedor a contorna.
  */
 export async function requireLegalAcceptance(): Promise<void> {
-  const pending = await loadPendingLegal();
+  enforceLegalAcceptance(await loadPendingLegal());
+}
+
+/**
+ * Mesma exigência, sobre um resultado já buscado. Permite iniciar `loadPendingLegal()` em paralelo
+ * com a leitura da sessão (a consulta usa o próprio token da requisição, não depende do usuário já
+ * resolvido) e só decidir depois, na mesma ordem de antes: sessão primeiro, aceite depois.
+ */
+export function enforceLegalAcceptance(pending: PendingState): void {
   if (pending.state !== "clear") redirect("/aceite");
 }
