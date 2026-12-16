@@ -6,28 +6,36 @@ Escrito em 2026-12-16 sobre `main` @ `167441f`. Nada daqui foi executado em VPS,
 
 Somente o **frontend**. Sem mudanças em `backend/`, `supabase/`, Compose ou Evolution; nenhuma migration; nenhuma flag nova ligada. O restante é teste, documentação e o exemplo `deploy/env/frontend.env.example`.
 
-## Antes do merge
+## Integrado em 2026-12-16
 
-- **Vercel:** `vercel.json` não desliga a `main`, então cada merge nela provavelmente dispara um deploy de produção na Vercel. Confirme no painel se esse projeto atende usuários; se atender, o merge já é publicação.
-- **VPS:** o merge não altera a VPS; lá o deploy é manual.
-- A `main` não tem proteção de branch: confira o CI verde em cada PR.
-- Se a `main` tiver avançado desde `167441f`, atualize o topo da pilha com ela e espere o CI.
+Os PRs 34–41 entraram na `main` com commits de merge. **Commit da release: `ac2f3a8`** (idêntico ao topo da pilha testada), com os cinco trabalhos do CI verdes. O PR 26 (congregações) conflita e ficou fora.
 
-## Integração
+Publicação observada:
 
-Cada PR contém os anteriores. Faça na ordem, **sempre com commit de merge** (nunca squash nem rebase), um por vez:
-
-```bash
-for n in 34 35 36 37 38 39 40 41; do gh pr merge "$n" --merge || break; done
-```
-
-Ensaio em 2026-12-16: os oito merges aplicam sem conflito sobre a `main` e o resultado é idêntico ao topo da pilha. Não apague os branches até o fim.
-
-Fora desta release: o PR 26 (tela de congregações) conflita com o resultado e precisa ser atualizado ou fechado à parte.
+- `salmo23.tech` é servido pela VPS (Caddy) e não muda com o merge; não há workflow de deploy para a VPS.
+- `koinon-seven.vercel.app` continuou igual antes e depois, ainda na versão antiga "Koinon". A Vercel gera um build por commit da `main`, mas o endereço dele não foi conferido (exige o painel).
 
 ## Homologação
 
-Use o SHA exato que irá para produção, em `/opt/koinon-hml/app`: `bash deploy/homologation/up.sh`. Contas e dados sintéticos; nunca o projeto Supabase de produção.
+Use o SHA da release. Contas e dados sintéticos; nunca o projeto Supabase de produção. A homologação divide a VPS com a produção: os scripts têm verificações de memória e isolamento, e abortam se falharem.
+
+1. Gere o pacote na sua máquina (`<BASE>` = SHA completo atual de `/opt/koinon-hml/app`):
+
+```bash
+git fetch origin && git tag ux-release ac2f3a8
+git bundle create ux-release.bundle <BASE>..refs/tags/ux-release
+sha256sum ux-release.bundle
+git rev-parse ux-release
+```
+
+2. Copie o pacote para a VPS e posicione o checkout (não muda contêineres nem banco):
+
+```bash
+bash deploy/homologation/import-bundle.sh <pacote> <sha256> ux-release <SHA completo da release> <BASE>
+```
+
+3. `bash deploy/homologation/up.sh`. Essa base usa provedor de teste, com a Central ligada e **rascunhos de campanha desligados**.
+4. Só para as linhas "Central" (rascunho), "Envio individual" e "Conexão": `bash deploy/homologation/wa-lab.sh check` e `on`. Esse perfil liga a instância Evolution **de homologação**: use apenas números de teste e desligue com `wa-lab.sh off` ao terminar. Não rode `wa-campaigns.sh`.
 
 | Área | Conferir |
 |---|---|
@@ -52,7 +60,7 @@ docker inspect "$(docker ps -qf label=com.docker.compose.project=koinon -f label
   --format '{{.Config.Image}} | {{ index .Config.Labels "com.docker.compose.project.config_files" }}'
 ```
 
-2. **Código.** `git fetch`, confirme árvore limpa e faça `git checkout --detach <SHA homologado>`.
+2. **Código.** `git fetch`, confirme árvore limpa e faça `git checkout --detach ac2f3a8` (o SHA homologado).
 3. **Build** (não recria nada). Use em `FILES` os mesmos `-f` do passo 1:
 
 ```bash

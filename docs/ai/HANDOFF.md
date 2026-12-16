@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · PRs 34–41 INTEGRADOS NA `main` (`ac2f3a8`); SEM DEPLOY
+
+- CI da `main` verde. `salmo23.tech` (VPS) e `koinon-seven.vercel.app` inalterados após os merges.
+- Próximo, por operador: homologação e deploy só do frontend conforme `deploy/production/ui-ux-release-runbook.md`. Campanhas e flags da Evolution sem mudança.
+- Pendentes: branch local `fix/testes-visuais-main` (sem push), PR 26, piloto Evolution vence em 2026-12-22.
+
 ## 2026-12-16 · RELEASE UI/UX: PRs 34–41 PRONTOS PARA INTEGRAÇÃO (sem merge nem deploy)
 
 - Roteiro: `deploy/production/ui-ux-release-runbook.md`. Merge na ordem, com commit de merge. Publicar só o frontend; **não** usar `scripts/deploy/update.sh` com overlay Evolution (`--remove-orphans`).
