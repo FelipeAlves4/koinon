@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · UX PR 6: PLATAFORMA E MEMBRO NO CELULAR (branch `worktree-ux-pr6-admin-membro`, sobre o PR 38; sem merge nem deploy)
+
+- **Mudanças:** cabeçalho da plataforma compacto e com a navegação inteira; igrejas em cartões até 640 px; contraste do avatar da igreja e nome do link inicial do membro; abas da Central quebram linha. Só interface.
+- **Verificado:** typecheck, lint, Vitest (378 passam, 2 pulados; falha conhecida `connect-ai.integration`); telas medidas sem rolagem lateral nem violação axe.
+- **Próximo:** navegação persistente.
+
 ## 2026-12-16 · UX PR 5: DASHBOARD E CUIDADO NO CELULAR (branch `worktree-ux-pr5-dashboard-cuidado`, sobre o PR 37; sem merge nem deploy)
 
 - **Mudanças:** "Minhas prioridades" antes de "Acompanhar hoje" (vale também no desktop); no celular, listas de apoio com 3 itens, formulário de inscrição e filtros do Cuidado recolhidos, cabeçalhos de Pessoas e Automações compactos. Só interface.
