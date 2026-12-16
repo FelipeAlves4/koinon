@@ -43,3 +43,5 @@
 @media(max-width:359px){.community-home-shortcut-grid>a{padding:10px;font-size:12px}.community-home-hero h1{font-size:34px}.community-home-featured-meta{flex-wrap:wrap}}
 @media(prefers-reduced-motion:no-preference){.community-home-shortcut-grid>a,.community-home-featured-card,.community-home-recent-list a,.community-bell{transition:background-color .15s ease,border-color .15s ease,color .15s ease}.community-app a:active{transition:none}}
 @media(prefers-reduced-motion:reduce){.community-app a:active{transform:none}}
+/* A regra do rótulo "Igreja ativa" clareava as iniciais abaixo do contraste mínimo. */
+.community-app .community-active-church .community-church-avatar{color:var(--community-deep)}

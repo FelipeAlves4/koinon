@@ -113,3 +113,12 @@
 .care-mobile-tools{display:none}
 @media(max-width:800px){.care-mobile-tools{display:flex;gap:8px;margin:10px 0}.care-mobile-tools .button{flex:1;min-height:44px}.care-page [data-collapsed="true"]{display:none}
 .flow-heading p{display:none}.flow-metrics article{min-height:0;padding:10px 12px}}
+/* Plataforma no celular: marca e saída na mesma linha, navegação inteira visível e igrejas em cartões. */
+@media(max-width:800px){.platform-sidebar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:12px 16px}
+.platform-sidebar>a{grid-area:1/1}.platform-sidebar .platform-sidebar-account{grid-area:1/2;margin:0}.platform-sidebar nav{grid-area:2/1/3/3;flex-wrap:wrap;overflow:visible;margin:0}
+.platform-sidebar .platform-account-identity,.platform-sidebar-account>p{display:none}.platform-sidebar .platform-account-logout{width:auto}}
+@media(max-width:640px){.table-wrap:has(.platform-table){max-height:none;overflow:visible}.data-table.platform-table{min-width:0;display:block}.platform-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.platform-table tbody,.platform-table tr,.platform-table td{display:block}.platform-table tr{padding:12px 0;border-top:1px solid var(--line)}.platform-table td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:0;text-align:right;overflow-wrap:anywhere}
+.platform-table td[data-label]::before{content:attr(data-label);color:var(--muted);text-align:left}.platform-table td:first-child{display:block;text-align:left}.platform-table td:first-child::before{content:none}.platform-table td:last-child{justify-content:flex-start;min-height:44px;align-items:center}}
+@media(max-width:400px){.platform-sidebar{padding:10px 12px}.platform-sidebar>a{font-size:14px;min-width:0}.platform-sidebar .platform-account-logout{padding:8px 10px;font-size:12px;gap:6px}
+.platform-sidebar nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.platform-sidebar nav a{gap:6px;padding:10px 6px;min-width:0}.platform-sidebar nav a svg{width:15px;flex:none}}
