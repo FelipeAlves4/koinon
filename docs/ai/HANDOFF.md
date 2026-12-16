@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · GESTOR UNSLOP: PESSOAS (branch `design/gestor-cuidado-unslop`, PR 44)
+
+- Segunda etapa aprovada: lista, filtros, cadastro/edição e ficha da pessoa. Indicadores agrupados, iniciais locais, membro verde, visitante Ivory/Gold Ink, arquivado neutro; perfil com foco na visão geral. Sem alteração de rotas, dados, regras, permissões, consentimentos, integrações ou dependências.
+- Verificado: TypeScript e ESLint dos TSX alterados; Vitest people-list e people-migration 4/4. Chromium local via Playwright direto: 20 combinações (320/390/768/1024/1440 × lista/perfil/vazio/indicadores indisponíveis), sem overflow de viewport, tipografia Fraunces nos títulos; modal abre, Escape restaura foco; abas do perfil mobile alternam seção; sem erros de página. Fixture sintética temporária removida (perfil reproduzia a estrutura, não a rota autenticada). CLI dedicada bloqueada por EPERM no socket. Sem alegação WCAG integral.
+- CI da etapa anterior (run 49926625797): quatro jobs passaram; auth-stack-smoke falhou por timeout de 180 s em ME 02 (`member-experience-02-auth.spec.ts`). Causa ainda não demonstrada. Nova execução deve validar a branch inteira; manter draft até revisão e testes autenticados. Sem merge ou deploy.
+
 ## 2026-12-16 · GESTOR UNSLOP: VISÃO GERAL E NAVEGAÇÃO (branch `design/gestor-cuidado-unslop`, base `8b434ad`)
 
 - Direção aprovada pelo usuário: cuidado pastoral humano, acolhedor e organizado. Preservados marca, Geist/Fraunces, rotas, contratos e autenticação. Nenhuma mudança de produção, banco, integrações ou área do membro.

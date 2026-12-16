@@ -36,6 +36,10 @@ O contraste foi calculado pela fórmula de luminância relativa WCAG para as com
 
 Usar uma escala de espaço baseada em 4 px, containers responsivos, grade adaptável, conteúdo com `min-width: 0`, tabelas que declaram sua estratégia mobile e áreas seguras em dispositivos móveis. A sidebar pode ser reduzida/recolhida apenas com nome acessível e controle de teclado; no mobile, priorize navegação visível e alvos confortáveis. Evitar cartões aninhados sem necessidade funcional.
 
+## Pessoas · aplicação incremental
+
+No gestor, concentre indicadores da organização em um único resumo e dê prioridade ao nome de cada pessoa. Iniciais locais (sem foto ou busca externa) ajudam a reconhecer registros. Membro usa verde; visitante usa Ivory e Gold Ink como acolhimento, não como alerta; arquivado é neutro. A situação permanece escrita e não depende da cor. Em telas estreitas, a listagem se reorganiza em linhas empilhadas com rótulos visíveis. A ficha individual destaca a próxima ação e mantém as seções e ações existentes.
+
 ## Componentes e motion
 
 Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).
