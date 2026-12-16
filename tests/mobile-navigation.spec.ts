@@ -165,6 +165,9 @@ for (const width of [320, 390]) {
 
     test("jornadas personalizadas: etapa por botão, mudança de etapa e sem rolagem lateral", async ({ page }) => {
       await page.goto("/visual-test/cuidado");
+      // No celular, o alternador Lista/Quadro fica dentro de "Filtros".
+      await expect(page.getByRole("button", { name: "Quadro" }).or(page.getByRole("button", { name: "Filtros" })).first()).toBeVisible();
+      if (await page.getByRole("button", { name: "Filtros" }).isVisible()) await page.getByRole("button", { name: "Filtros" }).click();
       await page.getByRole("button", { name: "Quadro" }).click();
       const chips = page.getByRole("group", { name: "Etapa da jornada" });
       await expect(chips).toBeVisible();
