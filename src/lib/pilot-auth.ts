@@ -19,7 +19,8 @@ export async function getPilotSession(): Promise<PilotSession> {
   const { data, error } = await supabase.from("organization_memberships")
     .select("organization_id, role, active").eq("user_id", user.id).eq("active", true);
   if (error) return { state: "unavailable", memberships: [] };
-  const memberships = validMemberships(data);
+  // Ordem estável: a moldura (layout) e as páginas precisam cair na mesma igreja quando o endereço não diz qual.
+  const memberships = validMemberships(data).sort((a, b) => a.organization_id.localeCompare(b.organization_id));
   return memberships.length ? { state: "active", memberships } : { state: "pending", memberships: [] };
 }
 export async function requirePilotSession() {

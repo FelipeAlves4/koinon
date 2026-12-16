@@ -1,5 +1,5 @@
-import { AreaRouteLoading } from "@/components/area-route-loading";
+import { AreaRouteContentLoading } from "@/components/area-route-loading";
 
 export default function AreaLoading() {
-  return <AreaRouteLoading />;
+  return <AreaRouteContentLoading />;
 }

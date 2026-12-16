@@ -48,6 +48,15 @@ function Body({ variant }: { variant: AreaLoadingVariant }) {
   </>;
 }
 
+/** Só a área de conteúdo, para navegar dentro da moldura já montada. */
+export function AreaLoadingContent({ title, variant }: { title: string; variant: AreaLoadingVariant }) {
+  return <div aria-busy="true">
+    <div aria-hidden="true"><Body variant={variant} /></div>
+    <p className="sr-only" role="status">Carregando {title}. Aguarde.</p>
+    <SlowLoadingNotice />
+  </div>;
+}
+
 /**
  * Espera do espaço de trabalho: reproduz a moldura real (barra lateral no desktop, cabeçalho e barra
  * inferior no celular) com as mesmas classes do shell, então nada muda de lugar quando o conteúdo chega.
