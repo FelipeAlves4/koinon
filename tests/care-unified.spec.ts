@@ -63,7 +63,7 @@ test("abas por teclado e filtros de tarefas", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "Tarefas" })).toHaveAttribute("aria-selected", "true");
   const tasks = page.getByRole("region", { name: "Tarefas de cuidado" });
-  await expect(tasks.getByText("Ligar para dar boas-vindas")).toBeVisible();
+  await expect(tasks.getByText("Ligar para dar boas-vindas", { exact: true })).toBeVisible();
   await expect(tasks.getByText("Em atraso")).toBeVisible();
   await expect(tasks.getByText("Visita concluída")).toHaveCount(0);
   await tasks.getByRole("combobox", { name: "Situação" }).selectOption("concluida");
