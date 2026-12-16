@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AreaShellClient } from "@/components/area-shell-client";
 import type { ShellContext } from "@/lib/area-data";
@@ -11,5 +12,8 @@ export function AreaShellFrame({ context, children }: { context: ShellContext; c
   const { module, organization, canManage } = resolveShellState(pathname, search.get("org"), context.memberships, context.organizations);
   return <AreaShellClient locationKey={`${pathname}?${search.toString()}`} module={module} organization={organization} organizations={context.organizations}
     userEmail={context.userEmail} canAdminister={context.canAdminister} canManage={canManage} canManageMembers={canManage}
-    connectEnabled={context.connectEnabled} canLinkAccount={context.canLinkAccount}>{children}</AreaShellClient>;
+    connectEnabled={context.connectEnabled} canLinkAccount={context.canLinkAccount}>
+    {/* Trocar de igreja remonta o conteúdo: nenhum estado de tela passa de uma igreja para outra. */}
+    <Fragment key={organization.id}>{children}</Fragment>
+  </AreaShellClient>;
 }
