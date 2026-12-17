@@ -44,6 +44,10 @@ No gestor, concentre indicadores da organização em um único resumo e dê prio
 
 O resumo do Cuidado destaca pessoas únicas sobre Deep, sem confundir contagem, prazo e integração. O próximo passo das jornadas usa Ivory e uma linha Gold; a ação continua verde. Vermelho indica prazo vencido, não prioridade alta; prioridade alta/média usam tons quentes com rótulos e baixa é neutra. O histórico usa verde para conclusão e neutro para cancelamento. Indicadores indisponíveis mostram traço com rótulo explícito. No celular, preserve a sequência de trabalho e a estratégia por etapa do quadro.
 
+## Jornadas · aplicação incremental
+
+A biblioteca apresenta status da definição com texto, contagem de etapas e pessoas em andamento; a amostra exibe as primeiras etapas reais, sem indicar progresso nem conclusão. Quando há alterações não publicadas, identifique o rascunho; se a consulta de pessoas falhar, use indisponível. No editor, o foco é a prévia da sequência em Deep com linha Gold, e os formulários mantêm superfícies claras. No celular, âncoras para a prévia e retorno às etapas preservam o rascunho. Os estados de publicação e as orientações de consentimento permanecem explícitos.
+
 ## Componentes e motion
 
 Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).

@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · GESTOR UNSLOP: JORNADAS (branch `design/gestor-cuidado-unslop`, PR 44)
+
+- Quarta etapa aprovada: biblioteca com amostras de etapas reais e contagens/estados explícitos, rascunho Ivory/Gold Ink, publicação verde e arquivamento neutro; editor com título editorial, controles ordenados, prévia em Deep/Gold e atalhos internos no celular. Nenhuma alteração nas regras de edição, persistência, publicação, permissões, dados ou consentimento.
+- Verificado: `npm run typecheck`, ESLint focado, Vitest care-journey, journey-board e journey-instances 16/16, Playwright `journey-builder.spec.ts` + `journey-board.spec.ts` 10/10 (inclui regressão de amostra real, atualização de prévia e âncoras). Inspeção direta adicional em 320/390/768/1024/1440/1920 × lista/editor sem overflow, texto-limite e zero etapas com publicação desabilitada; zero erros de página. Capturas revisadas, evidências rastreadas restauradas. CLI dedicada bloqueada por EPERM; Playwright direto e suíte com fixture sintética. Sem homologação autenticada ou alegação WCAG integral.
+- CI anterior 49934855486: quatro jobs verdes, auth-stack-smoke novamente timeout de 180s no ME 02 (`member-experience-02-auth.spec.ts`). Causa não comprovada. Novo CI da branch deve ser acompanhado; manter em draft e não implantar em produção até resolução/revisão.
+
 ## 2026-12-16 · GESTOR UNSLOP: CUIDADO PASTORAL (branch `design/gestor-cuidado-unslop`, PR 44)
 
 - Terceira etapa aprovada: destaque Deep para pessoas únicas, números tabulares, próximo passo com linha Gold, tarefas atrasadas em vermelho e prioridades/estados escritos. Layout das jornadas, quadro legado, abas, tarefas e histórico refinados sem alterar dados, permissões, endpoints ou regras de acompanhamento. Indicador indisponível explicitado; prioridade não é inventada quando não há tarefa. Corrigida precedência CSS do recolhimento dos filtros legados no celular; regressões cobertas.
