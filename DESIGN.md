@@ -52,6 +52,10 @@ A biblioteca apresenta status da definição com texto, contagem de etapas e pes
 
 A comunicação automatizada deve tornar verificável a sequência gatilho → destinatários e consentimento → modelo e horário. A prévia local usa Deep e linha Gold, com dados fictícios explicitados e sem indicadores de entrega inventados. Verde indica envio ou entrega persistidos, tons quentes indicam fila ou bloqueio, vermelho indica falha/incerteza e neutro indica simulação ou pausa. O provedor escrito é o configurado, não seu estado de conectividade. Métricas referem-se às mensagens carregadas, não a todos os envios da organização. O editor usa Radix Dialog, campos agrupados e prévia baseada no modelo selecionado.
 
+## Comunicação · aplicação incremental
+
+A conexão tem um destaque Deep com linha Gold; provedor, simulação, estado e eventual pausa aparecem por escrito. Os indicadores do canal distinguem entrega efetiva, pendência, falha e incerteza; métricas simuladas ficam neutras e rotuladas. O aviso de simulação refere-se ao canal atual, não às campanhas de outros provedores. A composição individual e o histórico são lado a lado quando há espaço, empilhados quando não há. A prévia da mensagem usa Ivory com linha Gold e nunca simula recibos; os modelos internos têm biblioteca com status, editor Dialog e exemplos fictícios completos. Campanhas conservam revisão e autorização separadas, com status dos itens carregados e prévia local do rascunho. O fallback legado segue a identidade, sem mudar integrações.
+
 ## Componentes e motion
 
 Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).

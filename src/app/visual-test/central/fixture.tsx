@@ -1,6 +1,9 @@
 "use client";
 import { useMemo } from "react";
 import { CommunicationCenter } from "@/components/communication-center/center";
+import { MessageTemplatesPanel } from "@/components/message-templates-panel";
+import { CampaignsWorkspace } from "@/components/communication-center/campaigns";
+import { starterTemplates } from "@/lib/message-templates";
 import type { CenterApi } from "@/lib/whatsapp-center-client";
 import type { Channel, ChannelMessage } from "@/domain/whatsapp-center";
 
@@ -18,11 +21,12 @@ const pause = (ms: number, signal?: AbortSignal) => new Promise<boolean>(resolve
 });
 const failure = (status: number, error: string) => ({ ok: false as const, status, error });
 
-function fakeApi(): CenterApi {
-  let channel: Channel | null = null;
-  const messages: ChannelMessage[] = [];
+function fakeApi(seeded = false, state?: string): CenterApi {
+  let channel: Channel | null = seeded && state !== "empty" ? { id: "11111111-1111-4111-8111-111111111111", provider: "mock", state: "connected", simulated: true, sendingPaused: state === "paused", lastChangeAt: "2026-12-16T12:00:00Z", lastFailure: null, capabilities: { qrPairing: true, deliveryReceipts: true, officialApi: false } } : null;
+  const messages: ChannelMessage[] = channel ? (["delivered", "accepted", "failed", "delivery_unknown"] as const).map((state, i) => ({ id: `seed-${i}`, direction: "outbound", state, simulated: true, purpose: "comunicados", recipient: "Pessoa de exemplo", contentStored: false, length: 84, failure: null, createdAt: "2026-12-16T12:00:00Z", updatedAt: "2026-12-16T12:00:00Z" })) : [];
   const events: { id: string; type: string; description: string; state: null; messageId: null; createdAt: string }[] = [];
   const log = (type: string, description: string) => events.unshift({ id: `e${events.length}`, type, description, state: null, messageId: null, createdAt: now() });
+  if (seeded && channel) log("message_delivered", "Mensagem entregue (simulada)");
   const set = (state: Channel["state"]) => { channel = { ...channel!, state, lastChangeAt: now() }; return channel; };
   const poll = async (_id?: string, signal?: AbortSignal) => {
     const c = control(); c.calls.get++; c.calls.inflight++; c.calls.maxInflight = Math.max(c.calls.maxInflight, c.calls.inflight);
@@ -53,7 +57,7 @@ function fakeApi(): CenterApi {
     disconnect: () => { log("disconnected", "Conexão desconectada"); return ok(set("disconnected")); },
     messages: () => ok({ items: messages, nextCursor: null, limit: 20 }),
     events: () => ok({ items: events, nextCursor: null, limit: 20 }),
-    summary: () => ok({ simulated: true, processed: messages.length, delivered: messages.filter(m => m.state === "delivered").length, pending: messages.filter(m => m.state === "accepted").length, failed: 0, uncertain: 0, received: 0 }),
+    summary: () => ok({ simulated: true, processed: messages.length, delivered: messages.filter(m => m.state === "delivered").length, pending: messages.filter(m => m.state === "accepted").length, failed: messages.filter(m => m.state === "failed").length, uncertain: messages.filter(m => m.state === "delivery_unknown").length, received: 0 }),
     recipients: () => ok({ items: [{ id: "p1", name: "Maria Souza (sintética)" }, { id: "p2", name: "João Lima (sintético)" }] }),
     send: (_id: string, _key: string, body: { purpose: string; text: string }) => { messages.unshift({ id: `m${messages.length}`, direction: "outbound", state: "accepted", simulated: true, purpose: body.purpose as ChannelMessage["purpose"], recipient: "Maria Souza (sintética)", contentStored: false, length: body.text.length, failure: null, createdAt: now(), updatedAt: now() }); log("message_accepted", "Mensagem aceita pelo provedor"); return ok({ id: "m", state: "accepted", created: true }); },
     simulate: (_id: string, body: { kind: string }) => {
@@ -64,7 +68,11 @@ function fakeApi(): CenterApi {
   } as unknown as CenterApi;
 }
 
-export function CentralFixture() {
-  const api = useMemo(() => fakeApi(), []);
-  return <CommunicationCenter organizationId="00000000-0000-4000-8000-000000000001" simulationEnabled api={api} />;
+export function CentralFixture({seeded = false, state}: {seeded?: boolean; state?: string} = {}) {
+  const api = useMemo(() => fakeApi(seeded, state), [seeded, state]);
+  const organizationId = "00000000-0000-4000-8000-000000000001";
+  const templates = state === "empty" ? [] : starterTemplates.slice(0,3).map((template,i) => ({...template, id: `template-${i}`, active: i !== 2, updated_at: "2026-12-16T12:00:00Z"}));
+  return <CommunicationCenter organizationId={organizationId} simulationEnabled api={api} canCreateDrafts={seeded}
+    templatesContent={seeded ? <MessageTemplatesPanel organizationId={organizationId} templates={templates}/> : undefined}
+    campaignsContent={seeded ? <CampaignsWorkspace organizationId={organizationId} people={[{id:"p1",name:"Maria Souza (sintética)",status:"membro",congregation_id:null}]} congregations={[]} channels={[]} drafts={[]} campaigns={[]} templates={[]} draftsEnabled authorizationEnabled={false} scheduleRequested={false}/> : undefined}/>;
 }
