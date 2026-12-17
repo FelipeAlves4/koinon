@@ -135,3 +135,130 @@
 .people-v2-readiness p, .people-v2-readiness ul { margin: 5px 0 0; padding: 0; }
 .people-v2-readiness ul { list-style: none; display: grid; gap: 3px; }
 @media (max-width: 800px) { .people-v2-intro p { display: none; } .people-v2-metrics { margin: 14px 0; gap: 8px; } .people-v2-metrics > div { min-height: 0; padding: 10px 12px; } .people-v2-metrics small { display: none; } }
+
+/* Salmo23 · Pessoas, refinamento Unslop: a identidade de cada pessoa é o foco.
+ * Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+ * Tokens de marca/estado existentes; sem imagens ou dados adicionais.
+ */
+.people-v2-intro, .people-v2-profile-head { gap: 24px; padding-bottom: 24px; }
+.area-shell .people-v2-intro h2, .area-shell .people-v2-profile-head h2 {
+  margin: 0 0 8px; color: var(--deep);
+  font: 400 clamp(30px, 3.2vw, 40px)/1.15 var(--font-editorial); letter-spacing: -.015em;
+}
+.people-v2-intro p { max-width: 58ch; }
+.people-v2 .people-v2-intro-actions, .people-v2-profile-actions { gap: 8px; flex: 0 1 auto; }
+.people-v2-intro-actions > *, .people-v2-profile-actions > * { max-width: 100%; }
+
+/* Um resumo compartilhado, em vez de quatro cartões concorrentes. */
+.people-v2-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 0; margin: 24px 0;
+  padding: 16px 20px; background: var(--k-surface); border: 1px solid var(--k-border); border-radius: var(--k-radius-card);
+}
+.area-shell .people-v2-metrics > h3 { grid-column: 1 / -1; margin: 0 0 4px; font: 500 14px/1.4 var(--font-ui); color: var(--k-text-muted); }
+.people-v2-metrics > div { min-height: 0; padding: 8px 20px; border: 0; border-left: 1px solid var(--k-border); border-radius: 0; background: transparent; box-shadow: none; gap: 8px; }
+.people-v2-metrics > div:first-of-type { border-left: 0; padding-left: 0; }
+.people-v2-metrics strong { margin: 0; color: var(--deep); font: 500 32px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.people-v2-metrics > div:first-of-type strong { color: var(--k-action); }
+.people-v2-metrics > div:last-child strong { color: var(--k-text-muted); }
+.people-v2-metrics small { display: block; overflow-wrap: anywhere; }
+
+/* Lista: cabeçalhos com menos peso, filtros próximos dos resultados, pessoas em primeiro plano. */
+.people-v2-list, .people-v2-section { box-shadow: none; }
+.people-v2-list { padding: 24px; container-type: inline-size; }
+.area-shell .people-v2-list h3, .area-shell .people-v2-section h3 { font: 500 20px/1.3 var(--font-ui); letter-spacing: 0; }
+.people-v2-list-head p { margin-top: 4px; }
+.people-v2-filters { gap: 12px; margin: 20px 0 16px; padding: 12px; background: var(--k-surface-2); border-radius: 12px; }
+.people-v2-filters label { gap: 8px; min-width: 0; flex: 1 1 132px; font-weight: 500; }
+.people-v2-filters .people-v2-search { flex: 2 1 220px; }
+.people-v2-filters .select, .people-v2-search-field .field { min-height: 44px; }
+.people-v2-search-field svg { top: 50%; transform: translateY(-50%); }
+.people-v2-clear, .people-v2-back, .people-v2-profile-link, .people-v2-context-link { font-weight: 500; }
+.people-v2-table th { padding: 12px; background: var(--k-surface-2); font-weight: 500; letter-spacing: 0; text-transform: none; white-space: normal; }
+.people-v2-table th:first-child { border-radius: 8px 0 0 0; }
+.people-v2-table th:last-child { border-radius: 0 8px 0 0; }
+.people-v2-table td { padding: 12px; overflow-wrap: anywhere; }
+.people-v2-table :is(th, td):first-child { padding-left: 12px; }
+.people-v2-table :is(th, td):last-child { padding-right: 12px; }
+.people-v2-table tbody tr:hover, .people-v2-table tbody tr:focus-within { background: var(--k-surface-hover); }
+.people-v2-table tbody tr:focus-within { outline-offset: -2px; }
+.people-v2-person-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.people-v2-name { color: var(--k-text); font-weight: 500; min-width: 0; }
+.people-v2-profile-link { gap: 4px; }
+.people-v2-avatar {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--k-success-bg); color: var(--deep); font: 500 14px/1 var(--font-ui);
+}
+.people-v2-avatar-visitante, .people-v2-status-visitante { color: var(--gold-ink); background: var(--ivory); }
+.people-v2-avatar-arquivado, .people-v2-status-arquivado { color: var(--k-text-muted); background: var(--k-disabled-bg); }
+.people-v2-status { border-radius: 6px; padding: 4px 8px; font-weight: 500; }
+.people-v2-status-membro { color: var(--k-success); background: var(--k-success-bg); }
+.people-v2-pages { padding-top: 16px; }
+.people-v2-pages > div { gap: 8px; }
+.people-v2-page-disabled { color: var(--k-text-muted); background: var(--k-disabled-bg); }
+.people-v2-empty { padding: 32px 16px; background: var(--k-surface-2); border: 1px dashed var(--k-border-control); border-radius: 8px; }
+.people-v2-empty strong { color: var(--deep); font-size: 18px; font-weight: 500; }
+
+/* O perfil começa pela pessoa, e o resumo pastoral é sua superfície de maior destaque. */
+.people-v2-profile-head { border-bottom: 0; }
+.people-v2-back { margin-bottom: 12px; }
+.people-v2-profile-identity { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.people-v2-profile-identity > div { min-width: 0; }
+.people-v2-avatar-large { width: 72px; height: 72px; font-size: 26px; }
+.people-v2-profile-head h2 { margin-bottom: 8px; }
+.people-v2-profile-grid { gap: 16px; }
+.people-v2-section { padding: 24px; }
+.people-v2-profile #visao { background: var(--k-action-secondary-hover); border-radius: 16px; }
+.people-v2-profile #visao h3 { font-family: var(--font-editorial); font-weight: 400; font-size: 26px; }
+.people-v2-overview strong { color: var(--deep); font-weight: 500; }
+.people-v2-details dd, .people-v2-rows strong { font-weight: 500; }
+.people-v2-readiness.is-ready { color: var(--k-success); background: var(--k-success-bg); }
+.people-v2-readiness.is-blocked { color: var(--k-danger); background: var(--k-danger-bg); border-color: var(--k-border); }
+
+/* Cadastro e edição: mesmo formulário, foco na tarefa; Radix mantém o comportamento. */
+.people-v2-dialog .dialog-title { font-family: var(--font-editorial); font-weight: 400; }
+.people-v2-dialog .people-v2-form { gap: 16px; }
+.people-v2-dialog .people-v2-form-pair { gap: 12px; }
+.people-v2-dialog .people-v2-form-note { padding: 12px; border: 1px solid var(--k-border); }
+.people-v2-dialog .people-v2-more > summary { font-weight: 500; }
+.people-v2-dialog .people-v2-form-error, .people-v2-dialog .people-v2-duplicate { background: var(--k-danger-bg); color: var(--k-danger); border-color: var(--k-border); }
+
+@container (max-width: 660px) {
+  .people-v2-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .people-v2-filters .people-v2-search, .people-v2-clear { grid-column: 1 / -1; }
+  .people-v2-filters .button { width: 100%; }
+  .people-v2-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .people-v2-table, .people-v2-table tbody, .people-v2-table tr, .people-v2-table td { display: block; width: 100%; }
+  .people-v2-table tr { padding: 12px; border: 1px solid var(--k-border); border-radius: 12px; margin-bottom: 12px; }
+  .people-v2-table tr:last-child { margin-bottom: 0; }
+  .people-v2-table td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; text-align: right; }
+  .people-v2-table :is(td):first-child, .people-v2-table :is(td):last-child { padding-inline: 0; }
+  .people-v2-table td::before { content: attr(data-label); flex: none; color: var(--k-text-muted); }
+  .people-v2-table td:first-child { text-align: left; padding-top: 0; border-bottom: 1px solid var(--k-border); margin-bottom: 4px; }
+  .people-v2-table td:first-child::before, .people-v2-table td:last-child::before { display: none; }
+  .people-v2-table td:last-child { justify-content: flex-end; padding-bottom: 0; }
+  .people-v2-table tr:last-child td:first-child { border-bottom: 1px solid var(--k-border); }
+}
+@container (max-width: 300px) {
+  .people-v2-filters { grid-template-columns: minmax(0, 1fr); }
+  .people-v2-table td { gap: 8px; }
+  .people-v2-person-cell { gap: 8px; }
+}
+@media (max-width: 800px) {
+  .people-v2-intro, .people-v2-profile-head { gap: 16px; padding-bottom: 16px; }
+  .people-v2-intro p { display: block; }
+  .people-v2-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0; padding: 16px; gap: 0; }
+  .people-v2-metrics > div { padding: 12px; border-left: 0; border-top: 1px solid var(--k-border); }
+  .people-v2-metrics > div:nth-of-type(even) { border-left: 1px solid var(--k-border); }
+  .people-v2-metrics > div:nth-of-type(odd) { padding-left: 0; }
+  .people-v2-metrics strong { font-size: 28px; }
+  .people-v2-list, .people-v2-section { padding: 16px; }
+  .people-v2-profile-grid { gap: 12px; }
+  .people-v2-profile-identity { gap: 12px; }
+  .people-v2-avatar-large { width: 56px; height: 56px; font-size: 22px; }
+  .people-v2-profile-head h2 { font-size: clamp(24px, 6vw, 32px); }
+  .people-v2-profile #visao h3 { font-size: 24px; }
+  .people-v2-profile .ds-tabs-wrap { background: var(--k-bg-main); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .people-v2-table tbody tr { transition: background-color 120ms ease-out; }
+}

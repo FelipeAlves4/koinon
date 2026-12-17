@@ -45,10 +45,10 @@ function TaskRow({ task, organizationId, person, journey, owner, late }: { task:
     try { const form = new FormData(); form.set("taskId", task.id); form.set("organizationId", organizationId); form.set("status", status); await setCareTaskStatus(form); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível atualizar a tarefa."); }
   });
-  return <li className="care-task-row"><div><b>{task.title}</b><small>{person?.name ?? "Pessoa"} · {task.due_date ? `prazo ${date(task.due_date)}` : "sem prazo"} · {owner}</small>{journey && <small>Jornada: {journey.label}</small>}{error && <small className="field-error" role="alert">{error}</small>}</div>
+  return <li className="care-task-row" data-late={late}><div><b>{task.title}</b><small>{person?.name ?? "Pessoa"} · {task.due_date ? `prazo ${date(task.due_date)}` : "sem prazo"} · {owner}</small>{journey && <small>Jornada: {journey.label}</small>}{error && <small className="field-error" role="alert">{error}</small>}</div>
     <span className={`care-priority ${task.priority}`}>{priorityLabel(task.priority)}</span>
     {late && <span className="care-late">Em atraso</span>}
-    {task.status === "pendente" ? <><button type="button" className="button button-secondary button-sm" disabled={pending} aria-label={`Concluir tarefa: ${task.title}`} onClick={() => update("concluida")}><CheckCircle2 size={14} aria-hidden="true" />Concluir</button><ConfirmButton variant="ghost" disabled={pending} title="Cancelar tarefa?" description={`“${task.title}” sai da fila de pendentes.`} confirmLabel="Cancelar tarefa" onConfirm={() => update("cancelada")}><span className="sr-only">Cancelar tarefa: {task.title}</span><span aria-hidden="true">Cancelar</span></ConfirmButton></> : <span className="care-state">{taskStatusLabel(task.status)}</span>}
+    {task.status === "pendente" ? <><button type="button" className="button button-secondary button-sm" disabled={pending} aria-label={`Concluir tarefa: ${task.title}`} onClick={() => update("concluida")}><CheckCircle2 size={14} aria-hidden="true" />Concluir</button><ConfirmButton variant="ghost" disabled={pending} title="Cancelar tarefa?" description={`“${task.title}” sai da fila de pendentes.`} confirmLabel="Cancelar tarefa" onConfirm={() => update("cancelada")}><span className="sr-only">Cancelar tarefa: {task.title}</span><span aria-hidden="true">Cancelar</span></ConfirmButton></> : <span className="care-state" data-completed={task.status === "concluida"}>{taskStatusLabel(task.status)}</span>}
   </li>;
 }
 

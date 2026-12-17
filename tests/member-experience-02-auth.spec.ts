@@ -34,7 +34,15 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  test.setTimeout(180000);
  if(!password)throw new Error("Pilha Auth descartável necessária");
  const member=await browser.newPage(),manager=await browser.newPage();
+ // A locator must never spend the entire test budget waiting for a click/fill.
+ // Preserve the overall 180s gate; report the specific failing operation and phase.
+ for(const page of [member,manager]){
+  page.setDefaultTimeout(20_000);
+  page.setDefaultNavigationTimeout(35_000);
+ }
+ const phase=(label:string)=>console.info(`[ME02] ${label}`);
  await member.setViewportSize({width:390,height:844});
+ phase("1. login do gestor e tutorial");
  await login(manager,"manager-alpha@koinon.invalid","/area");
  const managerTour=manager.getByRole("dialog",{name:"Pessoas"});
  await expect(managerTour).toBeVisible();
@@ -48,6 +56,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await manager.getByRole("button",{name:"Reiniciar tutorial"}).click();
  await expect(manager.getByRole("dialog",{name:"Pessoas"})).toBeVisible();
  await manager.getByRole("dialog",{name:"Pessoas"}).getByRole("button",{name:"Pular"}).click();
+ phase("2. convite e aprovação na igreja Alfa");
  const slugA=await invite(manager,alpha);
  await login(member,"member-alpha@koinon.invalid",`/convite/${slugA}`);
  await member.getByLabel("Seu nome").fill("Visitante Alfa Dois");
@@ -57,6 +66,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await approve(manager,alpha,"Visitante Alfa Dois","Visitante Alfa Dois");
  await member.goto(`/comunidade?org=${alpha}`);
  await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
+ phase("3. tutorial do membro e persistência");
  const tour=member.getByRole("dialog");
  await expect(tour).toBeVisible();
  await member.screenshot({path:info.outputPath("me02-tour-390.png"),fullPage:true});
@@ -70,6 +80,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("dialog")).toHaveCount(0);
  await member.reload();
  await expect(member.getByRole("dialog")).toHaveCount(0);
+ phase("4. perfil, reinício e restauração de foco");
  await member.getByRole("navigation",{name:"Navegação da comunidade"}).last().getByRole("link",{name:"Perfil"}).click();
  await expect(member.getByRole("heading",{name:"Meu perfil"})).toBeVisible();
  await expect(member.getByText("member-alpha@koinon.invalid")).toBeVisible();
@@ -86,6 +97,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("dialog")).toHaveCount(0);
  await member.reload();
  await expect(member.getByRole("dialog")).toHaveCount(0);
+ phase("5. reflow de home e perfil");
  for(const width of [320,390,768,1280,1600]){
   await member.setViewportSize({width,height:900});
   await expect(member.getByRole("heading",{name:/(Bom dia|Boa tarde|Boa noite), Visitante/})).toBeVisible();
@@ -98,6 +110,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
   await member.goto(`/comunidade?org=${alpha}`);
  }
  await member.setViewportSize({width:390,height:844});
+ phase("6. convite Beta e troca de igreja");
  const slugB=await invite(manager,beta);
  await member.goto(`/convite/${slugB}`);
  await member.getByLabel("Seu nome").fill("Visitante Beta Um");
@@ -116,6 +129,7 @@ test("ME 02: shell, perfil, tour persistente e troca de igreja",async({browser},
  await expect(member.getByRole("heading",{name:"Igreja indisponível"})).toBeVisible();
  await expect(member.getByText("Visitante Alfa Dois")).toHaveCount(0);
  await member.goto(`/comunidade?org=${beta}`);
+ phase("7. revogação e logout");
  await manager.goto(`/area/membros?org=${beta}`);
  await manager.locator(".platform-card").filter({hasText:"Acessos ativos"}).getByRole("button",{name:"Revogar acesso"}).first().click();
  await manager.getByRole("dialog").getByRole("button",{name:"Revogar acesso"}).click();

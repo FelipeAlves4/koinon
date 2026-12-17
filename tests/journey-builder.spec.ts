@@ -77,3 +77,25 @@ test("editor reordena e valida pelo teclado", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Publicar" })).toBeFocused();
 });
+
+
+test("a biblioteca mostra etapas reais e a prévia acompanha a edição no celular", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/visual-test/jornadas?view=lista");
+  const templates = page.getByRole("region", { name: "Modelos para revisar" });
+  await expect(templates.getByText("Conversa de boas-vindas", { exact: true })).toBeVisible();
+  await expect(templates.getByText("Encontros de preparação", { exact: true })).toBeVisible();
+  await expect(page.getByText("Defina a primeira etapa no editor.")).toBeVisible();
+  await page.goto("/visual-test/jornadas?view=editor");
+  const preview = page.getByRole("complementary", { name: "Prévia da jornada" });
+  await expect(async () => {
+    await page.getByRole("textbox", { name: "Título da etapa" }).first().fill("Acolher com atenção");
+    await expect(preview.getByText("Acolher com atenção", { exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.getByRole("link", { name: "Ver prévia" }).click();
+  await expect(page).toHaveURL(/#journey-preview$/);
+  await page.getByRole("link", { name: "Voltar às etapas" }).click();
+  await expect(page).toHaveURL(/#journey-editor-steps$/);
+  await expect(page.getByRole("textbox", { name: "Título da etapa" }).first()).toHaveValue("Acolher com atenção");
+  await noOverflow(page);
+});

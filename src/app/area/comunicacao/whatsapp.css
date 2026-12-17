@@ -27,3 +27,12 @@
 .wa-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .wa-history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--k-border); }
 .wa-history .button { white-space: normal; height: auto; }
+
+/* Legacy WhatsApp fallback retains its functionality and the same content treatment. */
+.wa-center .wa-card { background: var(--k-surface); padding: 20px; border-radius: 10px; gap: 16px; }
+.wa-center .wa-card[aria-labelledby="wa-connection"] { border-left: 4px solid var(--gold); }
+.wa-center .wa-card h2 { font-weight: 550; }
+.wa-center .wa-preview { background: #f5f3eb; border-left: 4px solid var(--gold); border-radius: 3px 8px 8px 3px; padding: 16px; }
+.wa-center .wa-form { max-width: 800px; }
+.wa-center .wa-actions .button, .wa-center .wa-confirm .button { min-height: 44px; white-space: normal; }
+@media(max-width:640px) { .wa-center .wa-card { padding: 16px; } }

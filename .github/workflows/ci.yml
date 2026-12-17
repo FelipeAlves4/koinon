@@ -377,6 +377,7 @@ jobs:
           npx playwright test tests/design-system.spec.ts
           # ME 02 e shell do gestor: fixtures /visual-test, sem banco (responsivo, zoom de 200%, movimento reduzido, consentimento)
           npx playwright test tests/member-experience-02-visual.spec.ts tests/product-evolution-shell.spec.ts
+          npx playwright test tests/gestor-integrated.spec.ts --workers=1
           npx playwright test tests/mobile-navigation.spec.ts
           npx playwright test tests/px04-auth-flows.spec.ts
           # PX 06: acesso por papel, administração global e telefone/Connect (serial: compartilham o banco sintético)
@@ -506,6 +507,7 @@ jobs:
             test-results/**/journeys-*.png
             test-results/**/signup-*.png
             test-results/**/member-*.png
+            test-results/**/me02-*.png
             test-results/**/error-context.md
             test-results/**/whatsapp-*.png
             test-results/**/campaign-*.png

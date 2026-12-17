@@ -36,6 +36,26 @@ O contraste foi calculado pela fórmula de luminância relativa WCAG para as com
 
 Usar uma escala de espaço baseada em 4 px, containers responsivos, grade adaptável, conteúdo com `min-width: 0`, tabelas que declaram sua estratégia mobile e áreas seguras em dispositivos móveis. A sidebar pode ser reduzida/recolhida apenas com nome acessível e controle de teclado; no mobile, priorize navegação visível e alvos confortáveis. Evitar cartões aninhados sem necessidade funcional.
 
+## Pessoas · aplicação incremental
+
+No gestor, concentre indicadores da organização em um único resumo e dê prioridade ao nome de cada pessoa. Iniciais locais (sem foto ou busca externa) ajudam a reconhecer registros. Membro usa verde; visitante usa Ivory e Gold Ink como acolhimento, não como alerta; arquivado é neutro. A situação permanece escrita e não depende da cor. Em telas estreitas, a listagem se reorganiza em linhas empilhadas com rótulos visíveis. A ficha individual destaca a próxima ação e mantém as seções e ações existentes.
+
+## Cuidado pastoral · aplicação incremental
+
+O resumo do Cuidado destaca pessoas únicas sobre Deep, sem confundir contagem, prazo e integração. O próximo passo das jornadas usa Ivory e uma linha Gold; a ação continua verde. Vermelho indica prazo vencido, não prioridade alta; prioridade alta/média usam tons quentes com rótulos e baixa é neutra. O histórico usa verde para conclusão e neutro para cancelamento. Indicadores indisponíveis mostram traço com rótulo explícito. No celular, preserve a sequência de trabalho e a estratégia por etapa do quadro.
+
+## Jornadas · aplicação incremental
+
+A biblioteca apresenta status da definição com texto, contagem de etapas e pessoas em andamento; a amostra exibe as primeiras etapas reais, sem indicar progresso nem conclusão. Quando há alterações não publicadas, identifique o rascunho; se a consulta de pessoas falhar, use indisponível. No editor, o foco é a prévia da sequência em Deep com linha Gold, e os formulários mantêm superfícies claras. No celular, âncoras para a prévia e retorno às etapas preservam o rascunho. Os estados de publicação e as orientações de consentimento permanecem explícitos.
+
+## Automações · aplicação incremental
+
+A comunicação automatizada deve tornar verificável a sequência gatilho → destinatários e consentimento → modelo e horário. A prévia local usa Deep e linha Gold, com dados fictícios explicitados e sem indicadores de entrega inventados. Verde indica envio ou entrega persistidos, tons quentes indicam fila ou bloqueio, vermelho indica falha/incerteza e neutro indica simulação ou pausa. O provedor escrito é o configurado, não seu estado de conectividade. Métricas referem-se às mensagens carregadas, não a todos os envios da organização. O editor usa Radix Dialog, campos agrupados e prévia baseada no modelo selecionado.
+
+## Comunicação · aplicação incremental
+
+A conexão tem um destaque Deep com linha Gold; provedor, simulação, estado e eventual pausa aparecem por escrito. Os indicadores do canal distinguem entrega efetiva, pendência, falha e incerteza; métricas simuladas ficam neutras e rotuladas. O aviso de simulação refere-se ao canal atual, não às campanhas de outros provedores. A composição individual e o histórico são lado a lado quando há espaço, empilhados quando não há. A prévia da mensagem usa Ivory com linha Gold e nunca simula recibos; os modelos internos têm biblioteca com status, editor Dialog e exemplos fictícios completos. Campanhas conservam revisão e autorização separadas, com status dos itens carregados e prévia local do rascunho. O fallback legado segue a identidade, sem mudar integrações.
+
 ## Componentes e motion
 
 Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).
@@ -106,3 +126,10 @@ Barra inferior de 4 destinos (Início, Pessoas, Cuidado, Mais) com menu completo
 - **Camada de estilo:** `src/app/salmo23-refresh.css`, carregada por último, com seletores `body ...` (sem `!important`). Detalhes e evidências em `docs/evidence/salmo23-unslop/`.
 - Proposta tipográfica comparada (A, B, C): `docs/design/proposals/salmo23-direcao-tipografica.html`.
 - **Central de acesso (`/`):** três caminhos (comunidade, igreja, conhecer o Salmo23) sobre o login existente; a landing comercial vive em `/igrejas`. A escolha na central nunca define perfil: cada área autoriza no servidor. Estilo em `src/app/central.css`.
+
+
+## Gestor · refinamento Unslop (2026-12-16)
+
+Direção aprovada para a Visão geral e a moldura compartilhada de `/area`: humana, acolhedora e organizada. Mantém a paleta e tipografia C já adotadas. Acompanhamentos ganham a superfície focal; os indicadores ficam agrupados com rótulos e contexto visíveis, não como cartões isolados. A linha dourada continua restrita a etapas reais de jornada. Âmbar distingue vencimento hoje e ausência de responsável; vermelho distingue atraso/alta prioridade. A navegação usa destaque discreto de seleção, sem depender apenas da cor (estado ativo existente e `aria-current`). A composição se adapta à largura útil do painel, inclusive com menu recolhido. Sem mudança de dados, permissões, navegação funcional ou CSS da área do membro.
+
+Aplicação de Unslop, por Damir Sokolovsky (@heydamir), CC BY 4.0; subordinada ao Design System do Salmo23.

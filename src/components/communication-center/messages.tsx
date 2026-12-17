@@ -15,7 +15,7 @@ type Props = { api: CenterApi; channel: Channel | null; simulationEnabled: boole
 export function Messages({ api, channel, simulationEnabled, onGo }: Props) {
   const [version, setVersion] = useState(0);
   if (!channel) return <EmptyConnection onGo={onGo} />;
-  return <div className="cc-stack">
+  return <div className="cc-stack cc-message-workspace">
     {canSend(channel)
       ? <Sender api={api} channel={channel} onSent={() => setVersion(value => value + 1)} />
       : <section className="cc-card" role="status"><h2>Enviar mensagem</h2><p>{channel.sendingPaused ? "Os envios deste canal estão pausados. Retome em Conexões quando estiver pronto." : "Para enviar, a conexão precisa estar conectada. Faça o pareamento na aba Conexões."}</p><Button variant="secondary" onClick={() => onGo("connections")}>Ir para Conexões</Button></section>}
@@ -114,7 +114,7 @@ function TemplateComposer({ api, channel, onSent }: { api: CenterApi; channel: C
         </select>
       </label>
       {template && <>
-        <blockquote className="cc-preview"><span className="cc-note">Modelo · {purposeLabels[template.purpose]}</span>{templatePreview(template.body)}</blockquote>
+        <blockquote className="cc-preview"><span className="cc-note">Modelo · {purposeLabels[template.purpose]} · campos não preenchidos</span>{templatePreview(template.body)}</blockquote>
         {template.textPositions.map(position => <label key={position}>Texto do campo [{position}]
           <input className="field" value={texts[String(position)] ?? ""} maxLength={MAX_TEMPLATE_TEXT} disabled={sending} onChange={event => { setTexts({ ...texts, [String(position)]: event.target.value }); setReviewing(false); }} />
         </label>)}
@@ -136,7 +136,7 @@ function TemplateComposer({ api, channel, onSent }: { api: CenterApi; channel: C
       <Button disabled={sending} onClick={() => void send()}>{sending ? "Enviando…" : "Confirmar envio"}</Button>
       <Button variant="ghost" size="sm" disabled={sending} onClick={() => setReviewing(false)}>Voltar</Button>
     </div>}
-    {result && <p className={result.tone === "ok" ? "cc-ok" : "cc-alert"} role={result.tone === "ok" ? "status" : "alert"}>{result.text}</p>}
+    {result && <p className={result.tone === "ok" ? "cc-ok" : result.tone === "warn" ? "cc-warning" : "cc-alert"} role={result.tone === "ok" ? "status" : "alert"}>{result.text}</p>}
   </section>;
 }
 
@@ -219,7 +219,7 @@ function Composer({ api, channel, onSent }: { api: CenterApi; channel: Channel; 
         <textarea className="textarea" value={text} rows={4} maxLength={MAX_TEXT} disabled={sending} onChange={event => { setText(event.target.value); setReviewing(false); }} aria-describedby="cc-count" />
       </label>
       <p id="cc-count" className="cc-note">{text.length}/{MAX_TEXT} caracteres. O texto não é guardado no histórico; só o tamanho.</p>
-      {trimmed && <blockquote className="cc-preview"><span className="cc-note">Pré-visualização{person ? ` para ${person.name}` : ""}</span>{trimmed}</blockquote>}
+      {trimmed && <blockquote className="cc-preview"><span className="cc-note">Pré-visualização{person ? ` para ${person.name}` : ""}</span><span className="cc-note cc-preview-meta">Rascunho · não enviada</span><span className="cc-preview-copy">{trimmed}</span></blockquote>}
       {!reviewing && <Button type="submit" disabled={!ready || sending}>Revisar envio</Button>}
     </form>
     {reviewing && <div className="cc-confirm" role="group" aria-label="Confirmar envio">
@@ -227,7 +227,7 @@ function Composer({ api, channel, onSent }: { api: CenterApi; channel: Channel; 
       <Button disabled={sending} onClick={() => void send()}>{sending ? "Enviando…" : channel.simulated ? "Confirmar envio simulado" : "Confirmar envio"}</Button>
       <Button variant="ghost" size="sm" disabled={sending} onClick={() => setReviewing(false)}>Voltar</Button>
     </div>}
-    {result && <p className={result.tone === "ok" ? "cc-ok" : "cc-alert"} role={result.tone === "ok" ? "status" : "alert"}>{result.text}</p>}
+    {result && <p className={result.tone === "ok" ? "cc-ok" : result.tone === "warn" ? "cc-warning" : "cc-alert"} role={result.tone === "ok" ? "status" : "alert"}>{result.text}</p>}
   </section>;
 }
 

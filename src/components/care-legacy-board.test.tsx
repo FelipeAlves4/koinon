@@ -27,6 +27,7 @@ describe("quadro legado", () => {
     expect(html).not.toContain("care-heading");
     expect(html).not.toContain("Indicadores de cuidado");
   });
+  it("does not invent a task priority when there is no pending task", () => expect(render(null)).not.toContain("Prioridade média"));
   it("shows the integration rate only here and names it legacy", () => {
     const html = render(null, [journey, integrated]);
     expect(html).toContain("Taxa de integração do acompanhamento legado");

@@ -26,11 +26,15 @@ set_value api.env SUPABASE_PUBLISHABLE_KEY synthetic-key
 set_value api.env SUPABASE_JWT_ISSUER https://synthetic.supabase.co/auth/v1
 
 refused() { if bash "$REPO/scripts/deploy/check-config.sh"; then echo "expected refusal: $1" >&2; exit 1; fi; }
+# Consume the complete Compose output before grep -q; a closed pipe can fail
+# a healthy producer under pipefail (and previously made negative checks ambiguous).
 services() { (source "$REPO/scripts/deploy/common.sh"; compose config --services); }
+services_without_whatsapp() { (export KOINON_WHATSAPP_SUPPORTED=false; services); }
 
 echo "1. disabled by default: no dispatch worker"
 bash "$REPO/scripts/deploy/check-config.sh"
-if services | grep -qx worker-whatsapp; then echo "unexpected dispatch worker" >&2; exit 1; fi
+service_list="$(services)"
+if grep -qx worker-whatsapp <<< "$service_list"; then echo "unexpected dispatch worker" >&2; exit 1; fi
 
 echo "2. messaging without the dispatch opt-in is refused"
 set_value api.env KOINON_WHATSAPP_MESSAGING_ENABLED true
@@ -49,7 +53,8 @@ set_value whatsapp-worker.env KOINON_WHATSAPP_MESSAGING_ENABLED true
 set_value whatsapp-worker.env KOINON_WHATSAPP_DATABASE_URL "$dsn"
 set_value whatsapp-worker.env KOINON_WHATSAPP_CREDENTIAL_KEY "$(head -c 32 /dev/zero | base64 | tr '+/' '-_')"
 bash "$REPO/scripts/deploy/check-config.sh"
-services | grep -qx worker-whatsapp
+service_list="$(services)"
+grep -qx worker-whatsapp <<< "$service_list"
 
 echo "4. real sending needs its own opt-in"
 set_value whatsapp-worker.env KOINON_WHATSAPP_PROVIDER cloud
@@ -61,7 +66,8 @@ echo "5. topology and secrets"
   python3 "$REPO/scripts/deploy/tests/test-whatsapp-compose.py"
 
 echo "6. a rollback to a revision without the worker drops the override"
-if KOINON_WHATSAPP_SUPPORTED=false services | grep -qx worker-whatsapp; then echo "override kept" >&2; exit 1; fi
+service_list="$(services_without_whatsapp)"
+if grep -qx worker-whatsapp <<< "$service_list"; then echo "override kept" >&2; exit 1; fi
 
 echo "7. the operator command and the CA are available in the dispatch container"
 (
