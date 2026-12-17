@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-17 · CI: FLUXO AUTENTICADO E INFRAESTRUTURA
+
+- CI 50056241180: quality, isolated-sql, Evolution runtime e infrastructure passaram. O ME02 concluiu suas 7 fases: login/tour, convite/aprovação em duas igrejas, persistência do tour, perfil/foco, reflow 320–1600, troca de organização, revogação/logout. A infraestrutura confirmou o teste Docker após isolar KOINON_WHATSAPP_SUPPORTED=false em subshell.
+- O job autenticado falhou depois no teste de campanhas porque `getByRole(heading, {name: "Comunicação"})` correspondia ao título e ao subtítulo "Comunicação da comunidade". Assertivas agora pedem nome exato; requer nova rodada CI. Isso surgiu após o subtítulo visual de Comunicação e não envolve envio: autorização continuou bloqueada.
+- Felipe prefere executar os comandos de atualização da HML em seu terminal da VPS. O agente não tem chave SSH/terminal do usuário. O runbook incrementa só um alvo/base específico; a nova versão está 305 commits à frente do alvo nele documentado. Não usar o procedimento antigo sem adaptar/validar backup, migrations, base instalada e rollback. VPS e produção continuam sem alteração.
+
 ## 2026-12-17 · CAUSAS DO CI E ACESSO À NAVEGAÇÃO
 
 - O CI do commit a42a73e identificou a causa do ME02: em uma janela desktop de altura limitada, os links longos da navegação empurravam Minha conta para fora da viewport; a regra antiga permitia overflow do menu lateral. A navegação lateral agora rola dentro da área disponível e mantém a conta acessível. Teste regressivo novo em 1280×480 abre o menu e acessa uma ação sintética; regressão integrada: 14/14, axe sem violações nas 12 combinações anteriores; typecheck, ESLint focado e Bash syntax passaram.

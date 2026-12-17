@@ -20,7 +20,7 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
   test("acesso direto, rascunho editável sem conexão e interface móvel; autorização segue bloqueada", async ({ page }, info) => {
     await login(page, "manager-alpha@koinon.invalid");
     await page.goto(`/area/comunicacao?org=${alpha}`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Comunicação" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comunicação", exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Campanhas" })).toBeVisible();
     await expect(page.getByText(/KOINON COMUNICAÇÃO/i)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("campaign-center-desktop.png"), fullPage: true });
@@ -68,7 +68,7 @@ test.describe("Campanhas no Communication Center (dados sintéticos)", () => {
     await page.goto(`/area/comunicacao?org=${alpha}`);
     // getAreaContext safely falls back to this user's first authorized organization.
     // The caller can be a manager there, so verify the alpha-only draft never crosses tenants.
-    await expect(page.getByRole("heading", { name: "Comunicação" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comunicação", exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Campanhas" })).toBeVisible();
     await expect(page.getByText("Rascunho piloto sintético", { exact: true })).toHaveCount(0);
   });
