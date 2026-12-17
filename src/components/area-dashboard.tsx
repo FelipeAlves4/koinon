@@ -4,6 +4,12 @@ import type { AreaContext } from "@/lib/area-data";
 import type { DashboardJourney, DashboardTask, DashboardWork } from "@/lib/area-dashboard";
 import { careStages } from "@/components/care-types";
 import { JourneyThread } from "@/components/journey-thread";
+import { DailyScriptureCard } from "@/components/daily-scripture-card";
+import { FirstStepsCard } from "@/components/first-steps-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { FirstStep } from "@/lib/first-steps";
+import type { ScriptureVerse } from "@/lib/scripture";
+import { greetingFor } from "@/lib/greeting";
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" });
 function date(value: string) { return dateTime.format(new Date(value.includes("T") ? value : `${value}T12:00:00-03:00`)); }
@@ -57,7 +63,7 @@ function JourneyRow({ journey, today, organizationId, userId }: { journey: Dashb
   </li>;
 }
 
-export function AreaDashboard({ context, work, connectEnabled, preview = false }: { context: AreaContext; work: DashboardWork | null; connectEnabled: boolean; preview?: boolean }) {
+export function AreaDashboard({ context, work, connectEnabled, preview = false, firstSteps = null, verse = null }: { context: AreaContext; work: DashboardWork | null; connectEnabled: boolean; preview?: boolean; firstSteps?: FirstStep[] | null; verse?: ScriptureVerse | null }) {
   const org = encodeURIComponent(context.organization.id);
   const careHref = `/area/cuidado?org=${org}`;
   const peopleHref = `/area/pessoas?org=${org}`;
@@ -65,41 +71,63 @@ export function AreaDashboard({ context, work, connectEnabled, preview = false }
     ...context.people.map(person => ({ id: `person-${person.id}`, label: "Pessoa cadastrada", detail: person.name, at: person.created_at, href: `/area/pessoas/${person.id}?org=${org}` })),
     ...(work?.recentTasks ?? []).map(task => ({ id: `task-${task.id}`, label: "Tarefa registrada", detail: task.title, at: task.created_at, href: `/area/pessoas/${task.person_id}?org=${org}` })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
-  const dueJourneys = work?.journeys?.filter(journey => journey.due_date <= work.today).length ?? 0;
-  const unassigned = work?.journeys?.filter(journey => journey.assigned_user_id === null).length ?? 0;
+  const sortedJourneys = [...(work?.journeys ?? [])].sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const needsYou = sortedJourneys.filter(journey => journey.due_date <= work!.today || journey.assigned_user_id === null);
+  const comingUp = sortedJourneys.filter(journey => !needsYou.includes(journey));
+  const dueJourneys = sortedJourneys.filter(journey => journey.due_date <= work!.today).length;
+  const unassigned = sortedJourneys.filter(journey => journey.assigned_user_id === null).length;
   const summary: string[] = [];
   if (work?.overdueCount) summary.push(plural(work.overdueCount, "tarefa atrasada", "tarefas atrasadas"));
   if (dueJourneys) summary.push(`${plural(dueJourneys, "acompanhamento", "acompanhamentos")} com prazo até hoje`);
   if (unassigned) summary.push(`${plural(unassigned, "pessoa", "pessoas")} sem responsável`);
+  // "Tudo em paz" só vale quando tudo foi de fato consultado.
+  const incomplete = Boolean(work && (context.unavailable || work.journeys === null || work.overdueCount === null));
+  const lead = summary.length ? summary.join(" · ") : incomplete ? "Parte das informações não carregou agora." : "Tudo em paz por aqui.";
+
+  const metrics = work ? [
+    { label: "Pessoas", value: context.unavailable ? null : context.metrics.people, detail: "Cadastros da organização", href: peopleHref },
+    { label: "Visitantes", value: context.unavailable ? null : context.metrics.visitors, detail: "Status visitante", href: peopleHref },
+    { label: "Jornadas", value: context.unavailable ? null : context.metrics.journeys, detail: "Jornadas registradas", href: careHref },
+    { label: "Tarefas pendentes", value: context.pendingTasks, detail: "Aguardando conclusão", href: careHref },
+    { label: "Tarefas atrasadas", value: work.overdueCount, detail: "Prazo anterior a hoje", href: careHref, alert: true },
+  ].filter(metric => metric.value === null || metric.value > 0) : [];
+  // Conta nova: sem nada para listar, os painéis secundários só repetiriam "vazio".
+  const hasSecondary = Boolean(work && ([work.mine, work.pending, work.visitors].some(list => list === null || list.length > 0) || work.recentTasks === null || activities.length));
 
   return <div className="work-dashboard">
-    <section className="work-intro"><div>{work && <span className="work-date">{todayLabel(work.today)}</span>}<h2>O que precisa de atenção</h2><p>{preview ? "Prévia visual com dados fictícios, sem consulta operacional." : work ? (summary.length ? summary.join(" · ") : "Nada vencido ou sem responsável por enquanto.") : `Prioridades e registros da ${context.organization.name}, conforme seu acesso.`}</p></div>{work && !preview ? <Link className="button button-primary button-md" href={`${peopleHref}&novo=visitante`}><UserRoundPlus size={17} aria-hidden="true"/> Novo visitante</Link> : <Link className="button button-primary button-md" href={peopleHref}><UsersRound size={17} aria-hidden="true"/> Abrir pessoas</Link>}</section>
+    <section className="work-intro"><div>{work && <span className="work-date">{todayLabel(work.today)} · {context.organization.name}</span>}<h2>{greetingFor()}!</h2><p>{preview ? "Prévia visual com dados fictícios, sem consulta operacional." : work ? lead : `Prioridades e registros da ${context.organization.name}, conforme seu acesso.`}</p></div>{work && !preview ? <Link className="button button-primary button-md" href={`${peopleHref}&novo=visitante`}><UserRoundPlus size={17} aria-hidden="true"/> Novo visitante</Link> : <Link className="button button-primary button-md" href={peopleHref}><UsersRound size={17} aria-hidden="true"/> Abrir pessoas</Link>}</section>
+
+    {verse && <div className="work-verse"><DailyScriptureCard verse={verse}/></div>}
 
     {!work ? <section className="work-access" role="status"><h3>Dados operacionais restritos</h3><p>Esta conta tem vínculo com a organização, mas as informações de pessoas e cuidado exigem o papel de gestor.</p></section> : <>
       {context.unavailable && <section className="work-error" role="alert"><h3>Parte dos indicadores está indisponível</h3><p>A leitura de pessoas ou jornadas foi bloqueada ou o esquema operacional ainda não está disponível. As seções abaixo mostram apenas resultados carregados com autorização.</p></section>}
+      {firstSteps && <FirstStepsCard steps={firstSteps}/>}
       <div className="work-layout">
-        <AreaQuickActions organizationId={context.organization.id} connectEnabled={connectEnabled}/>
-
         <section className="work-metrics" aria-label="Indicadores operacionais">
           <h3 className="work-side-title">A comunidade em números</h3>
-          <Metric label="Pessoas" value={context.unavailable ? null : context.metrics.people} detail="Cadastros da organização" href={peopleHref} />
-          <Metric label="Visitantes" value={context.unavailable ? null : context.metrics.visitors} detail="Status visitante" href={peopleHref} />
-          <Metric label="Jornadas" value={context.unavailable ? null : context.metrics.journeys} detail="Jornadas registradas" href={careHref} />
-          <Metric label="Tarefas pendentes" value={context.pendingTasks} detail="Aguardando conclusão" href={careHref} />
-          <Metric label="Tarefas atrasadas" value={work.overdueCount} detail="Prazo anterior a hoje" href={careHref} alert />
+          {metrics.length ? metrics.map(metric => <Metric key={metric.label} {...metric}/>) : <p className="work-metrics-empty">Os números aparecem assim que houver cadastros.</p>}
         </section>
 
         <div className="work-main">
-          <section className="work-panel work-panel-care" aria-labelledby="work-care-title"><PanelHeading id="work-care-title" title="Acompanhar hoje" description="Pessoas em jornada de cuidado, com prazo mais próximo primeiro." href={careHref} action="Abrir cuidado"/>{work.journeys === null ? <Unavailable label="Acompanhamentos"/> : work.journeys.length ? <ul className="care-list">{[...work.journeys].sort((a, b) => a.due_date.localeCompare(b.due_date)).map(journey => <JourneyRow key={journey.id} journey={journey} today={work.today} organizationId={context.organization.id} userId={work.userId}/>)}</ul> : <WorkEmpty title="Ninguém aguarda um próximo passo" body="Quando uma jornada de cuidado tiver prazo registrado, a pessoa aparecerá aqui com a etapa e o responsável."/>}</section>
-          <section className="work-panel work-panel-priorities"><PanelHeading title="Minhas prioridades" description="Tarefas pendentes atribuídas a você." href={careHref} action="Abrir cuidado"/>{work.mine === null ? <Unavailable label="Tarefas atribuídas"/> : work.mine.length ? <ul className="work-list">{work.mine.slice(0, 5).map(task => <TaskItem key={task.id} task={task} today={work.today} organizationId={context.organization.id}/>)}</ul> : <WorkEmpty title="Sem tarefas atribuídas" body="Quando uma tarefa for atribuída a você, ela aparecerá aqui. Consulte o cuidado para ver a fila da equipe."/>}</section>
-          <section className="work-panel" aria-label="Fila de tarefas"><PanelHeading title="Fila de tarefas" description="Pendentes, com atrasos primeiro." href={careHref} action="Ver todas"/>{work.pending === null ? <Unavailable label="Tarefas pendentes"/> : work.pending.length ? <ul className="work-list">{work.pending.slice(0, 5).map(task => <TaskItem key={task.id} task={task} today={work.today} organizationId={context.organization.id}/>)}</ul> : <WorkEmpty title="Nenhuma tarefa pendente" body="As tarefas da equipe aparecem aqui assim que forem registradas."/>}</section>
+          <section className="work-panel work-panel-care" aria-labelledby="work-care-title">
+            <PanelHeading id="work-care-title" title="Quem precisa de você hoje" description="Prazo até hoje ou ainda sem responsável." href={sortedJourneys.length ? careHref : undefined} action="Abrir cuidado"/>
+            {work.journeys === null ? <Unavailable label="Acompanhamentos"/> : !sortedJourneys.length ? <EmptyState level={4} illustration="folhas" title="Tudo em paz por aqui" body="Quando alguém precisar de um próximo passo, aparece aqui com o nome e o prazo." action={{ href: careHref, label: "Abrir cuidado" }}/> : <>
+              {needsYou.length ? <ul className="care-list">{needsYou.map(journey => <JourneyRow key={journey.id} journey={journey} today={work.today} organizationId={context.organization.id} userId={work.userId}/>)}</ul> : <p className="work-calm">Ninguém com prazo para hoje.</p>}
+              {comingUp.length > 0 && <><h4 className="work-next-title">Nos próximos dias</h4><ul className="care-list">{comingUp.map(journey => <JourneyRow key={journey.id} journey={journey} today={work.today} organizationId={context.organization.id} userId={work.userId}/>)}</ul></>}
+            </>}
+          </section>
+          {hasSecondary && <>
+            <section className="work-panel work-panel-priorities"><PanelHeading title="Minhas prioridades" description="Tarefas pendentes atribuídas a você." href={careHref} action="Abrir cuidado"/>{work.mine === null ? <Unavailable label="Tarefas atribuídas"/> : work.mine.length ? <ul className="work-list">{work.mine.slice(0, 5).map(task => <TaskItem key={task.id} task={task} today={work.today} organizationId={context.organization.id}/>)}</ul> : <WorkEmpty title="Sem tarefas atribuídas" body="Quando uma tarefa for atribuída a você, ela aparecerá aqui. Consulte o cuidado para ver a fila da equipe."/>}</section>
+            <section className="work-panel" aria-label="Fila de tarefas"><PanelHeading title="Fila de tarefas" description="Pendentes, com atrasos primeiro." href={careHref} action="Ver todas"/>{work.pending === null ? <Unavailable label="Tarefas pendentes"/> : work.pending.length ? <ul className="work-list">{work.pending.slice(0, 5).map(task => <TaskItem key={task.id} task={task} today={work.today} organizationId={context.organization.id}/>)}</ul> : <WorkEmpty title="Nenhuma tarefa pendente" body="As tarefas da equipe aparecem aqui assim que forem registradas."/>}</section>
+          </>}
         </div>
 
-        <div className="work-side">
+        {hasSecondary && <div className="work-side">
           <section className="work-panel"><PanelHeading title="Visitantes recentes" description="Cadastros mais recentes com status visitante." href={peopleHref} action="Ver pessoas"/>{work.visitors === null ? <Unavailable label="Visitantes"/> : work.visitors.length ? <ul className="work-list">{work.visitors.map(visitor => <li className="work-item" key={visitor.id}><div className="work-item-main"><Link href={`/area/pessoas/${visitor.id}?org=${org}`}>{visitor.name}</Link><span>Cadastrado em {date(visitor.created_at)}</span></div></li>)}</ul> : <WorkEmpty title="Sem visitantes cadastrados" body="Os próximos cadastros com status visitante aparecerão aqui."/>}</section>
           <section className="work-panel work-panel-activity"><PanelHeading title="Atividades recentes" description="Novos cadastros e tarefas registradas."/>{activities.length ? <ul className="work-list">{activities.map(item => <li className="work-item" key={item.id}><div className="work-item-main"><Link href={item.href}>{item.detail}</Link><span>{item.label} · {date(item.at)}</span></div></li>)}</ul> : <WorkEmpty title="Ainda não há atividade" body="Cadastros e tarefas registrados aparecerão aqui."/>}{work.recentTasks === null && <p className="work-partial">O histórico de tarefas está indisponível; esta lista mostra somente os cadastros carregados.</p>}</section>
-        </div>
+        </div>}
       </div>
+      <AreaQuickActions organizationId={context.organization.id} connectEnabled={connectEnabled}/>
     </>}
   </div>;
 }

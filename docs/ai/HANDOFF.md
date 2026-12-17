@@ -1,5 +1,16 @@
 # Handoff entre agentes
 
+## 2026-12-17 · INTERFACE ACOLHEDORA, ETAPA 1 (branch `feat/interface-acolhedora`, base `main` 167441f; sem push, deploy ou merge)
+
+- **Agente:** Claude Code (Sonnet 5.5). Prompt e design em `docs/superpowers/{prompts,specs}/2026-12-17-interface-acolhedora*.md`.
+- **Entrega:** fundo Ivory e cartões no gestor (`.area-shell`, `salmo23-refresh.css`); `ui/empty-state.tsx` + `ui/illustrations.tsx`; Visão geral com saudação, versículo do dia (`lib/daily-scripture.ts`, compartilhado com a Home do membro, mesmas flags), "Primeiros passos" (`lib/first-steps.ts`), "Quem precisa de você hoje", números só quando > 0 e "Acesso rápido" no rodapé.
+- **Decisões do usuário:** saudação sem nome (não existe nome do gestor no banco); "equipe convidada" virou "Convide os membros" (`member_invites`); passo do WhatsApp só quando `KOINON_WHATSAPP_CENTER_UI_ENABLED` e não conta canal mock.
+- **Critérios adotados pelo agente:** "primeiro visitante" conta qualquer pessoa cadastrada; "primeira jornada" conta definição ou acompanhamento; erro em alguma contagem esconde o cartão; versículo só aparece quando há verso.
+- **Testes:** tsc ok; eslint em `src tests` ok; Vitest 368 passam, 2 pulados, 1 suíte falha (`connect-ai.integration`, falha de base no Windows); Playwright product-evolution-dashboard, mobile-navigation, px05-accessibility, member-daily-scripture e design-system ok; `git diff --check` ok; contraste dos pares de texto >= 4,8:1. `npm run lint` completo falha só por varrer `.claude/worktrees/`. `next build` e specs autenticados (sem Supabase local) não rodaram.
+- **Evidências:** `docs/evidence/interface-acolhedora/{before,after}` (390 e 1440, sem rolagem lateral).
+- **Pendências:** celebração ao concluir os primeiros passos (o cartão apenas some); no celular o foco do dia fica abaixo do versículo e dos passos; `EmptyState` antigo de `area-shell.tsx` e os demais vazios ficam para a Etapa 2; conferir com dados reais.
+- **Próxima ação:** revisão do usuário; depois Etapa 2 (telas vazias e textos).
+
 ## 2026-12-15 · DESEMPENHO E ESPERA DE CARREGAMENTO (branch `worktree-perf-loading-salmo23`, base 88262ed; sem push, deploy ou merge)
 
 - **Escopo:** só rotas de gestor/membro e esperas. Nenhum arquivo de Evolution/WhatsApp tocado (sem interseção com `feature/whatsapp-evolution-pilot`). Sem mudança de RLS, auth, permissões ou banco.
