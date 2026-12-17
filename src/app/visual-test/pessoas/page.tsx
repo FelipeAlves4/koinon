@@ -19,7 +19,7 @@ export default async function PeopleVisualFixture({ searchParams }: { searchPara
   const rows = state === "empty" ? [] : people;
   const metrics = state === "unavailable" ? { total: null, members: null, visitors: null, archived: null }
     : { total: rows.length, members: rows.filter(p => p.status === "membro").length, visitors: rows.filter(p => p.status === "visitante").length, archived: rows.filter(p => p.status === "arquivado").length };
-  return <AreaShellClient module="pessoas" organization={organization} organizations={[organization]} userEmail="pessoa@exemplo.invalid" canAdminister={false}>
+  return <AreaShellClient module="pessoas" organization={organization} organizations={[organization]} userEmail="pessoa@exemplo.invalid" canAdminister={false} canManageMembers={true}>
     <PeoplePanel organizationId={organization.id} people={rows} congregations={congregations} filters={{q:"",status:"all",congregation:"all",sort:"recent",page:1}} resultCount={rows.length} metrics={metrics}/>
   </AreaShellClient>;
 }

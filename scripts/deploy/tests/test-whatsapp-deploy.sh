@@ -29,6 +29,7 @@ refused() { if bash "$REPO/scripts/deploy/check-config.sh"; then echo "expected 
 # Consume the complete Compose output before grep -q; a closed pipe can fail
 # a healthy producer under pipefail (and previously made negative checks ambiguous).
 services() { (source "$REPO/scripts/deploy/common.sh"; compose config --services); }
+services_without_whatsapp() { (export KOINON_WHATSAPP_SUPPORTED=false; services); }
 
 echo "1. disabled by default: no dispatch worker"
 bash "$REPO/scripts/deploy/check-config.sh"
@@ -65,8 +66,8 @@ echo "5. topology and secrets"
   python3 "$REPO/scripts/deploy/tests/test-whatsapp-compose.py"
 
 echo "6. a rollback to a revision without the worker drops the override"
-if KOINON_WHATSAPP_SUPPORTED=false service_list="$(services)"
-grep -qx worker-whatsapp <<< "$service_list"; then echo "override kept" >&2; exit 1; fi
+service_list="$(services_without_whatsapp)"
+if grep -qx worker-whatsapp <<< "$service_list"; then echo "override kept" >&2; exit 1; fi
 
 echo "7. the operator command and the CA are available in the dispatch container"
 (

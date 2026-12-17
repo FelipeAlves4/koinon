@@ -26,6 +26,16 @@ test.describe("Gestor · regressão transversal (fixtures sintéticas)", () => {
     }
   }
 
+  test("A navegação mantém a conta acessível em janela baixa", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await page.goto("/visual-test/pessoas");
+    const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
+    const account = sidebar.locator(".area-user-menu summary");
+    await expect(account).toBeInViewport();
+    await account.click();
+    await expect(sidebar.getByRole("button", { name: "Reiniciar tutorial" })).toBeVisible();
+  });
+
   test("Pessoas: cadastro por teclado e estados distintos (sem submissão)", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/visual-test/pessoas");

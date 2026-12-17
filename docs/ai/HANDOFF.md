@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-17 · CAUSAS DO CI E ACESSO À NAVEGAÇÃO
+
+- O CI do commit a42a73e identificou a causa do ME02: em uma janela desktop de altura limitada, os links longos da navegação empurravam Minha conta para fora da viewport; a regra antiga permitia overflow do menu lateral. A navegação lateral agora rola dentro da área disponível e mantém a conta acessível. Teste regressivo novo em 1280×480 abre o menu e acessa uma ação sintética; regressão integrada: 14/14, axe sem violações nas 12 combinações anteriores; typecheck, ESLint focado e Bash syntax passaram.
+- Causa do smoke Docker: o caso de rollback definia KOINON_WHATSAPP_SUPPORTED=false em assignment-only e o valor vazava para o caso seguinte, removendo worker-whatsapp mesmo com dispatch configurado. A verificação negativa agora roda em subshell isolado. CI ainda precisa comprovar ambas as correções.
+- Handoff: o usuário deseja testar uma versão atualizada de homologação antes de qualquer release. Seguir docs/operations/homologation-incremental-update.md somente depois de CI verde e conferir se o alvo/base ainda são aceitos por esse runbook; ele atualmente documenta outro commit e deve ser adaptado com segurança. Não atualizar produção.
+
 ## 2026-12-17 · GESTOR UNSLOP: HOMOLOGAÇÃO TRANSVERSAL (branch `design/gestor-cuidado-unslop`, PR 44)
 
 - Auditoria integrada dos seis módulos (Visão geral, Pessoas, Cuidado, Jornadas, Automações, Comunicação) e navegação compartilhada: 65 testes Playwright existentes passaram; acrescentados 13 testes de regressão com fixture de Pessoas exclusiva de desenvolvimento. As doze combinações 390/1440 px ficaram sem overflow, erros de página, animação longa em movimento reduzido ou violações axe nas tags WCAG 2.0/2.1/2.2 A/AA + boas práticas verificadas. Cadastro por teclado, Escape/foco, vazio e indicadores indisponíveis também passaram. Corrigidos dois elementos de paginação desabilitada com contraste 4,38:1 usando token de texto secundário. Nenhuma mudança nas regras ou dados; sem submissão real. TypeScript, ESLint focado e sintaxe bash validados.

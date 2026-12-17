@@ -58,7 +58,7 @@
 .area-org-menu, .area-user-popover { position: absolute; z-index: 25; left: 0; right: 0; top: calc(100% + 7px); min-width: 220px; max-height: 260px; overflow: auto; padding: 6px; background: var(--k-surface); color: var(--k-text); border: 1px solid var(--k-border); border-radius: var(--k-radius-control); box-shadow: var(--k-elevation-menu); }
 .area-org-menu a, .area-account-link { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--k-text); font-size: 13px; font-weight: 600; text-align: left; }
 .area-org-menu a:hover, .area-account-link:hover, .area-org-menu a[aria-current] { background: var(--k-surface-hover); }
-.area-nav { display: flex; flex-direction: column; gap: 23px; }
+.area-nav { display: flex; flex-direction: column; gap: 23px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .area-nav-group { display: grid; gap: 3px; }
 .area-nav-label { padding: 0 12px 7px; color: #a9c0b4; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
 .area-sidebar .area-nav-link, .area-drawer .area-nav-link { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 9px 12px; border-radius: 7px; color: #e2ece6; font-size: 13px; font-weight: 600; }
