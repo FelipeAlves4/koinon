@@ -48,6 +48,10 @@ O resumo do Cuidado destaca pessoas únicas sobre Deep, sem confundir contagem, 
 
 A biblioteca apresenta status da definição com texto, contagem de etapas e pessoas em andamento; a amostra exibe as primeiras etapas reais, sem indicar progresso nem conclusão. Quando há alterações não publicadas, identifique o rascunho; se a consulta de pessoas falhar, use indisponível. No editor, o foco é a prévia da sequência em Deep com linha Gold, e os formulários mantêm superfícies claras. No celular, âncoras para a prévia e retorno às etapas preservam o rascunho. Os estados de publicação e as orientações de consentimento permanecem explícitos.
 
+## Automações · aplicação incremental
+
+A comunicação automatizada deve tornar verificável a sequência gatilho → destinatários e consentimento → modelo e horário. A prévia local usa Deep e linha Gold, com dados fictícios explicitados e sem indicadores de entrega inventados. Verde indica envio ou entrega persistidos, tons quentes indicam fila ou bloqueio, vermelho indica falha/incerteza e neutro indica simulação ou pausa. O provedor escrito é o configurado, não seu estado de conectividade. Métricas referem-se às mensagens carregadas, não a todos os envios da organização. O editor usa Radix Dialog, campos agrupados e prévia baseada no modelo selecionado.
+
 ## Componentes e motion
 
 Manter React, Tailwind CSS 4, Radix Dialog, padrão shadcn/ui existente, Lucide, seletores e date inputs nativos onde previstos no [UX-CONTRACT.md](UX-CONTRACT.md). Não introduzir um segundo dono para o mesmo comportamento. Consulte [contratos de componentes](docs/design/components.md) e [motion](docs/design/motion-system.md).

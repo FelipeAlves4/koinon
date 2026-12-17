@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-16 · GESTOR UNSLOP: AUTOMAÇÕES (branch `design/gestor-cuidado-unslop`, PR 44)
+
+- Etapa aprovada: resumo das mensagens carregadas, significado visual dos estados, lista com provedor explícito e sequência gatilho → consentimento → mensagem, prévia Deep/Gold sem confirmação de entrega fictícia. Editor agrupado no Dialog compartilhado, seleção atualizada por ID, abas com teclado. Data programada exibida em Brasília (compatível com interpretação -03:00 da action); prévia usa somente o modelo selecionado. Simulação manual explicitamente organizacional e limitada ao provedor simulado. Sem mudanças nas actions, SQL, consentimentos, permissões, conectividade ou envios.
+- Verificado: TypeScript, ESLint focado, Vitest flow + flow-migration 5/5; Playwright flow-visual 8/8 em 320/390/768/1024/1440/1920 px, editor, foco restaurado, abas por teclado, data local, provedor externo e vazio. Capturas sintéticas de desktop e celular revisadas. Fixture exclusiva de desenvolvimento; não houve submissão dos formulários nem envio real. Sem homologação autenticada.
+- CI da etapa anterior 49937427790: quatro jobs verdes e auth-stack-smoke falhou novamente por timeout de 180 s no ME 02 (`member-experience-02-auth.spec.ts`); causa ainda não demonstrada. Manter draft e sem deploy até investigação/revisão.
+
 ## 2026-12-16 · GESTOR UNSLOP: JORNADAS (branch `design/gestor-cuidado-unslop`, PR 44)
 
 - Quarta etapa aprovada: biblioteca com amostras de etapas reais e contagens/estados explícitos, rascunho Ivory/Gold Ink, publicação verde e arquivamento neutro; editor com título editorial, controles ordenados, prévia em Deep/Gold e atalhos internos no celular. Nenhuma alteração nas regras de edição, persistência, publicação, permissões, dados ou consentimento.
