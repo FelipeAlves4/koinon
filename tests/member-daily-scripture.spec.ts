@@ -31,7 +31,7 @@ test("daily scripture shows safe unavailable and not-yet-approved states",async(
  await expect(page.getByText("Não foi possível consultar a tradução autorizada agora. Tente novamente mais tarde.")).toBeVisible();
 });
 
-test("digital Bible reading preview is responsive and follows the system dark theme",async({page},testInfo)=>{
+test("digital Bible reading preview keeps the community theme under system dark mode",async({page},testInfo)=>{
  await page.goto("/visual-test/member-experience-04");
  await expect(page.getByRole("heading",{name:"Bíblia digital"})).toBeVisible();
  await expect(page.getByText(/Não contém NVI ou outro texto bíblico/)).toBeVisible();
@@ -42,8 +42,11 @@ test("digital Bible reading preview is responsive and follows the system dark th
   if(width===390){await page.getByRole("heading",{name:"Salmos 23"}).scrollIntoViewIfNeeded();await page.screenshot({path:testInfo.outputPath("scripture-reader-390.png")});}
   if(width===1280)await page.screenshot({path:testInfo.outputPath("scripture-reader-1280.png"),fullPage:true});
  }
+ const communityBackground=await page.locator(".community-app").evaluate(el=>getComputedStyle(el).backgroundColor);
+ const readerBackground=await page.locator(".scripture-reading").evaluate(el=>getComputedStyle(el).backgroundColor);
  await page.emulateMedia({colorScheme:"dark"});
- await expect.poll(()=>page.locator(".community-app").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(15, 33, 29)");
+ await expect.poll(()=>page.locator(".community-app").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(communityBackground);
+ await expect.poll(()=>page.locator(".scripture-reading").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(readerBackground);
  await expect(page.getByText("Fixture sintética",{exact:true}).first()).toBeVisible();
 });
 
