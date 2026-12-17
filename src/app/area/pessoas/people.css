@@ -194,7 +194,7 @@
 .people-v2-status-membro { color: var(--k-success); background: var(--k-success-bg); }
 .people-v2-pages { padding-top: 16px; }
 .people-v2-pages > div { gap: 8px; }
-.people-v2-page-disabled { color: var(--k-disabled-text); background: var(--k-disabled-bg); }
+.people-v2-page-disabled { color: var(--k-text-muted); background: var(--k-disabled-bg); }
 .people-v2-empty { padding: 32px 16px; background: var(--k-surface-2); border: 1px dashed var(--k-border-control); border-radius: 8px; }
 .people-v2-empty strong { color: var(--deep); font-size: 18px; font-weight: 500; }
 
