@@ -1,5 +1,16 @@
 # Handoff entre agentes
 
+## 2026-12-17 · INTERFACE ACOLHEDORA, ETAPA 3 (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
+
+- **Agente:** Claude Code (Sonnet 5.5). Base: `07edafa` (Etapa 2, seção abaixo).
+- **Avisos:** três passos (mensagem, quem vai ver, quando aparece recolhido e opcional), prévia ao vivo ao lado, congregações só aparecem se escolhidas, estado vazio. `announcement-editor-fields` virou client component.
+- **Congregações e Convites:** apresentação separada em `congregations-view.tsx` e `members-view.tsx` (mesmas actions); campos agrupados, "Saiba mais", pedidos pendentes no topo quando existem, revogados só quando há. Acessos mostram o nome da pessoa em vez de trechos de ID (**nova leitura** de `people(id,name)` filtrada pela organização, sob RLS).
+- **Nova pessoa:** grupos "Na igreja" e "Como falar com a pessoa"; aviso com link quando não há congregação ativa (antes o botão só ficava desativado).
+- **Preservados:** nomes de botões, rótulos e títulos usados pelos specs autenticados; o título "Acessos de membros" fica para a Etapa 4.
+- **Testes:** tsc e eslint `src tests` ok; Vitest 368 passam, 2 pulados, `connect-ai.integration` falha (base, Windows); Playwright design-system, mobile-navigation, px05-accessibility, care-unified e member-experience sem auth: 68 passam, 1 falha em `member-experience-02-visual` (`.community-button` não encontrado, tela do membro não alterada; não conferido na base). Specs autenticados (member-experience*-auth, px04, px06, phase03b3) **não rodaram**.
+- **Evidências:** `docs/evidence/interface-acolhedora/etapa-3/{before,after}`; fixtures em `/visual-test/vazios?tela=congregacoes|convites[-cheia]`.
+- **Próxima ação:** revisão do usuário; Etapa 4 (perguntar nomes do menu antes de renomear).
+
 ## 2026-12-17 · INTERFACE ACOLHEDORA, ETAPA 2 (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
 
 - **Agente:** Claude Code (Sonnet 5.5). Base: `4ba723d` (Etapa 1, seção abaixo).

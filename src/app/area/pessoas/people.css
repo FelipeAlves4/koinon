@@ -134,3 +134,6 @@
 .people-v2-readiness.is-blocked { background: #fff3ee; border-color: #e4c2b8; color: #7c3229; }
 .people-v2-readiness p, .people-v2-readiness ul { margin: 5px 0 0; padding: 0; }
 .people-v2-readiness ul { list-style: none; display: grid; gap: 3px; }
+.people-v2-group { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.people-v2-group legend { margin-bottom: 8px; padding: 0; font-weight: 700; font-size: 14px; }
+.people-v2-group .people-v2-form-pair { align-items: start; }
