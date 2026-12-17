@@ -1,5 +1,10 @@
 # Handoff entre agentes
 
+## 2026-12-17 · preferência de tema na Bíblia do membro
+
+- Relato: ao abrir `/comunidade/biblia`, a interface do membro inteira muda para fundo escuro sem ação explícita. Causa identificada em `community-experience.css`: regras `prefers-color-scheme: dark` só aplicavam o tema escuro quando a Bíblia estava presente, embora o restante do portal use tema claro. Removidas as duas regras específicas; Bíblia e navegação agora mantêm a mesma paleta do portal. A regressão existente em `member-daily-scripture.spec.ts` foi atualizada para exigir a mesma cor de fundo em tema claro e escuro. Nenhuma lógica, dado ou integração alterada.
+- Correção na branch `fix/member-bible-theme`, baseada no merge `32516277`. A regressão existente compara o fundo do portal e do leitor antes/depois de emular tema escuro. Suite/CI ainda não executados. Inspeção visual local ficou bloqueada: `playwright-cli` não está instalado e o Chromium disponível no runner aponta para um binário ausente; a tentativa de dev server também não resolve dependências porque Turbopack rejeita o `node_modules` compartilhado fora do workspace. Homologação e publicação pendentes. O working tree original do ciclo do gestor foi preservado.
+
 ## 2026-12-17 · CI: FLUXO AUTENTICADO E INFRAESTRUTURA
 
 - CI 50056241180: quality, isolated-sql, Evolution runtime e infrastructure passaram. O ME02 concluiu suas 7 fases: login/tour, convite/aprovação em duas igrejas, persistência do tour, perfil/foco, reflow 320–1600, troca de organização, revogação/logout. A infraestrutura confirmou o teste Docker após isolar KOINON_WHATSAPP_SUPPORTED=false em subshell.
