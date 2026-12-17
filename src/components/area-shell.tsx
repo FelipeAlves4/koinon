@@ -5,6 +5,7 @@ import { configuredFirebaseProviders } from "@/lib/firebase/client";
 import type { AreaContext } from "@/lib/area-data";
 import { AreaShellClient } from "@/components/area-shell-client";
 import { canManagePeople } from "@/lib/people-list";
+import { EmptyState as Illustrated } from "@/components/ui/empty-state";
 
 export async function AreaShell({ context, module, children }: { context: AreaContext; module: string; children: React.ReactNode }) {
   const user = await getSessionUser();
@@ -21,5 +22,5 @@ export async function AreaShell({ context, module, children }: { context: AreaCo
 }
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
-  return <section className="area-empty" role="status"><div aria-hidden="true">✦</div><h2>{title}</h2><p>{body}</p></section>;
+  return <section className="area-empty" role="status"><Illustrated level={2} title={title} body={body}/></section>;
 }

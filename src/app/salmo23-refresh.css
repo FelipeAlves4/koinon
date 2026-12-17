@@ -216,3 +216,15 @@ body .ds-empty :is(h2, h3, h4) { margin: 4px 0 0; color: var(--deep); font: 600 
 }
 @keyframes k-rise { from { transform: translateY(8px); } to { transform: none; } }
 @keyframes k-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+/* Etapa 2: "Saiba mais" recolhido e Automações sem rolagem lateral no celular. */
+.flow-safety summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--k-action); font-size: 14px; font-weight: 600; }
+.flow-safety details p { margin-top: 0; }
+body .area-shell .flow-page, body .area-shell .flow-page :is(.flow-workspace, .flow-list, .flow-heading, .flow-tabs) { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  body .area-shell .flow-workspace { grid-template-columns: minmax(0, 1fr); }
+  body .area-shell .flow-list-head { flex-wrap: wrap; }
+  body .area-shell .flow-heading { flex-direction: column; align-items: flex-start; }
+  body .area-shell .flow-tabs { overflow-x: auto; }
+}
+.area-empty .ds-empty { padding: 8px; }

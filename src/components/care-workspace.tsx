@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CalendarDays, HeartHandshake, Timer, UserRoundPlus } from "lucide-react";
 import { formatCount, type CareOverview, type Count } from "@/domain/care-overview";
 import type { JourneyInstance } from "@/lib/care-journeys";
@@ -46,18 +47,18 @@ export function CareWorkspace(props: CareWorkspaceProps) {
   const setView = (next: View) => { setViewState(next); remember("visao", viewParam[next]); };
   return <div className="care-page">
     <header className="care-heading"><div><span>CUIDADO PASTORAL</span><h2>Cuidado pastoral</h2><p>Quem está sendo acompanhado, o que precisa ser feito e o que já foi concluído.</p></div><NewTaskButton organizationId={organizationId} people={people} journeyOptions={journeyOptions} /></header>
-    <section className="care-metrics" aria-label="Indicadores de cuidado">
-      <Metric icon={<HeartHandshake />} count={overview.people} label="Pessoas em acompanhamento" unit={canManage ? "pessoas únicas; quem está nas duas jornadas conta uma vez" : "pessoas no acompanhamento legado"} detail={canManage ? `${formatCount(overview.custom)} em jornadas personalizadas · ${formatCount(overview.legacy)} no acompanhamento legado · ${formatCount(overview.both)} nos dois` : undefined} />
+    {[overview.people, overview.visitors, overview.pendingTasks, overview.overdueTasks].some(count => count.value !== 0) && <section className="care-metrics" aria-label="Indicadores de cuidado">
+      <Metric icon={<HeartHandshake />} count={overview.people} label="Pessoas em acompanhamento" unit={canManage ? "pessoas únicas; quem está nas duas jornadas conta uma vez" : "pessoas nas etapas de integração"} detail={canManage ? `${formatCount(overview.custom)} em jornadas personalizadas · ${formatCount(overview.legacy)} nas etapas de integração · ${formatCount(overview.both)} nos dois` : undefined} />
       <Metric icon={<UserRoundPlus />} count={overview.visitors} label="Novos visitantes" unit="pessoas, nos últimos 30 dias" />
       <Metric icon={<Timer />} count={overview.pendingTasks} label="Tarefas pendentes" unit="tarefas em aberto" />
       <Metric icon={<CalendarDays />} count={overview.overdueTasks} label="Tarefas atrasadas" unit="tarefas pendentes com prazo vencido" alert />
-    </section>
+    </section>}
     <Tabs idPrefix="care" label="Seções do cuidado" accent="var(--care)" value={tab} onChange={id => setTab(id as Tab)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`care-panel-${tab}`} aria-labelledby={`care-tab-${tab}`} className="care-tabpanel">
       {tab === "acompanhamentos" && <>
-        {customAvailable && <div className="care-views" role="group" aria-label="Visualização"><button type="button" aria-pressed={view === "custom"} onClick={() => setView("custom")}>Jornadas personalizadas</button><button type="button" aria-pressed={view === "legacy"} onClick={() => setView("legacy")}>Acompanhamento legado</button></div>}
+        {customAvailable && <div className="care-views" role="group" aria-label="Visualização"><button type="button" aria-pressed={view === "custom"} onClick={() => setView("custom")}>Jornadas personalizadas</button><button type="button" aria-pressed={view === "legacy"} onClick={() => setView("legacy")}>Etapas de integração</button></div>}
         {view === "custom" && customAvailable ? customSlot
-          : !legacyJourneys.length ? <p className="muted">Nenhum acompanhamento legado em andamento.</p>
+          : !legacyJourneys.length ? <EmptyState illustration="folhas" title="Tudo em paz por aqui" body="Nenhum acompanhamento em etapas de integração no momento."/>
             : <CareLegacyBoard organizationId={organizationId} currentUserId={currentUserId} assignees={assignees} people={people} journeys={legacyJourneys} tasks={tasks} />}
       </>}
       {tab === "tarefas" && <CareTasks organizationId={organizationId} people={people} tasks={tasks} journeyOptions={journeyOptions} assignees={assignees} currentUserId={currentUserId} truncated={tasksTruncated} today={today} />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTransportFailure, messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import {
@@ -269,7 +270,7 @@ function History({ api, channel, simulationEnabled, version }: { api: CenterApi;
     <div className="cc-row"><h2>Histórico</h2><Button variant="ghost" size="sm" onClick={() => setReload(value => value + 1)}>Atualizar</Button></div>
     {error && <p className="cc-alert" role="alert">{error}</p>}
     {items === null && !error ? <div role="status" aria-label="Carregando"><Skeleton className="cc-sk-block"/></div>
-      : items && items.length === 0 ? <p className="cc-note" role="status">Nenhuma mensagem ainda. Os envios aparecem aqui com o estado de cada um.</p>
+      : items && items.length === 0 ? <div role="status"><EmptyState illustration="caminho" title="Nenhuma mensagem ainda" body="Os envios aparecem aqui com o estado de cada um."/></div>
       : <ul className="cc-messages">{items?.map(message => <li key={message.id}>
         <div className="cc-row">
           <strong>{message.direction === "inbound" ? inboundLabel(message.simulated) : message.recipient ?? "Destinatário removido"}</strong>

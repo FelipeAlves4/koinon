@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/empty-state";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import * as serverActions from "@/app/area/comunicacao/whatsapp-actions";
@@ -48,12 +49,12 @@ function Connection({ organizationId, connection, actions }: { organizationId: s
   });
   if (!connection || connection.state === "desconectado") return <section className="wa-card" aria-labelledby="wa-connection">
     <h2 id="wa-connection">WhatsApp não conectado</h2>
-    <p>A conexão com a API oficial do WhatsApp é configurada com o apoio do operador do Salmo23. Nenhuma senha ou token é digitado nesta tela.</p>
+    <p>A equipe Salmo23 conecta o WhatsApp oficial junto com você. Você não precisa digitar nenhuma senha aqui.</p>
   </section>;
   return <section className="wa-card" aria-labelledby="wa-connection">
     <h2 id="wa-connection">Conexão: {connectionStateLabels[connection.state]}{connection.paused ? " · envios pausados" : ""}</h2>
     {connection.mocked && <p className="wa-note">Modo de demonstração: nenhuma mensagem sai para o WhatsApp.</p>}
-    {connection.last_error && <p className="wa-error">Diagnóstico: código {connection.last_error}. Fale com o operador.</p>}
+    {connection.last_error && <p className="wa-error">Algo deu errado na conexão (código {connection.last_error}). Fale com a equipe Salmo23.</p>}
     <dl className="wa-facts">
       <div><dt>Número</dt><dd>{connection.display_phone ?? "—"}{connection.verified_name ? ` · ${connection.verified_name}` : ""}</dd></div>
       <div><dt>Conta WhatsApp Business</dt><dd>{connection.waba_id}</dd></div>
@@ -193,7 +194,7 @@ export function WhatsAppCampaignHistory({ organizationId, campaigns, actions }: 
     <h2 id="wa-history">Histórico de disparos</h2>
     <div className="wa-actions"><Button variant="ghost" size="sm" onClick={() => router.refresh()}>Atualizar</Button></div>
     {error && <p className="wa-error" role="alert">{error}</p>}
-    {!campaigns.length && <p>Nenhum disparo ainda.</p>}
+    {!campaigns.length && <EmptyState illustration="caminho" title="Nenhum disparo ainda" body="Os envios feitos pela igreja aparecem aqui."/>}
     <ul className="wa-history">{campaigns.map(campaign => <li key={campaign.id}>
       <h3>{campaign.name}{campaign.mocked ? " · simulação" : ""}</h3>
       <p className="wa-note">{when(campaign.created_at)} · {campaign.author} · {campaign.provider === "evolution" ? "Evolution" : "Meta"} · {campaign.kind === "template" ? `modelo ${campaign.template_name}` : "mensagem livre"} · {purposeLabels[campaign.purpose]}{campaign.paused_at ? " · pausado" : ""}</p>

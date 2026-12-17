@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { CalendarClock, CheckCircle2, Columns3, List, UserRound } from "lucide-react";
@@ -81,12 +82,12 @@ export function JourneyInstances({ organizationId, instances, options, people: c
       : "Ninguém nesta jornada ainda. Escolha uma pessoa e clique em “Inserir na jornada”.";
 
   return <section className="journey-instances" aria-label="Jornadas personalizadas">
-    <div className="journey-head"><div><h3>Jornadas personalizadas</h3><p>Etapas publicadas pela sua organização. Conclua cada uma quando acontecer.</p></div><Link className="people-v2-context-link" href={`/area/jornadas?org=${org}`}>Gerenciar jornadas →</Link></div>
+    <div className="journey-head"><div><h3>Jornadas personalizadas</h3><p>Os passos que sua igreja publicou. Conclua cada um quando acontecer.</p></div><Link className="people-v2-context-link" href={`/area/jornadas?org=${org}`}>Gerenciar jornadas →</Link></div>
     {options.length ? <form className="journey-enroll" onSubmit={event => { event.preventDefault(); const form = event.currentTarget, data = new FormData(form); run(() => enrollPerson(organizationId, personId ?? String(data.get("personId")), String(data.get("versionId")), crypto.randomUUID()), result => result.outcome === "created" ? "Pessoa inserida na jornada." : result.outcome === "idempotent_retry" ? "Esta solicitação já foi concluída. Nenhuma nova jornada foi criada." : "Esta pessoa já está nesta jornada. Nenhuma nova jornada foi criada."); }}>
       {!personId && <label className="form-field">Pessoa<select className="select" name="personId" required defaultValue=""><option value="" disabled>Selecione</option>{candidates?.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}
       <label className="form-field">Jornada<select className="select" name="versionId" required defaultValue=""><option value="" disabled>Selecione</option>{options.map(option => <option key={option.versionId} value={option.versionId}>{option.label}</option>)}</select></label>
       <button className="button button-primary button-md" type="submit" disabled={pending || disabled}>Inserir na jornada</button>
-    </form> : <p className="journey-empty">Publique uma jornada para poder inserir pessoas.</p>}
+    </form> : !instances.length && !versions.length ? <EmptyState level={4} illustration="caminho" title="Comece pelo acolhimento" body="Publique uma jornada em “Gerenciar jornadas” e depois inclua as pessoas aqui." action={{ href: `/area/jornadas?org=${org}`, label: "Criar uma jornada" }}/> : <p className="journey-empty">Publique uma jornada para poder inserir pessoas.</p>}
     <div ref={feedback} tabIndex={-1} className="journey-feedback">
       {error && <p role="alert" className="people-v2-form-error">{error}</p>}
       <p role="status" aria-live="polite" className="people-v2-success">{status}</p>
@@ -113,7 +114,7 @@ export function JourneyInstances({ organizationId, instances, options, people: c
         {items.length ? <ul>{items.map(item => card(item, true))}</ul> : <p>Ninguém nesta etapa.</p>}
       </section>)}</div></>; })()}
     </> : visible.length ? <ul className="journey-grid">{visible.map(item => card(item, false))}</ul>
-      : <p className="journey-empty">{personId ? "Nenhuma jornada personalizada em andamento." : empty}</p>}
+      : !personId && !instances.length && !versions.length ? null : <p className="journey-empty">{personId ? "Nenhuma jornada em andamento." : empty}</p>}
     <Dialog open={closing !== null} onOpenChange={value => { if (!value && !pending) setClosing(null); }}>
       <DialogContent title="Encerrar jornada" onCloseAutoFocus={event => { event.preventDefault(); closeTrigger.current?.focus(); }} description="A jornada para na etapa atual. O histórico e as tarefas já criadas são mantidos.">
         <div className="dialog-actions"><button type="button" className="button button-secondary button-md" disabled={pending} onClick={() => setClosing(null)}>Cancelar</button><button type="button" className="button button-primary button-md" disabled={pending} onClick={() => closing && run(() => cancelJourney(organizationId, closing.id, closing.personId), "Jornada encerrada.")}>Encerrar jornada</button></div>

@@ -77,7 +77,7 @@ for (const width of [320, 390]) {
 
     test("etapas por botão, sem rolagem lateral, ação visível antes de 500 px", async ({ page }) => {
       await page.goto("/visual-test/cuidado");
-      await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+      await page.getByRole("button", { name: "Etapas de integração" }).click();
       const chips = page.getByRole("group", { name: "Etapa do acompanhamento" });
       await expect(chips.getByRole("button")).toHaveCount(6);
       const first = await chips.getByRole("button").first().boundingBox();
@@ -100,7 +100,7 @@ test.describe("Kanban do Cuidado no desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test("continua com as seis colunas e sem os botões de etapa", async ({ page }) => {
     await page.goto("/visual-test/cuidado");
-    await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+    await page.getByRole("button", { name: "Etapas de integração" }).click();
     await expect(page.locator(".care-column")).toHaveCount(6);
     await expect(page.locator(".care-column:visible")).toHaveCount(6);
     await expect(page.getByRole("group", { name: "Etapa do acompanhamento" })).toBeHidden();

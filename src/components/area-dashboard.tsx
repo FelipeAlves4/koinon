@@ -100,7 +100,7 @@ export function AreaDashboard({ context, work, connectEnabled, preview = false, 
     {verse && <div className="work-verse"><DailyScriptureCard verse={verse}/></div>}
 
     {!work ? <section className="work-access" role="status"><h3>Dados operacionais restritos</h3><p>Esta conta tem vínculo com a organização, mas as informações de pessoas e cuidado exigem o papel de gestor.</p></section> : <>
-      {context.unavailable && <section className="work-error" role="alert"><h3>Parte dos indicadores está indisponível</h3><p>A leitura de pessoas ou jornadas foi bloqueada ou o esquema operacional ainda não está disponível. As seções abaixo mostram apenas resultados carregados com autorização.</p></section>}
+      {context.unavailable && <section className="work-error" role="alert"><h3>Parte dos indicadores está indisponível</h3><p>Não conseguimos carregar pessoas ou jornadas agora. Abaixo está só o que carregou. Tente novamente em instantes.</p></section>}
       {firstSteps && <FirstStepsCard steps={firstSteps}/>}
       <div className="work-layout">
         <section className="work-metrics" aria-label="Indicadores operacionais">

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/empty-state";
 import { useMemo, useState, useTransition } from "react";
 import { CheckCircle2, ClipboardPlus } from "lucide-react";
 import { saveCareTask, setCareTaskStatus } from "@/app/area/cuidado/actions";
@@ -31,7 +32,7 @@ export function CareTasks({ organizationId, people, tasks, journeyOptions, assig
     </div>
     {truncated && <p className="care-note" role="note">Há mais tarefas do que o exibido; aparecem as pendentes de prazo mais próximo e as encerradas mais recentes.</p>}
     <ul className="care-task-rows">{visible.map(task => <TaskRow key={task.id} task={task} organizationId={organizationId} person={people.find(p => p.id === task.person_id)} journey={journeyOptions.find(o => o.id === task.journey_id)} owner={owner(task, assignees, currentUserId)} late={task.status === "pendente" && isLate(task.due_date, today)} />)}</ul>
-    {!visible.length && <p className="muted">{filters.status === "pendente" && !filtered ? "Nenhuma tarefa pendente. Crie uma em “Nova tarefa”." : "Nenhuma tarefa neste recorte."}</p>}
+    {!visible.length && (filters.status === "pendente" && !filtered ? <EmptyState illustration="folhas" title="Tudo em dia" body="Nenhuma tarefa pendente. Use “Nova tarefa” quando alguém precisar de um retorno."/> : <p className="muted">Nenhuma tarefa com esses filtros.</p>)}
   </section>;
 }
 

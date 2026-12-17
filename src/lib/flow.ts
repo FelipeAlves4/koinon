@@ -15,7 +15,7 @@ export const flowPresets: ReadonlyArray<{ name: string; trigger: FlowTrigger; co
 ];
 
 export const flowTriggerLabel: Record<FlowTrigger, string> = { novo_visitante: "Novo visitante cadastrado", novo_membro: "Novo membro cadastrado", programado: "Data e horário programados", tarefa_proxima: "Tarefa próxima do vencimento" };
-export const flowStatusLabel: Record<FlowStatus, string> = { agendada: "Agendada", pendente: "Pendente", processando: "Processando", simulada: "Simulada", enviada: "Enviada", entregue: "Entregue", falhou: "Falhou", cancelada: "Cancelada", bloqueada_por_consentimento: "Bloqueada por consentimento", resultado_incerto: "Resultado incerto" };
+export const flowStatusLabel: Record<FlowStatus, string> = { agendada: "Agendada", pendente: "Pendente", processando: "Processando", simulada: "Testada (não enviada)", enviada: "Enviada", entregue: "Entregue", falhou: "Falhou", cancelada: "Cancelada", bloqueada_por_consentimento: "Bloqueada por consentimento", resultado_incerto: "Resultado incerto" };
 
 export function previewFlowMessage(body: string) {
   return renderTemplatePreview(body, { primeiro_nome: "Mariana", nome_completo: "Mariana Costa", nome: "Mariana", igreja: "Comunidade Salmo23", congregacao: "Sede", data: "domingo, 10 de dezembro", hora: "10:00", evento: "Culto de celebração" } satisfies Partial<Record<TemplateVariable, string>>);

@@ -108,7 +108,7 @@ function Overview({ api, channel, onGo }: { api: CenterApi; channel: Channel | n
       <div className="cc-row">
         <div>
           <h2>Conexão de WhatsApp</h2>
-          <p className="cc-note">Provedor: {providerLabel(channel)} · Atualizada em {formatWhen(channel.lastChangeAt)}</p>
+          <p className="cc-note">Tipo: {providerLabel(channel)} · Atualizada em {formatWhen(channel.lastChangeAt)}</p>
         </div>
         <span className={`cc-badge cc-state-${channel.state}`}>{channelStateLabels[channel.state]}</span>
       </div>

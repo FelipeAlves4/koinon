@@ -1,5 +1,16 @@
 # Handoff entre agentes
 
+## 2026-12-17 · INTERFACE ACOLHEDORA, ETAPA 2 (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
+
+- **Agente:** Claude Code (Sonnet 5.5). Base: `4ba723d` (Etapa 1, seção abaixo).
+- **Entrega:** `ui/EmptyState` nas telas vazias de Pessoas, Cuidado, Jornadas, Automações e Comunicação (e nos avisos de indisponível/sem acesso do shell); textos sem "provedor", "sprint", "servidor" e "esquema"; "Saiba mais" recolhido em Automações; métricas zeradas escondidas em Pessoas, Cuidado (quando todas são zero) e Automações; rolagem lateral de Automações a 390 px corrigida.
+- **Renomeado:** "Acompanhamento legado" -> "Etapas de integração" (o endereço `?visao=legado` não muda). Status `simulada` -> "Testada (não enviada)".
+- **Mantido de propósito:** rótulos de simulação dentro da Central em modo de demonstração (pareamento e envio simulado), para ninguém achar que houve envio real.
+- **Testes:** tsc e eslint `src tests` ok; Vitest completo 368 passam, 2 pulados, `connect-ai.integration` falha (base, Windows); Playwright care-unified, mobile-navigation, design-system, journey-builder, journey-board, px05 (accessibility, pairing, central-disabled) e dashboard: 90 casos, 2 pulados, o único que falhou foi corrigido (expectativa do teste) e care-unified repetido 18/18. Specs autenticados (phase03b3, px05-a11y-auth, communication-*) foram editados ou dependem de Supabase local e **não rodaram**.
+- **Evidências:** `docs/evidence/interface-acolhedora/etapa-2/{before,after}`; fixture de telas vazias em `/visual-test/vazios`.
+- **Pendências:** vazios dentro do perfil da pessoa e de Avisos/Convites/Congregações (Etapa 3); conferir com dados reais.
+- **Próxima ação:** revisão do usuário; depois Etapa 3 (formulários).
+
 ## 2026-12-17 · INTERFACE ACOLHEDORA, ETAPA 1 (branch `feat/interface-acolhedora`, base `main` 167441f; sem push, deploy ou merge)
 
 - **Agente:** Claude Code (Sonnet 5.5). Prompt e design em `docs/superpowers/{prompts,specs}/2026-12-17-interface-acolhedora*.md`.

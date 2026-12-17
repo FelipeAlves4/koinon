@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import {
@@ -39,20 +40,20 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   return <div className="cc-stack">
     <section className="cc-card">
       <div className="cc-row">
-        <div><h2>Conexões</h2><p className="cc-note">Escolha o provedor autorizado para esta igreja. Cada conexão mantém seu histórico e suas credenciais separados.</p></div>
+        <div><h2>Conexões</h2><p className="cc-note">Escolha como conectar o WhatsApp da igreja. Cada conexão guarda o próprio histórico.</p></div>
         <div className="cc-actions">
-          {providers === null ? <span className="cc-note" role="status">Verificando provedores…</span>
-            : providers.length === 0 ? <span className="cc-note">Nenhum provedor está disponível para esta igreja.</span>
+          {providers === null ? <span className="cc-note" role="status">Verificando opções…</span>
+            : providers.length === 0 ? <span className="cc-note">Ainda não há uma forma de conexão liberada para a sua igreja.</span>
             : providers.map(provider => {
               const occupied = channels.some(channel => channel.provider === provider && isLive(channel));
-              const label = provider === "cloud" ? "Conectar Meta Cloud API" : provider === "evolution" ? "Conectar Evolution" : "Criar conexão simulada";
+              const label = provider === "cloud" ? "Conectar WhatsApp oficial (Meta)" : provider === "evolution" ? "Conectar Evolution" : "Criar conexão simulada";
               return <Button key={provider} disabled={occupied || busy !== null} onClick={() => run(`create-${provider}`, () => api.create(provider), "Conexão criada. Confira o estado abaixo.")}>{busy === `create-${provider}` ? "Conectando…" : label}</Button>;
             })}
         </div>
       </div>
       <p className={message?.tone === "error" ? "cc-alert" : "cc-ok"} role={message?.tone === "error" ? "alert" : "status"}>{message?.text}</p>
     </section>
-    {channels.length === 0 ? <section className="cc-card" role="status"><h2>Nenhuma conexão</h2><p>Crie a primeira conexão para começar.</p></section>
+    {channels.length === 0 ? <section className="cc-card" role="status"><EmptyState level={2} title="Nenhuma conexão" body="Crie a primeira conexão para começar."/></section>
       : channels.map(channel => <section className="cc-card" key={channel.id} aria-label={`Conexão ${channelStateLabels[channel.state]}`}>
         <div className="cc-row">
           <div>

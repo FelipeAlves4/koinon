@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCallback, useEffect, useState } from "react";
 import { messageFor, type CenterApi } from "@/lib/whatsapp-center-client";
 import { activityKindLabels, formatWhen, type ActivityItem, type Channel } from "@/domain/whatsapp-center";
@@ -45,7 +46,7 @@ export function Activity({ api, channel, onGo }: { api: CenterApi; channel: Chan
     </div>
     {error && <p className="cc-alert" role="alert">{error}</p>}
     {items === null && !error ? <div role="status" aria-label="Carregando"><Skeleton className="cc-sk-block"/></div>
-      : items && items.length === 0 ? <p className="cc-note" role="status">Nenhuma atividade para este filtro.</p>
+      : items && items.length === 0 ? <div role="status"><EmptyState illustration="caminho" title="Nada por aqui" body="Nenhuma atividade para este filtro."/></div>
       : <ol className="cc-timeline">{items?.map(item => <li key={item.id}>
         <span>{item.description}</span>
         <time dateTime={item.createdAt}>{formatWhen(item.createdAt)}</time>

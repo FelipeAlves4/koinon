@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useState, useTransition } from "react";
 import { Archive, ArchiveRestore, Copy, Plus } from "lucide-react";
 import { duplicateJourney, setJourneyArchived, type ActionResult } from "@/app/area/jornadas/actions";
@@ -15,7 +16,7 @@ export function JourneyList({ organizationId, definitions, openCounts }: { organ
   const run = (task: () => Promise<ActionResult>, done: string) => start(async () => { setError(""); setStatus(""); const result = await task(); if (result.ok) setStatus(done); else setError(result.message); });
 
   return <div className="journey-list">
-    <header className="journey-head"><div><h2>Jornadas de acompanhamento</h2><p>Crie do zero ou parta de um modelo, publique uma versão e insira pessoas.</p></div><Link className="button button-primary button-md" href={editor("")}><Plus size={16} aria-hidden="true"/>Nova jornada</Link></header>
+    <header className="journey-head"><div><h2>Jornadas de acompanhamento</h2><p>Monte os passos do acolhimento, publique e inclua as pessoas.</p></div><Link className="button button-primary button-md" href={editor("")}><Plus size={16} aria-hidden="true"/>Nova jornada</Link></header>
     {error && <p role="alert" className="people-v2-form-error">{error}</p>}
     <p role="status" aria-live="polite" className="people-v2-success">{status}</p>
     {definitions.length ? <ul className="journey-grid">{definitions.map(item => <li key={item.id} className="journey-card">
@@ -27,8 +28,8 @@ export function JourneyList({ organizationId, definitions, openCounts }: { organ
         <button type="button" className="button button-secondary button-sm" disabled={pending} onClick={() => run(() => duplicateJourney(organizationId, item.id), "Cópia criada como rascunho.")} aria-label={`Duplicar ${item.name}`}><Copy size={14} aria-hidden="true"/>Duplicar</button>
         <button type="button" className="button button-ghost button-sm" disabled={pending} onClick={() => run(() => setJourneyArchived(organizationId, item.id, !item.archived), item.archived ? "Jornada restaurada." : "Jornada arquivada. Quem está nela continua.")} aria-label={`${item.archived ? "Restaurar" : "Arquivar"} ${item.name}`}>{item.archived ? <ArchiveRestore size={14} aria-hidden="true"/> : <Archive size={14} aria-hidden="true"/>}{item.archived ? "Restaurar" : "Arquivar"}</button>
       </div>
-    </li>)}</ul> : <div className="journey-empty" role="status"><strong>Nenhuma jornada criada</strong><p>Comece em branco ou revise um dos modelos abaixo.</p></div>}
-    <section aria-labelledby="journey-templates"><h3 id="journey-templates">Modelos para revisar</h3><p className="people-v2-muted">Abrir um modelo não grava nada. Ajuste, salve e publique quando estiver de acordo.</p>
+    </li>)}</ul> : <EmptyState illustration="caminho" title="Comece pelo acolhimento de visitantes" body="Já existe um modelo pronto. Ajuste como quiser antes de publicar." action={{ href: editor(`&modelo=${journeyTemplates[0].key}`), label: "Começar com este modelo" }}/>}
+    <section aria-labelledby="journey-templates"><h3 id="journey-templates">Modelos prontos</h3><p className="people-v2-muted">Abrir um modelo não grava nada. Ajuste, salve e publique quando quiser.</p>
       <ul className="journey-grid">{journeyTemplates.map(template => <li key={template.key} className="journey-card"><div><h3>{template.name}</h3></div><p>{template.description}</p><small>{template.steps.length} etapas</small><div className="journey-card-actions"><Link className="button button-secondary button-sm" href={editor(`&modelo=${template.key}`)} aria-label={`Revisar modelo ${template.name}`}>Revisar modelo</Link></div></li>)}</ul>
     </section>
   </div>;
