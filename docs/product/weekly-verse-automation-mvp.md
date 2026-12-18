@@ -12,14 +12,14 @@ A simulação manual do Flow não prepara rotinas semanais; elas só entram no j
 
 ## Validação final no CI descartável
 
-Workflow `50274143846` no commit `2c41a25` concluiu com sucesso na versão anterior à integração com a main: `quality`, `isolated-sql`, `infrastructure`, `Evolution 2.3.8 runtime compatibility` e `auth-stack-smoke`. A validação atualizada sobre main ainda depende da execução do CI da nova revisão.
+Workflow `50330856095` no SHA `491ffda636b5ffeccc4ccf717e19894edd3b72a3` (PR #46 atualizado sobre a main atual) concluiu verde em `quality`, `isolated-sql`, `infrastructure`, `Evolution 2.3.8 runtime compatibility` e `auth-stack-smoke`.
 
 - `npm ci`, testes frontend, typecheck, lint e build passaram no job `quality`.
-- O teste SQL semanal passou no `auth-stack-smoke`: rotina pausada não cria mensagens; repetição mantém uma única linha para a ocorrência; claim serializado encontra a mensagem; consentimento revogado bloqueia o claim e impede nova ocorrência; canal desconectado e piloto desabilitado impedem enfileiramento; pausa junto do piloto desabilitado deixa o claim vazio.
-- O teste assíncrono observou `pg_cron` criar a campanha e a outbox semanal. O worker Evolution existente consumiu a mensagem e o stub local recebeu exatamente uma requisição: `PASS real pg_cron tick -> weekly campaign/outbox -> existing worker -> fake Evolution exactly once`.
-- O smoke também passou para a campanha Evolution existente. O stub CI agora retorna IDs distintos por chamada para permitir persistir ambos os resultados sem colisão.
+- A validação SQL semanal passou: rotina pausada não cria mensagens; repetição mantém uma única mensagem por ocorrência/destinatário; o claim serializado encontra a mensagem; consentimento revogado bloqueia claim/ocorrência; canal desconectado e piloto desabilitado bloqueiam enfileiramento.
+- O teste assíncrono observou `pg_cron` criar a campanha e a outbox semanal. O worker Evolution existente consumiu a mensagem e o stub recebeu exatamente uma requisição: `PASS real pg_cron tick -> weekly campaign/outbox -> existing worker -> fake Evolution exactly once`.
+- O smoke das campanhas Evolution existentes também passou, preservando IDs externos distintos por chamada.
 
-A ponte scheduler -> campanha/outbox -> claim/worker Evolution foi comprovada no Supabase efêmero do CI para a versão anterior da feature, apenas com fixtures sintéticas e provedor falso. A prova precisa ser repetida na revisão atualizada sobre main. Nenhuma mensagem real saiu. As flags reais seguem desligadas por padrão e não foram alteradas. Não houve aplicação hospedada, alteração de VPS/produção, merge ou deploy. Aniversários seguem fora do escopo porque o cadastro não contém data de nascimento.
+A ponte scheduler -> campanha/outbox -> claim/worker Evolution foi comprovada no Supabase efêmero do CI com fixtures sintéticas e provedor falso. Playwright autenticado concluiu com sucesso; mensagens `destination stream errored`/`aborted` do servidor web foram registradas como ruído do processo, sem falha do passo. Nenhuma mensagem real saiu. As flags reais seguem desligadas por padrão e não foram alteradas. Não houve aplicação hospedada, alteração de VPS/produção, merge ou deploy. Aniversários seguem fora do escopo porque o cadastro não contém data de nascimento.
 
 ## Homologação somente com dados fictícios
 
