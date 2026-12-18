@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-18 · Análise do DeskcommCRM e clareza de envio no Flow (branch `fix/flow-delivery-clarity`, criada de `feat/interface-acolhedora` em `0cb2a10`; Claude Sonnet 5.5; sem commit, push, merge, deploy, flag, VPS ou migration hospedada)
+
+- Análise somente leitura do Deskcomm (MIT) pela API do GitHub; nada clonado nem executado. Resultado, classificação por ideia e passos de teste: `docs/product/deskcomm-reference-analysis.md`.
+- Causa do aviso confuso: o aviso "Simulação manual" vale só para as 4 automações antigas (provider `simulado`, sem worker). A rotina semanal grava `provider='simulado'` na automação mas envia por `evolution`; a tela mostrava "Simulado" para ela, e o status `aceita` (gravado pelo worker Evolution) não tinha rótulo nem contador.
+- Correção só de interface e testes, sem migration: `src/lib/flow.ts` (`flowProviderLabel`, `flowMessageDeliveryNote`, `summarizeFlowMessages`, status `aceita`/`lida`), `src/components/flow-panel.tsx` (aviso por tipo, provedor da semanal, nota por mensagem, contadores), `src/app/area/[module]/page.tsx` (seleciona `provider` da outbox), fixture `src/app/visual-test/automacoes/page.tsx` (`?state=weekly`).
+- Testes que rodaram e passaram: `npm test -- --run` em `flow-delivery`, `flow`, `flow-weekly` e `flow-migration` (12/12); `npm run typecheck`; `npx eslint` nos arquivos alterados; `npx playwright test tests/flow-visual.spec.ts` (9/9, incluindo 320 a 1920 px sem extravasamento e o caso novo da rotina semanal); `git diff --check`. Não rodaram: `tests/flow.spec.ts` e SQL (precisam de stack descartável), inspeção com `playwright-cli`, CI.
+- Pendências recomendadas (não implementadas): registrar ocorrência semanal pulada com motivo e limitar o atraso da ocorrência (hoje, com canal desconectado, `flow_prepare_weekly_due` faz `continue` sem registro e sem avançar `next_run_at`); aniversário depende de `birth_date` em `people` (dado pessoal, `koinon-security`).
+- Próxima ação: revisar e commitar esta branch; depois o teste agendado real da rotina semanal, só com decisão explícita do operador (migrations no banco de teste, flags, piloto Evolution que vence em 2026-12-22).
+
 ## 2026-12-18 · Verificação do CI do PR #47 (cabeça `59592c4`; sem merge, deploy, flag, VPS ou migration hospedada)
 
 - Run `50367343750` (Koinon CI) em `59592c4`. Tentativa 1: `quality`, `isolated-sql`, `infrastructure` e `Evolution 2.3.8 runtime compatibility` verdes; `auth-stack-smoke` foi **cancelado de fora** na etapa 20 (aos 21 min, limite de 30; não foi timeout nem falha de teste). Ficaram sem rodar: resto da etapa 20 (`manual_person`, `member_experience`, `member_experience_03`, `whatsapp_concurrency`), 21 (envio simulado WhatsApp), 22 (serviço de canal) e 23 (rollout/rollback de identidade). 21 e 22 e a concorrência de WhatsApp tocam o outbox, que a migration `20261229140000_flow_weekly_evolution_bridge.sql` altera, então foi necessário rodá-las.

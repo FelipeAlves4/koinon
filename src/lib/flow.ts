@@ -2,7 +2,7 @@ import { renderTemplatePreview, type TemplateVariable } from "@/lib/message-temp
 
 export const flowTriggers = ["novo_visitante", "novo_membro", "programado", "tarefa_proxima", "semanal"] as const;
 export type FlowTrigger = (typeof flowTriggers)[number];
-export const flowStatuses = ["agendada", "pendente", "processando", "simulada", "enviada", "entregue", "falhou", "cancelada", "bloqueada_por_consentimento", "resultado_incerto"] as const;
+export const flowStatuses = ["agendada", "pendente", "processando", "simulada", "aceita", "enviada", "entregue", "lida", "falhou", "cancelada", "bloqueada_por_consentimento", "resultado_incerto"] as const;
 export type FlowStatus = (typeof flowStatuses)[number];
 export const consentPurposes = ["acolhimento", "eventos", "comunicados"] as const;
 export type ConsentPurpose = (typeof consentPurposes)[number];
@@ -31,8 +31,34 @@ export const flowPresets: ReadonlyArray<{ name: string; trigger: FlowTrigger; co
 ];
 
 export const flowTriggerLabel: Record<FlowTrigger, string> = { novo_visitante: "Novo visitante cadastrado", novo_membro: "Novo membro cadastrado", programado: "Data e horário programados", tarefa_proxima: "Tarefa próxima do vencimento", semanal: "Toda semana" };
-export const flowStatusLabel: Record<FlowStatus, string> = { agendada: "Agendada", pendente: "Pendente", processando: "Processando", simulada: "Testada (não enviada)", enviada: "Enviada", entregue: "Entregue", falhou: "Falhou", cancelada: "Cancelada", bloqueada_por_consentimento: "Bloqueada por consentimento", resultado_incerto: "Resultado incerto" };
+export const flowStatusLabel: Record<FlowStatus, string> = { agendada: "Agendada", pendente: "Pendente", processando: "Processando", simulada: "Testada (não enviada)", aceita: "Aceita pelo provedor (entrega não confirmada)", enviada: "Enviada", entregue: "Entregue", lida: "Lida", falhou: "Falhou", cancelada: "Cancelada", bloqueada_por_consentimento: "Bloqueada por consentimento", resultado_incerto: "Resultado incerto" };
 
 export function previewFlowMessage(body: string) {
   return renderTemplatePreview(body, { primeiro_nome: "Mariana", nome_completo: "Mariana Costa", nome: "Mariana", igreja: "Comunidade Salmo23", congregacao: "Sede", data: "domingo, 10 de dezembro", hora: "10:00", evento: "Culto de celebração" } satisfies Partial<Record<TemplateVariable, string>>);
+}
+
+export type FlowProvider = "simulado" | "whatsapp_cloud" | "waha" | "evolution";
+const providerLabels: Record<FlowProvider, string> = { simulado: "Simulado (não envia)", whatsapp_cloud: "WhatsApp Cloud", waha: "WAHA", evolution: "WhatsApp Evolution" };
+
+/** A rotina semanal guarda `provider = simulado` na automação, mas envia pelo canal Evolution escolhido nela. */
+export function flowProviderLabel(trigger: FlowTrigger, provider: FlowProvider) {
+  return trigger === "semanal" ? providerLabels.evolution : providerLabels[provider];
+}
+
+/** Diz, por mensagem, se ela realmente sai. `null` quando o provedor é desconhecido: não inventa promessa. */
+export function flowMessageDeliveryNote(provider: string | undefined, waiting: boolean) {
+  if (provider === "simulado") return waiting ? "Simulação: não será enviada" : "Simulação: nada foi enviado";
+  if (provider === "evolution") return waiting ? "Via WhatsApp Evolution; só sai com o envio liberado" : "Via WhatsApp Evolution";
+  return null;
+}
+
+/** Aceita pelo provedor não é entrega: fica no mesmo cartão de "enviadas", mas o rótulo da mensagem continua distinto. */
+export function summarizeFlowMessages(messages: ReadonlyArray<{ status: FlowStatus }>) {
+  const count = (statuses: readonly FlowStatus[]) => messages.filter(message => statuses.includes(message.status)).length;
+  return {
+    aguardando: count(["agendada", "pendente", "processando"]),
+    simulada: count(["simulada"]),
+    aceitaOuEntregue: count(["aceita", "enviada", "entregue", "lida"]),
+    falhou: count(["falhou", "resultado_incerto"])
+  };
 }

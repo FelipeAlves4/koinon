@@ -49,4 +49,21 @@ test.describe("Automações do gestor (dados sintéticos)", () => {
     await expect(page.getByRole("dialog")).toContainText("Selecione um modelo para visualizar");
     await expect(page.getByRole("button", {name: "Salvar automação"})).toBeDisabled();
   });
+
+  test("rotina semanal informa Evolution e a simulação manual não se aplica a ela", async ({page}) => {
+    await page.goto("/visual-test/automacoes?state=weekly");
+    const notice = page.locator(".flow-safety");
+    await expect(notice).toContainText("Rotina semanal:");
+    await expect(notice).toContainText("apenas simulação");
+    await expect(page.locator(".flow-inspector")).toContainText("Provedor configurado: WhatsApp Evolution");
+    await expect(page.getByRole("button", {name: "Executar simulação"})).toHaveCount(0);
+    await page.locator(".flow-row-main", {hasText: "Acolhimento de visitantes"}).click();
+    await expect(page.locator(".flow-inspector")).toContainText("Provedor configurado: Simulado (não envia)");
+    await expect(page.getByRole("button", {name: "Executar simulação"})).toBeVisible();
+    await page.getByRole("tab", {name: "Próximas mensagens"}).click();
+    await expect(page.getByRole("tabpanel")).toContainText("Via WhatsApp Evolution; só sai com o envio liberado");
+    await page.getByRole("tab", {name: "Histórico"}).click();
+    await expect(page.getByRole("tabpanel")).toContainText("Aceita pelo provedor (entrega não confirmada)");
+    await expect(page.getByRole("tabpanel")).toContainText("Via WhatsApp Evolution");
+  });
 });
