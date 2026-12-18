@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-18 · Verificação do CI do PR #47 (cabeça `59592c4`; sem merge, deploy, flag, VPS ou migration hospedada)
+
+- Run `50367343750` (Koinon CI) em `59592c4`. Tentativa 1: `quality`, `isolated-sql`, `infrastructure` e `Evolution 2.3.8 runtime compatibility` verdes; `auth-stack-smoke` foi **cancelado de fora** na etapa 20 (aos 21 min, limite de 30; não foi timeout nem falha de teste). Ficaram sem rodar: resto da etapa 20 (`manual_person`, `member_experience`, `member_experience_03`, `whatsapp_concurrency`), 21 (envio simulado WhatsApp), 22 (serviço de canal) e 23 (rollout/rollback de identidade). 21 e 22 e a concorrência de WhatsApp tocam o outbox, que a migration `20261229140000_flow_weekly_evolution_bridge.sql` altera, então foi necessário rodá-las.
+- Reexecutado só o job `auth-stack-smoke`. Tentativa 2 falhou na etapa 15 em `tests/mobile-navigation.spec.ts:64` (alvos de toque de `/visual-test/dashboard`: 93,8% < 95%; "Abrir pessoas" e "Abrir cuidado" medidos 44 px). Não reproduziu: passou na tentativa 1 no mesmo SHA e 16/16 localmente (`--repeat-each=8`, 320 e 390 px). Tratado como oscilação de medição sob carga do runner; causa exata não identificada, nenhum teste foi alterado ou afrouxado. Se voltar a falhar, estabilizar a sonda esperando `document.getAnimations()` antes de medir (`.work-dashboard > *` usa `k-rise`).
+- Tentativa 3: `auth-stack-smoke` verde, todas as etapas 15 a 23 com sucesso. Run final `success` com os cinco jobs verdes.
+- A prova semanal registrou `PASS real pg_cron tick -> weekly campaign/outbox -> existing worker -> fake Evolution exactly once`. Ela é distinta do `PASS beat -> RabbitMQ -> Celery worker -> fake Evolution ...` da campanha alvo comum: a semanal semeia uma rotina vencida (`flow_weekly_cron_seed.sql`), não chama `flow_prepare_weekly_due`, espera o tick real do pg_cron gerar campanha e outbox, e confere uma única linha `aceita` (provider `evolution`, `attempts=1`, `campaign_id` preenchido) e exatamente 1 requisição ao provedor falso. Provedor falso e dados sintéticos; nenhum envio real.
+- PR #46 (`7a9c5fd`): última rodada verde nos cinco jobs, mergeável, sem merge. PR #47: aberto, sem merge. Branch local avançada por fast-forward de `d2e9983` para `59592c4`.
+
 ## 2026-12-18 · Rotinas semanais Flow, separadas do redesign
 
 - Branch de automação `codex/weekly-flow-main` baseada na main atual `9c2b51c`, para manter o PR #46 focado e evitar incluir os 93 arquivos do redesign. O worktree separado `codex/automation-main-integration` conserva a revisão/integração local do PR #47 (`d2e9983`) e o commit de integração `13afe90`; nenhuma branch original foi alterada.
