@@ -1,5 +1,15 @@
 # Handoff entre agentes
 
+## 2026-12-18 · Rotinas semanais Flow, separadas do redesign
+
+- Branch de automação `codex/weekly-flow-main` baseada na main atual `9c2b51c`, para manter o PR #46 focado e evitar incluir os 93 arquivos do redesign. O worktree separado `codex/automation-main-integration` conserva a revisão/integração local do PR #47 (`d2e9983`) e o commit de integração `13afe90`; nenhuma branch original foi alterada.
+- O cherry-pick do recurso semanal sobre a main teve um conflito em `src/lib/flow.ts`: mantidos os rótulos de status atuais da main e combinado o gatilho semanal. FlowPanel foi adaptado diretamente sobre a versão atual da main, preservando Dialog Radix, abas acessíveis, estados, ações e consultas.
+- Integração da automação traz nome/modelo, dia e hora de Brasília, prévia, canal Evolution, destinatários retornados pelas consultas elegíveis, seleção até 20 e indicação de próxima execução. Ativação exige canal autorizado e destinatários elegíveis; rascunho pausado pode ser salvo sem canal. Simulação manual só fica disponível nas automações antigas; rotina semanal usa scheduler e claim Evolution existentes.
+- Migrations novas locais renumeradas por colisão com `20261228120000_commercial_courtesy_access.sql`: `20261229130000`, `20261229133000`, `20261229140000`, ordenadas após `20261229120000_evolution_channel_pilot_gate.sql`. Nenhuma migration histórica ou hospedada foi alterada/aplicada.
+- CI foi preparado para provar ocorrência sintética do `pg_cron` → campanha/outbox Evolution → worker existente → stub Evolution falso, uma chamada, mantendo as asserções de IDs externos únicos da main. Execução remota após esta integração pendente.
+- Verificação local no worktree anterior: `npm ci --ignore-scripts --no-audit --no-fund`; `npm test -- --run src/lib/flow-weekly.test.ts` (3/3); ESLint focado; `npm run typecheck` passou; `node --check deploy/homologation/ci/evolution-stub.mjs`; `Git/bin/bash.exe -n deploy/homologation/ci/campaign-runtime-smoke.sh`; `git diff --check`. SQL/pg_cron dependem do CI com Supabase descartável. Sem mensagens reais, flags, VPS/produção, deploy ou merge.
+- PR #46 e #47 continuam abertos até retarget/atualização e CI. O redesign continua isolado para revisão separada, sem descarte das alterações locais.
+
 ## 2026-12-17 · preferência de tema na Bíblia do membro
 
 - Relato: ao abrir `/comunidade/biblia`, a interface do membro inteira muda para fundo escuro sem ação explícita. Causa identificada em `community-experience.css`: regras `prefers-color-scheme: dark` só aplicavam o tema escuro quando a Bíblia estava presente, embora o restante do portal use tema claro. Removidas as duas regras específicas; Bíblia e navegação agora mantêm a mesma paleta do portal. A regressão existente em `member-daily-scripture.spec.ts` foi atualizada para exigir a mesma cor de fundo em tema claro e escuro. Nenhuma lógica, dado ou integração alterada.

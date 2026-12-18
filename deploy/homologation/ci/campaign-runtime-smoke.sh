@@ -23,6 +23,7 @@ export KOINON_EVOLUTION_ORIGIN=http://127.0.0.1:18080
 export KOINON_EVOLUTION_API_KEY="$(openssl rand -hex 24)"
 export STUB_ORIGIN="$KOINON_EVOLUTION_ORIGIN" STUB_KEY="$KOINON_EVOLUTION_API_KEY"
 export STUB_ASYNC_MARKER=SALMO23-ASYNC-CI-PROOF
+export STUB_WEEKLY_MARKER=SALMO23-WEEKLY-CI-PROOF
 export KOINON_EVOLUTION_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 export KOINON_EVOLUTION_WEBHOOK_URL=http://127.0.0.1:8000/api/v1/communication/whatsapp/evolution/webhook
 export CELERY_BROKER_URL=amqp://salmo23_ci:async_ci_only@127.0.0.1:5672/campaigns
@@ -84,3 +85,31 @@ echo "PASS outbox, channel ledger, and delivery attempt history updated by async
 curl --fail --silent --show-error http://127.0.0.1:8080/__campaign_seen > "$TMP/evolution-campaign-provider-seen.json"
 node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.asyncMarkerRequests!==1)throw new Error(`expected one send for target campaign, saw ${JSON.stringify(x)}`);console.log("PASS fake provider called exactly once for the target campaign")' "$TMP/evolution-campaign-provider-seen.json"
 echo "PASS beat -> RabbitMQ -> Celery worker -> fake Evolution -> outbox + channel ledger + delivery history ($campaign_id)"
+
+# A committed overdue Flow routine must be picked up by the real pg_cron tick.
+# No direct call to flow_prepare_weekly_due is made in this proof.
+psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v campaign_id="$campaign_id" \
+  -f "$ROOT/supabase/tests/flow_weekly_cron_seed.sql" > "$TMP/flow-weekly-cron-seed.log"
+automation_id="$(tail -n 1 "$TMP/flow-weekly-cron-seed.log" | tr -d '\r')"
+[[ "$automation_id" =~ ^[0-9a-f-]{36}$ ]] || { cat "$TMP/flow-weekly-cron-seed.log"; echo "weekly automation id missing" >&2; exit 1; }
+weekly_completed=0
+for _ in $(seq 1 120); do
+  state="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -v automation_id="$automation_id" \
+    -c "select status from public.communication_outbox where automation_id='$automation_id'::uuid order by id limit 1")"
+  if [ "$state" = "aceita" ]; then weekly_completed=1; break; fi
+  kill -0 "$worker_pid" && kill -0 "$beat_pid" && kill -0 "$stub_pid" || {
+    cat "$TMP/evolution-campaign-worker.log" "$TMP/evolution-campaign-beat.log"; exit 1;
+  }
+  sleep 1
+done
+[ "$weekly_completed" = 1 ] || {
+  cat "$TMP/evolution-campaign-worker.log" "$TMP/evolution-campaign-beat.log"
+  echo "weekly cron occurrence did not reach fake provider: $state" >&2; exit 1;
+}
+weekly_proof="$(psql -At -v ON_ERROR_STOP=1 "$DB_URL" -v automation_id="$automation_id" -c "select
+  count(*) = 1 and bool_and(x.provider='evolution' and x.status='aceita'
+    and x.attempts=1 and x.campaign_id is not null)
+  from public.communication_outbox x where x.automation_id='$automation_id'::uuid")"
+[ "$weekly_proof" = t ] || { echo "weekly outbox/campaign proof failed ($weekly_proof)" >&2; exit 1; }
+curl --fail --silent --show-error http://127.0.0.1:8080/__campaign_seen > "$TMP/flow-weekly-provider-seen.json"
+node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.weeklyMarkerRequests!==1)throw new Error(`expected one fake weekly request, saw ${JSON.stringify(x)}`);console.log("PASS real pg_cron tick -> weekly campaign/outbox -> existing worker -> fake Evolution exactly once")' "$TMP/flow-weekly-provider-seen.json"

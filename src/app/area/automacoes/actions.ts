@@ -23,7 +23,20 @@ export async function saveFlowAutomation(form: FormData) {
   const name = z.string().trim().min(3).max(120).safeParse(raw(form, "name")); const recipientStatus = z.enum(["visitante", "membro", "todos"]).safeParse(raw(form, "recipientStatus"));
   const delay = z.coerce.number().int().min(0).max(10080).safeParse(raw(form, "delayMinutes")); const sendTime = optionalTime(raw(form, "sendTime")); const scheduledAt = optionalDateTime(raw(form, "scheduledAt")); const active = z.enum(["true", "false"]).safeParse(raw(form, "active"));
   if (!id.success || !organizationId.success || !templateId.success || !trigger.success || !purpose.success || !name.success || !recipientStatus.success || !delay.success || !sendTime.success || !scheduledAt.success || !active.success || (trigger.data === "programado" && !scheduledAt.data)) throw new Error("Revise os dados da automação e informe data e horário quando o gatilho for programado.");
-  const s = await createClient(); const { error } = await s.rpc("save_flow_automation", { p_automation_id: id.data, p_organization_id: organizationId.data, p_name: name.data, p_trigger: trigger.data, p_recipient_status: recipientStatus.data, p_template_id: templateId.data, p_consent_purpose: purpose.data, p_delay_minutes: delay.data, p_send_time: sendTime.data, p_scheduled_at: scheduledAt.data, p_active: active.data === "true" });
+  const s = await createClient();
+  if (trigger.data === "semanal") {
+    const day = z.coerce.number().int().min(0).max(6).safeParse(raw(form, "weeklyDay"));
+    const rawChannelId = raw(form, "channelId");
+    const channelId = rawChannelId ? uuid.safeParse(rawChannelId) : { success: true as const, data: null };
+    const recipients = [...new Set(form.getAll("recipientId").map(String))];
+    const recipientIds = z.array(uuid).max(20).safeParse(recipients);
+    if (!day.success || !channelId.success || !sendTime.data || !recipientIds.success || (active.data === "true" && (!channelId.data || recipientIds.data.length < 1))) throw new Error("Escolha dia e horário; uma rotina ativa exige canal autorizado e ao menos uma pessoa elegível, com limite de 20.");
+    const { error } = await s.rpc("save_weekly_flow_automation", { p_automation_id: id.data, p_organization_id: organizationId.data, p_name: name.data, p_template_id: templateId.data, p_consent_purpose: purpose.data, p_weekly_day: day.data, p_send_time: sendTime.data, p_person_ids: recipientIds.data, p_channel_id: channelId.data, p_active: active.data === "true" });
+    if (error) throw new Error("Não foi possível salvar. Confirme o modelo, o consentimento e a elegibilidade dos destinatários.");
+    refresh();
+    return;
+  }
+  const { error } = await s.rpc("save_flow_automation", { p_automation_id: id.data, p_organization_id: organizationId.data, p_name: name.data, p_trigger: trigger.data, p_recipient_status: recipientStatus.data, p_template_id: templateId.data, p_consent_purpose: purpose.data, p_delay_minutes: delay.data, p_send_time: sendTime.data, p_scheduled_at: scheduledAt.data, p_active: active.data === "true" });
   if (error) throw new Error("Não foi possível salvar a automação. Verifique o modelo, o consentimento e seu vínculo de gestor.");
   refresh();
 }
