@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-18 · INTERFACE ACOLHEDORA, ETAPA 5: REVISÃO FINAL (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
+
+- **Agente:** Claude Code (Sonnet 5.5). Base: `74e300f`. Nenhuma mudança de código nesta etapa, só verificação e registro.
+- **Projeto:** 5 etapas em 5 commits sobre `167441f` (docs, painel, vazios e textos, formulários, menu). Não tocou em landing, banco, migrações, auth, RLS, flags, Supabase remoto, Firebase, Vercel ou VPS. Única leitura nova: nomes em `people` na página de acessos (Etapa 3).
+- **Verificação final:** tsc e eslint `src tests` ok; Vitest 368 passam, 2 pulados, 1 suíte falha (`connect-ai.integration`, não sobe o servidor Flask sintético neste Windows). axe-core (WCAG 2.0 a 2.2 A/AA e boas práticas) em 11 telas a 390 e 1440 px: 0 violações, contraste incluído. 320 px: sem rolagem lateral nas mesmas telas. Playwright sem login: mobile-navigation, design-system, px05-accessibility, care-unified, dashboard, communication-*, journey-*, signup-links, whatsapp-center e outros: passam.
+- **Falhas de navegador que sobraram (3):** `flow.spec` (app de demonstração, `selectOption` em elemento desativado), `member-experience-02-visual` (`.community-button` não existe na tela do membro) e `product-evolution-shell` (a barra recolhida não persiste: a preferência só grava com consentimento de cookies, regra do commit `a8b0c72`, posterior ao teste). Nenhuma toca arquivo alterado aqui, mas **não foram rodadas na base** (não consegui subir uma cópia limpa): tratar como suspeitas pré-existentes até conferir.
+- **Não rodou:** specs com login (Supabase local descartável), `next build`, dados reais. Rodar o conjunto autenticado antes de qualquer merge, em especial member-experience*-auth, px04, px06, phase03b3.
+- **Pendências do projeto:** celebração ao concluir os primeiros passos; vazios dentro do perfil da pessoa; spec do design ainda diz "aguardando aprovação"; ver o resultado com dados reais de uma igreja.
+
 ## 2026-12-18 · INTERFACE ACOLHEDORA, ETAPA 4 (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
 
 - **Agente:** Claude Code (Sonnet 5.5). Base: `717c527` (Etapa 3, seção abaixo).
