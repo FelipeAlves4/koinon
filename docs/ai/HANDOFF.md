@@ -12,7 +12,7 @@
 
 ## 2026-12-18 · revisão de regressão do PR #46
 
-- A main continua em `9c2b51c`; o PR #46 estava em `21aee25`, cujo commit anterior `491ffda` tem CI completo verde e `21aee25` altera apenas estes dois documentos. Na revisão final foi encontrada e corrigida a remoção acidental do filtro `archived_at IS NULL` da consulta do FlowPanel. Também foi acrescentada ao SQL descartável uma asserção que rejeita pessoa de outra organização. CI pós-correção ainda pendente.
+- A main continua em `9c2b51c`; o PR #46 estava em `21aee25`, cujo commit anterior `491ffda` tem CI completo verde e `21aee25` altera apenas documentos. Na revisão final foi encontrada e corrigida a remoção acidental do filtro `archived_at IS NULL` da consulta do FlowPanel. Também foi acrescentada ao SQL descartável uma asserção que rejeita pessoa de outra organização. O primeiro CI pós-correção falhou nessa chamada de teste porque literais `NULL`/dia/horário estavam sem casts para a assinatura do RPC; casts foram adicionados, aguardando nova execução.
 - Revisão estática do envio: ações atuais de simulação manual continuam usando `simulate_flow_messages`; o worker Evolution segue no claim serializado, `channel_message_begin`, revalidação de consentimento/telefone, canal, piloto e pausa. O SQL semanal preserva a chave única por organização/ocorrência/destinatário e as FKs/validações de organização. Casos SQL em CI já passaram na versão anterior à correção; nova execução aguarda as mudanças acima.
 - A integração do PR #47 será preparada em novo worktree sobre o head final do #46. A branch existente `codex/automation-main-integration` permanece preservada.
 

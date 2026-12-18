@@ -39,8 +39,8 @@ begin
   select id into v_template from public.communication_templates
     where organization_id=v_org_a and name='Versículo fictício Salmo 23';
   begin
-    perform public.save_weekly_flow_automation(null,v_org_a,'Rotina cross-tenant inválida',
-      v_template,'comunicados',0,'09:00',array[v_other_person],null,false);
+    perform public.save_weekly_flow_automation(null::uuid,v_org_a,'Rotina cross-tenant inválida',
+      v_template,'comunicados',0::smallint,'09:00'::time,array[v_other_person],null::uuid,false);
   exception when others then
     if sqlerrm <> 'recipient is not eligible' then raise; end if;
     v_rejected := true;
