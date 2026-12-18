@@ -3,7 +3,9 @@ import { AreaShellClient } from "@/components/area-shell-client";
 import { AreaDashboard } from "@/components/area-dashboard";
 import type { AreaContext } from "@/lib/area-data";
 import type { DashboardTask, DashboardWork } from "@/lib/area-dashboard";
+import type { FirstStep } from "@/lib/first-steps";
 import "../../area/dashboard.css";
+import "../../comunidade/community-experience.css";
 
 const organization = { id: "00000000-0000-4000-8000-000000000001", name: "Comunidade Exemplo" };
 const task = { id: "task-a", person_id: "person-a", title: "Retornar contato de exemplo", priority: "alta", status: "pendente", due_date: "2026-12-06", assigned_user_id: "user-a", created_at: "2026-12-05T14:00:00Z" } satisfies DashboardTask;
@@ -21,10 +23,17 @@ const work = {
   recentTasks: [task, otherTask], today: "2026-12-07", userId: "user-a",
 } satisfies DashboardWork;
 
+const sampleVerse = { bookId: 1, book: "Livro de exemplo", chapter: 1, verse: 1, text: "Texto fictício para conferir o espaço do versículo do dia nesta prévia.", translation: "exemplo", translationName: "Tradução fictícia" };
+const newSteps = [
+  { id: "visitante", title: "Cadastre o primeiro visitante", hint: "Nome e telefone já bastam para começar.", href: "#", done: true },
+  { id: "jornada", title: "Crie a primeira jornada", hint: "Os passos de acolhimento da sua igreja.", href: "#", done: false },
+  { id: "membros", title: "Convide os membros", hint: "Gere um convite com link e QR Code.", href: "#", done: false },
+] satisfies FirstStep[];
+
 export default async function WorkspaceVisualFixture({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   if (process.env.NODE_ENV !== "development") notFound();
   const { state } = await searchParams;
   const visibleContext = state === "empty" ? { ...context, metrics: { people: 0, members: 0, visitors: 0, journeys: 0, pending: 0 }, people: [], pendingTasks: 0 } : state === "error" ? { ...context, people: [], pendingTasks: null, unavailable: true } : context;
   const visibleWork: DashboardWork | null = state === "restricted" ? null : state === "empty" ? { ...work, mine: [], pending: [], overdueCount: 0, visitors: [], journeys: [], recentTasks: [] } : state === "error" ? { ...work, mine: null, pending: null, overdueCount: null, visitors: null, journeys: null, recentTasks: null } : work;
-  return <AreaShellClient module="visao-geral" organization={organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={false}><AreaDashboard context={visibleContext} work={visibleWork} connectEnabled={false} preview/></AreaShellClient>;
+  return <AreaShellClient module="visao-geral" organization={organization} organizations={context.organizations} userEmail={context.userEmail} canAdminister={false}><AreaDashboard context={visibleContext} work={visibleWork} connectEnabled={false} preview verse={sampleVerse} firstSteps={state === "empty" ? newSteps : null}/></AreaShellClient>;
 }

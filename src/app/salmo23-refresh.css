@@ -18,121 +18,73 @@ body .l23 h1, body .l23 h2, body .l23 h3, body .l23 .brand { font-family: Georgi
 body .l23 .salmo23-brand-name { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -.05em; }
 :root { --k-gold-ink: var(--gold-ink); }
 
-/* 2. Gestor: Visão geral e moldura compartilhada ----------------------------------------
- * Direção: cuidado pastoral, não painel de ERP. Superfícies calmas, um foco (acompanhamentos)
- * e cores de estado com significado. Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
- */
-body .area-sidebar { padding: 20px 12px 16px; }
-body .area-sidebar-top { min-height: 48px; padding-inline: 4px; }
-body .area-sidebar-org { margin-block: 24px; }
-body .area-shell[data-collapsed="true"] .area-sidebar-org { margin-block: 20px; }
-body .area-sidebar .area-org-switcher summary,
-body .area-drawer .area-org-switcher summary { gap: 8px; min-height: 56px; padding: 8px; background: var(--k-on-dark-hover); }
-body .area-sidebar .area-org-mark, body .area-drawer .area-org-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--ivory); font-weight: 500; }
-body .area-sidebar .area-user-avatar { width: 32px; height: 32px; font-weight: 500; }
-body .area-sidebar .area-nav, body .area-drawer .area-nav { gap: 20px; }
-body .area-sidebar .area-nav-group, body .area-drawer .area-nav-group { gap: 4px; }
-body .area-sidebar .area-nav-label, body .area-drawer .area-nav-label { padding: 0 12px 4px; color: var(--mint); font-weight: 400; letter-spacing: 0; }
-body .area-sidebar .area-nav-link, body .area-drawer .area-nav-link { gap: 12px; padding: 8px 12px; min-height: 44px; font-weight: 400; letter-spacing: 0; border-radius: 8px; }
-body .area-sidebar .area-nav-link.active, body .area-drawer .area-nav-link.active { background: var(--k-on-dark-hover); box-shadow: inset 3px 0 var(--mint); color: var(--ivory); font-weight: 500; }
-body .area-sidebar .area-nav-link.active svg, body .area-drawer .area-nav-link.active svg { color: var(--mint); }
-body .area-sidebar .area-nav-link:hover, body .area-drawer .area-nav-link:hover { background: var(--k-on-dark-hover); }
-body .area-sidebar .area-user-menu summary { gap: 8px; padding: 8px; }
-body .area-sidebar .area-user-copy { font-weight: 500; }
-body .area-shell[data-collapsed="true"] .area-sidebar .area-nav { gap: 12px; }
-body .area-shell[data-collapsed="true"] .area-sidebar .area-nav-link { padding-inline: 0; }
-body .area-shell .area-header { min-height: 72px; padding-block: 12px; background: var(--k-surface); }
-body .area-shell .area-header h1 { font-weight: 500; letter-spacing: -.015em; }
-body .area-shell .area-header-context strong { font-weight: 500; }
-body .area-shell .area-mobile-nav :is(a, button).active { color: var(--mint); box-shadow: inset 0 2px var(--mint); }
-
-/* Resumo do dia e atalhos: leitura tranquila antes das tarefas. */
-body .area-shell .work-dashboard { container-type: inline-size; }
-body .area-shell .work-intro { align-items: flex-end; gap: 24px; padding: 0 0 24px; border: 0; }
-body .area-shell .work-date { display: block; margin: 0 0 8px; color: var(--gold-ink); font-size: 14px; font-weight: 500; }
+/* 2. Gestor: Visão geral ------------------------------------------------------------------ */
+body .area-shell .work-intro { align-items: flex-end; padding: 0 0 24px; border-bottom: 0; }
+body .area-shell .work-date { display: block; margin: 0 0 4px; color: var(--gold-ink); font-size: 14px; font-weight: 500; }
 body .area-shell .work-intro h2 { margin: 0 0 8px; color: var(--deep); font: 400 clamp(30px, 3.4vw, 40px)/1.12 var(--font-editorial); letter-spacing: -.015em; }
 body .area-shell .work-intro p { max-width: 62ch; color: var(--k-text-muted); font-size: 15px; line-height: 1.5; }
-body .area-shell .work-intro .button { max-width: 100%; }
-body .area-shell .work-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(272px, .42fr); grid-template-areas: "quick quick" "main metrics" "main side"; gap: 24px; align-items: start; }
-body .area-shell .work-layout > .work-quick-actions { grid-area: quick; margin: 0; padding: 0 0 16px; border-bottom: 1px solid var(--k-border); }
-body .area-shell .work-quick-actions > span { color: var(--k-text-muted); font-weight: 400; }
-body .area-shell .work-quick-actions a { gap: 8px; padding: 8px 12px; border: 1px solid var(--k-border); background: var(--k-surface); font-weight: 500; }
-body .area-shell .work-quick-actions a:hover { background: var(--k-action-secondary-hover); border-color: var(--k-action); }
-body .area-shell .work-main { grid-area: main; display: grid; gap: 24px; align-content: start; min-width: 0; }
-body .area-shell .work-side { grid-area: side; display: grid; gap: 24px; min-width: 0; margin: 0; }
 
-/* Hierarquia: o cuidado recebe a superfície mais expressiva; o restante mantém listas. */
-body .area-shell .work-panel { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-body .area-shell .work-panel-head { gap: 12px; padding-bottom: 12px; }
-body .area-shell .work-panel-head h3 { margin: 0 0 4px; color: var(--deep); font: 500 18px/1.3 var(--font-ui); letter-spacing: 0; }
+body .area-shell .work-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "main metrics" "main side"; gap: 0 24px; align-items: start; }
+body .area-shell .work-dashboard > .work-quick-actions { margin: 32px 0 0; padding: 16px 0 0; border-top: 1px solid var(--k-border); }
+body .area-shell .work-layout > .work-metrics { grid-area: metrics; }
+body .area-shell .work-main { grid-area: main; display: grid; gap: 16px; min-width: 0; }
+body .area-shell .work-side { grid-area: side; display: grid; gap: 16px; min-width: 0; margin-top: 16px; }
+
+body .area-shell .work-quick-actions > span { color: var(--k-text-muted); font-weight: 400; }
+body .area-shell .work-quick-actions a { border-color: transparent; background: transparent; font-weight: 500; }
+body .area-shell .work-quick-actions a:hover { background: #16231f0d; border-color: transparent; }
+
+/* cartões brancos sobre o Ivory: borda suave e sombra esverdeada */
+body .area-shell :is(.work-panel, .work-metrics, .first-steps) { padding: 20px 22px; border: 1px solid var(--k-border); border-radius: var(--k-radius-card); background: var(--k-surface); box-shadow: var(--k-elevation-1); }
+body .area-shell .work-panel-priorities { border-top: 1px solid var(--k-border); }
+body .area-shell .work-panel-head { padding-bottom: 8px; }
+body .area-shell .work-panel-head h3 { margin: 0 0 4px; color: var(--deep); font: 500 18px/1.3 var(--font-ui); letter-spacing: -.01em; }
+body .area-shell .work-panel-care .work-panel-head h3 { font-size: 22px; letter-spacing: -.015em; }
 body .area-shell .work-panel-head p { color: var(--k-text-muted); font-size: 14px; }
 body .area-shell .work-panel-link { font-weight: 500; }
 body .area-shell .work-item { padding: 12px 0; }
 body .area-shell .work-item-main a { font-weight: 500; }
-body .area-shell .work-priority, body .area-shell .work-status { max-width: 132px; padding: 4px 8px; border-radius: 6px; background: var(--k-bg-subtle); font-size: 13px; font-weight: 500; text-align: right; }
-body .area-shell .work-priority-alta, body .area-shell .work-priority-overdue { color: var(--k-danger); background: var(--k-danger-bg); }
-body .area-shell .work-priority-media:not(.work-priority-overdue) { color: var(--k-warning); background: var(--k-warning-bg); }
-body .area-shell .work-priority-baixa:not(.work-priority-overdue), body .area-shell .work-status { color: var(--k-text-muted); }
-body .area-shell .work-empty { padding: 16px 0; }
+body .area-shell .work-priority, body .area-shell .work-status { max-width: none; padding: 0; border-radius: 0; background: var(--k-surface); font-size: 13px; font-weight: 500; text-align: right; }
+body .area-shell .work-priority-alta { color: #9a3b2e; }
+body .area-shell .work-priority-media { color: var(--gold-ink); }
+body .area-shell .work-priority-baixa, body .area-shell .work-status { color: var(--k-text-muted); }
+body .area-shell .work-empty { padding: 20px 0; }
 body .area-shell .work-empty strong { font-weight: 500; }
 
-/* Indicadores: números e descrições reais numa única superfície. */
-body .area-shell .work-metrics { grid-area: metrics; display: block; margin: 0; padding: 20px; background: var(--k-surface); border: 1px solid var(--k-border); border-radius: var(--k-radius-card); min-width: 0; }
-body .area-shell .work-side-title { margin: 0 0 12px; color: var(--deep); font: 500 18px/1.3 var(--font-ui); }
-body .area-shell .work-metric { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "detail value"; min-height: 64px; align-items: center; gap: 4px 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--k-border); border-radius: 0; background: var(--k-surface); box-shadow: none; }
+/* indicadores: números em lista, sem cartões */
+body .area-shell .work-metrics { display: block; margin: 0; }
+body .area-shell .work-side-title { margin: 0 0 4px; color: var(--k-text-muted); font: 400 14px/1.4 var(--font-ui); }
+body .area-shell .work-metric { min-height: 44px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid var(--k-border); border-radius: 0; background: var(--k-surface); box-shadow: none; }
 body .area-shell .work-metric:hover { background: var(--k-surface-hover); }
-body .area-shell .work-metric-top { grid-area: label; color: var(--k-text); font-size: 14px; font-weight: 500; }
+body .area-shell .work-metric:last-child:nth-child(odd) { grid-column: auto; }
+body .area-shell .work-metric-top { color: var(--k-text); font-size: 14px; font-weight: 400; }
 body .area-shell .work-metric-top > span { color: inherit; }
-body .area-shell .work-metric strong { grid-area: value; margin: 0; color: var(--deep); font: 500 28px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-body .area-shell .work-metric small { grid-area: detail; color: var(--k-text-muted); font-size: 12px; overflow-wrap: anywhere; }
-body .area-shell .work-metric:first-of-type strong { color: var(--k-action); font-size: 32px; }
-body .area-shell .work-metric-alert strong { color: var(--k-danger); }
+body .area-shell .work-metric strong { order: 2; margin: 0; color: var(--deep); font: 500 20px/1 var(--font-ui); letter-spacing: -.01em; }
+body .area-shell .work-metric small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body .area-shell .work-metric.is-unavailable small { position: static; width: auto; height: auto; clip-path: none; order: 3; color: var(--k-text-muted); font-size: 12px; white-space: normal; }
+body .area-shell .work-metric-alert strong { color: #9a3b2e; }
 
-/* Momento Salmo23: pessoas, etapas reais e prazos. A linha dourada permanece a assinatura. */
-body .area-shell .work-panel-care { background: var(--k-surface); border: 1px solid var(--k-border); border-radius: 16px; container-type: inline-size; }
-body .area-shell .work-panel-care > .work-panel-head { align-items: center; padding: 20px; background: var(--k-action-secondary-hover); border-radius: 15px 15px 0 0; border-bottom: 1px solid var(--k-border); }
-body .area-shell .work-panel-care .work-panel-head h3 { font-family: var(--font-editorial); font-size: 26px; font-weight: 400; }
-body .area-shell .work-panel-care .work-panel-head p { color: var(--k-text); }
-body .area-shell .work-panel-care :is(.work-empty, .work-unavailable) { padding: 20px; border-top: 0; }
-body .area-shell .care-list { margin: 0; padding: 0 20px; list-style: none; border: 0; }
-body .area-shell .care-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(104px, 136px) minmax(96px, .8fr) minmax(88px, .65fr); gap: 12px; align-items: center; min-height: 76px; padding: 12px 0; border-bottom: 1px solid var(--k-border); }
-body .area-shell .care-row:last-child { border-bottom: 0; }
-body .area-shell .care-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
-body .area-shell .care-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--k-success-bg); color: var(--deep); font-size: 13px; font-weight: 500; }
+/* Acompanhar hoje */
+body .area-shell .care-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--k-border); }
+body .area-shell .care-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(112px, 148px) minmax(104px, .8fr) minmax(88px, .6fr); gap: 16px; align-items: center; min-height: 72px; padding: 14px 0; border-bottom: 1px solid var(--k-border); }
+body .area-shell .care-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+body .area-shell .care-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #dfe9e2; color: var(--deep); font-size: 13px; font-weight: 500; }
 body .area-shell .care-who-text { min-width: 0; }
 body .area-shell .care-who-text a { display: block; color: var(--k-text); font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 body .area-shell .care-who-text a:hover { text-decoration: underline; }
 body .area-shell .care-who-text span { display: block; color: var(--k-text-muted); font-size: 13px; line-height: 1.4; }
 body .area-shell .care-thread-cell { min-width: 0; }
-body .area-shell .care-stage { display: block; margin-top: 4px; color: var(--gold-ink); font-size: 13px; font-weight: 500; line-height: 1.3; }
-body .area-shell .care-due { font-size: 14px; font-weight: 500; color: var(--k-text); }
-body .area-shell .care-due-today { color: var(--k-warning); }
-body .area-shell .care-due-late { color: var(--k-danger); }
-body .area-shell .care-due-later { color: var(--k-text-muted); font-weight: 400; }
-body .area-shell .care-resp { color: var(--k-text-muted); font-size: 13px; }
-body .area-shell .care-resp.is-none { color: var(--k-warning); font-weight: 500; }
 @media (max-width: 800px), (pointer: coarse) {
+  /* alvo de 44 px sem esticar a linha: o link ganha área com padding e margem negativa */
   body .area-shell .care-who-text a { padding: 12px 0; margin: -12px 0; }
   body .area-shell .care-who-text a + span { margin-top: 12px; }
 }
-@container (max-width: 900px) {
-  body .area-shell .work-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "quick" "main" "metrics" "side"; }
-}
-@container (max-width: 560px) {
-  body .area-shell .care-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "who who" "thread thread" "due resp"; gap: 8px 12px; }
-  body .area-shell .care-who { grid-area: who; }
-  body .area-shell .care-thread-cell { grid-area: thread; max-width: 280px; }
-  body .area-shell .care-due { grid-area: due; overflow-wrap: anywhere; }
-  body .area-shell .care-resp { grid-area: resp; text-align: right; overflow-wrap: anywhere; }
-  body .area-shell .care-thread-cell:empty { display: none; }
-  body .area-shell .work-panel-care > .work-panel-head { flex-wrap: wrap; padding: 16px; }
-  body .area-shell .care-list { padding-inline: 16px; }
-}
-@container (max-width: 330px) {
-  body .area-shell .work-intro { align-items: start; flex-direction: column; gap: 16px; }
-  body .area-shell .work-quick-actions { grid-template-columns: minmax(0, 1fr); }
-  body .area-shell .work-priority { max-width: 96px; }
-}
+body .area-shell .care-stage { display: block; margin-top: 2px; color: var(--gold-ink); font-size: 12px; font-weight: 500; line-height: 1.3; }
+body .area-shell .care-due { font-size: 14px; font-weight: 500; color: var(--k-text); }
+body .area-shell .care-due-late { color: #9a3b2e; }
+body .area-shell .care-due-later { color: var(--k-text-muted); font-weight: 400; }
+body .area-shell .care-resp { color: var(--k-text-muted); font-size: 13px; }
+body .area-shell .care-resp.is-none { color: #9a3b2e; font-weight: 500; }
 
 /* 3. Linha dourada (assinatura das jornadas) ------------------------------------------------- */
 .journey-thread { position: relative; display: block; width: 100%; height: 16px; }
@@ -193,145 +145,86 @@ body .community-active-church span { font-size: 12px; font-weight: 400; letter-s
 
 /* 6. Movimento ---------------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
-  body .area-shell .work-metric, body .area-shell .work-quick-actions a, body .area-sidebar .area-nav-link, body .community-home-shortcut-grid > a { transition: background-color .15s cubic-bezier(.23, 1, .32, 1), border-color .15s cubic-bezier(.23, 1, .32, 1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body .area-shell .work-metric, body .area-shell .work-quick-actions a, body .area-sidebar .area-nav-link { transition: none; }
+  body .area-shell .care-row, body .area-shell .work-metric, body .community-home-shortcut-grid > a { transition: background-color .15s cubic-bezier(.23, 1, .32, 1), border-color .15s cubic-bezier(.23, 1, .32, 1); }
 }
 
 /* Responsivo ---------------------------------------------------------------------------------- */
-@media (max-width: 800px) {
-  body .area-shell .work-intro { align-items: start; }
+@media (max-width: 1050px) {
+  body .area-shell .work-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "metrics" "side"; }
+  body .area-shell .work-metrics { margin-top: 16px; }
+  body .area-shell .work-side { margin-top: 16px; }
+}
+@media (max-width: 720px) {
+  body .area-shell .care-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who who" "thread thread" "due resp"; gap: 8px 16px; }
+  body .area-shell .care-who { grid-area: who; }
+  body .area-shell .care-thread-cell { grid-area: thread; max-width: 280px; }
+  body .area-shell .care-due { grid-area: due; }
+  body .area-shell .care-resp { grid-area: resp; text-align: right; }
+  body .area-shell .care-thread-cell:empty { display: none; }
+  body .area-shell :is(.work-panel, .work-metrics, .first-steps) { padding: 16px; }
 }
 @media (max-width: 480px) {
-  body .area-shell .work-intro { align-items: start; }
   body .area-shell .work-intro h2 { font-size: 30px; }
   body .community-home-shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body .community-home-shortcut-grid > a { padding-inline: 10px; gap: 8px; grid-template-columns: 32px minmax(0, 1fr); }
 }
-/* Zoom de 200% em tela estreita: os atalhos passam a uma coluna (a consulta de contêiner acompanha o zoom). */
-body .community-home-shortcuts { container-type: inline-size; }
-@container (max-width: 239px) { body .community-home-shortcut-grid { grid-template-columns: minmax(0, 1fr); } }
 body .community-wordmark-suffix { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; }
 
-/* 7. Gestor: Cuidado pastoral -------------------------------------------------------------
- * O número de pessoas e a próxima ação são o foco; o ouro sinaliza a continuidade da jornada.
- * Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
- * Escopo exclusivo do Cuidado, inclusive quando JourneyInstances é compartilhado com o perfil.
- */
-body .area-shell .care-page { --care: var(--k-action); --care-soft: var(--k-action-secondary-hover); container-type: inline-size; }
-body .area-shell .care-heading { gap: 24px; margin-bottom: 24px; align-items: end; }
-body .area-shell .care-heading h2 { margin: 0 0 8px; color: var(--deep); font: 400 clamp(30px, 3.2vw, 40px)/1.15 var(--font-editorial); letter-spacing: -.015em; }
-body .care-heading p { max-width: 62ch; line-height: 1.5; color: var(--k-text-muted); }
-body .care-page .care-metrics { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 12px; margin: 0 0 24px; }
-body .care-page .care-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 16px; box-shadow: none; border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
-body .care-page .care-metric > i { flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--k-surface-2); color: var(--k-action); }
-body .care-page .care-metric > i svg { width: 18px; height: 18px; stroke-width: 1.7; }
-body .care-page .care-metric > div { width: 100%; }
-body .area-shell .care-metric strong { color: var(--deep); font: 500 32px/1.1 var(--font-ui); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-body .care-page .care-metric span { margin: 8px 0 4px; font-weight: 500; line-height: 1.4; color: var(--k-text); }
-body .care-page .care-metric small { margin-top: 4px; line-height: 1.45; color: var(--k-text-muted); }
-body .care-page .care-metric:first-child { background: var(--deep); border-color: var(--deep); }
-body .care-page .care-metric:first-child > i { color: var(--mint); background: var(--k-on-dark-hover); }
-body .care-page .care-metric:first-child strong { color: var(--ivory); font-size: 40px; }
-body .care-page .care-metric:first-child span { color: var(--ivory); }
-body .care-page .care-metric:first-child small { color: #c7ddd3; }
-body .care-page .care-metric:first-child .care-metric-detail { border-top: 1px solid var(--k-on-dark-border); padding-top: 8px; margin-top: 8px; color: var(--mint); }
-body .care-page .care-metric.is-alert { background: var(--k-danger-bg); }
-body .care-page .care-metric.is-alert :is(strong, i) { color: var(--k-danger); }
-body .care-page .care-metric.is-alert > i { background: var(--k-surface); }
-body .care-page .care-metric[data-unavailable="true"] strong { font-size: 28px; }
-body .care-page .care-metric:nth-child(2) > i { background: var(--ivory); color: var(--gold-ink); }
-body .care-page .ds-tab { font-weight: 500; }
-body .care-page .care-tabpanel { padding-top: 16px; }
-body .care-page .care-views { margin-bottom: 24px; border-radius: var(--k-radius-control); }
-body .care-page .care-views button { font-weight: 500; }
-body .care-page .care-views button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--k-action); }
-body .care-page .care-views button:focus-visible { outline-offset: -4px; }
-
-/* Personalizadas: ações e contexto de cada pessoa ganham uma hierarquia própria. */
-body .care-page .journey-instances { margin-bottom: 24px; min-width: 0; }
-body .area-shell .care-page .journey-head h3 { font: 400 26px/1.25 var(--font-editorial); color: var(--deep); }
-body .care-page .journey-enroll, body .care-page .journey-toolbar { padding: 12px; border: 1px solid var(--k-border); background: var(--k-surface); border-radius: 12px; }
-body .care-page .journey-toolbar { margin-top: 12px; background: var(--k-surface-2); }
-body .care-page .journey-grid { gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-body .care-page .journey-card { padding: 20px; gap: 12px; border-radius: 12px; background: var(--k-surface); }
-body .area-shell .care-page .journey-card :is(h4, h5) { font-weight: 500; font-size: 18px; line-height: 1.3; }
-body .care-page .journey-card a:hover { text-decoration: underline; text-underline-offset: 3px; }
-body .care-page .journey-card .journey-next-step { padding: 12px; background: var(--ivory); border-radius: 8px; border-inline-start: 3px solid var(--gold); color: var(--deep); }
-body .care-page .journey-next-step .journey-label { margin-bottom: 4px; color: var(--gold-ink); font-weight: 500; }
-body .care-page .journey-next-step strong { font-weight: 500; }
-body .care-page .journey-card progress { height: 8px; background: var(--k-border); }
-body .care-page .journey-card progress::-webkit-progress-value { background: var(--k-action); }
-body .care-page .journey-card progress::-moz-progress-bar { background: var(--k-action); }
-body .care-page .journey-card-actions { padding-top: 12px; border-top: 1px solid var(--k-border); margin-top: auto; }
-body .care-page .journey-card-actions .button { font-weight: 500; }
-body .care-page .journey-badge.is-late { background: var(--k-danger-bg); color: var(--k-danger); border-color: var(--k-danger-bg); }
-body .care-page .journey-badge.is-published { background: var(--k-success-bg); color: var(--k-success); border-color: var(--k-success-bg); }
-body .care-page .journey-column { background: var(--k-surface-2); }
-body .care-page .journey-column > h4 { font-weight: 500; }
-body .care-page .journey-column .journey-card { padding: 12px; }
-
-/* Legado: colunas silenciosas, ouro nas etapas em curso, verde na integração concluída. */
-body .care-page .care-rate-line { padding: 16px; background: var(--k-action-secondary-hover); border-radius: 12px; line-height: 1.5; }
-body .care-page .care-rate-line b { display: block; margin-bottom: 4px; font-weight: 500; }
-body .care-page .care-column { background: var(--k-surface-2); border-color: var(--k-border); }
-body .care-page .care-column > header { padding: 12px; border-top: 3px solid var(--gold); background: var(--ivory); }
-body .area-shell .care-page .care-column > header h3 { font-size: 15px; font-weight: 500; }
-body .care-page .care-column > header span { font-weight: 500; color: var(--gold-ink); }
-body .care-page .care-column[data-stage="integrado"] > header { background: var(--k-success-bg); border-top-color: var(--k-action); }
-body .care-page .care-column[data-stage="integrado"] > header span { color: var(--k-success); }
-body .care-page .care-card { box-shadow: none; padding: 12px; border-radius: 8px; }
-body .care-page .care-card:hover { transform: none; box-shadow: none; }
-body .care-page .care-card-name b { white-space: normal; overflow-wrap: anywhere; font-weight: 500; }
-body .care-page .care-card dd { overflow-wrap: anywhere; white-space: normal; font-weight: 500; }
-body .care-page .care-card dl { gap: 8px; }
-body .care-page .care-card dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-body .care-page .care-card dl > div:nth-child(3) { padding: 8px; background: var(--ivory); border-inline-start: 3px solid var(--gold); border-radius: 4px; }
-body .care-page .care-avatar { flex: none; width: 32px; height: 32px; font-weight: 500; }
-
-/* Tarefas: atraso é prazo vencido, não sinônimo de prioridade. Histórico usa estados textuais. */
-body .care-page .care-toolbar { padding: 12px; border: 1px solid var(--k-border); border-radius: 12px; background: var(--k-surface-2); }
-body .care-page .care-task-rows .care-task-row { padding: 16px; border-color: var(--k-border); gap: 12px; border-radius: 12px; overflow-wrap: anywhere; }
-body .care-page .care-task-rows .care-task-row[data-late="true"] { border-inline-start: 3px solid var(--k-danger); }
-body .care-page .care-task-row b { font-size: 16px; font-weight: 500; }
-body .care-page :is(.care-priority, .care-state, .care-late) { font-weight: 500; text-transform: none; padding: 4px 8px; }
-body .care-page .care-priority.alta { background: var(--k-warning-bg); color: var(--gold-ink); }
-body .care-page .care-priority.media { background: var(--ivory); color: var(--gold-ink); }
-body .care-page .care-priority.baixa { background: var(--k-surface-2); color: var(--k-text-muted); }
-body .care-page .care-late { background: var(--k-danger-bg); color: var(--k-danger); }
-body .care-page .care-state[data-completed="true"] { background: var(--k-success-bg); border-color: var(--k-success-bg); color: var(--k-success); }
-body .care-page .care-history { display: grid; gap: 24px; }
-body .care-page .care-history > section { padding: 20px; background: var(--k-surface); border: 1px solid var(--k-border); border-radius: var(--k-radius-card); }
-body .area-shell .care-page .care-history h3 { font: 500 20px/1.3 var(--font-ui); margin: 0 0 16px; }
-body .care-page .care-history .care-task-row { border-radius: 0; border: 0; border-bottom: 1px solid var(--k-border); padding: 12px 0; }
-body .care-page .care-history .muted { margin: 12px 0 0; }
-
-@container (max-width: 900px) {
-  body .care-page .care-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body .care-page .care-metric:is(:first-child, :last-child) { grid-column: 1 / -1; }
-  body .care-page .care-task-row { flex-wrap: wrap; }
-  body .care-page .care-task-row > div { flex-basis: 100%; }
+/* 7. Interface acolhedora (etapa 1): fundo quente, painel do gestor e estado vazio ------------------- */
+.area-shell {
+  --k-bg-canvas: var(--ivory);
+  --k-border: #e2dfd2;
+  --k-elevation-1: 0 1px 2px #102d290a, 0 8px 24px #102d290d;
 }
-@media (max-width: 800px) {
-  body .area-shell .care-heading { align-items: start; gap: 12px; margin-bottom: 16px; }
-  body .care-heading .button { justify-self: start; }
-  body .care-page .care-metrics { /* mantém a prioridade das tarefas no mobile */ margin: 24px 0 0; }
-  body .care-page .care-metric { padding: 12px; }
-  body .care-page .care-metric:first-child { grid-column: 1 / -1; }
-  body .care-page .care-views { margin-bottom: 16px; }
-  body .area-shell .care-page .journey-head h3 { font-size: 24px; }
-  body .care-page .journey-card { padding: 16px; }
-  body .care-page .care-legacy .care-filterbar { order: 0; grid-template-columns: minmax(0, 1fr); }
-  body .care-page .care-legacy .care-filterbar[data-collapsed="true"] { display: none; }
-  body .care-page .care-card dl { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  body .care-page .care-card dl > div:nth-child(3) { grid-column: 1 / -1; }
-  body .care-page .care-history > section { padding: 16px; }
+body .area-shell .work-intro { border-bottom: 0; }
+body .area-shell .work-verse { margin: 0 0 16px; }
+body .area-shell .work-verse .daily-scripture-card { gap: 12px; padding: 20px 24px; }
+body .area-shell .work-verse .daily-scripture-card blockquote { gap: 8px; }
+body .area-shell .work-verse .daily-scripture-card blockquote p { max-width: 56ch; font-size: clamp(20px, 2vw, 24px); }
+body .area-shell .first-steps { margin: 0 0 16px; }
+.first-steps-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; }
+.first-steps-head h3 { margin: 0; color: var(--deep); font: 500 18px/1.3 var(--font-ui); }
+.first-steps-head p { margin: 0; color: var(--gold-ink); font-size: 14px; font-weight: 500; }
+.first-steps-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.first-steps-list li { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 4px 0; }
+.first-steps-mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-top: 10px; border: 2px solid var(--gold); border-radius: 50%; color: #fff; }
+.is-done .first-steps-mark { border-color: var(--k-action); background: var(--k-action); }
+.first-steps-item { position: relative; display: block; flex: 1; min-width: 0; min-height: 44px; padding: 6px 24px 6px 8px; border-radius: var(--k-radius-control); }
+a.first-steps-item:hover { background: var(--k-surface-hover); }
+.first-steps-item strong { display: block; color: var(--k-text); font-size: 15px; font-weight: 500; line-height: 1.35; }
+.first-steps-item span { display: block; color: var(--k-text-muted); font-size: 14px; line-height: 1.4; }
+.first-steps-item svg { position: absolute; top: 14px; right: 4px; color: var(--k-action); }
+.is-done .first-steps-item strong { color: var(--k-text-muted); }
+
+body .area-shell .work-next-title { margin: 20px 0 8px; color: var(--k-text-muted); font: 500 14px/1.4 var(--font-ui); }
+body .area-shell .work-calm, body .area-shell .work-metrics-empty { margin: 0; padding: 12px 0 0; color: var(--k-text-muted); font-size: 14px; line-height: 1.5; border-top: 1px solid var(--k-border); }
+
+.ds-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 16px; text-align: center; }
+body .ds-empty :is(h2, h3, h4) { margin: 4px 0 0; color: var(--deep); font: 600 20px/1.3 var(--font-ui); letter-spacing: -.01em; }
+.ds-empty p { max-width: 42ch; margin: 0 0 8px; color: var(--k-text-muted); font-size: 15px; line-height: 1.5; }
+.ilu { max-width: 100%; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ilu-ground { fill: var(--ivory); }
+.ilu-line { stroke: var(--emerald); }
+.ilu-gold { stroke: var(--gold); }
+.ilu-fill { fill: var(--mint); }
+.ilu-dash { stroke-dasharray: 2 9; }
+
+/* Movimento: só deslocamento (sem opacidade, para o contraste nunca cair) e desligado com movimento reduzido. */
+@media (prefers-reduced-motion: no-preference) {
+  body .area-shell .work-dashboard > * { animation: k-rise .32s cubic-bezier(.23, 1, .32, 1) both; }
+  .is-done .first-steps-mark svg path { stroke-dasharray: 24; animation: k-check .4s .2s cubic-bezier(.23, 1, .32, 1) both; }
 }
-@container (max-width: 340px) {
-  body .care-page .care-metrics { grid-template-columns: minmax(0, 1fr); }
-  body .care-page .care-toolbar .form-field { min-width: 0; flex-basis: 100%; }
-  body .care-page .journey-card > div:first-child { flex-wrap: wrap; }
-  body .care-page .care-views button { padding-inline: 8px; }
+@keyframes k-rise { from { transform: translateY(8px); } to { transform: none; } }
+@keyframes k-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+/* Etapa 2: "Saiba mais" recolhido e Automações sem rolagem lateral no celular. */
+.flow-safety summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--k-action); font-size: 14px; font-weight: 600; }
+.flow-safety details p { margin-top: 0; }
+body .area-shell .flow-page, body .area-shell .flow-page :is(.flow-workspace, .flow-list, .flow-heading, .flow-tabs) { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  body .area-shell .flow-workspace { grid-template-columns: minmax(0, 1fr); }
+  body .area-shell .flow-list-head { flex-wrap: wrap; }
+  body .area-shell .flow-heading { flex-direction: column; align-items: flex-start; }
+  body .area-shell .flow-tabs { overflow-x: auto; }
 }
+.area-empty .ds-empty { padding: 8px; }

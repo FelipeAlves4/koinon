@@ -87,7 +87,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     });
     const personName = (id: string, fallback?: string) => carePeople.find(item => item.id === id)?.name ?? fallback ?? "Pessoa";
     const journeyOptions = [
-      ...careJourneys.map(item => ({ id: item.id, personId: item.person_id, label: `${personName(item.person_id)} — Legado · ${careStages.find(([id]) => id === item.stage)?.[1] ?? item.stage}` })),
+      ...careJourneys.map(item => ({ id: item.id, personId: item.person_id, label: `${personName(item.person_id)} — Integração · ${careStages.find(([id]) => id === item.stage)?.[1] ?? item.stage}` })),
       ...(manage ? (open ?? []).map(item => { const at = stepPosition(item.steps, item.currentStepId); return { id: item.id, personId: item.personId, label: `${item.personName} — ${item.journeyName} · etapa ${at.position} de ${at.total}: ${at.step?.title ?? ""}` }; }) : []),
     ];
     const pendingRows = (pendingTasks.data ?? []) as CareTask[], closedRows = (closedTasks.data ?? []) as CareTask[];
@@ -122,5 +122,5 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={flowAutomations} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} recipientsByPurpose={recipientsByPurpose} channelAuthorized={channelStatus.data === true} channels={(channels.data ?? []) as { id: string; external_instance_id: string }[]} scheduleReferenceTime={new Date().toISOString()} /></AreaShell>;
   }
   const labels: Record<string, string> = { agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
-  return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Disponibilidade controlada" body="Este módulo ainda não foi liberado para escrita operacional." /></AreaShell>;
+  return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Em breve" body="Este recurso ainda não está disponível para a sua igreja." /></AreaShell>;
 }

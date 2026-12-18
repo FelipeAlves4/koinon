@@ -5,6 +5,10 @@ import type { DashboardJourney, DashboardTask, DashboardWork } from "@/lib/area-
 import { careStages } from "@/components/care-types";
 import { stageLabel } from "@/domain/care-labels";
 import { JourneyThread } from "@/components/journey-thread";
+import { DailyScriptureCard } from "@/components/daily-scripture-card";
+import { FirstStepsCard } from "@/components/first-steps-card";
+import type { FirstStep } from "@/lib/first-steps";
+import type { ScriptureVerse } from "@/lib/scripture";
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" });
 function date(value: string) { return dateTime.format(new Date(value.includes("T") ? value : `${value}T12:00:00-03:00`)); }
@@ -58,7 +62,7 @@ function JourneyRow({ journey, today, organizationId, userId }: { journey: Dashb
   </li>;
 }
 
-export function AreaDashboard({ context, work, connectEnabled, preview = false }: { context: AreaContext; work: DashboardWork | null; connectEnabled: boolean; preview?: boolean }) {
+export function AreaDashboard({ context, work, connectEnabled, preview = false, firstSteps = null, verse = null }: { context: AreaContext; work: DashboardWork | null; connectEnabled: boolean; preview?: boolean; firstSteps?: FirstStep[] | null; verse?: ScriptureVerse | null }) {
   const org = encodeURIComponent(context.organization.id);
   const careHref = `/area/cuidado?org=${org}`;
   const peopleHref = `/area/pessoas?org=${org}`;
@@ -76,8 +80,11 @@ export function AreaDashboard({ context, work, connectEnabled, preview = false }
   return <div className="work-dashboard">
     <section className="work-intro"><div>{work && <span className="work-date">{todayLabel(work.today)}</span>}<h2>O que precisa de atenção</h2><p>{preview ? "Prévia visual com dados fictícios, sem consulta operacional." : work ? (summary.length ? summary.join(" · ") : "Nada vencido ou sem responsável por enquanto.") : `Prioridades e registros da ${context.organization.name}, conforme seu acesso.`}</p></div>{work && !preview ? <Link className="button button-primary button-md" href={`${peopleHref}&novo=visitante`}><UserRoundPlus size={17} aria-hidden="true"/> Novo visitante</Link> : <Link className="button button-primary button-md" href={peopleHref}><UsersRound size={17} aria-hidden="true"/> Abrir pessoas</Link>}</section>
 
+    {verse && <div className="work-verse"><DailyScriptureCard verse={verse}/></div>}
+
     {!work ? <section className="work-access" role="status"><h3>Dados operacionais restritos</h3><p>Esta conta tem vínculo com a organização, mas as informações de pessoas e cuidado exigem o papel de gestor.</p></section> : <>
       {context.unavailable && <section className="work-error" role="alert"><h3>Parte dos indicadores está indisponível</h3><p>A leitura de pessoas ou jornadas foi bloqueada ou o esquema operacional ainda não está disponível. As seções abaixo mostram apenas resultados carregados com autorização.</p></section>}
+      {firstSteps && <FirstStepsCard steps={firstSteps}/>}
       <div className="work-layout">
         <AreaQuickActions organizationId={context.organization.id} connectEnabled={connectEnabled}/>
 

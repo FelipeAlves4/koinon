@@ -5,6 +5,7 @@ import {createClient} from "@/lib/supabase/server";
 import {AreaShell} from "@/components/area-shell";
 import {saveAnnouncement} from "./actions";
 import {AnnouncementEditorFields} from "@/components/announcement-editor-fields";
+import {EmptyState} from "@/components/ui/empty-state";
 import "./announcements.css";
 export const dynamic="force-dynamic";
 
@@ -21,14 +22,14 @@ export default async function ManageAnnouncements({searchParams}:{searchParams:P
  const audience=editing?await client.from("community_announcement_audience").select("congregation_id").eq("organization_id",organizationId).eq("announcement_id",editing.id):null;
  const selected=new Set((audience?.data??[]).map(x=>x.congregation_id));
  const failed=Boolean(items.error||congregations.error||audience?.error);
- return <AreaShell context={context} module="avisos"><div className="announcement-manager"><header><h2>Avisos da comunidade</h2><p>Escreva para os membros da igreja. Revise a prévia antes de publicar. Não inclua dados pastorais ou informações privadas de pessoas.</p></header>
+ return <AreaShell context={context} module="avisos"><div className="announcement-manager"><header><h2>Avisos da comunidade</h2><p>Escreva para os membros da igreja. Nada é publicado antes de você revisar. Não coloque informações particulares de ninguém.</p></header>
  {status==="error"&&<p role="alert">Não foi possível salvar o aviso. Confira os dados e tente novamente.</p>}
- {status==="invalid"&&<p role="alert">Preencha título, conteúdo, audiência e período válido.</p>}
+ {status==="invalid"&&<p role="alert">Confira o título, o texto, quem vai ver e as datas.</p>}
  {failed&&<p role="alert">Não foi possível carregar os avisos. Atualize a página.</p>}
  <section className="platform-card" aria-labelledby="announcement-editor"><h3 id="announcement-editor">{editing?"Editar aviso":"Novo aviso"}</h3>
  <form action={saveAnnouncement} className="announcement-form"><input type="hidden" name="org" value={organizationId}/>{editing&&<input type="hidden" name="id" value={editing.id}/>}
  <AnnouncementEditorFields editing={editing} congregations={congregations.data??[]} selectedIds={selected}/>
  <div className="announcement-actions"><button className="button button-primary button-md" disabled={failed}>Salvar {editing?.status==="published"?"alterações":"rascunho"}</button>{editing&&<Link href={`/area/avisos/${editing.id}?org=${organizationId}`}>Ver prévia</Link>}</div></form></section>
- <section className="platform-card" aria-labelledby="announcement-list"><h3 id="announcement-list">Avisos criados</h3>{!items.data?.length?<p>Nenhum aviso criado. Comece pelo rascunho acima.</p>:<ul className="announcement-manager-list">{((items.data??[]) as Announcement[]).map(item=><li key={item.id}><div><strong>{item.title}</strong><small>{item.status==="draft"?"Rascunho":item.status==="archived"?"Arquivado":"Publicado"}{item.featured?" · Destaque":""}</small></div><Link href={`/area/avisos/${item.id}?org=${organizationId}`}>Abrir</Link></li>)}</ul>}</section>
+ <section className="platform-card" aria-labelledby="announcement-list"><h3 id="announcement-list">Avisos criados</h3>{!items.data?.length?<EmptyState level={4} illustration="folhas" title="Seu primeiro aviso começa aqui" body="Escreva o título e o texto acima. Ele fica como rascunho até você publicar."/>:<ul className="announcement-manager-list">{((items.data??[]) as Announcement[]).map(item=><li key={item.id}><div><strong>{item.title}</strong><small>{item.status==="draft"?"Rascunho":item.status==="archived"?"Arquivado":"Publicado"}{item.featured?" · Destaque":""}</small></div><Link href={`/area/avisos/${item.id}?org=${organizationId}`}>Abrir</Link></li>)}</ul>}</section>
  </div></AreaShell>;
 }

@@ -98,7 +98,7 @@ test.describe("PX 05 · axe nas rotas autenticadas", () => {
       if (await pair.count()) { await pair.first().click(); await expect(page.getByRole("dialog", { name: "Parear conexão" })).toBeVisible(); await scan(page, "gestor", "central-pareamento", 390); }
     }
     await gotoAfterTransientAbort(page, `/area/cuidado?org=${alpha}`);
-    for (const label of ["Acompanhamento legado", "Jornadas personalizadas"]) { const b = page.getByRole("button", { name: label }); if (await b.count()) { await b.first().click(); await scan(page, "gestor", `cuidado-${label}`, 390); } }
+    for (const label of ["Etapas de integração", "Jornadas personalizadas"]) { const b = page.getByRole("button", { name: label }); if (await b.count()) { await b.first().click(); await scan(page, "gestor", `cuidado-${label}`, 390); } }
   });
 
   test("colaborador e administrador da plataforma", async ({ page }) => {

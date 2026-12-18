@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CalendarDays, HeartHandshake, Timer, UserRoundPlus } from "lucide-react";
 import { formatCount, type CareOverview, type Count } from "@/domain/care-overview";
 import type { JourneyInstance } from "@/lib/care-journeys";
@@ -45,19 +46,19 @@ export function CareWorkspace(props: CareWorkspaceProps) {
   const setTab = (next: Tab) => { setTabState(next); remember("aba", next); };
   const setView = (next: View) => { setViewState(next); remember("visao", viewParam[next]); };
   return <div className="care-page">
-    <header className="care-heading"><div><h2>Cuidado pastoral</h2><p>Acompanhe pessoas, organize os próximos passos e cuide de cada prazo.</p></div><NewTaskButton organizationId={organizationId} people={people} journeyOptions={journeyOptions} /></header>
-    <section className="care-metrics" aria-label="Indicadores de cuidado">
-      <Metric icon={<HeartHandshake />} count={overview.people} label="Pessoas em acompanhamento" unit={canManage ? "pessoas únicas, sem duplicação" : "No acompanhamento legado"} detail={canManage ? `${formatCount(overview.custom)} em jornadas personalizadas · ${formatCount(overview.legacy)} no acompanhamento legado · ${formatCount(overview.both)} nos dois` : undefined} />
-      <Metric icon={<UserRoundPlus />} count={overview.visitors} label="Novos visitantes" unit="Últimos 30 dias" />
-      <Metric icon={<Timer />} count={overview.pendingTasks} label="Tarefas pendentes" unit="Aguardando conclusão" />
-      <Metric icon={<CalendarDays />} count={overview.overdueTasks} label="Tarefas atrasadas" unit="Prazo vencido" alert />
-    </section>
+    <header className="care-heading"><div><span>CUIDADO PASTORAL</span><h2>Cuidado pastoral</h2><p>Quem está sendo acompanhado, o que precisa ser feito e o que já foi concluído.</p></div><NewTaskButton organizationId={organizationId} people={people} journeyOptions={journeyOptions} /></header>
+    {[overview.people, overview.visitors, overview.pendingTasks, overview.overdueTasks].some(count => count.value !== 0) && <section className="care-metrics" aria-label="Indicadores de cuidado">
+      <Metric icon={<HeartHandshake />} count={overview.people} label="Pessoas em acompanhamento" unit={canManage ? "pessoas únicas; quem está nas duas jornadas conta uma vez" : "pessoas nas etapas de integração"} detail={canManage ? `${formatCount(overview.custom)} em jornadas personalizadas · ${formatCount(overview.legacy)} nas etapas de integração · ${formatCount(overview.both)} nos dois` : undefined} />
+      <Metric icon={<UserRoundPlus />} count={overview.visitors} label="Novos visitantes" unit="pessoas, nos últimos 30 dias" />
+      <Metric icon={<Timer />} count={overview.pendingTasks} label="Tarefas pendentes" unit="tarefas em aberto" />
+      <Metric icon={<CalendarDays />} count={overview.overdueTasks} label="Tarefas atrasadas" unit="tarefas pendentes com prazo vencido" alert />
+    </section>}
     <Tabs idPrefix="care" label="Seções do cuidado" accent="var(--care)" value={tab} onChange={id => setTab(id as Tab)} items={tabs.map(([id, name]) => ({ id, label: name }))} />
     <div role="tabpanel" id={`care-panel-${tab}`} aria-labelledby={`care-tab-${tab}`} className="care-tabpanel">
       {tab === "acompanhamentos" && <>
-        {customAvailable && <div className="care-views" role="group" aria-label="Visualização"><button type="button" aria-pressed={view === "custom"} onClick={() => setView("custom")}>Jornadas personalizadas</button><button type="button" aria-pressed={view === "legacy"} onClick={() => setView("legacy")}>Acompanhamento legado</button></div>}
+        {customAvailable && <div className="care-views" role="group" aria-label="Visualização"><button type="button" aria-pressed={view === "custom"} onClick={() => setView("custom")}>Jornadas personalizadas</button><button type="button" aria-pressed={view === "legacy"} onClick={() => setView("legacy")}>Etapas de integração</button></div>}
         {view === "custom" && customAvailable ? customSlot
-          : !legacyJourneys.length ? <p className="muted">Nenhum acompanhamento legado em andamento.</p>
+          : !legacyJourneys.length ? <EmptyState illustration="folhas" title="Tudo em paz por aqui" body="Nenhum acompanhamento em etapas de integração no momento."/>
             : <CareLegacyBoard organizationId={organizationId} currentUserId={currentUserId} assignees={assignees} people={people} journeys={legacyJourneys} tasks={tasks} />}
       </>}
       {tab === "tarefas" && <CareTasks organizationId={organizationId} people={people} tasks={tasks} journeyOptions={journeyOptions} assignees={assignees} currentUserId={currentUserId} truncated={tasksTruncated} today={today} />}
@@ -67,20 +68,20 @@ export function CareWorkspace(props: CareWorkspaceProps) {
 }
 
 function Metric({ icon, count, label, unit, detail, alert }: { icon: ReactNode; count: Count; label: string; unit: string; detail?: string; alert?: boolean }) {
-  return <article className={alert && count.value ? "care-metric is-alert" : "care-metric"} data-unavailable={count.value === null}><i aria-hidden="true">{icon}</i><div><strong>{formatCount(count)}</strong><span>{label}</span><small>{count.value === null ? "Indisponível" : unit}</small>{detail && <small className="care-metric-detail">{detail}</small>}</div></article>;
+  return <article className={alert && count.value ? "care-metric is-alert" : "care-metric"}><i aria-hidden="true">{icon}</i><div><strong>{formatCount(count)}</strong><span>{label}</span><small>{unit}</small>{detail && <small className="care-metric-detail">{detail}</small>}</div></article>;
 }
 
 function History({ canManage, history, tasks, people }: { canManage: boolean; history: CareWorkspaceProps["history"]; tasks: CareTask[]; people: CarePerson[] }) {
   const closed = history.journeys?.filter(item => item.state !== "open") ?? null;
   return <div className="care-history">
     {closed !== null && <section aria-label="Jornadas encerradas"><h3>Jornadas personalizadas encerradas</h3>
-      {closed.length ? <ul className="care-task-rows">{closed.map(item => <li key={item.id} className="care-task-row"><div><b>{item.personName}</b><small>{item.journeyName} · versão {item.version} · parou em “{item.steps.find(step => step.id === item.currentStepId)?.title ?? "etapa removida"}”</small></div><span className="care-state" data-completed={item.state === "completed"}>{closedLabel[item.state as "completed" | "cancelled"]}</span></li>)}</ul> : <p className="muted">Nenhuma jornada encerrada ainda.</p>}
+      {closed.length ? <ul className="care-task-rows">{closed.map(item => <li key={item.id} className="care-task-row"><div><b>{item.personName}</b><small>{item.journeyName} · versão {item.version} · parou em “{item.steps.find(step => step.id === item.currentStepId)?.title ?? "etapa removida"}”</small></div><span className="care-state">{closedLabel[item.state as "completed" | "cancelled"]}</span></li>)}</ul> : <p className="muted">Nenhuma jornada encerrada ainda.</p>}
       {history.truncated && <p className="care-note" role="note">Aparecem as 100 mais recentes.</p>}
       <p className="muted">Concluir uma jornada personalizada não significa integração à igreja.</p>
     </section>}
     {history.journeys === null && canManage && <p className="muted" role="status">Histórico de jornadas indisponível neste momento.</p>}
     <section aria-label="Tarefas encerradas"><h3>Tarefas concluídas e canceladas</h3>
-      {tasks.length ? <ul className="care-task-rows">{tasks.map(task => <li key={task.id} className="care-task-row"><div><b>{task.title}</b><small>{people.find(p => p.id === task.person_id)?.name ?? "Pessoa"}</small></div><span className="care-state" data-completed={task.status === "concluida"}>{task.status === "concluida" ? "Concluída" : "Cancelada"}</span></li>)}</ul> : <p className="muted">Nenhuma tarefa encerrada ainda.</p>}
+      {tasks.length ? <ul className="care-task-rows">{tasks.map(task => <li key={task.id} className="care-task-row"><div><b>{task.title}</b><small>{people.find(p => p.id === task.person_id)?.name ?? "Pessoa"}</small></div><span className="care-state">{task.status === "concluida" ? "Concluída" : "Cancelada"}</span></li>)}</ul> : <p className="muted">Nenhuma tarefa encerrada ainda.</p>}
     </section>
   </div>;
 }
