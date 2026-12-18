@@ -13,7 +13,7 @@ test("ME 01: conta, solicitação, revisão, isolamento e revogação",async({br
  await manager.getByRole("button",{name:"Entrar com segurança"}).click();
  await expect(manager).toHaveURL(/\/area(?:\?|$)/);
  await manager.goto(`/area/membros?org=${alpha}`);
- await expect(manager.getByRole("heading",{name:"Acessos de membros",level:2})).toBeVisible();
+ await expect(manager.getByRole("heading",{name:"Convites e acessos",level:2})).toBeVisible();
  await manager.getByRole("button",{name:"Criar convite válido por 7 dias"}).click();
  const invitation=await manager.locator("code").filter({hasText:"/convite/"}).first().textContent();
  const slug=invitation?.match(/\/convite\/([A-Za-z0-9_-]{22})/)?.[1];

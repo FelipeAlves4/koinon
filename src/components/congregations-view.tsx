@@ -38,5 +38,5 @@ export function CongregationsView({ organizationId, organizationName, churches, 
           <button type="submit" className="button button-secondary button-sm">{c.active ? "Desativar" : "Reativar"}</button></form>
       </article>)}
     </section>}
-    <Link href={`/area/membros?org=${organizationId}`}>Voltar para acessos de membros</Link></div>;
+    <Link href={`/area/membros?org=${organizationId}`}>Voltar para convites e acessos</Link></div>;
 }

@@ -16,7 +16,7 @@ export default async function EmptyScreensFixture({ searchParams }: { searchPara
   const organization = { id: "00000000-0000-4000-8000-000000000001", name: "Comunidade Exemplo" };
   const sede = { id: "00000000-0000-4000-8000-0000000000c1", name: "Sede", city: "Cidade Exemplo", state: "SP", active: true };
   const filled = tela.endsWith("-cheia");
-  return <AreaShellClient module={tela.startsWith("convites") ? "membros" : tela.replace("-cheia", "")} organization={organization} organizations={[organization]} userEmail="pessoa@exemplo.invalid" canAdminister={false}>
+  return <AreaShellClient module={tela.startsWith("convites") ? "membros" : tela.replace("-cheia", "")} organization={organization} organizations={[organization]} userEmail="pessoa@exemplo.invalid" canAdminister={false} canManageMembers>
     {tela.startsWith("congregacoes") ? <CongregationsView organizationId={organization.id} organizationName={organization.name} churches={filled ? [sede] : []} error={false}/>
       : tela.startsWith("convites") ? <MembersView organizationId={organization.id} search="" origin="https://exemplo.invalid" failed={false} churchesError={false} invites={filled ? [{ id: "i1", slug: "convite-sintetico", expires_at: "2099-01-01T12:00:00Z", revoked_at: null }] : []} requests={filled ? [{ id: "r1", identity_id: "u1", requested_name: "Pessoa Sintética", created_at: "2026-12-10T12:00:00Z" }] : []} churches={[sede]} people={[]} accesses={filled ? [{ identity_id: "u2", person_id: "p2", revoked_at: null }] : []} revoked={[]} names={new Map([["p2", "Outra Pessoa Sintética"]])}/>
       : tela === "automacoes" ? <FlowPanel organizationId={organization.id} automations={[]} templates={[]} messages={[]} attempts={[]}/>

@@ -1,5 +1,15 @@
 # Handoff entre agentes
 
+## 2026-12-18 · INTERFACE ACOLHEDORA, ETAPA 4 (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
+
+- **Agente:** Claude Code (Sonnet 5.5). Base: `717c527` (Etapa 3, seção abaixo).
+- **Menu (nomes aprovados pelo usuário):** grupos "Início", "Pessoas e cuidado" (Pessoas, Cuidado Pastoral, Jornadas), "Comunicar" (Avisos, Comunicação, Automações, Connect quando ligado) e "Igreja" (Congregações, Convites e acessos). Os dois últimos grupos de gestão só aparecem com `canManageMembers`, como antes. Destinos e permissões não mudaram.
+- **Renomeado:** "Acessos de membros" -> "Convites e acessos" (menu, título, loading, h2 e `member-experience-auth.spec`); item de menu "Avisos da comunidade" -> "Avisos" (título da página continua "Avisos da comunidade"). "Congregações da igreja" saiu do menu da conta e virou item do menu.
+- **Celular:** a barra inferior segue Início, Pessoas, Cuidado e Mais; "Mais" abre o mesmo menu agrupado.
+- **Testes:** tsc e eslint `src tests` ok; Vitest 368 passam, 2 pulados, `connect-ai.integration` falha (base, Windows); Playwright mobile-navigation, design-system, px05-accessibility, care-unified e dashboard: 69 de 69. Specs autenticados **não rodaram** (member-experience-auth foi editado numa string).
+- **Evidências:** `docs/evidence/interface-acolhedora/etapa-4/{before,after}` (fixture `/visual-test/vazios?tela=convites-cheia`, agora com `canManageMembers`).
+- **Próxima ação:** Etapa 5, revisão final (celular, acessibilidade, testes, capturas).
+
 ## 2026-12-17 · INTERFACE ACOLHEDORA, ETAPA 3 (branch `feat/interface-acolhedora`; sem push, deploy ou merge)
 
 - **Agente:** Claude Code (Sonnet 5.5). Base: `07edafa` (Etapa 2, seção abaixo).
