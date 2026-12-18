@@ -8,6 +8,7 @@ select set_config('request.jwt.claims', json_build_object(
   'sub', :'manager_a_user_id', 'role', 'authenticated',
   'iss', 'http://127.0.0.1:54321/auth/v1', 'aud', 'authenticated')::text, true);
 select set_config('request.jwt.claim.sub', :'manager_a_user_id', true);
+select set_config('flow.weekly_test_org_a', :'org_a', true);
 insert into koinon_whatsapp.evolution_campaign_pilots
   (organization_id,enabled,authorized_by,reason,valid_until)
 values (:'org_a',true,'synthetic-local-test','Disposable local Flow integration test',now()+interval '1 day')
@@ -20,6 +21,32 @@ select public.save_communication_template(null, :'org_a', 'Versículo fictício 
   'Olá, {primeiro_nome}! O Senhor é meu pastor. Salmo 23:1', true) as template_id \gset
 select public.save_person(null, :'org_a', 'Pessoa Fictícia Flow', 'membro', :'congregation_a', '+5511999999999', null, null) as person_id \gset
 select public.set_communication_consent(:'person_id', :'org_a', 'comunicados', true);
+-- The CI fixture has a second synthetic organization. A recipient from it must
+-- never be accepted into a routine scoped to org_a, even for a paused draft.
+do $$
+declare
+  v_org_a uuid := current_setting('flow.weekly_test_org_a')::uuid;
+  v_other_person uuid;
+  v_template uuid;
+  v_rejected boolean := false;
+begin
+  select id into v_other_person from public.people
+    where organization_id <> v_org_a order by id limit 1;
+  if v_other_person is null then
+    raise notice 'cross-organization check skipped: fixture has one organization';
+    return;
+  end if;
+  select id into v_template from public.communication_templates
+    where organization_id=v_org_a and name='Versículo fictício Salmo 23';
+  begin
+    perform public.save_weekly_flow_automation(null,v_org_a,'Rotina cross-tenant inválida',
+      v_template,'comunicados',0,'09:00',array[v_other_person],null,false);
+  exception when others then
+    if sqlerrm <> 'recipient is not eligible' then raise; end if;
+    v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'cross-organization recipient unexpectedly accepted'; end if;
+end $$;
 select public.save_weekly_flow_automation(null::uuid, :'org_a'::uuid, 'Salmo 23 semanal fictício',
   :'template_id'::uuid, 'comunicados', 0::smallint, '09:00'::time,
   array[:'person_id'::uuid], :'channel_id'::uuid, false) as automation_id \gset
