@@ -8,14 +8,14 @@ select set_config('request.jwt.claims', json_build_object(
   'sub', :'manager_a_user_id', 'role', 'authenticated',
   'iss', 'http://127.0.0.1:54321/auth/v1', 'aud', 'authenticated')::text, true);
 select set_config('request.jwt.claim.sub', :'manager_a_user_id', true);
-insert into public.whatsapp_channels
-  (organization_id,provider,external_instance_id,state,simulated,connected_phone)
-values (:'org_a','evolution','ci-weekly-flow','connected',false,'5511990000099')
-returning id as channel_id \gset
 insert into koinon_whatsapp.evolution_campaign_pilots
   (organization_id,enabled,authorized_by,reason,valid_until)
 values (:'org_a',true,'synthetic-local-test','Disposable local Flow integration test',now()+interval '1 day')
 on conflict (organization_id) do update set enabled=true,valid_until=excluded.valid_until;
+insert into public.whatsapp_channels
+  (organization_id,provider,external_instance_id,state,simulated,connected_phone)
+values (:'org_a','evolution','ci-weekly-flow','connected',false,'5511990000099')
+returning id as channel_id \gset
 select public.save_communication_template(null, :'org_a', 'Versículo fictício Salmo 23', 'boas-vindas',
   'Olá, {primeiro_nome}! O Senhor é meu pastor. Salmo 23:1', true) as template_id \gset
 select public.save_person(null, :'org_a', 'Pessoa Fictícia Flow', 'membro', :'congregation_a', '+5511999999999', null, null) as person_id \gset
