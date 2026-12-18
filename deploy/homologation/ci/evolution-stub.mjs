@@ -23,7 +23,7 @@ http.createServer((req, res) => {
   if (url.pathname.startsWith("/__")) {   // controle do CI: só pelo loopback do próprio contêiner
     if (!local) return send(res, 404, {});
     if (url.pathname === "/__seen") return send(res, 200, seen);
-    if (url.pathname === "/__campaign_seen") return send(res, 200, { asyncMarkerRequests, weeklyMarkerRequests });
+    if (url.pathname === "/__campaign_seen") return send(res, 200, { asyncMarkerRequests, ...(WEEKLY_MARKER ? { weeklyMarkerRequests } : {}) });
     if (url.pathname === "/__fire") {
       if (!hook) return send(res, 409, { error: "sem webhook registrado" });
       const bad = url.searchParams.get("bad") === "1";
