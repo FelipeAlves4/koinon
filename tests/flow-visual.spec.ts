@@ -69,6 +69,14 @@ test.describe("Automações do gestor (dados sintéticos)", () => {
     await page.getByRole("tab", {name: "Próximas mensagens"}).click();
     await expect(page.getByRole("tabpanel")).toContainText("Via WhatsApp Evolution; só sai com o envio liberado");
     await page.getByRole("tab", {name: "Histórico"}).click();
+    const occurrences = page.getByRole("region", {name: "Ocorrências da rotina semanal"});
+    await expect(occurrences).toContainText("Aguardando");
+    await expect(occurrences).toContainText("o piloto Evolution da organização não está autorizado");
+    await expect(occurrences).toContainText("Não enviada (perdida)");
+    await expect(occurrences).toContainText("Esta ocorrência não será enviada depois; a rotina segue na próxima semana");
+    await expect(occurrences).toContainText("1 mensagem(ns) entraram na fila");
+    await page.setViewportSize({width: 390, height: 900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.getByRole("tabpanel")).toContainText("Aceita pelo provedor (entrega não confirmada)");
     await expect(page.getByRole("tabpanel")).toContainText("Via WhatsApp Evolution");
   });

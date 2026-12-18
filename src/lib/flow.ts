@@ -77,3 +77,31 @@ export function summarizeFlowMessages(messages: ReadonlyArray<{ status: FlowStat
     falhou: count(["falhou", "resultado_incerto"])
   };
 }
+
+/** Tolerância da rotina semanal: a ocorrência pode ser preparada até 1 hora depois do horário (igual a `flow_weekly_late_after()` no SQL). */
+export const flowWeeklyGraceMinutes = 60;
+
+export const flowOccurrenceOutcomes = ["aguardando", "preparada", "perdida", "sem_destinatarios", "sem_elegiveis", "cancelada"] as const;
+export type FlowOccurrenceOutcome = (typeof flowOccurrenceOutcomes)[number];
+export type FlowOccurrence = { id: string; automation_id: string; occurrence_at: string; outcome: FlowOccurrenceOutcome; reason: string | null; queued_count: number | null };
+
+const occurrenceCause: Record<string, string> = {
+  canal_indisponivel: "o canal Evolution está desconectado, pausado ou sem telefone",
+  piloto_indisponivel: "o piloto Evolution da organização não está autorizado",
+  organizacao_inativa: "a organização não está ativa",
+  modelo_inativo: "o modelo de mensagem está inativo",
+  atrasada: "a rotina não foi processada no horário (por exemplo, o agendador estava parado)"
+};
+
+/** Resultado de uma ocorrência da rotina semanal em linguagem do gestor. Nunca promete envio. */
+export function flowOccurrenceResult(outcome: FlowOccurrenceOutcome, reason: string | null, queued: number | null) {
+  const cause = reason ? occurrenceCause[reason] : undefined;
+  switch (outcome) {
+    case "aguardando": return { tone: "warning", title: "Aguardando", detail: `Ainda não saiu: ${cause ?? "algo impede o envio"}. A rotina tenta a cada minuto até ${flowWeeklyGraceMinutes} minutos depois do horário; depois disso a ocorrência é perdida.` };
+    case "preparada": return { tone: "neutral", title: "Preparada para envio", detail: `${queued ?? 0} mensagem(ns) entraram na fila. Acompanhe cada uma no Histórico: só "Enviada" ou "Entregue" confirmam a saída.` };
+    case "perdida": return { tone: "danger", title: "Não enviada (perdida)", detail: `Passou mais de ${flowWeeklyGraceMinutes} minutos do horário e ${cause ?? "a mensagem não pôde ser preparada"}. Esta ocorrência não será enviada depois; a rotina segue na próxima semana. Se ainda quiser avisar, use a Central de disparos em Comunicação.` };
+    case "sem_destinatarios": return { tone: "warning", title: "Sem destinatários", detail: "A rotina não tem pessoas selecionadas. Nada foi preparado." };
+    case "sem_elegiveis": return { tone: "warning", title: "Ninguém elegível", detail: "No horário, nenhum destinatário tinha consentimento e telefone válidos. Nada foi preparado." };
+    case "cancelada": return { tone: "neutral", title: "Cancelada", detail: "A rotina foi pausada ou editada antes do envio." };
+  }
+}

@@ -8,7 +8,7 @@ import { PeoplePanel, type Congregation, type Person } from "@/components/people
 import { getAreaContext } from "@/lib/area-data";
 import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearchParams } from "@/lib/people-list";
 import { createClient } from "@/lib/supabase/server";
-import { consentPurposes } from "@/lib/flow";
+import { consentPurposes, type FlowOccurrence } from "@/lib/flow";
 import { JourneyInstances } from "@/components/journey-instances";
 import { businessToday } from "@/lib/area-dashboard";
 import { getJourneyAssignees, getJourneyDefinitions, getJourneyInstances, journeyLimit } from "@/lib/care-journeys";
@@ -104,11 +104,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (module === "automacoes") {
     const s = await createClient();
-    const [automations, templates, messages, attempts, recipientRows, channelStatus, channels, ...eligibleLists] = await Promise.all([
+    const [automations, templates, messages, attempts, occurrences, recipientRows, channelStatus, channels, ...eligibleLists] = await Promise.all([
       s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at,weekly_day,weekly_channel_id").eq("organization_id", context.organization.id).is("archived_at", null).order("updated_at", { ascending: false }),
       s.from("communication_templates").select("id,name,purpose,body,active").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
       s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,provider,attempts,last_error,created_at").eq("organization_id", context.organization.id).not("automation_id", "is", null).order("scheduled_at", { ascending: true }).limit(80),
       s.from("communication_delivery_attempts").select("id,outbox_id,outcome,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false }).limit(200),
+      s.from("communication_automation_occurrences").select("id,automation_id,occurrence_at,outcome,reason,queued_count").eq("organization_id", context.organization.id).order("occurrence_at", { ascending: false }).limit(40),
       s.from("communication_automation_recipients").select("automation_id,person_id").eq("organization_id", context.organization.id),
       s.rpc("flow_weekly_channel_authorized", { p_organization_id: context.organization.id }),
       s.from("whatsapp_channels").select("id,external_instance_id").eq("organization_id", context.organization.id).eq("provider", "evolution").eq("state", "connected").eq("sending_paused", false),
@@ -119,7 +120,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const recipientIds = new Map<string, string[]>();
     for (const row of recipientRows.data ?? []) recipientIds.set(row.automation_id, [...(recipientIds.get(row.automation_id) ?? []), row.person_id]);
     const flowAutomations = (automations.data ?? []).map(item => ({ ...item, recipient_ids: recipientIds.get(item.id) ?? [] })) as FlowAutomation[];
-    return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={flowAutomations} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} recipientsByPurpose={recipientsByPurpose} channelAuthorized={channelStatus.data === true} channels={(channels.data ?? []) as { id: string; external_instance_id: string }[]} scheduleReferenceTime={new Date().toISOString()} /></AreaShell>;
+    return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={flowAutomations} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} occurrences={(occurrences.error ? [] : occurrences.data ?? []) as FlowOccurrence[]} recipientsByPurpose={recipientsByPurpose} channelAuthorized={channelStatus.data === true} channels={(channels.data ?? []) as { id: string; external_instance_id: string }[]} scheduleReferenceTime={new Date().toISOString()} /></AreaShell>;
   }
   const labels: Record<string, string> = { agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
   return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Em breve" body="Este recurso ainda não está disponível para a sua igreja." /></AreaShell>;

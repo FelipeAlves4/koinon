@@ -69,8 +69,8 @@ Não executado por este agente; são passos para o operador.
 
 ## 4. Recomendações, em ordem
 
-1. **Registrar ocorrência pulada** (adaptação pequena, migration aditiva): quando `flow_prepare_weekly_due` pular por canal desconectado, pausado, piloto desligado ou modelo inativo, gravar uma tentativa/auditoria com o motivo e mostrar "Não saiu: canal desconectado" no Histórico. Inspiração: `registrarAdiamento` e `fraseDaFalhaDeCanal`, só como ideia.
-2. **Limite de atraso da ocorrência** (adaptação pequena): se `now() - next_run_at` passar de, por exemplo, 2 horas, pular a ocorrência com motivo e avançar `next_run_at`, em vez de enviar o "versículo de domingo" na quarta.
+1. **Registrar ocorrência pulada** (feito na branch `fix/flow-weekly-occurrence-results`, migration `20261229150000`; ver `weekly-verse-automation-mvp.md`): quando `flow_prepare_weekly_due` pular por canal desconectado, pausado, piloto desligado ou modelo inativo, gravar uma tentativa/auditoria com o motivo e mostrar "Não saiu: canal desconectado" no Histórico. Inspiração: `registrarAdiamento` e `fraseDaFalhaDeCanal`, só como ideia.
+2. **Limite de atraso da ocorrência** (feito na mesma branch, tolerância de 1 hora): se `now() - next_run_at` passar de, por exemplo, 2 horas, pular a ocorrência com motivo e avançar `next_run_at`, em vez de enviar o "versículo de domingo" na quarta.
 3. **Aniversário** (trabalho futuro, depende de produto): `birth_date` em `people` (dado pessoal: passa por `koinon-security`), gatilho `aniversario` com hora local da igreja, chave de idempotência com o **ano celebrado**, regra de 29/02. O desenho do Deskcomm (`aniversario-do-contato.ts`) é a melhor referência; reimplementar em SQL/pg_cron, sem copiar.
 4. **Recorrência além da semanal** (trabalho futuro): só se a igreja pedir (quinzenal, mensal).
 5. **Aviso de falha na Central** (trabalho futuro): agrupar falhas de um mesmo canal numa janela, como o Deskcomm faz.

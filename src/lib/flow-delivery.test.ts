@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowIsOverdue, flowMessageDeliveryNote, flowProviderLabel, flowStatuses, flowStatusLabel, flowWeeklyNotice, summarizeFlowMessages } from "./flow";
+import { flowIsOverdue, flowMessageDeliveryNote, flowOccurrenceResult, flowWeeklyGraceMinutes, flowProviderLabel, flowStatuses, flowStatusLabel, flowWeeklyNotice, summarizeFlowMessages } from "./flow";
 
 describe("Flow delivery clarity", () => {
   it("labels the weekly routine by its Evolution channel, not by the stored simulated provider", () => {
@@ -44,5 +44,18 @@ describe("Flow delivery clarity", () => {
     expect(flowIsOverdue("2027-01-12T13:00:00Z", "2027-01-12T13:06:00Z")).toBe(true);
     expect(flowMessageDeliveryNote("evolution", true, true)).toMatch(/Atrasada/);
     expect(flowMessageDeliveryNote("simulado", true, true)).toMatch(/não será enviada/);
+  });
+
+  it("explains every weekly occurrence result without promising delivery", () => {
+    const lost = flowOccurrenceResult("perdida", "canal_indisponivel", 0);
+    expect(lost.title).toMatch(/perdida/);
+    expect(lost.detail).toMatch(/não será enviada depois/);
+    expect(lost.detail).toMatch(/próxima semana/);
+    expect(lost.detail).toContain(`${flowWeeklyGraceMinutes} minutos`);
+    expect(flowOccurrenceResult("aguardando", "piloto_indisponivel", null).detail).toMatch(/piloto Evolution/);
+    expect(flowOccurrenceResult("preparada", null, 3).detail).toMatch(/3 mensagem/);
+    expect(flowOccurrenceResult("preparada", null, 3).detail).toMatch(/só "Enviada" ou "Entregue" confirmam/);
+    expect(flowOccurrenceResult("sem_elegiveis", null, 0).detail).toMatch(/Nada foi preparado/);
+    expect(flowOccurrenceResult("cancelada", "rotina_alterada", null).title).toBe("Cancelada");
   });
 });
