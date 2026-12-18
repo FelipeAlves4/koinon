@@ -23,14 +23,14 @@ describe("quadro legado", () => {
   it("still lets the user take the follow-up when the team list is unavailable", () => expect(render(null)).toContain("Atribuir a mim"));
   it("has exactly one filter bar and no page heading or global indicators", () => {
     const html = render(null);
-    expect(html.match(/Filtros do acompanhamento legado/g)).toHaveLength(1);
+    expect(html.match(/Filtros das etapas de integração/g)).toHaveLength(1);
     expect(html).not.toContain("care-heading");
     expect(html).not.toContain("Indicadores de cuidado");
   });
   it("does not invent a task priority when there is no pending task", () => expect(render(null)).not.toContain("Prioridade média"));
   it("shows the integration rate only here and names it legacy", () => {
     const html = render(null, [journey, integrated]);
-    expect(html).toContain("Taxa de integração do acompanhamento legado");
+    expect(html).toContain("Taxa de integração das etapas de integração");
     expect(html).toContain("50%");
   });
 });

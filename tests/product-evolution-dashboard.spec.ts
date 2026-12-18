@@ -27,7 +27,8 @@ test("dashboard sintético em quatro tamanhos e estados reais de interface", asy
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/visual-test/dashboard");
-    await expect(page.getByRole("heading", { name: "O que precisa de atenção" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^(Bom dia|Boa tarde|Boa noite)!$/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Quem precisa de você hoje" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Minhas prioridades" })).toBeVisible();
     await expect(page.getByText("Retornar contato de exemplo").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Connect" })).toHaveCount(0);
@@ -35,7 +36,10 @@ test("dashboard sintético em quatro tamanhos e estados reais de interface", asy
     await page.screenshot({ path: join(evidenceDir, `dashboard-${viewport.name}.png`) });
   }
   await page.goto("/visual-test/dashboard?state=empty");
-  await expect(page.getByText("Sem tarefas atribuídas")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tudo em paz por aqui" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Primeiros passos" })).toBeVisible();
+  await expect(page.locator(".work-metric")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Minhas prioridades" })).toHaveCount(0);
   await page.screenshot({ path: join(evidenceDir, "dashboard-empty-mobile.png") });
   await page.goto("/visual-test/dashboard?state=error");
   await expect(page.getByRole("alert")).toContainText("Parte dos indicadores está indisponível");

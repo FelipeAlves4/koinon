@@ -1,5 +1,12 @@
 /* Automações — visual hierarchy and state semantics, scoped to the module. */
 .flow-page { display: grid; gap: 20px; }
+.flow-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.flow-recipient-picker { max-height: 300px; overflow: hidden; }
+.flow-recipient-picker>div { display: grid; max-height: 190px; overflow-y: auto; gap: 2px; }
+.flow-recipient-picker label { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 7px; border-radius: 5px; }
+.flow-recipient-picker label:hover { background: #eef5ef; }
+.flow-recipient-picker input { width: 18px; height: 18px; flex: none; }
+.flow-next-run { margin: 0; padding: 9px 11px; color: #244b40; background: #edf4f0; border-radius: 6px; font-size: 13px; }
 .area-shell .flow-page .flow-heading { align-items: center; }
 .area-shell.area-shell .flow-page .flow-heading h2 { font-family: var(--font-editorial); font-weight: 450; font-size: clamp(30px, 3vw, 43px); margin: 0 0 8px; line-height: 1.1; letter-spacing: -.035em; }
 .flow-page .flow-heading p { display: block; font-size: 14px; max-width: 56ch; }

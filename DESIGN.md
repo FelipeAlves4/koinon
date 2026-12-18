@@ -121,7 +121,7 @@ Barra inferior de 4 destinos (Início, Pessoas, Cuidado, Mais) com menu completo
 ## Redesign Salmo23 (2026-12, branch `design/salmo23-unslop`)
 
 - **Linha dourada:** assinatura visual das jornadas de cuidado (`JourneyThread`, `src/components/journey-thread.tsx`). Só aparece com etapa real; jornadas personalizadas não a mostram.
-- **Gestor, Visão geral:** o foco é "Acompanhar hoje" (pessoa, etapa, prazo, responsável); os indicadores viram uma lista compacta ("A comunidade em números") e continuam links. Painéis sem cartões, separados por espaço e filetes.
+- **Gestor, Visão geral:** o foco é "Acompanhar hoje" (pessoa, etapa, prazo, responsável); os indicadores viram uma lista compacta ("A comunidade em números") e continuam links. Desde a interface acolhedora (2026-12-17), os painéis são cartões brancos com borda suave sobre Ivory (`docs/superpowers/specs/2026-12-17-interface-acolhedora-design.md`).
 - **Home do membro:** saudação pelo horário de Brasília e nome ("Bom dia, Rodrigo") com a data em segundo plano; o versículo do dia é o único bloco escuro. Só dados reais; sem eventos ou jornada inventados.
 - **Camada de estilo:** `src/app/salmo23-refresh.css`, carregada por último, com seletores `body ...` (sem `!important`). Detalhes e evidências em `docs/evidence/salmo23-unslop/`.
 - Proposta tipográfica comparada (A, B, C): `docs/design/proposals/salmo23-direcao-tipografica.html`.

@@ -35,3 +35,13 @@
 .members-page .button{white-space:normal;text-align:center}
 @media(max-width:800px){.members-invite-grid{grid-template-columns:minmax(0,1fr)}.members-qr-panel{justify-items:center}}
 @media(max-width:480px){.members-page{gap:16px}.members-section-heading form,.members-section-heading .button{width:100%}.members-invite-list li{grid-template-columns:minmax(0,1fr)}.members-invite-list li form,.members-invite-list li .button{width:100%}.members-search-controls{flex-direction:column;align-items:stretch}.members-search-controls .button{width:100%}.members-access-row form,.members-access-row .button{width:100%}}
+/* Etapa 3: formulários agrupados, "Saiba mais" e pedidos. */
+.members-more summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:#176653;font-weight:600}
+.members-request{display:grid;gap:8px;justify-items:start;border-top:1px solid #dce4dc;padding:16px 0 0;min-width:0}
+.members-request details{width:100%}
+.congregation-form{display:grid;gap:14px;max-width:480px;width:100%}
+.congregation-form label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-weight:600;font-size:.875rem;min-width:0}
+.congregation-form .field{width:100%;min-width:0}
+.congregation-form .button{justify-self:start}
+.congregation-place{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:end}
+@media(max-width:480px){.congregation-form .button{justify-self:stretch}}

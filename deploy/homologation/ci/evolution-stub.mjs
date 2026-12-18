@@ -7,9 +7,11 @@ import http from "node:http";
 const ORIGIN = process.env.STUB_ORIGIN;
 const KEY = process.env.STUB_KEY;
 const ASYNC_MARKER = process.env.STUB_ASYNC_MARKER;
+const WEEKLY_MARKER = process.env.STUB_WEEKLY_MARKER;
 if (!ORIGIN || !KEY) { console.error("STUB_ORIGIN e STUB_KEY são obrigatórios"); process.exit(2); }
 const seen = [];
 let asyncMarkerRequests = 0;
+let weeklyMarkerRequests = 0;
 let sendSequence = 0;
 let hook = null;
 
@@ -21,7 +23,7 @@ http.createServer((req, res) => {
   if (url.pathname.startsWith("/__")) {   // controle do CI: só pelo loopback do próprio contêiner
     if (!local) return send(res, 404, {});
     if (url.pathname === "/__seen") return send(res, 200, seen);
-    if (url.pathname === "/__campaign_seen") return send(res, 200, { asyncMarkerRequests });
+    if (url.pathname === "/__campaign_seen") return send(res, 200, { asyncMarkerRequests, ...(WEEKLY_MARKER ? { weeklyMarkerRequests } : {}) });
     if (url.pathname === "/__fire") {
       if (!hook) return send(res, 409, { error: "sem webhook registrado" });
       const bad = url.searchParams.get("bad") === "1";
@@ -52,6 +54,9 @@ http.createServer((req, res) => {
       try { body = JSON.parse(Buffer.concat(chunks).toString()); } catch { body = null; }
       if (ASYNC_MARKER && typeof body?.text === "string" && body.text.includes(ASYNC_MARKER)) {
         asyncMarkerRequests += 1;
+      }
+      if (WEEKLY_MARKER && typeof body?.text === "string" && body.text.includes(WEEKLY_MARKER)) {
+        weeklyMarkerRequests += 1;
       }
       sendSequence += 1;
       return send(res, 201, { key: { id: `STUB-${sendSequence}` }, status: "PENDING" });

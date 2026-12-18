@@ -12,23 +12,23 @@ test("só legado: abre no quadro legado e conta cada pessoa uma vez", async ({ p
   await page.goto("/visual-test/cuidado?cenario=legado");
   await expect(page.getByRole("heading", { level: 2, name: "Cuidado pastoral" })).toHaveCount(1);
   await expect(people(page)).toContainText("2");
-  await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Acompanhamento legado" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "Kanban de integração das etapas de integração" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Etapas de integração" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("só personalizadas: abre nas jornadas e o legado fica à escolha", async ({ page }) => {
   await page.goto("/visual-test/cuidado?cenario=personalizado");
   await expect(people(page)).toContainText("2");
   await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Acompanhamento legado" }).click();
-  await expect(page.getByText("Nenhum acompanhamento legado em andamento.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kanban de integração das etapas de integração" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Etapas de integração" }).click();
+  await expect(page.getByText("Nenhum acompanhamento em etapas de integração no momento.")).toBeVisible();
 });
 
 test("ambos: soma pessoas únicas e detalha a origem", async ({ page }) => {
   await page.goto("/visual-test/cuidado?cenario=ambos");
   await expect(people(page)).toContainText("3");
-  await expect(people(page)).toContainText("2 em jornadas personalizadas · 1 no acompanhamento legado · 0 nos dois");
+  await expect(people(page)).toContainText("2 em jornadas personalizadas · 1 nas etapas de integração · 0 nos dois");
 });
 
 test("mesma pessoa nos dois acompanhamentos conta uma vez", async ({ page }) => {
@@ -104,7 +104,7 @@ for (const [width, name] of [[320, "320"], [375, "mobile"], [768, "768"], [1280,
       if (width === 375 || width === 1280) await page.screenshot({ path: join(evidenceDir, `${aba}-${name}.png`), fullPage: true });
     }
     await page.goto("/visual-test/cuidado?cenario=ambos&visao=legado");
-    await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Kanban de integração das etapas de integração" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (width === 375 || width === 1280) {
       await page.screenshot({ path: join(evidenceDir, `legado-${name}.png`), fullPage: true });
@@ -127,9 +127,9 @@ test("filtros do legado no celular abrem e recolhem junto ao botão", async ({ p
 
 test("a visão e a aba escolhidas sobrevivem ao recarregamento", async ({ page }) => {
   await page.goto("/visual-test/cuidado?cenario=ambos");
-  await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+  await page.getByRole("button", { name: "Etapas de integração" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Acompanhamento legado" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Etapas de integração" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("tab", { name: "Tarefas" }).click();
   await page.reload();
   await expect(page.getByRole("tab", { name: "Tarefas" })).toHaveAttribute("aria-selected", "true");
@@ -153,7 +153,7 @@ test("a URL guarda a organização ativa e não abre o que a pessoa não pode ve
   await page.goto("/visual-test/cuidado?cenario=ambos&org=00000000-0000-4000-8000-000000000001");
   await page.getByRole("tab", { name: "Tarefas" }).click();
   await page.getByRole("tab", { name: "Acompanhamentos" }).click();
-  await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+  await page.getByRole("button", { name: "Etapas de integração" }).click();
   const url = new URL(page.url());
   expect(url.searchParams.get("org")).toBe("00000000-0000-4000-8000-000000000001");
   expect(url.searchParams.get("cenario")).toBe("ambos");
@@ -163,5 +163,5 @@ test("a URL guarda a organização ativa e não abre o que a pessoa não pode ve
   await page.goto("/visual-test/cuidado?cenario=ambos&papel=equipe&visao=personalizada");
   await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Visualização" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Kanban de integração do acompanhamento legado" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kanban de integração das etapas de integração" })).toBeVisible();
 });

@@ -155,7 +155,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.screenshot({ path: info.outputPath("people-filtered.png"), caret: "initial" });
     await page.getByRole("searchbox", { name: "Buscar por nome" }).fill("Pessoa inexistente");
     await page.getByRole("button", { name: "Aplicar" }).click();
-    await expect(page.getByText("Nenhum resultado para estes filtros")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ninguém encontrado" })).toBeVisible();
     await page.screenshot({ path: info.outputPath("people-empty.png"), caret: "initial" });
     await page.getByRole("link", { name: "Limpar filtros" }).first().click();
     await expect(page.locator(".people-v2-table tbody tr")).toHaveCount(10);
@@ -323,7 +323,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await login(page, "manager-beta@koinon.invalid");
     await page.goto(`/area/cuidado?org=${beta}`);
     // Custom journeys are the main view now; the legacy board is one explicit choice away.
-    await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+    await page.getByRole("button", { name: "Etapas de integração" }).click();
     const board = page.getByRole("region", { name: "Kanban de integração" });
     const card = board.getByRole("article").filter({ hasText: "Visitante Beta Um" });
     const owner = card.getByRole("combobox", { name: "Responsável por Visitante Beta Um" });
@@ -427,7 +427,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await page.goto(`/area/cuidado?org=${beta}`);
     const people = page.getByRole("region", { name: "Indicadores de cuidado" }).locator("article").filter({ hasText: "Pessoas em acompanhamento" });
     const total = Number(await people.locator("strong").innerText());
-    const [, custom, legacy, both] = (await people.innerText()).match(/(\d+) em jornadas personalizadas · (\d+) no acompanhamento legado · (\d+) nos dois/)!.map(Number);
+    const [, custom, legacy, both] = (await people.innerText()).match(/(\d+) em jornadas personalizadas · (\d+) nas etapas de integração · (\d+) nos dois/)!.map(Number);
     // "Visitante Beta Um" is in both engines and must count once.
     expect(both).toBeGreaterThanOrEqual(1);
     expect(custom).toBeGreaterThanOrEqual(2);
@@ -437,13 +437,13 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
 
     await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Kanban de integração" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Acompanhamento legado" }).click();
+    await page.getByRole("button", { name: "Etapas de integração" }).click();
     const board = page.getByRole("region", { name: "Kanban de integração" });
     await expect(board.getByRole("article").filter({ hasText: "Visitante Beta Um" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Jornadas personalizadas" })).toHaveCount(0);
-    await expect(page.getByText("Taxa de integração do acompanhamento legado")).toBeVisible();
+    await expect(page.getByText("Taxa de integração das etapas de integração")).toBeVisible();
     await page.getByRole("button", { name: "Jornadas personalizadas", exact: true }).click();
-    await expect(page.getByText("Taxa de integração do acompanhamento legado")).toHaveCount(0);
+    await expect(page.getByText("Taxa de integração das etapas de integração")).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Tarefas" }).click();
     await expect(page.getByRole("region", { name: "Tarefas de cuidado" })).toContainText("Acompanhamento sintético Beta");
@@ -464,7 +464,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
       await dialog.getByRole("combobox", { name: "Pessoa" }).selectOption({ label: "Visitante Beta Um" });
       await expect(journey).toBeEnabled();
       const labels = await journey.locator("option").allInnerTexts();
-      expect(labels.some(label => /Visitante Beta Um — Legado/.test(label))).toBe(true);
+      expect(labels.some(label => /Visitante Beta Um — Integração/.test(label))).toBe(true);
       await journey.selectOption({ label: labels.find(label => /Visitante Beta Um — Acolhimento Beta · etapa/.test(label))! });
       await dialog.getByRole("textbox", { name: "Título" }).fill(title);
       await dialog.getByRole("button", { name: "Criar tarefa" }).click();
@@ -511,7 +511,7 @@ test.describe("Fase 03B.3 autenticada com dados sintéticos", () => {
     await expect(page.locator(".area-header-context strong")).toHaveText("Comunidade Alfa Sintética");
     const people = page.getByRole("region", { name: "Indicadores de cuidado" }).locator("article").filter({ hasText: "Pessoas em acompanhamento" });
     await expect(people.locator("strong")).toHaveText("1");
-    await expect(people).toContainText("0 em jornadas personalizadas · 1 no acompanhamento legado · 0 nos dois");
+    await expect(people).toContainText("0 em jornadas personalizadas · 1 nas etapas de integração · 0 nos dois");
     await expect(page.getByRole("region", { name: "Kanban de integração" }).getByRole("article").filter({ hasText: "Visitante Alfa Um" })).toBeVisible();
     await page.getByRole("tab", { name: "Tarefas" }).click();
     await expect(page.getByRole("region", { name: "Tarefas de cuidado" })).toContainText("Acompanhamento sintético Alfa");

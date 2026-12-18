@@ -31,7 +31,7 @@ describe("care workspace", () => {
     expect(html).toContain("Pessoas em acompanhamento");
     expect(html).toMatch(/Pessoas em acompanhamento<\/span><small>pessoas únicas/);
     expect(html).toContain("2 em jornadas personalizadas");
-    expect(html).toContain("1 no acompanhamento legado");
+    expect(html).toContain("1 nas etapas de integração");
     expect(html).toContain("1 nos dois");
   });
   it("shows a dash for unavailable counts, never zero", () => {
@@ -55,7 +55,7 @@ describe("care workspace", () => {
   it("lets the user choose the view", () => {
     const html = render();
     expect(html).toContain('aria-label="Visualização"');
-    expect(html).toContain("Acompanhamento legado");
+    expect(html).toContain("Etapas de integração");
   });
   it("gives non managers the legacy view only, without custom history", () => {
     const html = render({ canManage: false, customSlot: null, history: { journeys: null, truncated: false } });

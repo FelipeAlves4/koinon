@@ -3,11 +3,12 @@ import { CareWorkspace } from "@/components/care-workspace";
 import { careStages, type CareJourney, type CarePerson, type CareTask } from "@/components/care-types";
 import { careOverview, visitorsInLast30Days } from "@/domain/care-overview";
 import { stepPosition } from "@/domain/care-journey";
-import { FlowPanel, type FlowAttempt, type FlowAutomation, type FlowMessage, type FlowTemplate } from "@/components/flow-panel";
+import { FlowPanel, type FlowAttempt, type FlowAutomation, type FlowMessage, type FlowTemplate, type FlowRecipient } from "@/components/flow-panel";
 import { PeoplePanel, type Congregation, type Person } from "@/components/people-panel";
 import { getAreaContext } from "@/lib/area-data";
 import { canManagePeople, parsePeopleFilters, PEOPLE_PAGE_SIZE, type PeopleSearchParams } from "@/lib/people-list";
 import { createClient } from "@/lib/supabase/server";
+import { consentPurposes } from "@/lib/flow";
 import { JourneyInstances } from "@/components/journey-instances";
 import { businessToday } from "@/lib/area-dashboard";
 import { getJourneyAssignees, getJourneyDefinitions, getJourneyInstances, journeyLimit } from "@/lib/care-journeys";
@@ -86,7 +87,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     });
     const personName = (id: string, fallback?: string) => carePeople.find(item => item.id === id)?.name ?? fallback ?? "Pessoa";
     const journeyOptions = [
-      ...careJourneys.map(item => ({ id: item.id, personId: item.person_id, label: `${personName(item.person_id)} — Legado · ${careStages.find(([id]) => id === item.stage)?.[1] ?? item.stage}` })),
+      ...careJourneys.map(item => ({ id: item.id, personId: item.person_id, label: `${personName(item.person_id)} — Integração · ${careStages.find(([id]) => id === item.stage)?.[1] ?? item.stage}` })),
       ...(manage ? (open ?? []).map(item => { const at = stepPosition(item.steps, item.currentStepId); return { id: item.id, personId: item.personId, label: `${item.personName} — ${item.journeyName} · etapa ${at.position} de ${at.total}: ${at.step?.title ?? ""}` }; }) : []),
     ];
     const pendingRows = (pendingTasks.data ?? []) as CareTask[], closedRows = (closedTasks.data ?? []) as CareTask[];
@@ -103,18 +104,23 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (module === "automacoes") {
     const s = await createClient();
-    const [automations, templates, messages, attempts] = await Promise.all([
-      s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at").eq("organization_id", context.organization.id).is("archived_at", null).order("updated_at", { ascending: false }),
+    const [automations, templates, messages, attempts, recipientRows, channelStatus, channels, ...eligibleLists] = await Promise.all([
+      s.from("communication_automations").select("id,name,trigger_type,recipient_status,template_id,consent_purpose,delay_minutes,send_time,scheduled_at,next_run_at,active,provider,updated_at,weekly_day,weekly_channel_id").eq("organization_id", context.organization.id).is("archived_at", null).order("updated_at", { ascending: false }),
       s.from("communication_templates").select("id,name,purpose,body,active").eq("organization_id", context.organization.id).order("updated_at", { ascending: false }),
       s.from("communication_outbox").select("id,automation_id,person_id,rendered_body,scheduled_at,status,attempts,last_error,created_at").eq("organization_id", context.organization.id).not("automation_id", "is", null).order("scheduled_at", { ascending: true }).limit(80),
       s.from("communication_delivery_attempts").select("id,outbox_id,outcome,created_at").eq("organization_id", context.organization.id).order("created_at", { ascending: false }).limit(200),
+      s.from("communication_automation_recipients").select("automation_id,person_id").eq("organization_id", context.organization.id),
+      s.rpc("flow_weekly_channel_authorized", { p_organization_id: context.organization.id }),
+      s.from("whatsapp_channels").select("id,external_instance_id").eq("organization_id", context.organization.id).eq("provider", "evolution").eq("state", "connected").eq("sending_paused", false),
+      ...consentPurposes.map(purpose => s.rpc("list_flow_weekly_recipients", { p_organization_id: context.organization.id, p_purpose: purpose })),
     ]);
-    if (automations.error || templates.error || messages.error || attempts.error) {
-      console.error("flow load failed", automations.error?.code, templates.error?.code, messages.error?.code, attempts.error?.code);
-      return <AreaShell context={context} module={module}><EmptyState title="Automações indisponíveis" body="Não foi possível carregar as automações. Tente novamente em alguns minutos. Se continuar, peça ao gestor da sua igreja para conferir seu acesso." /></AreaShell>;
-    }
-    return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={(automations.data ?? []) as FlowAutomation[]} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} /></AreaShell>;
+    if (automations.error || templates.error || messages.error || attempts.error || recipientRows.error || channels.error || eligibleLists.some(item => item.error)) return <AreaShell context={context} module={module}><EmptyState title="Koinon Flow indisponível" body="Não foi possível carregar as automações. Tente novamente ou peça ao gestor para conferir seu acesso." /></AreaShell>;
+    const recipientsByPurpose = Object.fromEntries(consentPurposes.map((purpose, index) => [purpose, (eligibleLists[index]?.data ?? []) as FlowRecipient[]])) as Record<(typeof consentPurposes)[number], FlowRecipient[]>;
+    const recipientIds = new Map<string, string[]>();
+    for (const row of recipientRows.data ?? []) recipientIds.set(row.automation_id, [...(recipientIds.get(row.automation_id) ?? []), row.person_id]);
+    const flowAutomations = (automations.data ?? []).map(item => ({ ...item, recipient_ids: recipientIds.get(item.id) ?? [] })) as FlowAutomation[];
+    return <AreaShell context={context} module={module}><FlowPanel organizationId={context.organization.id} automations={flowAutomations} templates={(templates.data ?? []) as FlowTemplate[]} messages={(messages.data ?? []) as FlowMessage[]} attempts={(attempts.data ?? []) as FlowAttempt[]} recipientsByPurpose={recipientsByPurpose} channelAuthorized={channelStatus.data === true} channels={(channels.data ?? []) as { id: string; external_instance_id: string }[]} scheduleReferenceTime={new Date().toISOString()} /></AreaShell>;
   }
   const labels: Record<string, string> = { agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
-  return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Disponibilidade controlada" body="Este módulo ainda não foi liberado para escrita operacional." /></AreaShell>;
+  return <AreaShell context={context} module={module}><h2 className="area-title">{labels[module] ?? "Módulo"}</h2><EmptyState title="Em breve" body="Este recurso ainda não está disponível para a sua igreja." /></AreaShell>;
 }

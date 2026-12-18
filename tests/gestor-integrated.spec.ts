@@ -49,7 +49,8 @@ test.describe("Gestor · regressão transversal (fixtures sintéticas)", () => {
     await expect(dialog).not.toBeVisible();
     await expect(opener).toBeFocused();
     await page.goto("/visual-test/pessoas?state=empty");
-    await expect(page.getByText("Nenhuma pessoa cadastrada", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sua comunidade começa aqui" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cadastrar a primeira pessoa" })).toBeVisible();
     await page.goto("/visual-test/pessoas?state=unavailable");
     await expect(page.getByText("Indisponível", { exact: true })).toHaveCount(4);
   });

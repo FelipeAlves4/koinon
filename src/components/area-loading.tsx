@@ -7,7 +7,7 @@ export type AreaLoadingVariant = "dashboard" | "people" | "list" | "board" | "de
 
 /** Títulos iguais aos do shell real (area-shell-client): o título aparece de imediato e não "pula" ao carregar. */
 export const AREA_LOADING_TITLES: Record<string, string> = {
-  "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", membros: "Acessos de membros", congregacoes: "Congregações",
+  "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", membros: "Convites e acessos", congregacoes: "Congregações",
   avisos: "Avisos da comunidade", cuidado: "Cuidado Pastoral", jornadas: "Jornadas", automacoes: "Automações", comunicacao: "Comunicação",
   conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações",
 };
