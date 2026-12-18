@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowMessageDeliveryNote, flowProviderLabel, flowStatuses, flowStatusLabel, summarizeFlowMessages } from "./flow";
+import { flowIsOverdue, flowMessageDeliveryNote, flowProviderLabel, flowStatuses, flowStatusLabel, flowWeeklyNotice, summarizeFlowMessages } from "./flow";
 
 describe("Flow delivery clarity", () => {
   it("labels the weekly routine by its Evolution channel, not by the stored simulated provider", () => {
@@ -29,6 +29,20 @@ describe("Flow delivery clarity", () => {
   it("counts accepted, processing and read messages without calling accepted a delivery", () => {
     const status = (value: string) => ({ status: value }) as never;
     const counts = summarizeFlowMessages(["agendada", "pendente", "processando", "simulada", "aceita", "enviada", "entregue", "lida", "falhou", "resultado_incerto", "cancelada"].map(status));
-    expect(counts).toEqual({ aguardando: 3, simulada: 1, aceitaOuEntregue: 4, falhou: 2 });
+    expect(counts).toEqual({ aguardando: 3, simulada: 1, aceita: 1, enviadaOuEntregue: 3, falhou: 2 });
+  });
+
+  it("never promises sending: the weekly notice only states what the screen can see", () => {
+    expect(flowWeeklyNotice(true)).toMatch(/não consegue ver essa liberação/);
+    expect(flowWeeklyNotice(true)).toMatch(/ainda não é entrega/);
+    expect(flowWeeklyNotice(false)).toMatch(/nada será enviado/);
+    expect(flowWeeklyNotice(false)).not.toMatch(/saem no horário/);
+  });
+
+  it("flags an Evolution message that sat in the queue past the expected processing time", () => {
+    expect(flowIsOverdue("2027-01-12T13:00:00Z", "2027-01-12T13:04:00Z")).toBe(false);
+    expect(flowIsOverdue("2027-01-12T13:00:00Z", "2027-01-12T13:06:00Z")).toBe(true);
+    expect(flowMessageDeliveryNote("evolution", true, true)).toMatch(/Atrasada/);
+    expect(flowMessageDeliveryNote("simulado", true, true)).toMatch(/não será enviada/);
   });
 });

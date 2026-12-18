@@ -46,19 +46,34 @@ export function flowProviderLabel(trigger: FlowTrigger, provider: FlowProvider) 
 }
 
 /** Diz, por mensagem, se ela realmente sai. `null` quando o provedor é desconhecido: não inventa promessa. */
-export function flowMessageDeliveryNote(provider: string | undefined, waiting: boolean) {
+export function flowMessageDeliveryNote(provider: string | undefined, waiting: boolean, overdue = false) {
   if (provider === "simulado") return waiting ? "Simulação: não será enviada" : "Simulação: nada foi enviado";
-  if (provider === "evolution") return waiting ? "Via WhatsApp Evolution; só sai com o envio liberado" : "Via WhatsApp Evolution";
+  if (provider === "evolution") {
+    if (waiting && overdue) return "Atrasada: ainda não foi processada. Confira se o envio está liberado";
+    return waiting ? "Via WhatsApp Evolution; só sai com o envio liberado" : "Via WhatsApp Evolution";
+  }
   return null;
 }
 
-/** Aceita pelo provedor não é entrega: fica no mesmo cartão de "enviadas", mas o rótulo da mensagem continua distinto. */
+/** Quanto tempo uma mensagem do Evolution pode esperar na fila antes de a tela avisar que algo não a processou. */
+export const flowOverdueAfterMs = 5 * 60_000;
+export const flowIsOverdue = (scheduledAt: string, now: string) => new Date(now).getTime() - new Date(scheduledAt).getTime() > flowOverdueAfterMs;
+
+/** Aviso da rotina semanal: reflete só o que a tela enxerga (canal e piloto). As flags de envio ficam no servidor. */
+export function flowWeeklyNotice(channelAuthorized: boolean) {
+  return channelAuthorized
+    ? "o canal Evolution está conectado e o piloto autorizado. Se o envio também estiver liberado no servidor, as mensagens saem no horário; esta tela não consegue ver essa liberação. “Aceita pelo provedor” ainda não é entrega."
+    : "nenhum canal Evolution conectado e autorizado foi encontrado, então nada será enviado. A ocorrência fica registrada no Histórico.";
+}
+
+/** Aceita pelo provedor não é entrega: tem contador próprio, separado de enviadas e entregues. */
 export function summarizeFlowMessages(messages: ReadonlyArray<{ status: FlowStatus }>) {
   const count = (statuses: readonly FlowStatus[]) => messages.filter(message => statuses.includes(message.status)).length;
   return {
     aguardando: count(["agendada", "pendente", "processando"]),
     simulada: count(["simulada"]),
-    aceitaOuEntregue: count(["aceita", "enviada", "entregue", "lida"]),
+    aceita: count(["aceita"]),
+    enviadaOuEntregue: count(["enviada", "entregue", "lida"]),
     falhou: count(["falhou", "resultado_incerto"])
   };
 }

@@ -55,6 +55,12 @@ test.describe("Automações do gestor (dados sintéticos)", () => {
     const notice = page.locator(".flow-safety");
     await expect(notice).toContainText("Rotina semanal:");
     await expect(notice).toContainText("apenas simulação");
+    await expect(notice).toContainText("não consegue ver essa liberação");
+    await expect(notice).toContainText("ainda não é entrega");
+    await expect(page.locator(".flow-metrics")).toContainText("Aceitas pelo provedor (entrega não confirmada)");
+    await page.goto("/visual-test/automacoes");
+    await expect(page.locator(".flow-safety")).toContainText("nada será enviado");
+    await page.goto("/visual-test/automacoes?state=weekly");
     await expect(page.locator(".flow-inspector")).toContainText("Provedor configurado: WhatsApp Evolution");
     await expect(page.getByRole("button", {name: "Executar simulação"})).toHaveCount(0);
     await page.locator(".flow-row-main", {hasText: "Acolhimento de visitantes"}).click();

@@ -22,6 +22,6 @@ export default async function FlowVisualFixture({ searchParams }: { searchParams
   const { state } = await searchParams;
   const rows = state === "empty" ? [] : state === "weekly" ? [weekly, base] : state === "external" ? [{ ...base, provider: "whatsapp_cloud" as const }] : automations;
   return <AreaShellClient module="automacoes" organization={organization} organizations={[organization]} userEmail="pessoa@exemplo.invalid" canAdminister={false}>
-    <FlowPanel organizationId={organization.id} automations={rows} templates={state === "empty" ? [] : templates} messages={state === "empty" ? [] : state === "weekly" ? weeklyMessages : messages} attempts={state === "empty" ? [] : attempts}/>
+    <FlowPanel organizationId={organization.id} automations={rows} templates={state === "empty" ? [] : templates} messages={state === "empty" ? [] : state === "weekly" ? weeklyMessages : messages} attempts={state === "empty" ? [] : attempts} channelAuthorized={state === "weekly"}/>
   </AreaShellClient>;
 }
