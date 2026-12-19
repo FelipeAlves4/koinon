@@ -21,6 +21,18 @@ Workflow `50330856095` no SHA `491ffda636b5ffeccc4ccf717e19894edd3b72a3` (PR #46
 
 A ponte scheduler -> campanha/outbox -> claim/worker Evolution foi comprovada no Supabase efêmero do CI com fixtures sintéticas e provedor falso. Playwright autenticado concluiu com sucesso; mensagens `destination stream errored`/`aborted` do servidor web foram registradas como ruído do processo, sem falha do passo. Nenhuma mensagem real saiu. As flags reais seguem desligadas por padrão e não foram alteradas. Não houve aplicação hospedada, alteração de VPS/produção, merge ou deploy. Aniversários seguem fora do escopo porque o cadastro não contém data de nascimento.
 
+## Resultado de cada ocorrência e regra de atraso
+
+Migration `20261229150000_flow_weekly_occurrence_results.sql` (local, não aplicada em ambiente hospedado). Cada ocorrência vencida grava uma linha em `communication_automation_occurrences` (única por rotina + horário), legível só por gestor da organização e mostrada no Histórico e no painel da rotina.
+
+**Regra do MVP: tolerância de 1 hora** (`koinon_private.flow_weekly_late_after()`; na tela, `flowWeeklyGraceMinutes`).
+
+- Dentro de 1 hora do horário e algo impede o envio (canal desconectado, pausado ou sem telefone; piloto Evolution desligado ou vencido; organização inativa; modelo inativo): resultado **Aguardando** com o motivo. A rotina repete a cada minuto e, se o impedimento passar dentro da hora, a mesma ocorrência é preparada uma única vez (a chave de idempotência não muda).
+- Mais de 1 hora depois do horário, com impedimento ou porque o agendador ficou parado: resultado **Não enviada (perdida)**. A ocorrência **nunca** é enviada depois e `next_run_at` vai para a próxima semana. Para avisar mesmo assim, o gestor usa a Central de disparos em Comunicação (envio manual existente, sem mudança).
+- Sem destinatários selecionados ou sem ninguém elegível no horário: **Sem destinatários** / **Ninguém elegível**, e a rotina segue na semana seguinte.
+- Pausar ou editar a rotina enquanto havia um resultado "Aguardando" o muda para **Cancelada**, no tick seguinte.
+- Um resultado final nunca é sobrescrito. "Preparada" significa só que as mensagens entraram na fila; a saída continua dependendo de canal, piloto e envio liberado, e `Aceita pelo provedor` não é entrega.
+
 ## Homologação somente com dados fictícios
 
 1. Em banco Supabase local descartável, aplicar as migrations em ordem, sem conectar um worker real e com as três flags de envio desligadas.

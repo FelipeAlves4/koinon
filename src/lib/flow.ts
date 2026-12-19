@@ -2,7 +2,7 @@ import { renderTemplatePreview, type TemplateVariable } from "@/lib/message-temp
 
 export const flowTriggers = ["novo_visitante", "novo_membro", "programado", "tarefa_proxima", "semanal"] as const;
 export type FlowTrigger = (typeof flowTriggers)[number];
-export const flowStatuses = ["agendada", "pendente", "processando", "simulada", "enviada", "entregue", "falhou", "cancelada", "bloqueada_por_consentimento", "resultado_incerto"] as const;
+export const flowStatuses = ["agendada", "pendente", "processando", "simulada", "aceita", "enviada", "entregue", "lida", "falhou", "cancelada", "bloqueada_por_consentimento", "resultado_incerto"] as const;
 export type FlowStatus = (typeof flowStatuses)[number];
 export const consentPurposes = ["acolhimento", "eventos", "comunicados"] as const;
 export type ConsentPurpose = (typeof consentPurposes)[number];
@@ -31,8 +31,77 @@ export const flowPresets: ReadonlyArray<{ name: string; trigger: FlowTrigger; co
 ];
 
 export const flowTriggerLabel: Record<FlowTrigger, string> = { novo_visitante: "Novo visitante cadastrado", novo_membro: "Novo membro cadastrado", programado: "Data e horário programados", tarefa_proxima: "Tarefa próxima do vencimento", semanal: "Toda semana" };
-export const flowStatusLabel: Record<FlowStatus, string> = { agendada: "Agendada", pendente: "Pendente", processando: "Processando", simulada: "Testada (não enviada)", enviada: "Enviada", entregue: "Entregue", falhou: "Falhou", cancelada: "Cancelada", bloqueada_por_consentimento: "Bloqueada por consentimento", resultado_incerto: "Resultado incerto" };
+export const flowStatusLabel: Record<FlowStatus, string> = { agendada: "Agendada", pendente: "Pendente", processando: "Processando", simulada: "Testada (não enviada)", aceita: "Aceita pelo provedor (entrega não confirmada)", enviada: "Enviada", entregue: "Entregue", lida: "Lida", falhou: "Falhou", cancelada: "Cancelada", bloqueada_por_consentimento: "Bloqueada por consentimento", resultado_incerto: "Resultado incerto" };
 
 export function previewFlowMessage(body: string) {
   return renderTemplatePreview(body, { primeiro_nome: "Mariana", nome_completo: "Mariana Costa", nome: "Mariana", igreja: "Comunidade Salmo23", congregacao: "Sede", data: "domingo, 10 de dezembro", hora: "10:00", evento: "Culto de celebração" } satisfies Partial<Record<TemplateVariable, string>>);
+}
+
+export type FlowProvider = "simulado" | "whatsapp_cloud" | "waha" | "evolution";
+const providerLabels: Record<FlowProvider, string> = { simulado: "Simulado (não envia)", whatsapp_cloud: "WhatsApp Cloud", waha: "WAHA", evolution: "WhatsApp Evolution" };
+
+/** A rotina semanal guarda `provider = simulado` na automação, mas envia pelo canal Evolution escolhido nela. */
+export function flowProviderLabel(trigger: FlowTrigger, provider: FlowProvider) {
+  return trigger === "semanal" ? providerLabels.evolution : providerLabels[provider];
+}
+
+/** Diz, por mensagem, se ela realmente sai. `null` quando o provedor é desconhecido: não inventa promessa. */
+export function flowMessageDeliveryNote(provider: string | undefined, waiting: boolean, overdue = false) {
+  if (provider === "simulado") return waiting ? "Simulação: não será enviada" : "Simulação: nada foi enviado";
+  if (provider === "evolution") {
+    if (waiting && overdue) return "Atrasada: ainda não foi processada. Confira se o envio está liberado";
+    return waiting ? "Via WhatsApp Evolution; só sai com o envio liberado" : "Via WhatsApp Evolution";
+  }
+  return null;
+}
+
+/** Quanto tempo uma mensagem do Evolution pode esperar na fila antes de a tela avisar que algo não a processou. */
+export const flowOverdueAfterMs = 5 * 60_000;
+export const flowIsOverdue = (scheduledAt: string, now: string) => new Date(now).getTime() - new Date(scheduledAt).getTime() > flowOverdueAfterMs;
+
+/** Aviso da rotina semanal: reflete só o que a tela enxerga (canal e piloto). As flags de envio ficam no servidor. */
+export function flowWeeklyNotice(channelAuthorized: boolean) {
+  return channelAuthorized
+    ? "o canal Evolution está conectado e o piloto autorizado. Se o envio também estiver liberado no servidor, as mensagens saem no horário; esta tela não consegue ver essa liberação. “Aceita pelo provedor” ainda não é entrega."
+    : "nenhum canal Evolution conectado e autorizado foi encontrado, então nada será enviado. A ocorrência fica registrada no Histórico.";
+}
+
+/** Aceita pelo provedor não é entrega: tem contador próprio, separado de enviadas e entregues. */
+export function summarizeFlowMessages(messages: ReadonlyArray<{ status: FlowStatus }>) {
+  const count = (statuses: readonly FlowStatus[]) => messages.filter(message => statuses.includes(message.status)).length;
+  return {
+    aguardando: count(["agendada", "pendente", "processando"]),
+    simulada: count(["simulada"]),
+    aceita: count(["aceita"]),
+    enviadaOuEntregue: count(["enviada", "entregue", "lida"]),
+    falhou: count(["falhou", "resultado_incerto"])
+  };
+}
+
+/** Tolerância da rotina semanal: a ocorrência pode ser preparada até 1 hora depois do horário (igual a `flow_weekly_late_after()` no SQL). */
+export const flowWeeklyGraceMinutes = 60;
+
+export const flowOccurrenceOutcomes = ["aguardando", "preparada", "perdida", "sem_destinatarios", "sem_elegiveis", "cancelada"] as const;
+export type FlowOccurrenceOutcome = (typeof flowOccurrenceOutcomes)[number];
+export type FlowOccurrence = { id: string; automation_id: string; occurrence_at: string; outcome: FlowOccurrenceOutcome; reason: string | null; queued_count: number | null };
+
+const occurrenceCause: Record<string, string> = {
+  canal_indisponivel: "o canal Evolution está desconectado, pausado ou sem telefone",
+  piloto_indisponivel: "o piloto Evolution da organização não está autorizado",
+  organizacao_inativa: "a organização não está ativa",
+  modelo_inativo: "o modelo de mensagem está inativo",
+  atrasada: "a rotina não foi processada no horário (por exemplo, o agendador estava parado)"
+};
+
+/** Resultado de uma ocorrência da rotina semanal em linguagem do gestor. Nunca promete envio. */
+export function flowOccurrenceResult(outcome: FlowOccurrenceOutcome, reason: string | null, queued: number | null) {
+  const cause = reason ? occurrenceCause[reason] : undefined;
+  switch (outcome) {
+    case "aguardando": return { tone: "warning", title: "Aguardando", detail: `Ainda não saiu: ${cause ?? "algo impede o envio"}. A rotina tenta a cada minuto até ${flowWeeklyGraceMinutes} minutos depois do horário; depois disso a ocorrência é perdida.` };
+    case "preparada": return { tone: "neutral", title: "Preparada para envio", detail: `${queued ?? 0} mensagem(ns) entraram na fila. Acompanhe cada uma no Histórico: só "Enviada" ou "Entregue" confirmam a saída.` };
+    case "perdida": return { tone: "danger", title: "Não enviada (perdida)", detail: `Passou mais de ${flowWeeklyGraceMinutes} minutos do horário e ${cause ?? "a mensagem não pôde ser preparada"}. Esta ocorrência não será enviada depois; a rotina segue na próxima semana. Se ainda quiser avisar, use a Central de disparos em Comunicação.` };
+    case "sem_destinatarios": return { tone: "warning", title: "Sem destinatários", detail: "A rotina não tem pessoas selecionadas. Nada foi preparado." };
+    case "sem_elegiveis": return { tone: "warning", title: "Ninguém elegível", detail: "No horário, nenhum destinatário tinha consentimento e telefone válidos. Nada foi preparado." };
+    case "cancelada": return { tone: "neutral", title: "Cancelada", detail: "A rotina foi pausada ou editada antes do envio." };
+  }
 }
