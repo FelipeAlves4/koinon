@@ -49,4 +49,35 @@ test.describe("Automações do gestor (dados sintéticos)", () => {
     await expect(page.getByRole("dialog")).toContainText("Selecione um modelo para visualizar");
     await expect(page.getByRole("button", {name: "Salvar automação"})).toBeDisabled();
   });
+
+  test("rotina semanal informa Evolution e a simulação manual não se aplica a ela", async ({page}) => {
+    await page.goto("/visual-test/automacoes?state=weekly");
+    const notice = page.locator(".flow-safety");
+    await expect(notice).toContainText("Rotina semanal:");
+    await expect(notice).toContainText("apenas simulação");
+    await expect(notice).toContainText("não consegue ver essa liberação");
+    await expect(notice).toContainText("ainda não é entrega");
+    await expect(page.locator(".flow-metrics")).toContainText("Aceitas pelo provedor (entrega não confirmada)");
+    await page.goto("/visual-test/automacoes");
+    await expect(page.locator(".flow-safety")).toContainText("nada será enviado");
+    await page.goto("/visual-test/automacoes?state=weekly");
+    await expect(page.locator(".flow-inspector")).toContainText("Provedor configurado: WhatsApp Evolution");
+    await expect(page.getByRole("button", {name: "Executar simulação"})).toHaveCount(0);
+    await page.locator(".flow-row-main", {hasText: "Acolhimento de visitantes"}).click();
+    await expect(page.locator(".flow-inspector")).toContainText("Provedor configurado: Simulado (não envia)");
+    await expect(page.getByRole("button", {name: "Executar simulação"})).toBeVisible();
+    await page.getByRole("tab", {name: "Próximas mensagens"}).click();
+    await expect(page.getByRole("tabpanel")).toContainText("Via WhatsApp Evolution; só sai com o envio liberado");
+    await page.getByRole("tab", {name: "Histórico"}).click();
+    const occurrences = page.getByRole("region", {name: "Ocorrências da rotina semanal"});
+    await expect(occurrences).toContainText("Aguardando");
+    await expect(occurrences).toContainText("o piloto Evolution da organização não está autorizado");
+    await expect(occurrences).toContainText("Não enviada (perdida)");
+    await expect(occurrences).toContainText("Esta ocorrência não será enviada depois; a rotina segue na próxima semana");
+    await expect(occurrences).toContainText("1 mensagem(ns) entraram na fila");
+    await page.setViewportSize({width: 390, height: 900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expect(page.getByRole("tabpanel")).toContainText("Aceita pelo provedor (entrega não confirmada)");
+    await expect(page.getByRole("tabpanel")).toContainText("Via WhatsApp Evolution");
+  });
 });
