@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowIsOverdue, flowMessageDeliveryNote, flowOccurrenceResult, flowWeeklyGraceMinutes, flowProviderLabel, flowStatuses, flowStatusLabel, flowWeeklyNotice, summarizeFlowMessages } from "./flow";
+import { flowExpiredMessageNote, flowIsExpired, flowIsOverdue, flowMessageDeliveryNote, flowOccurrenceResult, flowWeeklyGraceMinutes, flowProviderLabel, flowStatuses, flowStatusLabel, flowWeeklyNotice, summarizeFlowMessages } from "./flow";
 
 describe("Flow delivery clarity", () => {
   it("labels the weekly routine by its Evolution channel, not by the stored simulated provider", () => {
@@ -57,5 +57,12 @@ describe("Flow delivery clarity", () => {
     expect(flowOccurrenceResult("preparada", null, 3).detail).toMatch(/só "Enviada" ou "Entregue" confirmam/);
     expect(flowOccurrenceResult("sem_elegiveis", null, 0).detail).toMatch(/Nada foi preparado/);
     expect(flowOccurrenceResult("cancelada", "rotina_alterada", null).title).toBe("Cancelada");
+  });
+
+  it("explains a prepared message that expired in the queue", () => {
+    expect(flowIsExpired("weekly_occurrence_expired")).toBe(true);
+    expect(flowIsExpired("pilot_unavailable")).toBe(false);
+    expect(flowExpiredMessageNote).toMatch(/não será enviada/);
+    expect(flowOccurrenceResult("perdida", "nao_processada", 0).detail).toMatch(/worker parado/);
   });
 });

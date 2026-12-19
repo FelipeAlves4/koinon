@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-19 · Pré-deploy do PR #48: limite de atraso também na outbox (branch `fix/flow-weekly-occurrence-results`; sem merge, deploy, flag, VPS ou banco hospedado)
+
+- CI do PR #48 em `ce88525`: 7/7 verdes. O log de `auth-stack-smoke` (run `50430750873`) mostra o teste SQL semanal executando as asserções novas; a migration `20261229150000` é aplicada pelo `supabase start` do job (a tabela nova é consultada pelo teste). Sem comentários de revisão além do aviso do Vercel; mergeável.
+- Lacuna achada na revisão: o limite de 1 hora só protegia a **preparação**. Uma mensagem semanal já em `communication_outbox` como `pendente` (worker parado, flags de envio desligadas, piloto vencido) seria enviada pelo claim do worker mesmo dias depois, porque o claim só exige `scheduled_at <= now()`.
+- Correção (na mesma migration, ainda não aplicada em lugar nenhum): `koinon_private.flow_weekly_expire_stale()` cancela mensagens semanais Evolution `agendada`/`pendente` com mais de 1 hora de atraso (`error_code=last_error='weekly_occurrence_expired'`, tentativa `cancelled`, campanha cancelada quando nada ativo resta, ocorrência `perdida`/`nao_processada` quando todas expiram). É chamada a cada tick de `flow_prepare_weekly_due` e no início de `evolution_campaign_claim_serialized()` (corpo copiado sem alteração, só com essa chamada), então vale mesmo se só o worker ou só o pg_cron estiver rodando. Só toca mensagens de automação `semanal`; campanhas comuns e o envio manual não mudam.
+- `sem_destinatarios` agora tem caso no teste SQL. Também novos: mensagem preparada envelhecida não é reclamada, fica cancelada com tentativa, campanha cancelada e ocorrência registrada.
+- Verificado localmente: Vitest `flow-delivery`, `flow`, `flow-weekly`, `flow-migration` (20/20), `npm run typecheck`, ESLint, sintaxe SQL e PL/pgSQL com `pglast`. A execução SQL real depende do CI deste push.
+- PRs: #44, #46 e #47 estão mergeados na `main` (as migrations `20261229120000` a `20261229140000` já estão lá). O PR #26 (layout de congregações) segue aberto e não é necessário para automações e campanhas. O commit `0cb2a10` só acrescenta 8 linhas de HANDOFF.
+
 ## 2026-12-18 · Rotina semanal: resultado de cada ocorrência e limite de atraso (branch `fix/flow-weekly-occurrence-results`, sobre `fix/flow-delivery-clarity`; Claude Sonnet 5.5; commits locais, sem push, merge, deploy, flag, VPS, banco hospedado ou mensagem real)
 
 - Commits anteriores desta cadeia: `b3e8062` (clareza de provedor/estado) e `eeb0f00` (avisos só com o que a tela enxerga; `aceita` com contador próprio; mensagem do Evolution parada na fila há mais de 5 min aparece como atrasada). A tela vê canal e piloto (`flow_weekly_channel_authorized`), **não** as flags de envio do servidor; o aviso diz isso.

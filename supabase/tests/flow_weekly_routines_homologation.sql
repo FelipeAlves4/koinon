@@ -118,6 +118,27 @@ select 1/(case when count(*)=1 and bool_and(outcome='preparada' and reason is nu
   from public.communication_automation_occurrences where automation_id=:'automation_id' and occurrence_at=:'waiting_occurrence';
 select 1/(case when next_run_at>now() then 1 else 0 end) as prepared_occurrence_advances
   from public.communication_automations where id=:'automation_id';
+-- A message that was already prepared but never processed (worker stopped, send flags off) expires
+-- too: the worker's claim must not return it and it is recorded as not processed.
+update public.communication_outbox set scheduled_at=now()-interval '190 minutes'
+  where automation_id=:'automation_id' and status='pendente';
+update public.communication_automation_occurrences set occurrence_at=now()-interval '190 minutes'
+  where automation_id=:'automation_id' and occurrence_at=:'waiting_occurrence';
+select 1/(case when koinon_whatsapp.evolution_campaign_claim_serialized() is null then 1 else 0 end)
+  as stale_prepared_message_is_not_claimed;
+select 1/(case when count(*)=1 and bool_and(error_code='weekly_occurrence_expired') then 1 else 0 end)
+  as stale_prepared_message_cancelled
+  from public.communication_outbox where automation_id=:'automation_id' and status='cancelada' and last_error='weekly_occurrence_expired';
+select 1/(case when count(*)=1 then 1 else 0 end) as stale_prepared_attempt_recorded
+  from public.communication_delivery_attempts a join public.communication_outbox x on x.id=a.outbox_id
+  where x.automation_id=:'automation_id' and a.outcome='cancelled' and a.details->>'reason'='weekly_occurrence_expired';
+select 1/(case when count(*)=1 and bool_and(c.cancelled_at is not null) then 1 else 0 end) as stale_prepared_campaign_cancelled
+  from public.whatsapp_campaigns c where c.id in (select campaign_id from public.communication_outbox
+    where automation_id=:'automation_id' and last_error='weekly_occurrence_expired');
+select 1/(case when count(*)=1 and bool_and(outcome='perdida' and reason='nao_processada') then 1 else 0 end)
+  as stale_prepared_occurrence_recorded
+  from public.communication_automation_occurrences where automation_id=:'automation_id'
+    and occurrence_at=now()-interval '190 minutes';
 -- More than one hour late and the channel still down: lost, never sent later.
 update public.whatsapp_channels set state='disconnected' where id=:'channel_id';
 update public.communication_automations set next_run_at=now()-interval '2 hours' where id=:'automation_id'
@@ -141,6 +162,18 @@ select 1/(case when count(*)=3 then 1 else 0 end) as late_healthy_occurrence_nev
 select 1/(case when count(*)=1 and bool_and(outcome='perdida' and reason='atrasada') then 1 else 0 end)
   as late_occurrence_recorded
   from public.communication_automation_occurrences where automation_id=:'automation_id' and occurrence_at=:'late_occurrence';
+-- No selected recipients: nothing is prepared and the result says so.
+delete from public.communication_automation_recipients where automation_id=:'automation_id';
+update public.communication_automations set next_run_at=now()-interval '15 minutes' where id=:'automation_id'
+  returning next_run_at as empty_occurrence \gset
+select koinon_private.flow_prepare_weekly_due(20, :'org_a'::uuid);
+select 1/(case when count(*)=3 then 1 else 0 end) as no_recipients_queues_nothing
+  from public.communication_outbox where automation_id=:'automation_id';
+select 1/(case when count(*)=1 and bool_and(outcome='sem_destinatarios' and queued_count=0) then 1 else 0 end)
+  as no_recipients_result_recorded
+  from public.communication_automation_occurrences where automation_id=:'automation_id' and occurrence_at=:'empty_occurrence';
+select 1/(case when next_run_at>now() then 1 else 0 end) as no_recipients_moves_to_next_week
+  from public.communication_automations where id=:'automation_id';
 update koinon_whatsapp.evolution_campaign_pilots set enabled=false where organization_id=:'org_a';
 update public.communication_automations set next_run_at=now()-interval '1 minute' where id=:'automation_id'
   returning next_run_at as pilot_occurrence \gset

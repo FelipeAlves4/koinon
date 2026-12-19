@@ -55,6 +55,10 @@ export function flowMessageDeliveryNote(provider: string | undefined, waiting: b
   return null;
 }
 
+/** Mensagem semanal cancelada por ter esperado mais que a tolerância na fila. */
+export const flowExpiredMessageNote = "Expirada: ficou mais de 1 hora na fila e não será enviada";
+export const flowIsExpired = (lastError: string | null | undefined) => lastError === "weekly_occurrence_expired";
+
 /** Quanto tempo uma mensagem do Evolution pode esperar na fila antes de a tela avisar que algo não a processou. */
 export const flowOverdueAfterMs = 5 * 60_000;
 export const flowIsOverdue = (scheduledAt: string, now: string) => new Date(now).getTime() - new Date(scheduledAt).getTime() > flowOverdueAfterMs;
@@ -90,7 +94,8 @@ const occurrenceCause: Record<string, string> = {
   piloto_indisponivel: "o piloto Evolution da organização não está autorizado",
   organizacao_inativa: "a organização não está ativa",
   modelo_inativo: "o modelo de mensagem está inativo",
-  atrasada: "a rotina não foi processada no horário (por exemplo, o agendador estava parado)"
+  atrasada: "a rotina não foi processada no horário (por exemplo, o agendador estava parado)",
+  nao_processada: "as mensagens ficaram na fila e não foram processadas a tempo (envio não liberado ou worker parado)"
 };
 
 /** Resultado de uma ocorrência da rotina semanal em linguagem do gestor. Nunca promete envio. */

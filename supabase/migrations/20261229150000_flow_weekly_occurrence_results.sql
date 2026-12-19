@@ -9,7 +9,7 @@ create table public.communication_automation_occurrences(
   automation_id uuid not null,
   occurrence_at timestamptz not null,
   outcome text not null check (outcome in ('aguardando','preparada','perdida','sem_destinatarios','sem_elegiveis','cancelada')),
-  reason text check (reason is null or reason in ('canal_indisponivel','piloto_indisponivel','organizacao_inativa','modelo_inativo','atrasada','rotina_alterada')),
+  reason text check (reason is null or reason in ('canal_indisponivel','piloto_indisponivel','organizacao_inativa','modelo_inativo','atrasada','rotina_alterada','nao_processada')),
   queued_count integer check (queued_count is null or queued_count >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -49,6 +49,46 @@ revoke all on function koinon_private.flow_weekly_late_after(),
   koinon_private.flow_weekly_record_occurrence(uuid,uuid,timestamptz,text,text,integer)
   from public,anon,authenticated;
 
+-- A message already prepared must not leave days later either (worker stopped, send flags off,
+-- pilot expired). Any weekly Evolution message still waiting more than the tolerance after its
+-- occurrence is cancelled and recorded. It runs on every scheduler tick and on every worker claim,
+-- so it also holds when pg_cron or the worker is the only part that is running.
+create or replace function koinon_private.flow_weekly_expire_stale(p_organization_id uuid)
+returns integer language plpgsql security definer set search_path='' as $$
+declare r record; v_total integer:=0; v_campaigns uuid[]:='{}'; v_automations uuid[]:='{}'; v_times timestamptz[]:='{}';
+begin
+ for r in
+   update public.communication_outbox x set status='cancelada',error_code='weekly_occurrence_expired',
+     last_error='weekly_occurrence_expired',next_attempt_at=null,processed_at=now(),updated_at=now()
+   where x.provider='evolution' and x.status in ('agendada','pendente')
+     and x.scheduled_at < now()-koinon_private.flow_weekly_late_after()
+     and (p_organization_id is null or x.organization_id=p_organization_id)
+     and exists(select 1 from public.communication_automations a
+       where a.id=x.automation_id and a.organization_id=x.organization_id and a.trigger_type='semanal')
+   returning x.id,x.organization_id,x.automation_id,x.campaign_id,x.attempts,x.scheduled_at
+ loop
+   insert into public.communication_delivery_attempts(organization_id,outbox_id,attempt,outcome,details)
+     values(r.organization_id,r.id,r.attempts,'cancelled',jsonb_build_object('reason','weekly_occurrence_expired'));
+   v_total:=v_total+1;
+   if r.campaign_id is not null then v_campaigns:=array_append(v_campaigns,r.campaign_id); end if;
+   v_automations:=array_append(v_automations,r.automation_id);
+   v_times:=array_append(v_times,r.scheduled_at);
+ end loop;
+ if v_total>0 then
+   update public.whatsapp_campaigns c set cancelled_at=now()
+     where c.id=any(v_campaigns) and c.cancelled_at is null
+       and not exists(select 1 from public.communication_outbox y where y.campaign_id=c.id
+         and y.organization_id=c.organization_id and y.status in ('agendada','pendente','processando'));
+   update public.communication_automation_occurrences o set outcome='perdida',reason='nao_processada',updated_at=now()
+     from unnest(v_automations,v_times) as t(automation_id,occurrence_at)
+     where o.automation_id=t.automation_id and o.occurrence_at=t.occurrence_at and o.outcome='preparada'
+       and not exists(select 1 from public.communication_outbox y where y.automation_id=o.automation_id
+         and y.scheduled_at=o.occurrence_at and y.status<>'cancelada');
+ end if;
+ return v_total;
+end$$;
+revoke all on function koinon_private.flow_weekly_expire_stale(uuid) from public,anon,authenticated;
+
 create or replace function koinon_private.flow_prepare_weekly_due(p_limit integer,p_organization_id uuid)
 returns integer language plpgsql security definer set search_path='' as $$
 declare a public.communication_automations%rowtype; c public.whatsapp_channels%rowtype;
@@ -56,6 +96,7 @@ declare a public.communication_automations%rowtype; c public.whatsapp_channels%r
   v_body text; v_total integer:=0; v_reason text; v_outcome text; v_queued integer; v_next timestamptz;
 begin
  if p_limit not between 1 and 20 then raise exception 'invalid weekly flow limit'; end if;
+ perform koinon_private.flow_weekly_expire_stale(p_organization_id);
  -- A waiting result whose routine was paused or edited no longer describes a pending occurrence.
  update public.communication_automation_occurrences o
    set outcome='cancelada',reason='rotina_alterada',updated_at=now()
@@ -158,3 +199,49 @@ begin
  return v_total;
 end$$;
 revoke all on function koinon_private.flow_prepare_weekly_due(integer,uuid) from public,anon,authenticated;
+
+-- The worker's serialized claim first expires stale weekly messages, then behaves exactly as before.
+create or replace function koinon_whatsapp.evolution_campaign_claim_serialized()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('salmo23:evolution_campaign_claim', 0));
+  perform koinon_private.flow_weekly_expire_stale(null);
+  -- Reconcile stale claims against the current campaign/pilot state before the old
+  -- dispatcher turns every >15m claim into uncertain. A paused row can resume later;
+  -- cancellation/revocation stays terminal. Otherwise uncertainty is never retried.
+  with reaped as (
+    update public.communication_outbox x set
+      status = case
+        when c.cancelled_at is not null
+          or not koinon_private.evolution_campaign_pilot_enabled(x.organization_id)
+          then 'cancelada'
+        when c.paused_at is not null then 'pendente'
+        else 'resultado_incerto' end,
+      error_code = case
+        when c.cancelled_at is not null then 'campaign_cancelled'
+        when not koinon_private.evolution_campaign_pilot_enabled(x.organization_id)
+          then 'pilot_unavailable'
+        when c.paused_at is not null then 'campaign_paused'
+        else 'worker_interrupted' end,
+      next_attempt_at = case when c.paused_at is not null
+        and c.cancelled_at is null
+        and koinon_private.evolution_campaign_pilot_enabled(x.organization_id)
+        then now() + interval '1 minute' end,
+      processed_at = case when c.paused_at is not null and c.cancelled_at is null
+        and koinon_private.evolution_campaign_pilot_enabled(x.organization_id)
+        then null else now() end,
+      active_attempt_key = null, locked_at = null, updated_at = now()
+    from public.whatsapp_campaigns c
+    where c.id = x.campaign_id and c.organization_id = x.organization_id
+      and x.provider = 'evolution' and x.status = 'processando'
+      and x.locked_at < now() - interval '15 minutes'
+    returning x.organization_id, x.id, x.attempts, x.status, x.error_code
+  )
+  insert into public.communication_delivery_attempts
+    (organization_id, outbox_id, attempt, outcome, details)
+  select organization_id, id, attempts,
+    case when status = 'resultado_incerto' then 'unknown' else 'cancelled' end,
+    jsonb_build_object('error', error_code)
+  from reaped;
+  return koinon_whatsapp.evolution_campaign_claim();
+end$$;

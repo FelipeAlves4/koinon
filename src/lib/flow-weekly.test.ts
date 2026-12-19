@@ -50,4 +50,16 @@ describe("weekly Flow schedule", () => {
     expect(resultsMigration).toContain("'aguardando',v_reason");
     expect(resultsMigration).toContain("for select to authenticated using (koinon_private.has_active_membership(organization_id,'gestor'))");
   });
+  it("also expires weekly messages already in the outbox, from the scheduler and from the worker claim", () => {
+    const sweep = resultsMigration.slice(resultsMigration.indexOf("function koinon_private.flow_weekly_expire_stale"), resultsMigration.indexOf("function koinon_private.flow_prepare_weekly_due"));
+    expect(sweep).toContain("x.scheduled_at < now()-koinon_private.flow_weekly_late_after()");
+    expect(sweep).toContain("a.trigger_type='semanal'");
+    expect(sweep).toContain("x.status in ('agendada','pendente')");
+    expect(sweep).not.toMatch(/status='(enviada|aceita|processando)'/);
+    const prepare = resultsMigration.slice(resultsMigration.indexOf("function koinon_private.flow_prepare_weekly_due"));
+    expect(prepare).toContain("perform koinon_private.flow_weekly_expire_stale(p_organization_id);");
+    const claim = resultsMigration.slice(resultsMigration.indexOf("function koinon_whatsapp.evolution_campaign_claim_serialized"));
+    expect(claim).toContain("perform koinon_private.flow_weekly_expire_stale(null);");
+    expect(claim).toContain("return koinon_whatsapp.evolution_campaign_claim();");
+  });
 });
