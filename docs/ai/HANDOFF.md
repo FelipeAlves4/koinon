@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-21 · FIN-C/D/E: interfaces e integração (branches `codex/finance-c-manager`, `codex/finance-d-member`, `codex/finance-e-review`)
+
+- PRs empilhados sobre FIN-B, sem merge, deploy ou migração em banco hospedado. FIN-C implementa dashboard, histórico, categorias, correções/anulações, exportação CSV, Pix e permissões. FIN-D implementa Contribuições do membro exclusivamente via `member_contribution_info` com cópia da chave publicada. FIN-E adiciona o fluxo Playwright autenticado, a RPC `finance_access_candidates` (identificação de equipe ativa somente para administrador financeiro) e revisão documental.
+- Autorização financeira continua separada de `organization_memberships`; gestor sem concessão não lê dados e só vê ativação se o módulo ainda não foi ativado. Somente administrador financeiro publica Pix ou exporta dados nominais com finalidade auditada. Tesoureiro exporta sem identificação. Leitor consulta sem mutação. Membro não recebe dados internos.
+- Testes locais de FIN-C e FIN-D: `npm run typecheck` e ESLint focado concluídos. Testes SQL de FIN-A passaram no CI descartável; aguardar checks finais das demais branches e corrigir eventuais falhas antes de revisão. Usar apenas usuários sintéticos. Não tocar Evolution, workers, flags, containers ou produção.
+
 ## 2026-12-21 · FIN-B: operações e regras de negócio (branch `codex/finance-b-services`)
 
 - Branch empilhada sobre FIN-A `879efd1`, isolada de Evolution e do PR bíblico #49. A migration `20261230191000_finance_operations.sql` adiciona RPCs para categorias, receitas/despesas, correção/anulação atômica, Pix exclusivo do administrador, resumo textual e CSV auditado com limite de 5.000 linhas.

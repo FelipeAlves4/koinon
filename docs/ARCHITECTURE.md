@@ -1,5 +1,7 @@
 # Arquitetura da demonstração
 
+> Este documento descreve a demonstração legada em LocalStorage. A arquitetura atual de produção e o módulo financeiro ficam em [architecture/README.md](architecture/README.md) e [product/financial-module-mvp.md](product/financial-module-mvp.md). O financeiro usa Supabase com RLS, permissões próprias, RPCs auditadas e projeção publicada separada para membros; não usa `DemoProvider` como fonte de dados ou autorização.
+
 O Next.js App Router renderiza o site e hospeda os quatro ambientes. As telas de demonstração são componentes cliente. `DemoProvider` expõe dados, organização ativa e mutações; `LocalDemoRepository` é o único acesso ao LocalStorage. Regras puras em `domain/logic.ts` validam escopo e alteram registros imutavelmente.
 
 ## Relações e integridade
