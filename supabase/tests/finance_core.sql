@@ -39,6 +39,7 @@ insert into public.finance_entries(organization_id,kind,category_id,amount_cents
 set local role authenticated;
 select pg_temp.finance_become('manager_a');
 select pg_temp.finance_denied('select public.finance_activate(''11111111-1111-4111-8111-111111111111''::uuid)');
+select pg_temp.finance_denied('select contributor_person_id from public.finance_entries');
 select pg_temp.finance_ensure(koinon_private.finance_role('22222222-2222-4222-8222-222222222222'::uuid) is null,'membership in beta does not grant financial access');
 select pg_temp.finance_denied('insert into public.finance_entries(organization_id,kind,category_id,amount_cents,occurred_on,created_by) values (''11111111-1111-4111-8111-111111111111'',''receita'',gen_random_uuid(),100,current_date,current_setting(''finance.manager_a'')::uuid)');
 select public.finance_set_access('11111111-1111-4111-8111-111111111111'::uuid,current_setting('finance.collaborator')::uuid,'tesoureiro',true);

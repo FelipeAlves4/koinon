@@ -160,6 +160,13 @@ do $$ declare t text; begin
     execute format('grant select on public.%I to authenticated',t);
   end loop;
 end $$;
+-- Direct reads may support non-nominal reports, but the contributor link is
+-- available only through audited, role-scoped RPCs. A table-level SELECT grant
+-- would let even a finance administrator bypass nominal export auditing.
+revoke select on public.finance_entries from authenticated;
+grant select (id,organization_id,kind,category_id,amount_cents,currency,occurred_on,
+  description,status,created_at,voided_at,correction_of_id)
+  on public.finance_entries to authenticated;
 create policy finance_activation_read on public.finance_activation for select to authenticated
   using (koinon_private.has_active_membership(organization_id,'gestor'));
 create policy finance_access_read on public.finance_access for select to authenticated
