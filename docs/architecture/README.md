@@ -1,6 +1,8 @@
 # Koinon V2 — Arquitetura da fase 01
 
-## Módulo financeiro (FIN-A em desenvolvimento)
+## Módulo financeiro em desenvolvimento
+
+FIN-B acrescenta RPCs de operações no Supabase, consultas agregadas com valores serializados como texto, histórico paginado e exportação auditada. A regra de centavos e o CSV ficam em `src/lib/finance.ts`; o Next.js valida sessão, organização e papel em `src/lib/finance-server.ts` antes de chamar as RPCs. Correção anula o registro original e cria o substituto em uma transação, mantendo eventos imutáveis. O caminho de leitura de membros continua limitado à projeção de Pix.
 
 O MVP aprovado está especificado em [financial-module-mvp.md](../product/financial-module-mvp.md). A migration `20261230190000_finance_core.sql` cria armazenamento financeiro por organização, concessões separadas de `organization_memberships`, RLS e projeção de Pix somente para membro autorizado. Um gestor ativo realiza a primeira ativação transacional; outros gestores não recebem acesso implícito. Escritas futuras passam por RPCs auditadas usando a identidade canônica. Os dados financeiros internos ficam fora das rotas e políticas do membro. A recuperação excepcional exige segundo gestor independente ou duas aprovações independentes de suporte, sem acesso da plataforma a lançamentos. Nenhum fluxo financeiro usa WhatsApp, Flask, worker ou banco de produção nesta etapa.
 

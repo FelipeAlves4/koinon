@@ -1,5 +1,11 @@
 # Handoff entre agentes
 
+## 2026-12-21 · FIN-B: operações e regras de negócio (branch `codex/finance-b-services`)
+
+- Branch empilhada sobre FIN-A `879efd1`, isolada de Evolution e do PR bíblico #49. A migration `20261230191000_finance_operations.sql` adiciona RPCs para categorias, receitas/despesas, correção/anulação atômica, Pix exclusivo do administrador, resumo textual e CSV auditado com limite de 5.000 linhas.
+- `src/lib/finance.ts` converte valores pt-BR para `bigint` sem ponto flutuante e gera CSV sem identificação por padrão, protegendo células textuais contra fórmulas. `src/lib/finance-server.ts` revalida vínculo e papel financeiro antes de consultas/exportação; as RPCs revalidam no banco.
+- `supabase/tests/finance_operations.sql` usa apenas identidades/igrejas sintéticas e rollback. Testes locais: Vitest de valores/CSV, TypeScript, ESLint e parse PostgreSQL; resultado final do CI descartável ainda precisa ser conferido. Nenhum banco remoto, worker ou configuração de produção foi alterado.
+
 ## 2026-12-21 · FIN-A: banco, autorização e isolamento (branch `codex/finance-a-security`)
 
 - Escopo financeiro aprovado pelo usuário em `docs/product/financial-module-mvp.md`; esta branch parte de `codex/financial-module-spec` em `6640435`, separada do PR bíblico #49 e das branches Evolution.
