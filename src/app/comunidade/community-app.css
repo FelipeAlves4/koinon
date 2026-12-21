@@ -45,3 +45,4 @@
 @media(prefers-reduced-motion:reduce){.community-app a:active{transform:none}}
 /* A regra do rótulo "Igreja ativa" clareava as iniciais abaixo do contraste mínimo. */
 .community-app .community-active-church .community-church-avatar{color:var(--community-deep)}
+@media(min-width:768px) and (max-width:950px){.community-header-inner{gap:12px;padding-inline:16px}.community-nav-desktop{gap:2px}.community-nav-desktop a{padding-inline:6px;font-size:12px}}
