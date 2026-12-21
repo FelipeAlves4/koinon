@@ -3,6 +3,7 @@ import { AreaShell, EmptyState } from "@/components/area-shell";
 import { getAreaContext } from "@/lib/area-data";
 import { currentFinanceMonth, financeMonthRange, getFinanceAccess, loadFinanceSummary } from "@/lib/finance-server";
 import { formatBrlCents } from "@/lib/finance";
+import { createClient } from "@/lib/supabase/server";
 import { activateFinance } from "./actions";
 import { FinanceIntro, FinanceNav, FinanceNotice } from "./finance-ui";
 
@@ -17,9 +18,12 @@ export default async function FinanceDashboard({ searchParams }: {
   if (!context) redirect("/area?notice=access");
   const org = context.organization.id, access = await getFinanceAccess(org);
   if (!access) redirect("/area?notice=access");
+  const activated = !access.role && access.membershipRole === "gestor"
+    ? (await (await createClient()).from("finance_activation").select("organization_id")
+      .eq("organization_id",org).maybeSingle()).data !== null : false;
   if (!access.role) return <AreaShell context={context} module="financeiro"><div className="finance-page">
     <FinanceIntro title="Financeiro da igreja" description="Organize receitas e despesas da sua comunidade em um espaço reservado à equipe autorizada." />
-    {access.membershipRole === "gestor" ? <section className="finance-card"><h3>Começar a gestão financeira</h3>
+    {access.membershipRole === "gestor" && !activated ? <section className="finance-card"><h3>Começar a gestão financeira</h3>
       <p>A primeira ativação concede somente a você a administração financeira. Você poderá autorizar outras pessoas depois.</p>
       <form action={activateFinance}><input type="hidden" name="org" value={org}/><button className="finance-button">Ativar financeiro</button></form>
     </section> : <EmptyState title="Acesso financeiro restrito" body="Peça ao administrador financeiro da sua igreja para conceder acesso."/>}
