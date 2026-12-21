@@ -10,6 +10,7 @@ declare
   community_fks integer;
   congregation_fks integer;
   scripture_fks integer;
+  finance_fks integer;
 begin
   select count(*) into canonical_fks
   from pg_constraint c
@@ -23,11 +24,27 @@ begin
       'public.community_announcement_reads'::regclass,'public.community_notification_reads'::regclass,
       'public.community_notification_watermarks'::regclass,
       'public.member_scripture_favorites'::regclass,
-      'public.congregation_audit_log'::regclass);
+      'public.congregation_audit_log'::regclass,
+      'public.finance_activation'::regclass,'public.finance_access'::regclass,
+      'public.finance_access_audit'::regclass,'public.finance_categories'::regclass,
+      'public.finance_entries'::regclass,'public.finance_entry_events'::regclass,
+      'public.finance_settings'::regclass,'public.finance_settings_events'::regclass,
+      'public.finance_export_audit'::regclass,'public.finance_recovery_requests'::regclass);
   -- AUTH, journeys, signup links, WhatsApp, campaign authorization audit and LEGAL 01C;
   -- member-schema FKs are checked below.
   if canonical_fks <> 34 then
     raise exception 'expected 34 validated canonical FKs outside member tables, got %', canonical_fks;
+  end if;
+  select count(*) into finance_fks from pg_constraint c
+  where c.contype='f' and c.connamespace='public'::regnamespace
+    and c.confrelid='koinon_private.identities'::regclass and c.convalidated
+    and c.conrelid in ('public.finance_activation'::regclass,'public.finance_access'::regclass,
+      'public.finance_access_audit'::regclass,'public.finance_categories'::regclass,
+      'public.finance_entries'::regclass,'public.finance_entry_events'::regclass,
+      'public.finance_settings'::regclass,'public.finance_settings_events'::regclass,
+      'public.finance_export_audit'::regclass,'public.finance_recovery_requests'::regclass);
+  if finance_fks <> 17 then
+    raise exception 'expected 17 validated finance identity FKs, got %',finance_fks;
   end if;
   select count(*) into member_fks from pg_constraint c
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace
