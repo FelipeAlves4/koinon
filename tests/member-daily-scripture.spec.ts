@@ -8,6 +8,12 @@ test("daily scripture card reflows and remains legible on narrow and wide screen
  await expect(page.getByRole("heading",{name:"Versículo do dia"})).toBeVisible();
  await expect(page.getByText("Texto de demonstração sintético; não é um versículo bíblico.")).toBeVisible();
  await expect(page.getByText("Fixture sintética")).toBeVisible();
+ const credits=page.locator(".daily-scripture-credit-details");
+ await expect(credits.getByText("Crédito de demonstração sintético.")).toBeHidden();
+ await credits.locator("summary").click();
+ await expect(credits.getByText("Crédito de demonstração sintético.")).toBeVisible();
+ await expect(credits.getByRole("link",{name:"Licença e origem da tradução"})).toHaveAttribute("href","https://example.invalid/licenca");
+ await credits.locator("summary").click();
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});
   await expect(page.getByRole("heading",{name:"Versículo do dia"})).toBeVisible();
@@ -20,6 +26,19 @@ test("daily scripture card reflows and remains legible on narrow and wide screen
  await page.getByRole("button",{name:"Copiar versículo"}).click();
  await expect(page.getByRole("status").filter({hasText:"Versículo copiado."})).toBeVisible();
  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain("Fixture sintética");
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain("Crédito de demonstração sintético.");
+});
+
+test("manager card keeps full credits available by keyboard without crowding the verse",async({page})=>{
+ await page.goto("/visual-test/dashboard");
+ const credits=page.locator(".work-verse .daily-scripture-credit-details");
+ await expect(credits.locator("summary")).toBeVisible();
+ await expect(credits.getByText("Crédito de demonstração sintético.")).toBeHidden();
+ await credits.locator("summary").focus();
+ await page.keyboard.press("Enter");
+ await expect(credits.getByText("Crédito de demonstração sintético.")).toBeVisible();
+ await page.setViewportSize({width:320,height:800});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
 test("daily scripture shows safe unavailable and not-yet-approved states",async({page})=>{
@@ -67,13 +86,18 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  await expect.poll(()=>new URL(page.url()).pathname).toBe("/comunidade");
  await page.goto(`/comunidade?org=${scriptureOrg}`);
  await expect(page.getByText("Bíblia Livre (BLIVRE)").first()).toBeVisible();
- await expect(page.getByText(/Diego Santos, Mario Sérgio e Marco Teles/).first()).toBeVisible();
+ const credits=page.locator(".daily-scripture-card .daily-scripture-credit-details");
+ await expect(credits.getByText(/Diego Santos, Mario Sérgio e Marco Teles/)).toBeHidden();
+ await credits.locator("summary").click();
+ await expect(credits.getByText(/Diego Santos, Mario Sérgio e Marco Teles/)).toBeVisible();
+ await credits.locator("summary").click();
  await expect(page.locator(".daily-scripture-card blockquote footer")).toBeVisible();
  await page.locator(".daily-scripture-card").screenshot({path:testInfo.outputPath("scripture-live-daily-mobile.png")});
  await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
  await page.getByRole("button",{name:"Copiar versículo"}).click();
  await expect(page.getByRole("status").filter({hasText:"Versículo copiado."})).toBeVisible();
  await expect.poll(async()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("CC BY 3.0 BR");
+ await expect.poll(async()=>page.evaluate(()=>navigator.clipboard.readText())).toContain("notas editoriais foram omitidos");
  await page.setViewportSize({width:1280,height:900});
  await page.screenshot({path:testInfo.outputPath("scripture-live-daily-desktop.png"),fullPage:true});
  await page.getByRole("link",{name:/Ler capítulo completo/}).click();
