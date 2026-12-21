@@ -45,3 +45,5 @@
 @media(prefers-reduced-motion:reduce){.community-app a:active{transform:none}}
 /* A regra do rótulo "Igreja ativa" clareava as iniciais abaixo do contraste mínimo. */
 .community-app .community-active-church .community-church-avatar{color:var(--community-deep)}
+.community-nav-mobile:has(a[href*="/contribuicoes"]){grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}
+@media(max-width:767px){.community-nav-mobile:has(a[href*="/contribuicoes"]) a{padding:5px 2px;font-size:10px}.community-nav-mobile:has(a[href*="/contribuicoes"]) a span{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
