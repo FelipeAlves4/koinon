@@ -42,7 +42,7 @@ select public.finance_save_settings('11111111-1111-4111-8111-111111111111'::uuid
 select pg_temp.fb_ensure((select count(*)=1 from public.finance_settings_events where organization_id='11111111-1111-4111-8111-111111111111'),'Pix change audited');
 select public.finance_record_export('11111111-1111-4111-8111-111111111111'::uuid,true,
  'Auditoria sintética nominal',(current_date-interval '1 month')::date,current_date+1);
-select pg_temp.fb_ensure((select count(*)=1 from public.finance_export_audit where nominal),'nominal export audited');
+select pg_temp.fb_ensure((select count(*)=2 from public.finance_export_audit where nominal),'both nominal exports audited');
 
 select pg_temp.fb_become('collaborator');
 select pg_temp.fb_ensure((select contributor_name is null from public.finance_list_entries(
