@@ -64,6 +64,8 @@ for (const width of [320, 390]) {
     test("alvos de toque da Visão geral e do Cuidado seguem a meta", async ({ page }) => {
       for (const url of ["/visual-test/dashboard", "/visual-test/cuidado"]) {
         await page.goto(url);
+        await page.waitForFunction(() => document.getAnimations().every(animation =>
+          animation.playState !== "running" || animation.effect?.getComputedTiming().iterations === Infinity));
         const probe = await page.evaluate(uxProbe);
         expect(probe.targets.pct44, `${url}: ${probe.targets.failing.join("; ")}`).toBeGreaterThanOrEqual(95);
         expect(probe.fields.under16, url).toBe(0);

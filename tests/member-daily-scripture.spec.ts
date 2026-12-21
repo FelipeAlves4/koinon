@@ -41,6 +41,26 @@ test("manager card keeps full credits available by keyboard without crowding the
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
+test("manager and member credits remain usable in light and dark themes",async({page},testInfo)=>{
+ for(const [surface,url] of [["gestor","/visual-test/dashboard"],["membro","/visual-test/member-experience-03?view=home"]]){
+  for(const colorScheme of ["light","dark"] as const){
+   await page.emulateMedia({colorScheme});
+   for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:900});
+    await page.goto(url);
+    const card=page.locator(".daily-scripture-card");
+    const credits=card.locator(".daily-scripture-credit-details");
+    await expect(card.getByRole("heading",{name:"Versículo do dia"})).toBeVisible();
+    await expect(credits.locator("summary")).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await credits.locator("summary").click();
+    await expect(credits.getByText("Crédito de demonstração sintético.")).toBeVisible();
+    if(width===390||width===1280)await card.screenshot({path:testInfo.outputPath(`${surface}-${colorScheme}-${width}.png`)});
+   }
+  }
+ }
+});
+
 test("daily scripture shows safe unavailable and not-yet-approved states",async({page})=>{
  await page.goto("/visual-test/member-experience-03?view=scripture-unavailable");
  await expect(page.getByText("Leitura diária em preparação")).toBeVisible();
