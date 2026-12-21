@@ -24,7 +24,7 @@ O padrão existente é sessão SSR em `src/lib/pilot-auth.ts`, organização ati
 
 ## Permissões propostas
 
-`organization_memberships.role` continua representando acesso pastoral/operacional. O acesso financeiro usa uma tabela própria `finance_access` por `(organization_id, identity_id)`, com estado ativo e papel `administrador_financeiro`, `tesoureiro` ou `leitor_financeiro`. A presença de `gestor` não abre lançamentos automaticamente. Um gestor ativo habilita o módulo e recebe a primeira concessão de `administrador_financeiro` numa operação transacional auditada sob lock da organização; tentativas concorrentes devem produzir uma única ativação. Depois, concessões e revogações exigem gestor ativo **e** administrador financeiro. Revogar o último administrador é proibido. Se o último administrador perder o vínculo ou acesso, a recuperação exige um gestor ativo diferente ou revalidação por administrador da plataforma com fluxo de suporte documentado, prova de autoridade sobre a igreja, motivo e trilha dupla de auditoria. Nenhum administrador da plataforma recebe leitura financeira pela recuperação.
+`organization_memberships.role` continua representando acesso pastoral/operacional. O acesso financeiro usa uma tabela própria `finance_access` por `(organization_id, identity_id)`, com estado ativo e papel `administrador_financeiro`, `tesoureiro` ou `leitor_financeiro`. A presença de `gestor` não abre lançamentos automaticamente. Um gestor ativo habilita o módulo e recebe a primeira concessão de `administrador_financeiro` numa operação transacional auditada sob lock da organização; tentativas concorrentes devem produzir uma única ativação. Depois, um administrador financeiro com vínculo ativo concede ou revoga acessos. Revogar o último administrador é proibido. Se o último administrador perder o vínculo ou acesso, a recuperação exige pedido de gestor ativo e aprovação de outro gestor ativo independente; quando não houver outro, dois administradores distintos da plataforma aprovam após verificação humana da autoridade sobre a igreja, com referência de evidência sem dados sensíveis. Nenhum administrador da plataforma recebe leitura financeira pela recuperação.
 
 | Capacidade | Admin. financeiro | Tesoureiro | Leitor | Membro |
 | --- | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ O padrão existente é sessão SSR em `src/lib/pilot-auth.ts`, organização ati
 | Criar lançamento/correção | Sim | Sim | Não | Não |
 | Gerir categorias | Sim | Sim | Não | Não |
 | Configurar, publicar ou retirar Pix | Sim | Não | Não | Não |
-| Conceder/revogar acesso | Sim, com vínculo gestor | Não | Não | Não |
+| Conceder/revogar acesso | Sim | Não | Não | Não |
 | Ver chave Pix publicada e instruções | Sim | Sim | Sim | Sim, na própria igreja |
 
 Revogação deve surtir efeito na próxima consulta/RPC, sem depender de cache de papel no navegador. Administrador global da plataforma não recebe acesso financeiro por padrão. UI oculta ações vedadas, mas servidor e banco decidem.
