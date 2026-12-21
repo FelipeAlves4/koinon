@@ -81,6 +81,7 @@ create function public.finance_correct_entry(p_organization_id uuid,p_entry_id u
  p_amount_cents bigint,p_occurred_on date,p_description text,p_contributor_person_id uuid,p_reason text)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare actor uuid:=koinon_private.current_identity_id(); old_entry public.finance_entries%rowtype; replacement_id uuid;
+ effective_contributor_id uuid;
 begin
   if actor is null or coalesce(koinon_private.finance_role(p_organization_id),'') not in ('administrador_financeiro','tesoureiro')
     or char_length(trim(coalesce(p_reason,''))) not between 5 and 500
@@ -88,8 +89,9 @@ begin
   select * into old_entry from public.finance_entries
     where organization_id=p_organization_id and id=p_entry_id for update;
   if not found or old_entry.status<>'lancado' then raise exception 'finance correction unavailable'; end if;
+  effective_contributor_id:=case when p_kind='receita' then coalesce(p_contributor_person_id,old_entry.contributor_person_id) else null end;
   perform koinon_private.finance_validate_entry(p_organization_id,p_kind,p_category_id,p_amount_cents,
-    p_occurred_on,p_description,p_contributor_person_id);
+    p_occurred_on,p_description,effective_contributor_id);
   update public.finance_entries set status='anulado',voided_by=actor,voided_at=now()
     where id=p_entry_id and organization_id=p_organization_id;
   insert into public.finance_entry_events(organization_id,entry_id,actor_id,action,reason,amount_cents,category_id)
@@ -97,7 +99,7 @@ begin
   insert into public.finance_entries(organization_id,kind,category_id,amount_cents,occurred_on,
     description,contributor_person_id,created_by,correction_of_id)
     values(p_organization_id,p_kind,p_category_id,p_amount_cents,p_occurred_on,
-      coalesce(trim(p_description),''),p_contributor_person_id,actor,p_entry_id) returning id into replacement_id;
+      coalesce(trim(p_description),''),effective_contributor_id,actor,p_entry_id) returning id into replacement_id;
   insert into public.finance_entry_events(organization_id,entry_id,actor_id,action,reason,amount_cents,category_id)
     values(p_organization_id,replacement_id,actor,'corrected',trim(p_reason),p_amount_cents,p_category_id);
   return replacement_id;
