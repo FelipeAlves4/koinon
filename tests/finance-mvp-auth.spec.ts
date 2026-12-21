@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const orgA = "11111111-1111-4111-8111-111111111111";
 const orgB = "22222222-2222-4222-8222-222222222222";
@@ -18,7 +19,8 @@ test("financial MVP keeps internal records private and publishes only contributi
   const member = await browser.newPage({ viewport: { width: 390, height: 900 } });
   await login(manager, "manager-alpha@koinon.invalid", "/area");
   await login(member, "member-alpha@koinon.invalid", "/comunidade");
-  await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
+  await member.goto(`/comunidade?org=${orgA}`);
+  await member.getByRole("link", { name: "Contribuições" }).click();
   await expect(member.getByRole("heading", { name: "Orientações em breve" })).toBeVisible();
   await manager.goto(`/area/financeiro?org=${orgA}`);
   await manager.getByRole("button", { name: "Ativar financeiro" }).click();
@@ -29,6 +31,14 @@ test("financial MVP keeps internal records private and publishes only contributi
   await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Lançamento sintético de teste");
   await manager.getByRole("button", { name: "Registrar lançamento" }).click();
   await expect(manager.getByRole("table").first()).toContainText("R$ 123,45");
+  await manager.getByRole("textbox", { name: "Finalidade da exportação" }).fill("Prestação de contas sintética");
+  const [download] = await Promise.all([
+    manager.waitForEvent("download"), manager.getByRole("button", { name: "Baixar CSV" }).click(),
+  ]);
+  const csv = await readFile(await download.path(), "utf8");
+  expect(csv).toContain("Lançamento sintético de teste");
+  expect(csv).toContain("R$ 123,45");
+  expect(csv).not.toContain("Contribuinte");
   await manager.goto(`/area/financeiro?org=${orgA}`);
   await expect(manager.getByText("R$ 123,45").first()).toBeVisible();
   await manager.goto(`/area/financeiro/configuracoes?org=${orgA}`);
