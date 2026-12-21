@@ -1,6 +1,6 @@
 # Salmo23 · módulo financeiro — especificação para aprovação
 
-**Estado:** proposta, sem implementação, migration, ativação ou acesso a dados financeiros reais. Base auditada: `main` em `69bdf12` (2026-12-21). Este módulo deve entregar valor mesmo com WhatsApp desabilitado.
+**Estado:** escopo e decisões aprovados pelo responsável; implementação em branches isoladas A–E, sem ativação ou acesso a dados financeiros reais. Base auditada: `main` em `69bdf12` (2026-12-21). Este módulo deve entregar valor mesmo com WhatsApp desabilitado.
 
 ## Objetivo e limites do MVP
 
@@ -24,13 +24,16 @@ O padrão existente é sessão SSR em `src/lib/pilot-auth.ts`, organização ati
 
 ## Permissões propostas
 
-`organization_memberships.role` continua representando acesso pastoral/operacional. O acesso financeiro usa uma tabela própria `finance_access` por `(organization_id, identity_id)`, com estado ativo e papel `administrador_financeiro`, `tesoureiro` ou `leitor_financeiro`. A presença de `gestor` não abre lançamentos automaticamente. Um gestor ativo habilita o módulo e recebe a primeira concessão de `administrador_financeiro` numa operação transacional auditada; depois, concessões e revogações exigem gestor ativo **e** administrador financeiro. A primeira concessão e eventual recuperação administrativa precisam de decisão explícita do produto e teste de abuso antes de codificar.
+`organization_memberships.role` continua representando acesso pastoral/operacional. O acesso financeiro usa uma tabela própria `finance_access` por `(organization_id, identity_id)`, com estado ativo e papel `administrador_financeiro`, `tesoureiro` ou `leitor_financeiro`. A presença de `gestor` não abre lançamentos automaticamente. Um gestor ativo habilita o módulo e recebe a primeira concessão de `administrador_financeiro` numa operação transacional auditada sob lock da organização; tentativas concorrentes devem produzir uma única ativação. Depois, concessões e revogações exigem gestor ativo **e** administrador financeiro. Revogar o último administrador é proibido. Se o último administrador perder o vínculo ou acesso, a recuperação exige um gestor ativo diferente ou revalidação por administrador da plataforma com fluxo de suporte documentado, prova de autoridade sobre a igreja, motivo e trilha dupla de auditoria. Nenhum administrador da plataforma recebe leitura financeira pela recuperação.
 
 | Capacidade | Admin. financeiro | Tesoureiro | Leitor | Membro |
 | --- | --- | --- | --- | --- |
-| Ver resumo, lançamentos e exportar | Sim | Sim | Sim | Não |
+| Ver resumo e lançamentos | Sim | Sim | Sim | Não |
+| Exportar dados sem identificação | Sim | Sim | Conforme concessão de leitura | Não |
+| Exportar dados nominais, com finalidade auditada | Sim | Não | Não | Não |
 | Criar lançamento/correção | Sim | Sim | Não | Não |
-| Gerir categorias e Pix | Sim | Sim | Não | Não |
+| Gerir categorias | Sim | Sim | Não | Não |
+| Configurar, publicar ou retirar Pix | Sim | Não | Não | Não |
 | Conceder/revogar acesso | Sim, com vínculo gestor | Não | Não | Não |
 | Ver chave Pix publicada e instruções | Sim | Sim | Sim | Sim, na própria igreja |
 
@@ -58,7 +61,7 @@ Correção não apaga histórico: uma RPC anula o lançamento original com motiv
 - RPCs propostas: `finance_create_entry`, `finance_correct_entry`, `finance_save_category`, `finance_save_settings`, `finance_set_access`. `SECURITY DEFINER` apenas quando necessário, `search_path=''`, entradas validadas, checagem de identidade, tenant, papel, FKs compostas e auditoria transacional. Erros não retornam dados de outra igreja.
 - Resumo/relatórios: query ou RPC de leitura com papel financeiro, período fechado `[início, fim)` em `DATE`, categorias/tipo opcionais, paginação ordenada por `(occurred_on, id)`. Exportação CSV é gerada no servidor após a mesma autorização e mesmos filtros, com limite de linhas e proteção contra fórmula de planilha em células textuais.
 - Membro: `member_contribution_info(organization_id)` confere vínculo de membro ativo e retorna **somente** chave Pix publicada, tipo, instruções e nome público da igreja. Sem `SELECT` do membro em `finance_entries`, `finance_categories`, `finance_access`, auditoria ou settings internos. Resposta `no-store` e sem chave quando não publicada.
-- Settings Pix: validar formato por tipo, comprimento e instruções; exibir ao gestor que CPF/telefone podem ser dados pessoais antes de publicar. Mudanças são auditadas. Cópia usa Clipboard API com fallback instrutivo; mensagem diz apenas que a chave foi copiada, nunca que houve contribuição.
+- Settings Pix: somente administrador financeiro pode validar, salvar, publicar ou retirar; validar formato por tipo, comprimento e instruções; preferir chave institucional e avisar que CPF/telefone pessoais podem expor dados. Mudanças são auditadas. Cópia usa Clipboard API com fallback instrutivo; mensagem diz apenas que a chave foi copiada, nunca que houve contribuição.
 
 ## Interfaces e estados
 
@@ -81,4 +84,4 @@ Visual: preservar Deep/Emerald/Ivory e padrões do Salmo23, sem transformar o pa
 5. **Membro:** página de contribuições e projeção Pix; E2E com membro de duas igrejas e chave publicada/não publicada. Provar que o payload e a UI não incluem entradas, totais, categorias nem identidade de doadores.
 6. **Homologação:** CI verde, revisão das policies e auditoria, migração em ambiente descartável, depois homologação controlada e plano de rollback. Produção apenas após aprovação separada; nenhum deploy/merge faz parte desta especificação.
 
-**Decisões aguardando aprovação:** (a) gestor pode iniciar o módulo e receber o primeiro acesso financeiro? (b) tesoureiro pode editar Pix ou apenas administrador financeiro? (c) o CSV deve incluir nome de contribuinte quando associado, ou omitir por padrão? A recomendação para (c) é omitir por padrão e permitir exportação nominal somente ao administrador financeiro, com finalidade e auditoria.
+**Decisões aprovadas:** primeiro acesso por gestor ativo autorizado, transacional e auditado; demais gestores sem acesso automático; tesoureiro sem permissão de Pix; CSV nominal apenas para administrador financeiro, com finalidade e auditoria. A recuperação excepcional de acesso deve passar por revisão de segurança antes da implementação da RPC correspondente.
