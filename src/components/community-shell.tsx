@@ -13,7 +13,7 @@ function CommunityNav({section,mobile,org,previewBase}:{section:Section;mobile:b
  const items=[
   {key:"home",label:"Início",Icon:House,path:"/comunidade"},
   {key:"announcements",label:"Avisos",Icon:Newspaper,path:"/comunidade/avisos"},
-  ...(!previewBase?[{key:"contributions" as const,label:"Contribuições",Icon:HandHeart,path:"/comunidade/contribuicoes"}]:[]),
+  ...(!previewBase&&!mobile?[{key:"contributions" as const,label:"Contribuições",Icon:HandHeart,path:"/comunidade/contribuicoes"}]:[]),
   ...(dailyScriptureEnabled()?[{key:"bible" as const,label:"Bíblia",Icon:BookOpen,path:"/comunidade/biblia"}]:[]),
   {key:"profile",label:"Perfil",Icon:UserRound,path:"/comunidade/perfil"},
  ] as const;
