@@ -60,9 +60,13 @@ select set_config('fb.replacement_id',public.finance_correct_entry('11111111-111
  12500::bigint,current_date,'Dízimo corrigido',null,'Valor digitado incorretamente')::text,false);
 select pg_temp.fb_ensure((select status='anulado' from public.finance_entries where id=current_setting('fb.entry_id')::uuid),'original voided');
 select pg_temp.fb_ensure((select amount_cents=12500 and correction_of_id=current_setting('fb.entry_id')::uuid
- and contributor_person_id='41111111-1111-4111-8111-111111111111'::uuid
  from public.finance_entries where id=current_setting('fb.replacement_id')::uuid),'replacement linked with exact amount');
 select pg_temp.fb_ensure((select count(*)=3 from public.finance_entry_events),'correction events retained');
+select pg_temp.fb_become('manager_a');
+select pg_temp.fb_ensure((select contributor_name='Visitante Alfa Um' from public.finance_list_entries(
+ '11111111-1111-4111-8111-111111111111'::uuid,current_date,current_date+1)
+ where id=current_setting('fb.replacement_id')::uuid),'correction retains optional contributor');
+select pg_temp.fb_become('collaborator');
 select pg_temp.fb_denied(format('select public.finance_void_entry(%L::uuid,%L::uuid,%L)',
  '11111111-1111-4111-8111-111111111111',current_setting('fb.entry_id'),'duplicada'));
 select public.finance_void_entry('11111111-1111-4111-8111-111111111111'::uuid,
