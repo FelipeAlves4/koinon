@@ -133,7 +133,10 @@ test("member reads and shares the real licensed BLIVRE catalog",async({browser},
  await expect(page.getByRole("link",{name:"Licença e origem da tradução"})).toBeVisible();
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  const layout=await page.evaluate(()=>({viewport:window.innerWidth,document:document.documentElement.scrollWidth,
+   overflow:[...document.querySelectorAll<HTMLElement>("body *")].filter(node=>node.getBoundingClientRect().right>window.innerWidth+1)
+    .slice(0,8).map(node=>({tag:node.tagName,className:typeof node.className==="string"?node.className:"",right:Math.round(node.getBoundingClientRect().right)}))}));
+  expect(layout.document,JSON.stringify({width,...layout})).toBeLessThanOrEqual(layout.viewport);
   if(width===390){await page.getByRole("heading",{name:"Salmos 23"}).scrollIntoViewIfNeeded();await page.locator(".scripture-reading").screenshot({path:testInfo.outputPath("scripture-live-reader-mobile.png")});}
  }
  await page.setViewportSize({width:1280,height:900});
