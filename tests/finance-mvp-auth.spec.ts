@@ -31,7 +31,7 @@ test("financial MVP keeps internal records private and publishes only contributi
   await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Lançamento sintético de teste");
   await manager.getByRole("button", { name: "Registrar lançamento" }).click();
   await expect(manager.getByRole("table").first()).toContainText("R$ 123,45");
-  await manager.getByRole("combobox", { name: "Tipo" }).selectOption("despesa");
+  await manager.getByRole("combobox", { name: "Tipo" }).first().selectOption("despesa");
   await manager.getByRole("textbox", { name: "Valor em reais" }).fill("2.345,67");
   await manager.getByRole("combobox", { name: "Categoria" }).selectOption({ label: "Despesa · Administrativa" });
   await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Manutenção predial sintética");
