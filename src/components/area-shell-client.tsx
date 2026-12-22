@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ShieldCheck, Building2, ChevronDown, ChevronRight, Home, HeartHandshake, KeyRound, Menu, MessageCircle, MoreHorizontal, Newspaper, Sparkles, PanelLeftClose, PanelLeftOpen, Route, UsersRound, Workflow, X, type LucideIcon } from "lucide-react";
+import { ShieldCheck, Building2, ChevronDown, ChevronRight, Home, HeartHandshake, KeyRound, Menu, MessageCircle, MoreHorizontal, Newspaper, Sparkles, PanelLeftClose, PanelLeftOpen, Route, UsersRound, Workflow, Wallet, X, type LucideIcon } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { LogoutButtons } from "@/components/logout-buttons";
 import { filterNavigation, moduleVisible } from "@/lib/area-navigation";
@@ -19,10 +19,11 @@ function navigationGroups(manageChurch: boolean, connect: boolean): { label: str
     { label: "Início", items: [{ slug: "visao-geral", label: "Visão geral", icon: Home }] },
     { label: "Pessoas e cuidado", items: [{ slug: "pessoas", label: "Pessoas", icon: UsersRound }, { slug: "cuidado", label: "Cuidado Pastoral", icon: HeartHandshake }, { slug: "jornadas", label: "Jornadas", icon: Route }] },
     { label: "Comunicar", items: [...(manageChurch ? [{ slug: "avisos", label: "Avisos", icon: Newspaper }] : []), { slug: "comunicacao", label: "Comunicação", icon: MessageCircle }, { slug: "automacoes", label: "Automações", icon: Workflow }, ...(connect ? [connectItem] : [])] },
+    { label: "Organização", items: [{ slug: "financeiro", label: "Financeiro", icon: Wallet }] },
     ...(manageChurch ? [{ label: "Igreja", items: [{ slug: "congregacoes", label: "Congregações", icon: Building2 }, { slug: "membros", label: "Convites e acessos", icon: KeyRound }] }] : []),
   ];
 }
-const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", membros: "Convites e acessos", congregacoes: "Congregações", avisos: "Avisos da comunidade", cuidado: "Cuidado Pastoral", jornadas: "Jornadas", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
+const titles: Record<string, string> = { "visao-geral": "Visão geral", conta: "Formas de acesso", pessoas: "Pessoas", membros: "Convites e acessos", congregacoes: "Congregações", avisos: "Avisos da comunidade", cuidado: "Cuidado Pastoral", jornadas: "Jornadas", automacoes: "Automações", comunicacao: "Comunicação", conectividade: "Conectividade", financeiro: "Financeiro", agenda: "Agenda", relatorios: "Relatórios", configuracoes: "Configurações" };
 const preferenceKey = "koinon:workspace:sidebar-collapsed:v1";
 const preferenceEvent = "koinon-sidebar-preference";
 function subscribePreference(callback: () => void) {

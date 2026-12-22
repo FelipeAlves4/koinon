@@ -251,6 +251,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_experience_02.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/member_experience_03.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v member_a="$MEMBER_A_ID" -v member_b="$MEMBER_B_ID" -f supabase/tests/member_daily_scripture.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v member_a="$MEMBER_A_ID" -v platform_admin="$PLATFORM_ADMIN_ID" -f supabase/tests/finance_core.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v member_a="$MEMBER_A_ID" -f supabase/tests/finance_access_candidates.sql > /dev/null
+          psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -v member_a="$MEMBER_A_ID" -f supabase/tests/finance_operations.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_messaging.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_channels.sql > /dev/null
           psql -v ON_ERROR_STOP=1 "$DB_URL" -v manager_a="$MANAGER_A_ID" -v manager_b="$MANAGER_B_ID" -v collaborator="$COLLABORATOR_ID" -f supabase/tests/whatsapp_communication_center.sql > /dev/null
@@ -390,6 +393,7 @@ jobs:
           # ME 02 e shell do gestor: fixtures /visual-test, sem banco (responsivo, zoom de 200%, movimento reduzido, consentimento)
           npx playwright test tests/member-experience-02-visual.spec.ts tests/product-evolution-shell.spec.ts
           npx playwright test tests/gestor-integrated.spec.ts --workers=1
+          npx playwright test tests/finance-mvp-auth.spec.ts --workers=1
           npx playwright test tests/mobile-navigation.spec.ts
           npx playwright test tests/px04-auth-flows.spec.ts
           # PX 06: acesso por papel, administração global e telefone/Connect (serial: compartilham o banco sintético)
@@ -523,6 +527,8 @@ jobs:
             test-results/**/error-context.md
             test-results/**/whatsapp-*.png
             test-results/**/campaign-*.png
+            test-results/**/finance-*.png
+            px-audit/finance/*.png
             px-audit/campaigns/*.png
           if-no-files-found: ignore
           retention-days: 7
