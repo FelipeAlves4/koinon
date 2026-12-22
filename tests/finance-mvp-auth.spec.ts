@@ -142,8 +142,17 @@ test("financial MVP keeps internal records private and publishes only contributi
           expect(table.scrollWidth, `${tableLabel} must scroll horizontally without losing columns`).toBeGreaterThan(table.clientWidth);
           expect(table.tabIndex).toBe(0);
           await region.scrollIntoViewIfNeeded();
-          await region.evaluate(element => { element.scrollLeft = element.scrollWidth; });
-          await expect(region.locator("thead th").last()).toBeInViewport();
+          const finalColumn = await region.evaluate(element => {
+            element.scrollLeft = element.scrollWidth;
+            const regionBounds = element.getBoundingClientRect();
+            const columnBounds = element.querySelector("thead th:last-child")!.getBoundingClientRect();
+            return { scrollLeft: element.scrollLeft, maxScrollLeft: element.scrollWidth - element.clientWidth,
+              regionLeft: regionBounds.left, regionRight: regionBounds.right,
+              columnLeft: columnBounds.left, columnRight: columnBounds.right };
+          });
+          expect(finalColumn.scrollLeft, `${tableLabel}: ${JSON.stringify(finalColumn)}`).toBeGreaterThan(0);
+          expect(finalColumn.columnRight, `${tableLabel}: ${JSON.stringify(finalColumn)}`).toBeGreaterThan(finalColumn.regionLeft);
+          expect(finalColumn.columnLeft, `${tableLabel}: ${JSON.stringify(finalColumn)}`).toBeLessThan(finalColumn.regionRight);
           await region.evaluate(element => { element.scrollLeft = 0; });
         }
       }
