@@ -141,6 +141,7 @@ test("financial MVP keeps internal records private and publishes only contributi
             clientWidth: element.clientWidth, tabIndex: (element as HTMLElement).tabIndex }));
           expect(table.scrollWidth, `${tableLabel} must scroll horizontally without losing columns`).toBeGreaterThan(table.clientWidth);
           expect(table.tabIndex).toBe(0);
+          await region.scrollIntoViewIfNeeded();
           await region.evaluate(element => { element.scrollLeft = element.scrollWidth; });
           await expect(region.locator("thead th").last()).toBeInViewport();
           await region.evaluate(element => { element.scrollLeft = 0; });
