@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-21 · FIN-A: banco, autorização e isolamento (branch `codex/finance-a-security`)
+
+- Escopo financeiro aprovado pelo usuário em `docs/product/financial-module-mvp.md`; esta branch parte de `codex/financial-module-spec` em `6640435`, separada do PR bíblico #49 e das branches Evolution.
+- Migration aditiva `20261230190000_finance_core.sql`: ativação única sob lock por gestor ativo; acesso financeiro explícito, categorias, lançamentos em centavos, eventos de auditoria, configurações Pix, exportações auditáveis e recuperação excepcional. RLS nega leitura financeira a membros e outras organizações; `member_contribution_info` retorna apenas Pix publicado à igreja vinculada. Escritas diretas não são concedidas.
+- Teste SQL descartável e sintético em `supabase/tests/finance_core.sql`. Ainda não há dados financeiros reais, aplicação de migration em banco remoto, merge ou deploy. A próxima etapa FIN-B adiciona RPCs de lançamentos, correções, categorias, Pix e exportação, com verificações negativas.
+- Evitar alterações em Evolution, workers, flags, containers e recursos de produção. Validar a migration e o teste SQL na pilha Supabase descartável antes de integrar qualquer branch financeira.
+
 ## 2026-12-19 · Pré-deploy do PR #48: limite de atraso também na outbox (branch `fix/flow-weekly-occurrence-results`; sem merge, deploy, flag, VPS ou banco hospedado)
 
 - CI do PR #48 em `ce88525`: 7/7 verdes. O log de `auth-stack-smoke` (run `50430750873`) mostra o teste SQL semanal executando as asserções novas; a migration `20261229150000` é aplicada pelo `supabase start` do job (a tabela nova é consultada pelo teste). Sem comentários de revisão além do aviso do Vercel; mergeável.
