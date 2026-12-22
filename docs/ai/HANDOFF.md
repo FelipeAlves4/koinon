@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-22 · auditoria responsiva financeira (PR #54)
+
+- Revisão visual sintética ampliada para Resumo, Lançamentos, Categorias, Contribuições e Acessos nos viewports 390×844 e 1280×844. Cada rota gera capturas de viewport e página longa; mobile também gera captura após rolar até o fim para distinguir sobreposição real da composição full-page. A prova compara o último conteúdo com a navegação inferior fixa.
+- Removido `overflow-x: clip` que podia esconder conteúdo. Cards, formulários, campos e botões agora podem encolher/quebrar texto; a navegação financeira mostra rolagem horizontal acessível por foco; tabelas mantêm todas as colunas em regiões roláveis, nomeadas e focáveis. Teste verifica cabeçalho da última coluna após rolagem e bounds dos controles em 390 px.
+- Capturas são somente no tema claro disponível; tema escuro não está implementado nem validado. Fixture usa igreja, equipe, Pix e movimentações fictícias. CI descartável Supabase/Playwright é o ambiente de validação; não use banco real.
+- Antes de declarar concluído, rodar `npm run typecheck`, lint focado e o workflow Koinon CI no head atual; inspecionar o artefato `phase03b3-synthetic-screenshots`. Se algum teste do bottom bar apontar obstrução em viewport normal, ajustar o espaçamento e repetir. Sem merge, deploy ou alterações Evolution.
+
 ## 2026-12-21 · FIN-C/D/E: interfaces e integração (branches `codex/finance-c-manager`, `codex/finance-d-member`, `codex/finance-e-review`)
 
 - PRs empilhados sobre FIN-B, sem merge, deploy ou migração em banco hospedado. FIN-C implementa dashboard, histórico, categorias, correções/anulações, exportação CSV, Pix e permissões. FIN-D implementa Contribuições do membro exclusivamente via `member_contribution_info` com cópia da chave publicada. FIN-E adiciona o fluxo Playwright autenticado, a RPC `finance_access_candidates` (identificação de equipe ativa somente para administrador financeiro) e revisão documental.

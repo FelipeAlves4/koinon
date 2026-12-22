@@ -13,6 +13,42 @@ async function login(page: Page, email: string, next: string) {
   await expect.poll(() => new URL(page.url()).pathname).toBe(new URL(next, "http://localhost").pathname);
 }
 
+async function capture(page: Page, info: { outputPath: (name: string) => string }, directory: string,
+  name: string, fullPage = false) {
+  const screenshotPath = info.outputPath(name);
+  await page.screenshot({ path: screenshotPath, fullPage });
+  await copyFile(screenshotPath, join(directory, name));
+}
+
+async function assertNoHorizontalOverflow(page: Page, label: string) {
+  const layout = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    offenders: [...document.querySelectorAll<HTMLElement>("body *")]
+      .map(element => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0 && (rect.left < -1 || rect.right > innerWidth + 1))
+      .slice(-8)
+      .map(({ element, rect }) => ({
+        name: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}.${String(element.className).replaceAll(" ", ".")}`,
+        left: Math.round(rect.left), right: Math.round(rect.right), scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      })),
+  }));
+  expect(layout.document, `${label}: ${JSON.stringify(layout)}`).toBeLessThanOrEqual(layout.viewport);
+  return layout;
+}
+
+async function assertFixedBarDoesNotCoverLastContent(page: Page, navSelector: string, contentSelector: string, label: string) {
+  const measurement = await page.evaluate(({ nav, content }) => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    const navElement = document.querySelector(nav), last = document.querySelector(content);
+    if (!navElement || !last) return null;
+    return { navTop: navElement.getBoundingClientRect().top, contentBottom: last.getBoundingClientRect().bottom };
+  }, { nav: navSelector, content: contentSelector });
+  expect(measurement, `${label}: bottom navigation and content must exist`).not.toBeNull();
+  expect(measurement!.contentBottom, `${label}: ${JSON.stringify(measurement)}`).toBeLessThanOrEqual(measurement!.navTop + 1);
+}
+
 test("financial MVP keeps internal records private and publishes only contribution guidance", async ({ browser }, info) => {
   test.setTimeout(180000);
   if (!password) throw new Error("Pilha Auth descartável necessária");
@@ -69,10 +105,6 @@ test("financial MVP keeps internal records private and publishes only contributi
     await manager.setViewportSize({ width, height: 900 });
     expect(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (width === 390 || width === 1280) {
-      await member.screenshot({ path: info.outputPath(`contributions-${width}.png`), fullPage: true });
-      await manager.screenshot({ path: info.outputPath(`finance-manager-${width}.png`), fullPage: true });
-    }
   }
   const visualRoutes = [
     ["dashboard", `/area/financeiro?org=${orgA}`, "Visão financeira"],
@@ -83,30 +115,60 @@ test("financial MVP keeps internal records private and publishes only contributi
   ] as const;
   const financeCaptureDir = join(process.cwd(), "px-audit", "finance");
   await mkdir(financeCaptureDir, { recursive: true });
-  for (const theme of ["light", "dark"] as const) {
-    await manager.emulateMedia({ colorScheme: theme });
-    await member.emulateMedia({ colorScheme: theme });
-    for (const width of [390, 1280]) {
-      await manager.setViewportSize({ width, height: 900 });
-      for (const [name, path, title] of visualRoutes) {
-        await manager.goto(path);
-        await manager.waitForLoadState("networkidle");
-        await expect(manager.getByRole("heading", { name: title })).toBeVisible();
-        const fileName = `finance-${name}-${theme}-${width}.png`;
-        const screenshotPath = info.outputPath(fileName);
-        await manager.screenshot({ path: screenshotPath, fullPage: true });
-        await copyFile(screenshotPath, join(financeCaptureDir, fileName));
-        expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const width of [390, 1280]) {
+    await manager.setViewportSize({ width, height: 844 });
+    for (const [name, path, title] of visualRoutes) {
+      await manager.goto(path);
+      await manager.waitForLoadState("networkidle");
+      await expect(manager.getByRole("heading", { name: title })).toBeVisible();
+      await assertNoHorizontalOverflow(manager, `Gestor ${name} ${width}px`);
+      if (width === 390) {
+        const nav = manager.getByRole("navigation", { name: "Seções financeiras" });
+        expect(await nav.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+        const clippedControls = await manager.locator(".finance-page button:visible, .finance-page input:visible, .finance-page select:visible, .finance-page textarea:visible")
+          .evaluateAll(elements => elements.map(element => ({
+            name: (element as HTMLElement).outerHTML.slice(0, 100),
+            right: Math.round(element.getBoundingClientRect().right),
+            left: Math.round(element.getBoundingClientRect().left),
+          })).filter(item => item.left < -1 || item.right > innerWidth + 1));
+        expect(clippedControls, `${name} controls outside viewport`).toEqual([]);
+        const tableLabel = name === "dashboard" ? "Resumo anual de 2026"
+          : name === "entries" ? "Histórico de lançamentos"
+            : name === "categories" ? "Categorias da igreja" : null;
+        if (tableLabel) {
+          const region = manager.getByRole("region", { name: tableLabel });
+          const table = await region.evaluate(element => ({ scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth, tabIndex: (element as HTMLElement).tabIndex }));
+          expect(table.scrollWidth, `${tableLabel} must scroll horizontally without losing columns`).toBeGreaterThan(table.clientWidth);
+          expect(table.tabIndex).toBe(0);
+          await region.evaluate(element => { element.scrollLeft = element.scrollWidth; });
+          await expect(region.locator("thead th").last()).toBeInViewport();
+          await region.evaluate(element => { element.scrollLeft = 0; });
+        }
       }
-      await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
-      await member.waitForLoadState("networkidle");
-      await expect(member.getByRole("heading", { name: "Contribuições" })).toBeVisible();
-      await member.setViewportSize({ width, height: 900 });
-      const fileName = `finance-contributions-${theme}-${width}.png`;
-      const screenshotPath = info.outputPath(fileName);
-      await member.screenshot({ path: screenshotPath, fullPage: true });
-      await copyFile(screenshotPath, join(financeCaptureDir, fileName));
-      expect(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await capture(manager, info, financeCaptureDir, `finance-${name}-${width}-viewport.png`);
+      await capture(manager, info, financeCaptureDir, `finance-${name}-${width}-fullpage.png`, true);
+      if (width === 390) {
+        await assertFixedBarDoesNotCoverLastContent(manager, ".area-mobile-nav", ".finance-page > :last-child", `Gestor ${name}`);
+        await capture(manager, info, financeCaptureDir, `finance-${name}-390-bottom.png`);
+      }
+    }
+    await member.setViewportSize({ width, height: 844 });
+    await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
+    await member.waitForLoadState("networkidle");
+    await expect(member.getByRole("heading", { name: "Contribuições" })).toBeVisible();
+    await assertNoHorizontalOverflow(member, `Membro contribuições ${width}px`);
+    if (width === 390) {
+      const publishedKey = member.getByText("igreja-financeira@example.invalid");
+      const keyBox = await publishedKey.boundingBox();
+      expect(keyBox?.x).toBeGreaterThanOrEqual(0);
+      expect(keyBox ? keyBox.x + keyBox.width : Infinity).toBeLessThanOrEqual(width);
+    }
+    await capture(member, info, financeCaptureDir, `finance-contributions-${width}-viewport.png`);
+    await capture(member, info, financeCaptureDir, `finance-contributions-${width}-fullpage.png`, true);
+    if (width === 390) {
+      await assertFixedBarDoesNotCoverLastContent(member, ".community-nav-mobile", ".contribution-page > :last-child", "Membro contribuições");
+      await capture(member, info, financeCaptureDir, "finance-contributions-390-bottom.png");
     }
   }
   await member.goto(`/comunidade/contribuicoes?org=${orgB}`);

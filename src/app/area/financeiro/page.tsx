@@ -52,7 +52,7 @@ export default async function FinanceDashboard({ searchParams }: {
       <section className="finance-card"><span className="finance-metric-label">Resultado do mês</span><strong className="finance-metric-value">{formatBrlCents(income - expense)}</strong></section>
     </div>
     <section className="finance-card"><h3>Acumulado de {month.slice(0,4)}</h3><p>Receitas {formatBrlCents(annualIncome)} · Despesas {formatBrlCents(annualExpense)} · Resultado {formatBrlCents(annualIncome - annualExpense)}</p>
-      <div className="finance-table-wrap"><table className="finance-table"><caption className="sr-only">Lançamentos por mês e tipo no ano selecionado</caption><thead><tr><th>Mês</th><th>Tipo</th><th>Valor</th><th>Lançamentos</th></tr></thead><tbody>
+      <div className="finance-table-wrap" role="region" aria-label={`Resumo anual de ${month.slice(0,4)}`} tabIndex={0}><table className="finance-table"><caption className="sr-only">Lançamentos por mês e tipo no ano selecionado</caption><thead><tr><th>Mês</th><th>Tipo</th><th>Valor</th><th>Lançamentos</th></tr></thead><tbody>
       {annual.length ? annual.map(row => <tr key={`${row.month_start}-${row.kind}`}><td>{row.month_start.slice(0,7)}</td><td>{row.kind === "receita" ? "Receitas" : "Despesas"}</td><td data-amount>{formatBrlCents(row.total_cents)}</td><td>{row.entry_count}</td></tr>)
         : <tr><td colSpan={4}>Ainda não há lançamentos em {range.yearStart.slice(0,4)}.</td></tr>}
       </tbody></table></div></section>
