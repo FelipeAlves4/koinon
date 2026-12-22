@@ -46,6 +46,9 @@ test("financial MVP keeps internal records private and publishes only contributi
   await manager.getByRole("textbox", { name: "Instruções opcionais" }).fill("Contribuição sintética; confirme os dados no banco.");
   await manager.getByRole("checkbox", { name: "Publicar para os membros" }).check();
   await manager.getByRole("button", { name: "Salvar informações" }).click();
+  await expect(manager.getByRole("status")).toContainText("Alteração salva e registrada.");
+  await expect(manager.getByRole("textbox", { name: "Chave Pix" })).toHaveValue("igreja-financeira@example.invalid");
+  await expect(manager.getByRole("checkbox", { name: "Publicar para os membros" })).toBeChecked();
   await member.reload();
   await expect(member.getByText("igreja-financeira@example.invalid")).toBeVisible();
   await expect(member.getByText("Contribuição sintética; confirme os dados no banco.")).toBeVisible();

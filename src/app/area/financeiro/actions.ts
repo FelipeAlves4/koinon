@@ -20,7 +20,10 @@ function organization(form: FormData): string {
 async function call(name: string, args: Record<string, unknown>, org: string, section = "") {
   const db = await createClient();
   const { error } = await db.rpc(name, args);
-  if (error) route(org, section, "error");
+  if (error) {
+    if (name === "finance_save_settings") console.error("[finance-pix-test] RPC rejected", { code: error.code, message: error.message.slice(0, 180) });
+    route(org, section, "error");
+  }
   route(org, section, "saved");
 }
 export async function activateFinance(form: FormData) {
@@ -77,6 +80,8 @@ export async function savePix(form: FormData) {
   const org = organization(form);
   await requireFinanceAccess(org, ["administrador_financeiro"]);
   const key = field(form, "key"), type = field(form, "type"), instructions = field(form, "instructions");
+  console.info("[finance-pix-test] submitted", { organization: org, keyPresent: Boolean(key), type,
+    instructionsLength: instructions.length, publishRequested: field(form, "published") === "on" });
   if ((key && !["cpf", "cnpj", "email", "telefone", "aleatoria"].includes(type))
     || (!key && field(form, "published") === "on") || instructions.length > 1500) route(org, "/configuracoes");
   await call("finance_save_settings", { p_organization_id: org, p_pix_key: key || null,
