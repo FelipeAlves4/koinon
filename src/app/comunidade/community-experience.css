@@ -31,4 +31,12 @@
 @media(max-width:359px){.scripture-select-form label{min-width:100%}.scripture-search-form>div{flex-wrap:wrap}.scripture-search-form>div button{width:100%}.scripture-library-links a{font-size:12px;padding-inline:11px}}
 .scripture-favorite-preview{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:8px;border:1px solid var(--scripture-border);border-radius:11px;background:transparent;color:var(--community-action);font:700 12px var(--font-ui)}
 .daily-scripture-source{display:grid;gap:7px}
+.daily-scripture-card .daily-scripture-credit-details{max-width:68ch;min-width:0;color:#e3e6db;font-size:12px;line-height:1.5}
+.daily-scripture-card .daily-scripture-credit-details summary{display:inline-flex;align-items:center;min-height:44px;color:#f0dbad;cursor:pointer;text-decoration:underline;text-underline-offset:3px;list-style:none}
+.daily-scripture-card .daily-scripture-credit-details summary::-webkit-details-marker{display:none}
+.daily-scripture-card .daily-scripture-credit-details summary:hover{text-decoration-thickness:2px}
+.daily-scripture-card .daily-scripture-credit-details summary:focus-visible{outline:2px solid #f0dbad;outline-offset:2px;border-radius:2px}
+.daily-scripture-card .daily-scripture-credit-content{padding:4px 0 8px;overflow-wrap:anywhere}
+.daily-scripture-card .daily-scripture-credit-content p{margin:0 0 8px}
+.daily-scripture-card .daily-scripture-credit-content a{color:#f0dbad;text-underline-offset:3px}
 .scripture-attribution{margin-top:24px;padding-top:16px;border-top:1px solid var(--scripture-border);color:var(--scripture-muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}.scripture-attribution p{margin:0 0 4px}.scripture-attribution a,.daily-scripture-attribution a{color:var(--community-action);font-weight:700}.daily-scripture-attribution{display:block;max-width:68ch;margin-top:6px;color:#e3e6db;font-size:10px;line-height:1.45}.daily-scripture-attribution a{color:#f0dbad}

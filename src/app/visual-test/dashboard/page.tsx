@@ -23,7 +23,7 @@ const work = {
   recentTasks: [task, otherTask], today: "2026-12-07", userId: "user-a",
 } satisfies DashboardWork;
 
-const sampleVerse = { bookId: 1, book: "Livro de exemplo", chapter: 1, verse: 1, text: "Texto fictício para conferir o espaço do versículo do dia nesta prévia.", translation: "exemplo", translationName: "Tradução fictícia" };
+const sampleVerse = { bookId: 1, book: "Livro de exemplo", chapter: 1, verse: 1, text: "Texto fictício para conferir o espaço do versículo do dia nesta prévia.", translation: "exemplo", translationName: "Tradução fictícia", attributionText: "Crédito de demonstração sintético.", attributionUrl: "https://example.invalid/licenca" };
 const newSteps = [
   { id: "visitante", title: "Cadastre o primeiro visitante", hint: "Nome e telefone já bastam para começar.", href: "#", done: true },
   { id: "jornada", title: "Crie a primeira jornada", hint: "Os passos de acolhimento da sua igreja.", href: "#", done: false },

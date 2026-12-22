@@ -3,7 +3,10 @@
 // by their label box (the effective click area); inline links inside running text are counted apart.
 export function uxProbe() {
   const vw = window.innerWidth;
-  const hidden = (e: Element) => !!e.closest("[hidden],[aria-hidden='true'],[inert]");
+  const hidden = (e: Element) => {
+    const closedDetails = e.closest("details:not([open])");
+    return !!e.closest("[hidden],[aria-hidden='true'],[inert]") || !!(closedDetails && !e.closest("summary"));
+  };
   const vis = (e: Element) => {
     const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0

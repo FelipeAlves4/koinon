@@ -7,7 +7,8 @@ import type { ScriptureVerse } from "@/lib/scripture";
 
 export function DailyScriptureCard({ verse, unavailable = false, orgId }: { verse: ScriptureVerse | null; unavailable?: boolean; orgId?:string }) {
   const [status, setStatus] = useState("");
-  const passage = verse ? `${verse.text}\n\n${verse.book} ${verse.chapter}:${verse.verse} · ${verse.translationName}\n${verse.attributionText ?? ""}${verse.attributionUrl ? ` ${verse.attributionUrl}` : ""}` : "";
+  const editionNote = verse?.translation === "blivre" ? "Edição digital: marcadores USFM e notas editoriais foram omitidos; palavras e pontuação preservadas." : "";
+  const passage = verse ? `${verse.text}\n\n${verse.book} ${verse.chapter}:${verse.verse} · ${verse.translationName}\n${verse.attributionText ?? ""}${verse.attributionUrl ? ` ${verse.attributionUrl}` : ""}${editionNote ? `\n${editionNote}` : ""}` : "";
 
   async function copyPassage() {
     if (!passage) return;
@@ -38,7 +39,7 @@ export function DailyScriptureCard({ verse, unavailable = false, orgId }: { vers
     <h2 id="daily-scripture-heading">Versículo do dia</h2>
     {verse ? <>
       <blockquote><p>{verse.text}</p><footer>{verse.book} {verse.chapter}:{verse.verse}</footer></blockquote>
-      <div className="daily-scripture-bottom"><div className="daily-scripture-source"><span className="daily-scripture-translation">Tradução: {verse.translationName}</span>{verse.attributionText&&<small className="daily-scripture-attribution">{verse.attributionText} {verse.attributionUrl&&<a href={verse.attributionUrl} target="_blank" rel="noreferrer">Crédito e licença</a>}</small>}{orgId&&<Link className="daily-scripture-read-link" href={`/comunidade/biblia?org=${encodeURIComponent(orgId)}&livro=${verse.bookId}&capitulo=${verse.chapter}`}>Ler capítulo completo <span aria-hidden="true">→</span></Link>}</div><div className="daily-scripture-actions">
+      <div className="daily-scripture-bottom"><div className="daily-scripture-source"><span className="daily-scripture-translation">{verse.translationName}</span>{verse.attributionText&&<details className="daily-scripture-credit-details"><summary>Informações sobre a tradução</summary><div className="daily-scripture-credit-content"><p>{verse.attributionText}</p>{editionNote&&<p>{editionNote}</p>}{verse.attributionUrl&&<a href={verse.attributionUrl} target="_blank" rel="noreferrer">Licença e origem da tradução</a>}</div></details>}{orgId&&<Link className="daily-scripture-read-link" href={`/comunidade/biblia?org=${encodeURIComponent(orgId)}&livro=${verse.bookId}&capitulo=${verse.chapter}`}>Ler capítulo completo <span aria-hidden="true">→</span></Link>}</div><div className="daily-scripture-actions">
         <button type="button" onClick={sharePassage} aria-label="Compartilhar versículo"><Share2 size={17} aria-hidden="true"/><span>Compartilhar</span></button>
         <button type="button" onClick={copyPassage} aria-label="Copiar versículo"><Copy size={17} aria-hidden="true"/><span>Copiar</span></button>
       </div></div>
