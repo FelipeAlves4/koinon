@@ -54,7 +54,9 @@ worker() { compose ps -q worker; }
 zombies() { docker exec "$(worker)" sh -c "cat /proc/[0-9]*/stat 2>/dev/null | sed 's/.*) //' | grep -c '^Z' || true"; }
 
 echo "1. production worker starts and its healthcheck passes"
-compose up -d --build --wait --wait-timeout 180 redis rabbitmq worker || fail "worker never became healthy"
+# The worker reuses the backend image; only the api service builds it.
+compose build api || fail "backend image did not build"
+compose up -d --no-build --wait --wait-timeout 180 redis rabbitmq worker || fail "worker never became healthy"
 [[ "$(docker inspect -f '{{.HostConfig.Init}}' "$(worker)")" == true ]] || fail "worker must run with init"
 
 echo "2. an orphaned process is reaped"
