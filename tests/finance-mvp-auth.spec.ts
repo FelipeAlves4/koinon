@@ -125,6 +125,17 @@ test("financial MVP keeps internal records private and publishes only contributi
       if (width === 390) {
         const nav = manager.getByRole("navigation", { name: "Seções financeiras" });
         expect(await nav.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+        const finalTab = await nav.evaluate(element => {
+          element.scrollLeft = element.scrollWidth;
+          const container = element.getBoundingClientRect();
+          const tab = element.lastElementChild!.getBoundingClientRect();
+          return { scrollLeft: element.scrollLeft, containerLeft: container.left, containerRight: container.right,
+            tabLeft: tab.left, tabRight: tab.right };
+        });
+        expect(finalTab.scrollLeft).toBeGreaterThan(0);
+        expect(finalTab.tabRight).toBeGreaterThan(finalTab.containerLeft);
+        expect(finalTab.tabLeft).toBeLessThan(finalTab.containerRight);
+        await nav.evaluate(element => { element.scrollLeft = 0; });
         const clippedControls = await manager.locator(".finance-page button:visible, .finance-page input:visible, .finance-page select:visible, .finance-page textarea:visible")
           .evaluateAll(elements => elements.map(element => ({
             name: (element as HTMLElement).outerHTML.slice(0, 100),
@@ -136,6 +147,7 @@ test("financial MVP keeps internal records private and publishes only contributi
           : name === "entries" ? "Histórico de lançamentos"
             : name === "categories" ? "Categorias da igreja" : null;
         if (tableLabel) {
+          await expect(manager.getByText("Deslize horizontalmente para ver todas as colunas.")).toBeVisible();
           const region = manager.getByRole("region", { name: tableLabel });
           const table = await region.evaluate(element => ({ scrollWidth: element.scrollWidth,
             clientWidth: element.clientWidth, tabIndex: (element as HTMLElement).tabIndex }));
@@ -156,6 +168,7 @@ test("financial MVP keeps internal records private and publishes only contributi
           await region.evaluate(element => { element.scrollLeft = 0; });
         }
       }
+      await manager.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await capture(manager, info, financeCaptureDir, `finance-${name}-${width}-viewport.png`);
       await capture(manager, info, financeCaptureDir, `finance-${name}-${width}-fullpage.png`, true);
       if (width === 390) {
@@ -185,9 +198,8 @@ test("financial MVP keeps internal records private and publishes only contributi
   await expect(member.getByText("igreja-financeira@example.invalid")).toHaveCount(0);
   await member.goto(`/area/financeiro/lancamentos?org=${orgA}`);
   await expect(member.getByText("Lançamento sintético de teste")).toHaveCount(0);
-  const deniedPlatformRoute = member.waitForURL(url => url.pathname === "/area");
-  await member.goto("/platform/finance-recovery").catch(() => undefined);
-  await deniedPlatformRoute;
+  await member.goto("/platform/finance-recovery", { waitUntil: "domcontentloaded" }).catch(() => undefined);
+  await expect.poll(() => new URL(member.url()).pathname).toBe("/area");
   await manager.goto(`/area/financeiro/configuracoes?org=${orgA}`);
   await manager.getByRole("checkbox", { name: "Publicar para os membros" }).uncheck();
   await manager.getByRole("button", { name: "Salvar informações" }).click();
