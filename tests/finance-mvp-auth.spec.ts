@@ -75,11 +75,11 @@ test("financial MVP keeps internal records private and publishes only contributi
     }
   }
   const visualRoutes = [
-    ["dashboard", `/area/financeiro?org=${orgA}`],
-    ["entries", `/area/financeiro/lancamentos?org=${orgA}`],
-    ["categories", `/area/financeiro/categorias?org=${orgA}`],
-    ["pix", `/area/financeiro/configuracoes?org=${orgA}`],
-    ["access", `/area/financeiro/acessos?org=${orgA}`],
+    ["dashboard", `/area/financeiro?org=${orgA}`, "Visão financeira"],
+    ["entries", `/area/financeiro/lancamentos?org=${orgA}`, "Lançamentos"],
+    ["categories", `/area/financeiro/categorias?org=${orgA}`, "Categorias financeiras"],
+    ["pix", `/area/financeiro/configuracoes?org=${orgA}`, "Contribuições e Pix"],
+    ["access", `/area/financeiro/acessos?org=${orgA}`, "Acessos financeiros"],
   ] as const;
   const financeCaptureDir = join(process.cwd(), "px-audit", "finance");
   await mkdir(financeCaptureDir, { recursive: true });
@@ -88,8 +88,10 @@ test("financial MVP keeps internal records private and publishes only contributi
     await member.emulateMedia({ colorScheme: theme });
     for (const width of [390, 1280]) {
       await manager.setViewportSize({ width, height: 900 });
-      for (const [name, path] of visualRoutes) {
+      for (const [name, path, title] of visualRoutes) {
         await manager.goto(path);
+        await manager.waitForLoadState("networkidle");
+        await expect(manager.getByRole("heading", { name: title })).toBeVisible();
         const fileName = `finance-${name}-${theme}-${width}.png`;
         const screenshotPath = info.outputPath(fileName);
         await manager.screenshot({ path: screenshotPath, fullPage: true });
@@ -97,6 +99,8 @@ test("financial MVP keeps internal records private and publishes only contributi
         expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
       await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
+      await member.waitForLoadState("networkidle");
+      await expect(member.getByRole("heading", { name: "Contribuições" })).toBeVisible();
       await member.setViewportSize({ width, height: 900 });
       const fileName = `finance-contributions-${theme}-${width}.png`;
       const screenshotPath = info.outputPath(fileName);
@@ -109,8 +113,9 @@ test("financial MVP keeps internal records private and publishes only contributi
   await expect(member.getByText("igreja-financeira@example.invalid")).toHaveCount(0);
   await member.goto(`/area/financeiro/lancamentos?org=${orgA}`);
   await expect(member.getByText("Lançamento sintético de teste")).toHaveCount(0);
-  await member.goto("/platform/finance-recovery");
-  await expect.poll(() => new URL(member.url()).pathname).toBe("/area");
+  const deniedPlatformRoute = member.waitForURL(url => url.pathname === "/area");
+  await member.goto("/platform/finance-recovery").catch(() => undefined);
+  await deniedPlatformRoute;
   await manager.goto(`/area/financeiro/configuracoes?org=${orgA}`);
   await manager.getByRole("checkbox", { name: "Publicar para os membros" }).uncheck();
   await manager.getByRole("button", { name: "Salvar informações" }).click();
