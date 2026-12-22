@@ -7,7 +7,7 @@ export function FinanceNav({ org, current, role }: { org: string; current: strin
     ["", "Resumo"], ["/lancamentos", "Lançamentos"], ["/categorias", "Categorias"],
     ...(role === "administrador_financeiro" ? [["/configuracoes", "Contribuições e Pix"], ["/acessos", "Acessos"]] : []),
   ];
-  return <nav className="finance-tabs" aria-label="Seções financeiras">{pages.map(([path, label]) =>
+  return <nav className="finance-tabs" aria-label="Seções financeiras" tabIndex={0}>{pages.map(([path, label]) =>
     <Link key={path} href={`/area/financeiro${path}?org=${encodeURIComponent(org)}`}
       aria-current={current === path ? "page" : undefined}>{label}</Link>)}</nav>;
 }

@@ -20,7 +20,9 @@ function organization(form: FormData): string {
 async function call(name: string, args: Record<string, unknown>, org: string, section = "") {
   const db = await createClient();
   const { error } = await db.rpc(name, args);
-  if (error) route(org, section, "error");
+  if (error) {
+    route(org, section, "error");
+  }
   route(org, section, "saved");
 }
 export async function activateFinance(form: FormData) {
@@ -90,4 +92,33 @@ export async function setFinanceAccess(form: FormData) {
   if (!uuid.safeParse(target).success || !["administrador_financeiro", "tesoureiro", "leitor_financeiro"].includes(role)) route(org, "/acessos");
   await call("finance_set_access", { p_organization_id: org, p_target_id: target,
     p_role: role, p_active: field(form, "active") !== "false" }, org, "/acessos");
+}
+
+export async function requestFinanceRecovery(form: FormData) {
+  const org = organization(form);
+  const reason = field(form, "reason"), evidence = field(form, "evidence");
+  if (reason.length < 20 || reason.length > 500 || evidence.length > 120) route(org, "", "invalid");
+  const db = await createClient();
+  const { error } = await db.rpc("finance_request_recovery", {
+    p_organization_id: org, p_reason: reason, p_evidence_reference: evidence || null,
+  });
+  if (error) route(org, "", "error");
+  route(org, "", "recovery_requested");
+}
+
+export async function approveFinanceRecoveryAsManager(form: FormData) {
+  const org = organization(form), requestId = field(form, "request_id");
+  if (!uuid.safeParse(requestId).success) route(org, "", "invalid");
+  const db = await createClient();
+  const { error } = await db.rpc("finance_approve_recovery_as_manager", { p_request_id: requestId });
+  if (error) route(org, "", "error");
+  route(org, "", "recovery_approved");
+}
+
+export async function approveFinanceRecoveryAsSupport(form: FormData) {
+  const requestId = field(form, "request_id");
+  if (!uuid.safeParse(requestId).success) redirect("/platform/finance-recovery?status=invalid");
+  const db = await createClient();
+  const { error } = await db.rpc("finance_approve_recovery_as_support", { p_request_id: requestId });
+  redirect(`/platform/finance-recovery?status=${error ? "error" : "saved"}`);
 }

@@ -1,5 +1,20 @@
 # Handoff entre agentes
 
+## 2026-12-22 · auditoria responsiva financeira (PR #54)
+
+- Revisão visual sintética ampliada para Resumo, Lançamentos, Categorias, Contribuições e Acessos nos viewports 390×844 e 1280×844. Cada rota gera capturas de viewport e página longa; mobile também gera captura após rolar até o fim para distinguir sobreposição real da composição full-page. A prova compara o último conteúdo com a navegação inferior fixa.
+- Removido `overflow-x: clip` que podia esconder conteúdo. Cards, formulários, campos e botões agora podem encolher/quebrar texto; a navegação financeira mostra rolagem horizontal acessível por foco; tabelas mantêm todas as colunas em regiões roláveis, nomeadas e focáveis. Teste verifica cabeçalho da última coluna após rolagem e bounds dos controles em 390 px.
+- Capturas são somente no tema claro disponível; tema escuro não está implementado nem validado. Fixture usa igreja, equipe, Pix e movimentações fictícias. CI descartável Supabase/Playwright é o ambiente de validação; não use banco real.
+- A terceira execução validou as 30 capturas sintéticas e todas as medidas responsivas; falhou somente no `waitForURL` do redirecionamento de acesso negado ao console de plataforma (`ERR_ABORTED` por navegação interrompida). A prova de negação agora espera `domcontentloaded` e verifica por polling que o membro termina em `/area`. As capturas normais também voltam ao topo antes de salvar. A última análise visual mostrou tabelas corretamente roláveis, mas adicionamos uma orientação breve para deslizar; o teste cobre acesso à última aba, dica e última coluna.
+- Antes de declarar concluído, rodar `npm run typecheck`, lint focado e o workflow Koinon CI no head atual; inspecionar o artefato `phase03b3-synthetic-screenshots`. Se algum teste do bottom bar apontar obstrução em viewport normal, ajustar o espaçamento e repetir. Sem merge, deploy ou alterações Evolution.
+
+## 2026-12-21 · FIN-C/D/E: interfaces e integração (branches `codex/finance-c-manager`, `codex/finance-d-member`, `codex/finance-e-review`)
+
+- PRs empilhados sobre FIN-B, sem merge, deploy ou migração em banco hospedado. FIN-C implementa dashboard, histórico, categorias, correções/anulações, exportação CSV, Pix e permissões. FIN-D implementa Contribuições do membro exclusivamente via `member_contribution_info` com cópia da chave publicada. FIN-E adiciona o fluxo Playwright autenticado, a RPC `finance_access_candidates` (identificação de equipe ativa somente para administrador financeiro) e revisão documental.
+- Autorização financeira continua separada de `organization_memberships`; gestor sem concessão não lê dados e só vê ativação se o módulo ainda não foi ativado. Somente administrador financeiro publica Pix ou exporta dados nominais com finalidade auditada. Tesoureiro exporta sem identificação. Leitor consulta sem mutação. Membro não recebe dados internos.
+- Revisão de segurança posterior: `finance_entries` concede leitura apenas de colunas sem o vínculo `contributor_person_id`; a identificação para registro usa `finance_contributor_options` sob papel de administrador/tesoureiro e a identificação em relatórios/exportação passa pelas RPCs restritas. O teste SQL nega leitura direta da coluna sensível.
+- Testes locais de FIN-C e FIN-D: `npm run typecheck` e ESLint focado concluídos. Testes SQL de FIN-A passaram no CI descartável; aguardar checks finais das demais branches e corrigir eventuais falhas antes de revisão. Usar apenas usuários sintéticos. Não tocar Evolution, workers, flags, containers ou produção.
+
 ## 2026-12-21 · FIN-B: operações e regras de negócio (branch `codex/finance-b-services`)
 
 - Branch empilhada sobre FIN-A `879efd1`, isolada de Evolution e do PR bíblico #49. A migration `20261230191000_finance_operations.sql` adiciona RPCs para categorias, receitas/despesas, correção/anulação atômica, Pix exclusivo do administrador, resumo textual e CSV auditado com limite de 5.000 linhas.
