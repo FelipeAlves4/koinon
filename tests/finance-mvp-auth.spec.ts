@@ -31,6 +31,12 @@ test("financial MVP keeps internal records private and publishes only contributi
   await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Lançamento sintético de teste");
   await manager.getByRole("button", { name: "Registrar lançamento" }).click();
   await expect(manager.getByRole("table").first()).toContainText("R$ 123,45");
+  await manager.getByRole("combobox", { name: "Tipo" }).selectOption("despesa");
+  await manager.getByRole("textbox", { name: "Valor em reais" }).fill("2.345,67");
+  await manager.getByRole("combobox", { name: "Categoria" }).selectOption({ label: "Despesa · Administrativa" });
+  await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Manutenção predial sintética");
+  await manager.getByRole("button", { name: "Registrar lançamento" }).click();
+  await expect(manager.getByRole("table").first()).toContainText("R$ 2.345,67");
   await manager.getByRole("textbox", { name: "Finalidade da exportação" }).fill("Prestação de contas sintética");
   const [download] = await Promise.all([
     manager.waitForEvent("download"), manager.getByRole("button", { name: "Baixar CSV" }).click(),
@@ -67,10 +73,35 @@ test("financial MVP keeps internal records private and publishes only contributi
       await manager.screenshot({ path: info.outputPath(`finance-manager-${width}.png`), fullPage: true });
     }
   }
+  const visualRoutes = [
+    ["dashboard", `/area/financeiro?org=${orgA}`],
+    ["entries", `/area/financeiro/lancamentos?org=${orgA}`],
+    ["categories", `/area/financeiro/categorias?org=${orgA}`],
+    ["pix", `/area/financeiro/configuracoes?org=${orgA}`],
+    ["access", `/area/financeiro/acessos?org=${orgA}`],
+  ] as const;
+  for (const theme of ["light", "dark"] as const) {
+    await manager.emulateMedia({ colorScheme: theme });
+    await member.emulateMedia({ colorScheme: theme });
+    for (const width of [390, 1280]) {
+      await manager.setViewportSize({ width, height: 900 });
+      for (const [name, path] of visualRoutes) {
+        await manager.goto(path);
+        await manager.screenshot({ path: info.outputPath(`finance-${name}-${theme}-${width}.png`), fullPage: true });
+        expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      }
+      await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
+      await member.setViewportSize({ width, height: 900 });
+      await member.screenshot({ path: info.outputPath(`finance-contributions-${theme}-${width}.png`), fullPage: true });
+      expect(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  }
   await member.goto(`/comunidade/contribuicoes?org=${orgB}`);
   await expect(member.getByText("igreja-financeira@example.invalid")).toHaveCount(0);
   await member.goto(`/area/financeiro/lancamentos?org=${orgA}`);
   await expect(member.getByText("Lançamento sintético de teste")).toHaveCount(0);
+  await member.goto("/platform/finance-recovery");
+  await expect.poll(() => new URL(member.url()).pathname).toBe("/area");
   await manager.goto(`/area/financeiro/configuracoes?org=${orgA}`);
   await manager.getByRole("checkbox", { name: "Publicar para os membros" }).uncheck();
   await manager.getByRole("button", { name: "Salvar informações" }).click();
