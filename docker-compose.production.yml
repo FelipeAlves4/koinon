@@ -102,6 +102,9 @@ services:
   worker:
     image: koinon/backend:${KOINON_VERSION:?Set KOINON_VERSION to a committed Git revision}
     command: ["celery", "-A", "app.celery_app.celery", "worker", "--loglevel=INFO", "--queues=connect,notifications,diagnostics", "--concurrency=1", "--prefetch-multiplier=1"]
+    # Docker kills only the shell of a timed-out healthcheck. The Celery master does not
+    # reap the processes it adopts, so an init must run as PID 1.
+    init: true
     env_file:
       - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/worker.env
     environment:
@@ -129,9 +132,10 @@ services:
           memory: 512M
           pids: 128
     healthcheck:
-      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping --timeout=3 2>/dev/null | grep -q pong"]
+      # The probe ends itself before Docker gives up on it, and asks only this node.
+      test: ["CMD-SHELL", "timeout -k 2 10 celery -A app.celery_app.celery inspect ping -d celery@$$(hostname) --timeout=3 2>/dev/null | grep -q pong"]
       interval: 30s
-      timeout: 8s
+      timeout: 15s
       retries: 3
       start_period: 30s
     restart: unless-stopped

@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
+
+- Causa: quando o healthcheck estoura o tempo, o Docker mata só o shell; o `celery inspect` é adotado pelo PID 1 (master do Celery), que não recolhe processos que não criou. Os zumbis esgotam o limite de PIDs.
+- Correção em `docker-compose.production.yml` e no overlay de campanhas: `init: true`, `timeout` interno menor que o do Docker e `-d` para consultar só o próprio nó. Nenhuma mudança no código Celery.
+- Teste com Docker real no job `infrastructure`: `scripts/deploy/tests/test-worker-healthcheck.sh` (inclui controle negativo). Sem Docker na máquina local: só `bash -n` e parse YAML; a prova é o CI.
+- Recriar o worker em produção exige autorização separada.
+
 ## 2026-12-22 · auditoria responsiva financeira (PR #54)
 
 - Revisão visual sintética ampliada para Resumo, Lançamentos, Categorias, Contribuições e Acessos nos viewports 390×844 e 1280×844. Cada rota gera capturas de viewport e página longa; mobile também gera captura após rolar até o fim para distinguir sobreposição real da composição full-page. A prova compara o último conteúdo com a navegação inferior fixa.

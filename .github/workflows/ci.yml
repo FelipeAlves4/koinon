@@ -88,6 +88,8 @@ jobs:
         run: bash scripts/deploy/tests/test-firebase-compose.sh
       - name: Verify the WhatsApp deploy and rollback wiring with synthetic values
         run: bash scripts/deploy/tests/test-whatsapp-deploy.sh
+      - name: Verify the worker healthcheck leaves no zombie processes (real Docker)
+        run: bash scripts/deploy/tests/test-worker-healthcheck.sh
       - name: Build images from a umask 077 context and run as the default user
         run: bash scripts/deploy/tests/test-image-permissions.sh all
       - name: Start infrastructure
