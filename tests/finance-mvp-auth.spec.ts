@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 const orgA = "11111111-1111-4111-8111-111111111111";
 const orgB = "22222222-2222-4222-8222-222222222222";
@@ -80,6 +81,8 @@ test("financial MVP keeps internal records private and publishes only contributi
     ["pix", `/area/financeiro/configuracoes?org=${orgA}`],
     ["access", `/area/financeiro/acessos?org=${orgA}`],
   ] as const;
+  const financeCaptureDir = join(process.cwd(), "px-audit", "finance");
+  await mkdir(financeCaptureDir, { recursive: true });
   for (const theme of ["light", "dark"] as const) {
     await manager.emulateMedia({ colorScheme: theme });
     await member.emulateMedia({ colorScheme: theme });
@@ -87,12 +90,18 @@ test("financial MVP keeps internal records private and publishes only contributi
       await manager.setViewportSize({ width, height: 900 });
       for (const [name, path] of visualRoutes) {
         await manager.goto(path);
-        await manager.screenshot({ path: info.outputPath(`finance-${name}-${theme}-${width}.png`), fullPage: true });
+        const fileName = `finance-${name}-${theme}-${width}.png`;
+        const screenshotPath = info.outputPath(fileName);
+        await manager.screenshot({ path: screenshotPath, fullPage: true });
+        await copyFile(screenshotPath, join(financeCaptureDir, fileName));
         expect(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
       await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
       await member.setViewportSize({ width, height: 900 });
-      await member.screenshot({ path: info.outputPath(`finance-contributions-${theme}-${width}.png`), fullPage: true });
+      const fileName = `finance-contributions-${theme}-${width}.png`;
+      const screenshotPath = info.outputPath(fileName);
+      await member.screenshot({ path: screenshotPath, fullPage: true });
+      await copyFile(screenshotPath, join(financeCaptureDir, fileName));
       expect(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   }

@@ -526,6 +526,7 @@ jobs:
             test-results/**/whatsapp-*.png
             test-results/**/campaign-*.png
             test-results/**/finance-*.png
+            px-audit/finance/*.png
             px-audit/campaigns/*.png
           if-no-files-found: ignore
           retention-days: 7
