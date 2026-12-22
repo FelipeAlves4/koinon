@@ -74,7 +74,10 @@ test("financial MVP keeps internal records private and publishes only contributi
   await manager.goto(`/area/financeiro/configuracoes?org=${orgA}`);
   await manager.getByRole("checkbox", { name: "Publicar para os membros" }).uncheck();
   await manager.getByRole("button", { name: "Salvar informações" }).click();
-  await member.goto(`/comunidade/contribuicoes?org=${orgA}`);
+  await expect(manager.getByRole("status")).toContainText("Alteração salva e registrada.");
+  await expect(manager.getByRole("checkbox", { name: "Publicar para os membros" })).not.toBeChecked();
+  await member.goto(`/comunidade/contribuicoes?org=${orgA}`, { waitUntil: "networkidle" });
+  await member.reload({ waitUntil: "networkidle" });
   await expect(member.getByRole("heading", { name: "Orientações em breve" })).toBeVisible();
   await manager.close(); await member.close();
 });
