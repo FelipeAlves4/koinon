@@ -17,6 +17,7 @@ services:
   worker-whatsapp-evolution:
     image: koinon/backend:${KOINON_VERSION:?Set KOINON_VERSION to a committed Git revision}
     command: ["celery", "-A", "app.celery_app.celery", "worker", "--loglevel=INFO", "--queues=whatsapp_evolution", "--concurrency=1", "--prefetch-multiplier=1", "--hostname=evolution@%h"]
+    init: true
     env_file:
       - ${KOINON_CONFIG_DIR:-/opt/koinon/config}/evolution-campaign-worker.env
     environment:
@@ -47,9 +48,9 @@ services:
       resources:
         limits: { cpus: "0.35", memory: 384M, pids: 96 }
     healthcheck:
-      test: ["CMD-SHELL", "celery -A app.celery_app.celery inspect ping -d evolution@$$(hostname) --timeout=3 2>/dev/null | grep -q pong"]
+      test: ["CMD-SHELL", "timeout -k 2 10 celery -A app.celery_app.celery inspect ping -d evolution@$$(hostname) --timeout=3 2>/dev/null | grep -q pong"]
       interval: 30s
-      timeout: 8s
+      timeout: 15s
       retries: 3
       start_period: 30s
     restart: unless-stopped

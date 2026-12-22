@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
+
+- Causa: quando o healthcheck estoura o tempo, o Docker mata só o shell; o `celery inspect` é adotado pelo PID 1 (master do Celery), que não recolhe processos que não criou. Os zumbis esgotam o limite de PIDs.
+- Correção em `docker-compose.production.yml` e no overlay de campanhas: `init: true`, `timeout` interno menor que o do Docker e `-d` para consultar só o próprio nó. Nenhuma mudança no código Celery.
+- Teste com Docker real no job `infrastructure`: `scripts/deploy/tests/test-worker-healthcheck.sh` (inclui controle negativo). Sem Docker na máquina local: só `bash -n` e parse YAML; a prova é o CI.
+- Recriar o worker em produção exige autorização separada.
+
 ## 2026-12-19 · Pré-deploy do PR #48: limite de atraso também na outbox (branch `fix/flow-weekly-occurrence-results`; sem merge, deploy, flag, VPS ou banco hospedado)
 
 - CI do PR #48 em `ce88525`: 7/7 verdes. O log de `auth-stack-smoke` (run `50430750873`) mostra o teste SQL semanal executando as asserções novas; a migration `20261229150000` é aplicada pelo `supabase start` do job (a tabela nova é consultada pelo teste). Sem comentários de revisão além do aviso do Vercel; mergeável.
