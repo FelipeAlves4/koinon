@@ -63,17 +63,21 @@ test("financial MVP keeps internal records private and publishes only contributi
   await manager.getByRole("button", { name: "Ativar financeiro" }).click();
   await expect(manager.getByRole("heading", { name: "Visão financeira" })).toBeVisible();
   await manager.goto(`/area/financeiro/lancamentos?org=${orgA}`);
-  await manager.getByRole("textbox", { name: "Valor em reais" }).fill("123,45");
-  await manager.getByRole("combobox", { name: "Categoria" }).first().selectOption({ label: "Receita · Dízimos" });
-  await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Lançamento sintético de teste");
-  await manager.getByRole("button", { name: "Registrar lançamento" }).click();
-  await expect(manager.getByRole("table").first()).toContainText("R$ 123,45");
-  await manager.getByRole("combobox", { name: "Tipo" }).first().selectOption("despesa");
-  await manager.getByRole("textbox", { name: "Valor em reais" }).fill("2.345,67");
-  await manager.getByRole("combobox", { name: "Categoria" }).first().selectOption({ label: "Despesa · Administrativa" });
-  await manager.getByRole("textbox", { name: "Descrição opcional" }).fill("Manutenção predial sintética");
-  await manager.getByRole("button", { name: "Registrar lançamento" }).click();
-  await expect(manager.getByRole("table").first()).toContainText("R$ 2.345,67");
+  const newEntry = async (kind: "Entrada" | "Despesa", amount: string, category: string, description: string) => {
+    await manager.getByRole("button", { name: "Novo lançamento" }).click();
+    const dialog = manager.getByRole("dialog", { name: "Novo lançamento" });
+    await dialog.getByRole("radio", { name: kind }).check({ force: true });
+    await dialog.getByLabel("Valor em reais").fill(amount);
+    await dialog.getByRole("combobox", { name: "Categoria" }).selectOption({ label: category });
+    await dialog.getByRole("textbox", { name: "Descrição (opcional)" }).fill(description);
+    await dialog.getByRole("button", { name: `Registrar ${kind.toLowerCase()}` }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await newEntry("Entrada", "123,45", "Dízimos", "Lançamento sintético de teste");
+  await expect(manager.locator(".finance-history")).toContainText("R$ 123,45");
+  await newEntry("Despesa", "2.345,67", "Administrativa", "Manutenção predial sintética");
+  await expect(manager.locator(".finance-history")).toContainText("R$ 2.345,67");
+  await manager.getByRole("button", { name: "Exportar CSV" }).click();
   await manager.getByRole("textbox", { name: "Finalidade da exportação" }).fill("Prestação de contas sintética");
   const [download] = await Promise.all([
     manager.waitForEvent("download"), manager.getByRole("button", { name: "Baixar CSV" }).click(),
@@ -143,30 +147,6 @@ test("financial MVP keeps internal records private and publishes only contributi
             left: Math.round(element.getBoundingClientRect().left),
           })).filter(item => item.left < -1 || item.right > innerWidth + 1));
         expect(clippedControls, `${name} controls outside viewport`).toEqual([]);
-        const tableLabel = name === "dashboard" ? "Resumo anual de 2026"
-          : name === "entries" ? "Histórico de lançamentos"
-            : name === "categories" ? "Categorias da igreja" : null;
-        if (tableLabel) {
-          await expect(manager.getByText("Deslize horizontalmente para ver todas as colunas.")).toBeVisible();
-          const region = manager.getByRole("region", { name: tableLabel });
-          const table = await region.evaluate(element => ({ scrollWidth: element.scrollWidth,
-            clientWidth: element.clientWidth, tabIndex: (element as HTMLElement).tabIndex }));
-          expect(table.scrollWidth, `${tableLabel} must scroll horizontally without losing columns`).toBeGreaterThan(table.clientWidth);
-          expect(table.tabIndex).toBe(0);
-          await region.scrollIntoViewIfNeeded();
-          const finalColumn = await region.evaluate(element => {
-            element.scrollLeft = element.scrollWidth;
-            const regionBounds = element.getBoundingClientRect();
-            const columnBounds = element.querySelector("thead th:last-child")!.getBoundingClientRect();
-            return { scrollLeft: element.scrollLeft, maxScrollLeft: element.scrollWidth - element.clientWidth,
-              regionLeft: regionBounds.left, regionRight: regionBounds.right,
-              columnLeft: columnBounds.left, columnRight: columnBounds.right };
-          });
-          expect(finalColumn.scrollLeft, `${tableLabel}: ${JSON.stringify(finalColumn)}`).toBeGreaterThan(0);
-          expect(finalColumn.columnRight, `${tableLabel}: ${JSON.stringify(finalColumn)}`).toBeGreaterThan(finalColumn.regionLeft);
-          expect(finalColumn.columnLeft, `${tableLabel}: ${JSON.stringify(finalColumn)}`).toBeLessThan(finalColumn.regionRight);
-          await region.evaluate(element => { element.scrollLeft = 0; });
-        }
       }
       await manager.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await capture(manager, info, financeCaptureDir, `finance-${name}-${width}-viewport.png`);

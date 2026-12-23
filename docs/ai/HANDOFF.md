@@ -1,5 +1,14 @@
 # Handoff entre agentes
 
+## 2026-12-23 · Financeiro: lançamento em janela, visual novo e troca de abas mais rápida (branch `design/finance-polish`, sobre `main` `e19239c`; sem merge, deploy, migration ou flag)
+
+- Telas do financeiro redesenhadas com a skill `unslop` (marca e tokens existentes): resumo com cartão de resultado e gráfico mensal, histórico agrupado por dia, categorias em Entradas/Despesas, prévia do Pix. "Receita" virou "Entrada" na interface (o valor no banco e no CSV continua `receita`).
+- "Novo lançamento", correção/anulação, categoria e exportação abrem em janela. Ações de lançamento e categoria agora devolvem resultado (a janela não perde o que foi digitado) em vez de redirecionar. Busca de contribuinte virou server action.
+- Lentidão: as páginas do financeiro deixaram de chamar `getAreaContext` (cerca de 11 consultas não usadas), `getFinanceAccess` tem `cache`, consultas em paralelo, abas no layout com `loading.tsx`, filtros com `next/form`, data padrão no fuso de São Paulo. Ganho **não medido**.
+- Rodou: `typecheck`, ESLint, `npm run build`, Vitest 413 passaram (1 arquivo, `connect-ai.integration`, falha por o Flask sintético não subir nesta máquina), conferência visual em `/visual-test/financeiro` (dados fictícios; desktop e 375 px).
+- **Não rodou**: `tests/finance-mvp-auth.spec.ts` (atualizado para a interface nova) exige stack Supabase descartável; rodar no CI. Nenhuma gravação real foi exercitada pela interface nova.
+- "Forma de pagamento (Pix)" não existe no banco; se for pedida, exige migration.
+
 ## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
 
 - Causa: quando o healthcheck estoura o tempo, o Docker mata só o shell; o `celery inspect` é adotado pelo PID 1 (master do Celery), que não recolhe processos que não criou. Os zumbis esgotam o limite de PIDs.

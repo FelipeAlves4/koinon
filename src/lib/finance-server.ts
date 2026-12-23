@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { requirePilotSession } from "@/lib/pilot-auth";
@@ -17,7 +19,8 @@ export type FinanceSummaryRow = { month_start: string; kind: "receita" | "despes
 const roles: FinanceRole[] = ["administrador_financeiro", "tesoureiro", "leitor_financeiro"];
 function isFinanceRole(value: unknown): value is FinanceRole { return roles.includes(value as FinanceRole); }
 
-export async function getFinanceAccess(requested?: string): Promise<FinanceAccess | null> {
+/** `cache`: a página e cada consulta financeira dividem a mesma verificação dentro de um pedido. */
+export const getFinanceAccess = cache(async function getFinanceAccess(requested?: string): Promise<FinanceAccess | null> {
   const session = await requirePilotSession();
   if (session.state !== "active") return null;
   const membership = requested
@@ -32,6 +35,20 @@ export async function getFinanceAccess(requested?: string): Promise<FinanceAcces
   if (error) throw new Error("Não foi possível verificar o acesso financeiro.");
   return { organizationId: membership.organization_id, membershipRole: membership.role,
     role: isFinanceRole(data?.role) ? data.role : null };
+});
+
+/**
+ * Entrada das telas financeiras: resolve só a igreja e o acesso. Não usa `getAreaContext`, que também
+ * consulta pessoas, jornadas e tarefas que o financeiro não mostra.
+ */
+export async function getFinancePage(requested?: string): Promise<FinanceAccess> {
+  const session = await requirePilotSession();
+  if (session.state !== "active") redirect("/area?notice=access");
+  const org = session.memberships.some(item => item.organization_id === requested)
+    ? requested! : session.memberships[0].organization_id;
+  const access = await getFinanceAccess(org);
+  if (!access) redirect("/area?notice=access");
+  return access;
 }
 
 export async function requireFinanceAccess(organizationId: string, allowed: FinanceRole[] = roles): Promise<FinanceAccess> {

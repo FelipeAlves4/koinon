@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +24,7 @@ async function call(name: string, args: Record<string, unknown>, org: string, se
   if (error) {
     route(org, section, "error");
   }
+  revalidatePath("/area/financeiro", "layout");
   route(org, section, "saved");
 }
 export async function activateFinance(form: FormData) {
@@ -31,49 +33,69 @@ export async function activateFinance(form: FormData) {
   if (!access || access.membershipRole !== "gestor" || access.role) route(org);
   await call("finance_activate", { p_organization_id: org }, org);
 }
-export async function saveEntry(form: FormData) {
-  const org = organization(form);
-  await requireFinanceAccess(org, ["administrador_financeiro", "tesoureiro"]);
+/** Resposta das ações feitas em janela: a janela continua aberta, com o que foi digitado, se algo falhar. */
+export type FinanceResult = { ok: true } | { ok: false; message: string };
+const invalid = (message = "Confira os dados informados."): FinanceResult => ({ ok: false, message });
+const writers = ["administrador_financeiro", "tesoureiro"] as const;
+
+async function write(name: string, args: Record<string, unknown>): Promise<FinanceResult> {
+  const db = await createClient();
+  const { error } = await db.rpc(name, args);
+  if (error) return invalid("Não foi possível concluir. Confira seu acesso e tente novamente.");
+  revalidatePath("/area/financeiro", "layout");
+  return { ok: true };
+}
+/** Campos comuns ao lançamento novo e à correção; `null` quando algum não passa. */
+function entryFields(form: FormData) {
   const kind = field(form, "kind"), category = field(form, "category"), date = field(form, "date");
   const contributor = field(form, "contributor"), description = field(form, "description");
-  let cents = BigInt(0);
-  try { cents = parseBrlCents(field(form, "amount")); } catch { route(org, "/lancamentos"); }
+  let cents: bigint;
+  try { cents = parseBrlCents(field(form, "amount")); } catch { return null; }
   if (!["receita", "despesa"].includes(kind) || !uuid.safeParse(category).success || !validDate.safeParse(date).success
-    || (contributor && !uuid.safeParse(contributor).success) || description.length > 500) route(org, "/lancamentos");
-  await call("finance_create_entry", { p_organization_id: org, p_kind: kind, p_category_id: category,
-    p_amount_cents: cents.toString(), p_occurred_on: date, p_description: description,
-    p_contributor_person_id: contributor || null }, org, "/lancamentos");
+    || (contributor && !uuid.safeParse(contributor).success) || description.length > 500) return null;
+  return { p_kind: kind, p_category_id: category, p_amount_cents: cents.toString(), p_occurred_on: date,
+    p_description: description, p_contributor_person_id: kind === "receita" && contributor ? contributor : null };
 }
-export async function voidEntry(form: FormData) {
+const invalidEntry = "Confira o valor (ex.: 1.250,00), a categoria e a data.";
+
+export async function saveEntry(form: FormData): Promise<FinanceResult> {
   const org = organization(form);
-  await requireFinanceAccess(org, ["administrador_financeiro", "tesoureiro"]);
+  await requireFinanceAccess(org, [...writers]);
+  const entry = entryFields(form);
+  if (!entry) return invalid(invalidEntry);
+  return write("finance_create_entry", { p_organization_id: org, ...entry });
+}
+export async function voidEntry(form: FormData): Promise<FinanceResult> {
+  const org = organization(form);
+  await requireFinanceAccess(org, [...writers]);
   const id = field(form, "id"), reason = field(form, "reason");
-  if (!uuid.safeParse(id).success || reason.length < 5 || reason.length > 500) route(org, "/lancamentos");
-  await call("finance_void_entry", { p_organization_id: org, p_entry_id: id, p_reason: reason }, org, "/lancamentos");
+  if (!uuid.safeParse(id).success || reason.length < 5 || reason.length > 500) return invalid("Informe o motivo com ao menos 5 letras.");
+  return write("finance_void_entry", { p_organization_id: org, p_entry_id: id, p_reason: reason });
 }
-export async function correctEntry(form: FormData) {
+export async function correctEntry(form: FormData): Promise<FinanceResult> {
   const org = organization(form);
-  await requireFinanceAccess(org, ["administrador_financeiro", "tesoureiro"]);
-  const id = field(form, "id"), kind = field(form, "kind"), category = field(form, "category");
-  const date = field(form, "date"), reason = field(form, "reason"), description = field(form, "description");
-  const contributor = field(form, "contributor");
-  let cents = BigInt(0);
-  try { cents = parseBrlCents(field(form, "amount")); } catch { route(org, "/lancamentos"); }
-  if (!uuid.safeParse(id).success || !["receita", "despesa"].includes(kind) || !uuid.safeParse(category).success
-    || !validDate.safeParse(date).success || (contributor && !uuid.safeParse(contributor).success)
-    || reason.length < 5 || reason.length > 500 || description.length > 500) route(org, "/lancamentos");
-  await call("finance_correct_entry", { p_organization_id: org, p_entry_id: id, p_kind: kind,
-    p_category_id: category, p_amount_cents: cents.toString(), p_occurred_on: date,
-    p_description: description, p_contributor_person_id: contributor || null, p_reason: reason }, org, "/lancamentos");
+  await requireFinanceAccess(org, [...writers]);
+  const id = field(form, "id"), reason = field(form, "reason"), entry = entryFields(form);
+  if (!entry || !uuid.safeParse(id).success) return invalid(invalidEntry);
+  if (reason.length < 5 || reason.length > 500) return invalid("Informe o motivo com ao menos 5 letras.");
+  return write("finance_correct_entry", { p_organization_id: org, p_entry_id: id, ...entry, p_reason: reason });
 }
-export async function saveCategory(form: FormData) {
+export async function searchContributors(organizationId: string, query: string): Promise<{ id: string; name: string }[] | null> {
+  const term = query.trim();
+  if (!uuid.safeParse(organizationId).success || term.length < 2 || term.length > 80) return [];
+  await requireFinanceAccess(organizationId, [...writers]);
+  const db = await createClient();
+  const { data, error } = await db.rpc("finance_contributor_options", { p_organization_id: organizationId, p_query: term });
+  return error ? null : (data ?? []) as { id: string; name: string }[];
+}
+export async function saveCategory(form: FormData): Promise<FinanceResult> {
   const org = organization(form);
-  await requireFinanceAccess(org, ["administrador_financeiro", "tesoureiro"]);
+  await requireFinanceAccess(org, [...writers]);
   const id = field(form, "id"), kind = field(form, "kind"), name = field(form, "name");
   if ((id && !uuid.safeParse(id).success) || !["receita", "despesa"].includes(kind)
-    || name.length < 2 || name.length > 80) route(org, "/categorias");
-  await call("finance_save_category", { p_organization_id: org, p_id: id || null, p_kind: kind,
-    p_name: name, p_active: field(form, "active") !== "false" }, org, "/categorias");
+    || name.length < 2 || name.length > 80) return invalid("Use um nome com 2 a 80 letras.");
+  return write("finance_save_category", { p_organization_id: org, p_id: id || null, p_kind: kind,
+    p_name: name, p_active: field(form, "active") !== "false" });
 }
 export async function savePix(form: FormData) {
   const org = organization(form);
@@ -112,6 +134,7 @@ export async function approveFinanceRecoveryAsManager(form: FormData) {
   const db = await createClient();
   const { error } = await db.rpc("finance_approve_recovery_as_manager", { p_request_id: requestId });
   if (error) route(org, "", "error");
+  revalidatePath("/area/financeiro", "layout");
   route(org, "", "recovery_approved");
 }
 
