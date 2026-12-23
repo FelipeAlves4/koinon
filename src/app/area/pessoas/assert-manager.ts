@@ -1,4 +1,3 @@
-import "server-only";
 import { getPilotSession } from "@/lib/pilot-auth";
 
 /** Atalho de resposta clara; a regra que vale é a do banco. */
