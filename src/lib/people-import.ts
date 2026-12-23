@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { csvCell } from "@/lib/finance";
 import { optionalPhone } from "@/lib/phone";
 
 export const MAX_IMPORT_ROWS = 2000;
@@ -110,4 +111,20 @@ export function markDuplicates(rows: RowResult[], existing: { phones: Set<string
     if (address) emails.add(address);
     return duplicate ? { ...item, duplicate } : item;
   });
+}
+
+export const TEMPLATE_CSV = "\uFEFFNome;Telefone;E-mail;Situação;Congregação;Data de nascimento;Não enviar WhatsApp\r\n";
+
+/** Possível repetida só vai se o gestor marcar a linha. */
+export function rowsToSend(rows: RowResult[], confirmed: ReadonlySet<number>): (ImportRow & { confirmDuplicate: boolean })[] {
+  return rows.flatMap(item => item.row && (!item.duplicate || confirmed.has(item.line)) ? [{ ...item.row, confirmDuplicate: Boolean(item.duplicate) }] : []);
+}
+
+export function rejectedCsv(rows: RowResult[], confirmed: ReadonlySet<number>, skipped: { line: number; reason: "duplicate" | "invalid" }[]): string {
+  const refused = new Map(skipped.map(item => [item.line, item.reason === "duplicate" ? "Já cadastrada" : "Recusada ao gravar"]));
+  const lines = rows.flatMap(item => {
+    const reason = item.error ?? (item.duplicate && !confirmed.has(item.line) ? "Possível repetida não marcada" : refused.get(item.line));
+    return reason ? [[String(item.line), item.name, reason].map(csvCell).join(";")] : [];
+  });
+  return `\uFEFF${[["Linha", "Nome", "Motivo"].map(csvCell).join(";"), ...lines].join("\r\n")}\r\n`;
 }

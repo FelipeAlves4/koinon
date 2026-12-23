@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRows, decodeCsv, markDuplicates, parseCsv, suggestMapping, type Mapping } from "./people-import";
+import { buildRows, decodeCsv, markDuplicates, parseCsv, suggestMapping, rowsToSend, rejectedCsv, TEMPLATE_CSV, type Mapping } from "./people-import";
 
 const sede = "31111111-1111-4111-8111-111111111111";
 const congregations = [{ id: sede, name: "Sede" }];
@@ -51,5 +51,24 @@ describe("people import", () => {
     const rows = markDuplicates(build(["A", "11999998888"], ["B", "11999998888"], ["C", "", "c@exemplo.invalid"]),
       { phones: new Set(), emails: new Set(["c@exemplo.invalid"]) });
     expect(rows.map(item => item.duplicate)).toEqual([undefined, "file", "existing"]);
+  });
+});
+
+describe("people import dialog rules", () => {
+  const rows = markDuplicates(build(["A", "11999998888"], ["B", "11999998888"], ["=SOMA(A1)", "1"]), { phones: new Set(), emails: new Set() });
+  it("sends a repeated line only when the manager confirms it", () => {
+    expect(rowsToSend(rows, new Set()).map(row => [row.line, row.confirmDuplicate])).toEqual([[2, false]]);
+    expect(rowsToSend(rows, new Set([3])).map(row => [row.line, row.confirmDuplicate])).toEqual([[2, false], [3, true]]);
+  });
+  it("lists what stayed out, without letting a cell run as a formula", () => {
+    const csv = rejectedCsv(rows, new Set(), []);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain(`"'=SOMA(A1)"`);
+    expect(csv).toContain(`"3";"B";"Possível repetida não marcada"`);
+    expect(csv).not.toContain(`"2";"A"`);
+    expect(rejectedCsv(rows, new Set([3]), [{ line: 2, reason: "duplicate" }])).toContain(`"2";"A";"Já cadastrada"`);
+  });
+  it("offers a template whose columns are all recognised", () => {
+    expect(Object.keys(suggestMapping(parseCsv(TEMPLATE_CSV)[0])).sort()).toEqual(["birthDate", "congregation", "email", "name", "optOut", "phone", "status"]);
   });
 });

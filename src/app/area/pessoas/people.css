@@ -137,3 +137,22 @@
 .people-v2-group { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .people-v2-group legend { margin-bottom: 8px; padding: 0; font-weight: 700; font-size: 14px; }
 .people-v2-group .people-v2-form-pair { align-items: start; }
+.people-import-help, .people-import-file { margin: 14px 0 0; color: var(--k-text-muted); font-size: 13px; line-height: 1.5; }
+.people-import-file { margin: 0; overflow-wrap: anywhere; }
+.people-import-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.people-import .field[type="file"] { width: 100%; min-width: 0; min-height: 44px; }
+.people-import-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.people-import .form-field .select { width: 100%; min-width: 0; min-height: 44px; }
+.people-import-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--k-border); }
+.people-import-counts div { padding: 12px 4px; }
+.people-import-counts dt { color: var(--k-text-muted); font-size: 12px; }
+.people-import-counts dd { margin: 4px 0 0; font-size: 26px; font-variant-numeric: tabular-nums; }
+.people-import-group summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
+.people-import-group ul { max-height: 190px; overflow: auto; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.people-import-group li { padding: 8px 0; border-top: 1px solid var(--k-border); overflow-wrap: anywhere; }
+.people-import-group li label, .people-import-consent { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.people-import-group small, .people-import-consent small { display: block; margin-top: 3px; color: var(--k-text-muted); font-size: 12px; font-weight: 400; }
+.people-import-group input, .people-import-consent input { width: 20px; height: 20px; flex: none; accent-color: var(--emerald); }
+.people-import-consent { font-weight: 700; line-height: 1.4; }
+.people-import-result { margin: 0; font-size: 18px; }
+@media (max-width: 520px) { .people-import-columns { grid-template-columns: 1fr; } .people-import .dialog-actions { flex-wrap: wrap; } }
