@@ -72,3 +72,21 @@ describe("people import dialog rules", () => {
     expect(Object.keys(suggestMapping(parseCsv(TEMPLATE_CSV)[0])).sort()).toEqual(["birthDate", "congregation", "email", "name", "optOut", "phone", "status"]);
   });
 });
+
+describe("consent answers never turn a no into a yes", () => {
+  const answers = (title: string, ...values: string[]) => buildRows([["Nome", "Telefone", title], ...values.map(value => ["A", "11999998888", value])],
+    { name: 0, phone: 1, optOut: 2 }, defaults, congregations, "2026-12-23").map(item => item.row!.allowWhatsapp);
+  it.each(["Autoriza WhatsApp", "Enviar WhatsApp?", "Pode enviar mensagens?", "Recebe WhatsApp", "Aceita WhatsApp", "WhatsApp", "Consentimento"])("%s", title => {
+    expect(answers(title, "Sim", "Autorizo", "Não", "Não autorizo", "n", "talvez", "")).toEqual([true, true, false, false, false, false, true]);
+  });
+  it.each(["Não enviar WhatsApp", "Bloquear WhatsApp", "Sair da lista"])("%s", title => {
+    expect(answers(title, "Sim", "x", "talvez", "Não", "n", "")).toEqual([false, false, false, true, true, true]);
+  });
+});
+
+describe("per person WhatsApp choice", () => {
+  it("removes the authorization only from the unticked line", () => {
+    const rows = build(["A", "11999998888"], ["B", "11999998887"]);
+    expect(rowsToSend(rows, new Set(), new Set([3])).map(row => row.allowWhatsapp)).toEqual([true, false]);
+  });
+});

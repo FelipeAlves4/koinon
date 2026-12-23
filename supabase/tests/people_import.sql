@@ -28,7 +28,7 @@ do $$
 declare alpha constant uuid:='11111111-1111-4111-8111-111111111111';
  beta constant uuid:='22222222-2222-4222-8222-222222222222';
  batch constant uuid:='91111111-1111-4111-8111-111111111111';
- template uuid; person uuid; before bigint; result jsonb; people_before bigint; rows jsonb;
+ template uuid; person uuid; before bigint; result jsonb; found_contacts jsonb; people_before bigint; rows jsonb;
 begin
  perform pg_temp.become('manager_a');
  template:=public.save_communication_template(null,alpha,'Boas-vindas importacao','boas-vindas','Olá, {nome}!',true);
@@ -51,6 +51,8 @@ begin
  perform pg_temp.ensure((select count(*) from public.people_audit_log where action='person_imported' and details->>'import_id'=batch::text)=3,'audit per person');
  perform pg_temp.ensure((select count(*) from public.people_audit_log where details->>'source'='import' and details->>'import_id'=batch::text)=3,'consent origin audited');
 
+ found_contacts:=public.find_existing_contacts(alpha,array['+5511999990001','+5511000000000'],array[]::text[]);
+ perform pg_temp.ensure(found_contacts->'phones'='["+5511999990001"]'::jsonb and found_contacts->'emails'='[]'::jsonb,'existing contacts found');
  people_before:=(select count(*) from public.people where organization_id=alpha);
  perform pg_temp.ensure(public.import_people(batch,alpha,'sintetico.csv',true,rows)=result,'same id returns the same answer');
  perform pg_temp.ensure((select count(*) from public.people where organization_id=alpha)=people_before,'same id inserts nothing');
@@ -78,6 +80,7 @@ begin
 
  perform pg_temp.denied(format('select public.import_people(gen_random_uuid(),%L,%L,true,(select jsonb_agg(pg_temp.line(g,%L,null,false)) from generate_series(1,2001) g))',alpha,'s.csv','Lote Grande'));
  perform pg_temp.become('collaborator');
+ perform pg_temp.denied(format('select public.find_existing_contacts(%L,%L,%L)',alpha,'{+5511999990001}','{}'));
  perform pg_temp.denied(format('select public.import_people(gen_random_uuid(),%L,%L,true,%L)',alpha,'s.csv',jsonb_build_array(pg_temp.line(2,'Colaborador',null,false))));
  perform pg_temp.ensure((select count(*) from public.people_imports)=0,'collaborator cannot read imports');
  perform pg_temp.become('manager_b');

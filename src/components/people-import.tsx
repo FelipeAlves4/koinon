@@ -51,8 +51,12 @@ export function PeopleImport({ organizationId, congregations, actions = { findEx
   const [preview, setPreview] = useState<{ importId: string; rows: RowResult[] } | null>(null);
   const [confirmed, setConfirmed] = useState<Set<number>>(new Set());
   const [done, setDone] = useState<Done | null>(null);
+  const [declined, setDeclined] = useState<Set<number>>(new Set());
+  const [search, setSearch] = useState("");
+  // Sem resposta clara do servidor o lote pode já ter sido gravado: só se reenvia igual, com o mesmo identificador.
+  const [locked, setLocked] = useState(false);
 
-  const reset = () => { setError(""); setCells(null); setPreview(null); setConfirmed(new Set()); setDone(null); setFileName(""); setConsent(true); };
+  const reset = () => { setDeclined(new Set()); setSearch(""); setLocked(false); setError(""); setCells(null); setPreview(null); setConfirmed(new Set()); setDone(null); setFileName(""); setConsent(true); };
   const run = (work: () => Promise<void>) => {
     if (sending.current) return;
     sending.current = true;
@@ -83,16 +87,21 @@ export function PeopleImport({ organizationId, congregations, actions = { findEx
       const phone = optionalPhone(value);
       return phone.ok && phone.phone ? phone.phone : value;
     })), emails: new Set(existing.emails.map(value => value.toLowerCase())) }) });
-    setConfirmed(new Set());
+    setConfirmed(new Set()); setDeclined(new Set()); setSearch(""); setLocked(false);
   });
 
   const rows = preview?.rows ?? [];
-  const outgoing = preview ? rowsToSend(rows, confirmed) : [];
+  const outgoing = preview ? rowsToSend(rows, confirmed, declined) : [];
+  const names = new Map(rows.map(item => [item.line, item.name]));
+  const withPhone = rowsToSend(rows, confirmed).filter(row => row.allowWhatsapp);
+  const listed = withPhone.filter(row => names.get(row.line)!.toLowerCase().includes(search.trim().toLowerCase()));
+  const frozen = pending || locked;
   const errors = rows.filter(item => item.error);
   const repeated = rows.filter(item => item.duplicate);
   const authorized = consent ? outgoing.filter(row => row.allowWhatsapp).length : 0;
 
   const submit = () => run(async () => {
+    setLocked(true);
     const result = await actions.importPeople({ importId: preview!.importId, organizationId, fileName, consentDeclared: consent, rows: outgoing });
     if (!result.ok) { setError(result.message); return; }
     setDone(result);
@@ -133,14 +142,20 @@ export function PeopleImport({ organizationId, congregations, actions = { findEx
           <div className="dialog-actions"><button className="button button-secondary button-md" type="button" onClick={reset} disabled={pending}>Trocar arquivo</button><button className="button button-primary button-md" type="submit" disabled={pending}>{pending ? "Conferindo…" : "Conferir"}</button></div>
         </form> : step === "preview" ? <div className="people-v2-form">
           <dl className="people-import-counts"><div><dt>Prontas</dt><dd>{rows.length - errors.length - repeated.length}</dd></div><div><dt>Possíveis repetidas</dt><dd>{repeated.length}</dd></div><div><dt>Com erro</dt><dd>{errors.length}</dd></div></dl>
-          {repeated.length > 0 && <details className="people-import-group" open><summary>Possíveis repetidas: marque quem deve entrar</summary><ul>{repeated.slice(0, shown).map(item => <li key={item.line}><label><input type="checkbox" checked={confirmed.has(item.line)} disabled={pending} onChange={event => setConfirmed(current => { const next = new Set(current); if (event.target.checked) next.add(item.line); else next.delete(item.line); return next; })}/><span>Linha {item.line} · {item.name}<small>{item.duplicate === "existing" ? "Mesmo telefone ou e-mail de um cadastro" : "Mesmo telefone ou e-mail de outra linha"}</small></span></label></li>)}</ul>{repeated.length > shown && <p>Mostrando {shown} de {repeated.length}. As demais ficam fora e vão no arquivo de recusadas.</p>}</details>}
+          {repeated.length > 0 && <details className="people-import-group" open><summary>Possíveis repetidas: marque quem deve entrar</summary><ul>{repeated.slice(0, shown).map(item => <li key={item.line}><label><input type="checkbox" checked={confirmed.has(item.line)} disabled={frozen} onChange={event => setConfirmed(current => { const next = new Set(current); if (event.target.checked) next.add(item.line); else next.delete(item.line); return next; })}/><span>Linha {item.line} · {item.name}<small>{item.duplicate === "existing" ? "Mesmo telefone ou e-mail de um cadastro" : "Mesmo telefone ou e-mail de outra linha"}</small></span></label></li>)}</ul>{repeated.length > shown && <p>Mostrando {shown} de {repeated.length}. As demais ficam fora e vão no arquivo de recusadas.</p>}</details>}
           {errors.length > 0 && <details className="people-import-group"><summary>Linhas com erro</summary><ul>{errors.slice(0, shown).map(item => <li key={item.line}>Linha {item.line} · {item.name || "sem nome"}: {item.error}</li>)}</ul>{errors.length > shown && <p>Mostrando {shown} de {errors.length}.</p>}</details>}
-          <label className="people-import-consent"><input type="checkbox" checked={consent} disabled={pending} onChange={event => setConsent(event.target.checked)}/><span>Estas pessoas autorizam receber mensagens da igreja pelo WhatsApp<small>{authorized} {authorized === 1 ? "pessoa será marcada" : "pessoas serão marcadas"}. Quem pedir para não receber pode ser desmarcado no perfil.</small></span></label>
+          <label className="people-import-consent"><input type="checkbox" checked={consent} disabled={frozen} onChange={event => setConsent(event.target.checked)}/><span>Estas pessoas autorizam receber mensagens da igreja pelo WhatsApp<small>{authorized} {authorized === 1 ? "pessoa será marcada" : "pessoas serão marcadas"}. Quem pedir para não receber pode ser desmarcado no perfil.</small></span></label>
+          {consent && withPhone.length > 0 && <details className="people-import-group"><summary>Escolher quem recebe no WhatsApp</summary>
+            {withPhone.length > 8 && <label className="form-field"><span>Buscar na planilha</span><input className="field" type="search" value={search} onChange={event => setSearch(event.target.value)}/></label>}
+            <ul>{listed.slice(0, shown).map(row => <li key={row.line}><label><input type="checkbox" checked={!declined.has(row.line)} disabled={frozen} onChange={event => setDeclined(current => { const next = new Set(current); if (event.target.checked) next.delete(row.line); else next.add(row.line); return next; })}/><span>{names.get(row.line)}<small>Linha {row.line} · {row.phone}</small></span></label></li>)}</ul>
+            {listed.length > shown && <p>Mostrando {shown} de {listed.length}. Busque pelo nome para achar os demais.</p>}
+          </details>}
           {alert}
-          <div className="dialog-actions"><button className="button button-secondary button-md" type="button" onClick={() => { setError(""); setPreview(null); }} disabled={pending}>Voltar</button><button className="button button-primary button-md" type="button" onClick={submit} disabled={pending || !outgoing.length} aria-busy={pending || undefined}>{pending ? "Importando…" : `Importar ${outgoing.length} ${outgoing.length === 1 ? "pessoa" : "pessoas"}`}</button></div>
+          {locked && !pending && <p className="people-import-help">A seleção está travada para que ninguém seja cadastrado duas vezes. Tente de novo ou feche e confira a lista de pessoas.</p>}
+          <div className="dialog-actions"><button className="button button-secondary button-md" type="button" onClick={() => { setError(""); setPreview(null); }} disabled={frozen}>Voltar</button><button className="button button-primary button-md" type="button" onClick={submit} disabled={pending || !outgoing.length} aria-busy={pending || undefined}>{pending ? "Importando…" : `Importar ${outgoing.length} ${outgoing.length === 1 ? "pessoa" : "pessoas"}`}</button></div>
         </div> : <div className="people-v2-form" role="status">
           <p className="people-import-result"><strong>{done!.imported}</strong> {done!.imported === 1 ? "pessoa cadastrada" : "pessoas cadastradas"}.</p>
-          <p>Ninguém recebeu mensagem de boas-vindas. Rotinas recorrentes ativas passam a incluir as pessoas importadas.</p>
+          <p>Ninguém recebeu mensagem de boas-vindas. Mensagens programadas que ainda não foram enviadas podem incluir as pessoas importadas.</p>
           <div className="dialog-actions">{done!.imported < rows.length && <button className="button button-secondary button-md" type="button" onClick={() => download("nao-importadas.csv", rejectedCsv(rows, confirmed, done!.skipped))}>Baixar quem ficou de fora</button>}<button className="button button-primary button-md" type="button" onClick={() => setOpen(false)}>Fechar</button></div>
         </div>}
       </DialogContent>

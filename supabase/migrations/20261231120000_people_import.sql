@@ -136,6 +136,24 @@ begin
     where id = p_person_id and organization_id = p_organization_id and birth_date is distinct from p_birth_date;
 end$$;
 
+create function koinon_private.find_existing_contacts(p_organization_id uuid, p_phones text[], p_emails text[])
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform koinon_private.assert_people_manager(p_organization_id);
+  if coalesce(pg_catalog.cardinality(p_phones), 0) > 2000 or coalesce(pg_catalog.cardinality(p_emails), 0) > 2000 then
+    raise exception 'invalid import';
+  end if;
+  return jsonb_build_object(
+    'phones', coalesce((select jsonb_agg(distinct p.phone) from public.people p
+      where p.organization_id = p_organization_id and p.phone = any (p_phones)), '[]'::jsonb),
+    'emails', coalesce((select jsonb_agg(distinct lower(p.email)) from public.people p
+      where p.organization_id = p_organization_id and lower(p.email) = any (p_emails)), '[]'::jsonb));
+end$$;
+
+create function public.find_existing_contacts(p_organization_id uuid, p_phones text[], p_emails text[])
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  select koinon_private.find_existing_contacts(p_organization_id, p_phones, p_emails)$$;
+
 create function public.import_people(
   p_import_id uuid, p_organization_id uuid, p_file_name text, p_consent_declared boolean, p_rows jsonb)
 returns jsonb language sql security invoker set search_path = '' as $$
@@ -144,9 +162,11 @@ create function public.set_person_birth_date(p_person_id uuid, p_organization_id
 returns void language sql security invoker set search_path = '' as $$
   select koinon_private.set_person_birth_date(p_person_id, p_organization_id, p_birth_date)$$;
 
-revoke all on function koinon_private.import_people(uuid,uuid,text,boolean,jsonb), public.import_people(uuid,uuid,text,boolean,jsonb),
+revoke all on function koinon_private.find_existing_contacts(uuid,text[],text[]), public.find_existing_contacts(uuid,text[],text[]),
+  koinon_private.import_people(uuid,uuid,text,boolean,jsonb), public.import_people(uuid,uuid,text,boolean,jsonb),
   koinon_private.set_person_birth_date(uuid,uuid,date), public.set_person_birth_date(uuid,uuid,date)
   from public, anon, authenticated;
-grant execute on function koinon_private.import_people(uuid,uuid,text,boolean,jsonb), public.import_people(uuid,uuid,text,boolean,jsonb),
+grant execute on function koinon_private.find_existing_contacts(uuid,text[],text[]), public.find_existing_contacts(uuid,text[],text[]),
+  koinon_private.import_people(uuid,uuid,text,boolean,jsonb), public.import_people(uuid,uuid,text,boolean,jsonb),
   koinon_private.set_person_birth_date(uuid,uuid,date), public.set_person_birth_date(uuid,uuid,date)
   to authenticated;

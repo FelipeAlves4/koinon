@@ -17,7 +17,7 @@ A igreja já tem uma planilha de membros. Redigitar trava a venda. O gestor envi
 - A opção "Estas pessoas autorizam receber mensagens da igreja pelo WhatsApp" vem **marcada**. Vale para as três finalidades (`acolhimento`, `eventos`, `comunicados`) de quem tem telefone.
 - O gestor pode desmarcar a lista toda ou linhas na prévia; a coluna "não receber" da planilha já vem desmarcada. Depois, muda na ficha.
 - Fica registrado quem importou, quando, o arquivo e que a autorização veio da importação.
-- Risco informado e aceito pelo usuário: a pessoa pode não ter concordado (LGPD; denúncia ou bloqueio do número). Rotinas recorrentes ativas passam a alcançar os importados; a tela final avisa.
+- Risco informado e aceito pelo usuário: a pessoa pode não ter concordado (LGPD; denúncia ou bloqueio do número). Mensagens programadas ainda não enviadas podem alcançar os importados (rotinas semanais usam lista própria e não os incluem); a tela final avisa.
 
 ## Fluxo
 

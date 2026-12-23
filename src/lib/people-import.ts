@@ -71,9 +71,8 @@ export function buildRows(cells: unknown[][], mapping: Mapping,
   const lines = cells.slice(1).map((values, index) => ({ values, line: index + 2 }))
     .filter(({ values }) => values.some(value => String(value ?? "").trim() !== ""));
   if (lines.length > MAX_IMPORT_ROWS) throw new Error(`A planilha passa de ${MAX_IMPORT_ROWS} linhas`);
-  // "Receber/autoriza" é uma pergunta afirmativa; "não enviar/não receber" é a negativa.
-  const title = plain(header[mapping.optOut ?? -1]);
-  const affirmative = /autoriza|receber/.test(title) && !/\bnao\b/.test(title);
+  // Só um título claramente negativo ("Não enviar", "Bloquear") inverte a resposta; na dúvida, "Sim" autoriza.
+  const negative = /\bnao\b|bloque|recus|\bsair\b/.test(plain(header[mapping.optOut ?? -1]));
 
   return lines.map(({ values, line }) => {
     const at = (field: Field) => mapping[field] === undefined ? "" : values[mapping[field]!] ?? "";
@@ -93,8 +92,9 @@ export function buildRows(cells: unknown[][], mapping: Mapping,
     if (!congregationId) return fail(wanted ? "Congregação não encontrada" : "Escolha uma congregação");
     const birthDate = isoDate(at("birthDate"));
     if (birthDate === undefined || (birthDate && (birthDate > today || birthDate < "1900-01-01"))) return fail("Data de nascimento inválida");
+    // Resposta em branco segue a marcação padrão; resposta que não se entende conta como recusa.
     const answer = plain(text("optOut"));
-    const refused = (affirmative ? ["nao", "n", "false", "0"] : ["sim", "s", "x", "true", "1"]).includes(answer);
+    const refused = answer !== "" && !(negative ? /^(nao|n|false|0)\b/ : /^(sim|s|x|ok|true|1|autorizo|autorizado|autorizada|pode|aceito)\b/).test(answer);
     return { line, name, row: { line, name, status, congregationId, phone: phone.phone, email: address || null,
       birthDate, allowWhatsapp: defaults.allowWhatsapp && !refused && phone.phone !== null } };
   });
@@ -116,8 +116,9 @@ export function markDuplicates(rows: RowResult[], existing: { phones: Set<string
 export const TEMPLATE_CSV = "\uFEFFNome;Telefone;E-mail;Situação;Congregação;Data de nascimento;Não enviar WhatsApp\r\n";
 
 /** Possível repetida só vai se o gestor marcar a linha. */
-export function rowsToSend(rows: RowResult[], confirmed: ReadonlySet<number>): (ImportRow & { confirmDuplicate: boolean })[] {
-  return rows.flatMap(item => item.row && (!item.duplicate || confirmed.has(item.line)) ? [{ ...item.row, confirmDuplicate: Boolean(item.duplicate) }] : []);
+export function rowsToSend(rows: RowResult[], confirmed: ReadonlySet<number>, declined: ReadonlySet<number> = new Set()): (ImportRow & { confirmDuplicate: boolean })[] {
+  return rows.flatMap(item => item.row && (!item.duplicate || confirmed.has(item.line))
+    ? [{ ...item.row, allowWhatsapp: item.row.allowWhatsapp && !declined.has(item.line), confirmDuplicate: Boolean(item.duplicate) }] : []);
 }
 
 export function rejectedCsv(rows: RowResult[], confirmed: ReadonlySet<number>, skipped: { line: number; reason: "duplicate" | "invalid" }[]): string {

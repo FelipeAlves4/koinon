@@ -23,17 +23,11 @@ export async function findExistingContacts(organizationId: string, phones: strin
   const lists = z.array(z.string().max(254)).max(MAX_IMPORT_ROWS);
   await assertManager(org);
   const db = await createClient();
-  const find = async (column: "phone" | "email", values: string[]) => {
-    const found: string[] = [];
-    // Em blocos: a lista vai no endereço da consulta, que tem limite de tamanho.
-    for (let start = 0; start < values.length; start += 200) {
-      const { data, error } = await db.from("people").select(column).eq("organization_id", org).in(column, values.slice(start, start + 200));
-      if (error) throw new Error("Não foi possível conferir os cadastros existentes.");
-      for (const item of data ?? []) found.push(String((item as Record<string, unknown>)[column]));
-    }
-    return found;
-  };
-  return { phones: await find("phone", lists.parse(phones)), emails: await find("email", lists.parse(emails)) };
+  // RPC e não filtro na consulta: telefones e e-mails vão no corpo do pedido, não no endereço que os registros de acesso guardam.
+  const { data, error } = await db.rpc("find_existing_contacts", { p_organization_id: org, p_phones: lists.parse(phones), p_emails: lists.parse(emails) });
+  const found = z.object({ phones: z.array(z.string()), emails: z.array(z.string()) }).safeParse(data);
+  if (error || !found.success) throw new Error("Não foi possível conferir os cadastros existentes.");
+  return found.data;
 }
 
 export async function importPeople(input: { importId: string; organizationId: string; fileName: string; consentDeclared: boolean;

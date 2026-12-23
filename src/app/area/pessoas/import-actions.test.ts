@@ -1,16 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const org = "11111111-1111-4111-8111-111111111111", sede = "31111111-1111-4111-8111-111111111111";
-const mocks = vi.hoisted(() => ({ session: vi.fn(), rpc: vi.fn(), queries: [] as { column: string; values: string[]; org: string }[] }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), rpc: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/pilot-auth", () => ({ getPilotSession: mocks.session }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  rpc: mocks.rpc,
-  from: () => ({ select: () => ({ eq: (_: string, organization: string) => ({ in: async (column: string, values: string[]) => {
-    mocks.queries.push({ column, values, org: organization });
-    return { data: column === "phone" ? [{ phone: "+5511999990001" }].filter(item => values.includes(item.phone)) : [], error: null };
-  } }) }) }),
-}) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: mocks.rpc }) }));
 
 import { findExistingContacts, importPeople } from "./import-actions";
 
@@ -23,7 +17,6 @@ const manager = { state: "active", memberships: [{ organization_id: org, role: "
 beforeEach(() => {
   mocks.session.mockResolvedValue(manager);
   mocks.rpc.mockReset().mockResolvedValue({ data: { imported: 1, skipped: [] }, error: null });
-  mocks.queries.length = 0;
 });
 
 describe("people import actions", () => {
@@ -32,7 +25,6 @@ describe("people import actions", () => {
     await expect(importPeople(input())).rejects.toThrow();
     await expect(findExistingContacts(org, ["+5511999990001"], [])).rejects.toThrow();
     expect(mocks.rpc).not.toHaveBeenCalled();
-    expect(mocks.queries).toEqual([]);
   });
   it("refuses too many lines or a tampered line without calling the database", async () => {
     expect((await importPeople(input({ rows: Array.from({ length: 2001 }, () => row()) }))).ok).toBe(false);
@@ -50,10 +42,9 @@ describe("people import actions", () => {
     expect(result.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain("secret");
   });
-  it("looks up existing contacts in blocks, always inside the church", async () => {
-    const phones = Array.from({ length: 450 }, (_, i) => `+55119999${String(i).padStart(5, "0")}`);
-    await findExistingContacts(org, [...phones, "+5511999990001"], []);
-    expect(mocks.queries.map(query => query.values.length)).toEqual([200, 200, 51]);
-    expect(mocks.queries.every(query => query.org === org && query.column === "phone")).toBe(true);
+  it("sends the contacts in the request body, never in the address", async () => {
+    mocks.rpc.mockResolvedValue({ data: { phones: ["+5511999990001"], emails: [] }, error: null });
+    await expect(findExistingContacts(org, ["+5511999990001"], ["a@exemplo.invalid"])).resolves.toEqual({ phones: ["+5511999990001"], emails: [] });
+    expect(mocks.rpc).toHaveBeenCalledWith("find_existing_contacts", { p_organization_id: org, p_phones: ["+5511999990001"], p_emails: ["a@exemplo.invalid"] });
   });
 });

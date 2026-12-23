@@ -1,11 +1,13 @@
 # Handoff entre agentes
 
-## 2026-12-23 · Importação de pessoas: desenho e plano (branch `docs/people-import-plan`; sem código, push ou PR)
+## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`; sem push, PR, deploy ou migração)
 
-- Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`.
-- Decisão do usuário: autorização de WhatsApp vem marcada para todos na importação (risco informado e aceito).
-- Achado: inserir pessoa dispara as automações de novo membro/visitante; o plano marca importados para não disparar.
-- Próxima ação: usuário revisar o plano e escolher o modo de execução.
+- Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`. Código das 5 tarefas implementado e revisado por um revisor independente.
+- Decisão do usuário: autorização de WhatsApp vem marcada para todos (risco informado e aceito). Importado não dispara "novo membro/visitante".
+- Migration `20261231120000_people_import.sql` NÃO aplicada em lugar nenhum. `supabase/tests/people_import.sql` nunca rodou (sem Docker local); a prova é o CI descartável.
+- Ordem de publicação: aplicar a migration antes do app. Sem ela o perfil abre sem a data de nascimento, mas a importação sempre falha.
+- Verificado localmente: typecheck, lint, Vitest (só `connect-ai.integration` falha, servidor Flask não sobe aqui), build e conferência da janela no navegador com dados sintéticos.
+- Pendências: texto legal de privacidade mencionar a importação; menores adiados da revisão (datas com 2 dígitos ou traço, telefone sem DDD, CSV de recusadas sem as colunas originais, título vazio de .xlsx aparece como "null", erro lançado pelo servidor aparece em inglês, tempo de 2.000 linhas sem índice nem teste, `when others` genérico, 8/9 dígitos não contam como repetida, `denied()` do teste SQL aceita qualquer erro).
 
 ## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
 
