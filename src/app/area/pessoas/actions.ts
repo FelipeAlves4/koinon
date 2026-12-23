@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getPilotSession } from "@/lib/pilot-auth";
 import { optionalPhone } from "@/lib/phone";
+import { assertManager } from "./assert-manager";
 
 const uuid = z.string().uuid();
 const raw = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -15,11 +15,6 @@ const schema = z.object({
   phone: z.string().max(40, "Telefone longo demais.").or(z.literal("")),
   email: z.email("Informe um e-mail válido.").max(254).or(z.literal("")),
 });
-
-async function assertManager(organizationId: string) {
-  const session = await getPilotSession();
-  if (session.state !== "active" || !session.memberships.some(item => item.organization_id === organizationId && item.role === "gestor" && item.active)) throw new Error("Sua conta não pode alterar pessoas nesta organização.");
-}
 
 /** Validation problems come back as `invalid` (a thrown error would reach the browser as a generic message). */
 export async function savePerson(form: FormData): Promise<{ kind: "saved"; id: string } | { kind: "duplicate"; id: string; name: string } | { kind: "invalid"; message: string }> {
