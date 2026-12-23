@@ -8,7 +8,8 @@
 - Ordem de publicação: aplicar a migration antes do app. Sem ela o perfil abre sem a data de nascimento, mas a importação sempre falha.
 - Verificado localmente: typecheck, lint, Vitest (só `connect-ai.integration` falha, servidor Flask não sobe aqui), build e conferência da janela no navegador com dados sintéticos.
 - CI do PR #57: o SQL de importação passou. `finance-mvp-auth` falhou por teste intermitente já existente na `main` (membro redirecionado de `/area` para `/comunidade`); o teste agora aceita o destino final.
-- Pendências: texto legal de privacidade mencionar a importação; menores adiados da revisão (datas com 2 dígitos ou traço, telefone sem DDD, CSV de recusadas sem as colunas originais, título vazio de .xlsx aparece como "null", erro lançado pelo servidor aparece em inglês, tempo de 2.000 linhas sem índice nem teste, `when others` genérico, 8/9 dígitos não contam como repetida, `denied()` do teste SQL aceita qualquer erro).
+- Política de Privacidade (minuta 0.1.0, sem vigência) descreve a importação e a autorização declarada pelo gestor; inventário e pendências jurídicas (2.10) atualizados. A validade dessa autorização como consentimento depende do jurídico.
+- Pendências: menores adiados da revisão (datas com 2 dígitos ou traço, telefone sem DDD, CSV de recusadas sem as colunas originais, título vazio de .xlsx aparece como "null", erro lançado pelo servidor aparece em inglês, tempo de 2.000 linhas sem índice nem teste, `when others` genérico, 8/9 dígitos não contam como repetida, `denied()` do teste SQL aceita qualquer erro).
 
 ## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
 
