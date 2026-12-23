@@ -1,5 +1,12 @@
 # Handoff entre agentes
 
+## 2026-12-23 · Importação de pessoas: desenho e plano (branch `docs/people-import-plan`; sem código, push ou PR)
+
+- Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`.
+- Decisão do usuário: autorização de WhatsApp vem marcada para todos na importação (risco informado e aceito).
+- Achado: inserir pessoa dispara as automações de novo membro/visitante; o plano marca importados para não disparar.
+- Próxima ação: usuário revisar o plano e escolher o modo de execução.
+
 ## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
 
 - Causa: quando o healthcheck estoura o tempo, o Docker mata só o shell; o `celery inspect` é adotado pelo PID 1 (master do Celery), que não recolhe processos que não criou. Os zumbis esgotam o limite de PIDs.
