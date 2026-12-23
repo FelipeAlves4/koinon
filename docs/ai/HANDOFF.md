@@ -1,6 +1,6 @@
 # Handoff entre agentes
 
-## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`; sem push, PR, deploy ou migração)
+## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`, PR #57 aberto; sem merge, deploy ou migração)
 
 - Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`. Código das 5 tarefas implementado e revisado por um revisor independente.
 - Decisão do usuário: autorização de WhatsApp vem marcada para todos (risco informado e aceito). Importado não dispara "novo membro/visitante".
