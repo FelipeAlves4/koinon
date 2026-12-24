@@ -27,7 +27,7 @@ export type FinanceExportRow = {
   contributor_name?: string | null;
 };
 
-function csvCell(value: string): string {
+export function csvCell(value: string): string {
   // Leading whitespace can hide a formula prefix in spreadsheet applications.
   const safe = /^[\s]*[=+\-@]/.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;

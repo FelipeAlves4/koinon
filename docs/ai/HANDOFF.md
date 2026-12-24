@@ -9,6 +9,17 @@
 - **Não rodou**: `tests/finance-mvp-auth.spec.ts` (atualizado para a interface nova) exige stack Supabase descartável; rodar no CI. Nenhuma gravação real foi exercitada pela interface nova.
 - "Forma de pagamento (Pix)" não existe no banco; se for pedida, exige migration.
 
+## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`, PR #57 mergeado na `main`; migração não aplicada por este agente)
+
+- Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`. Código das 5 tarefas implementado e revisado por um revisor independente.
+- Decisão do usuário: autorização de WhatsApp vem marcada para todos (risco informado e aceito). Importado não dispara "novo membro/visitante".
+- Migration `20261231120000_people_import.sql` NÃO aplicada em lugar nenhum. `supabase/tests/people_import.sql` nunca rodou (sem Docker local); a prova é o CI descartável.
+- Ordem de publicação: aplicar a migration antes do app. Sem ela o perfil abre sem a data de nascimento, mas a importação sempre falha.
+- Verificado localmente: typecheck, lint, Vitest (só `connect-ai.integration` falha, servidor Flask não sobe aqui), build e conferência da janela no navegador com dados sintéticos.
+- CI do PR #57: o SQL de importação passou. `finance-mvp-auth` falhou por teste intermitente já existente na `main` (membro redirecionado de `/area` para `/comunidade`); o teste agora aceita o destino final.
+- Política de Privacidade (minuta 0.1.0, sem vigência) descreve a importação e a autorização declarada pelo gestor; inventário e pendências jurídicas (2.10) atualizados. A validade dessa autorização como consentimento depende do jurídico.
+- Pendências: menores adiados da revisão (datas com 2 dígitos ou traço, telefone sem DDD, CSV de recusadas sem as colunas originais, título vazio de .xlsx aparece como "null", erro lançado pelo servidor aparece em inglês, tempo de 2.000 linhas sem índice nem teste, `when others` genérico, 8/9 dígitos não contam como repetida, `denied()` do teste SQL aceita qualquer erro).
+
 ## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
 
 - Causa: quando o healthcheck estoura o tempo, o Docker mata só o shell; o `celery inspect` é adotado pelo PID 1 (master do Celery), que não recolhe processos que não criou. Os zumbis esgotam o limite de PIDs.

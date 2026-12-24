@@ -179,7 +179,8 @@ test("financial MVP keeps internal records private and publishes only contributi
   await member.goto(`/area/financeiro/lancamentos?org=${orgA}`);
   await expect(member.getByText("Lançamento sintético de teste")).toHaveCount(0);
   await member.goto("/platform/finance-recovery", { waitUntil: "domcontentloaded" }).catch(() => undefined);
-  await expect.poll(() => new URL(member.url()).pathname).toBe("/area");
+  // O membro barrado passa por /area e termina em /comunidade; o destino depende do momento da leitura.
+  await expect.poll(() => new URL(member.url()).pathname).toMatch(/^\/(area|comunidade)$/);
   await manager.goto(`/area/financeiro/configuracoes?org=${orgA}`);
   await manager.getByRole("checkbox", { name: "Publicar para os membros" }).uncheck();
   await manager.getByRole("button", { name: "Salvar informações" }).click();
