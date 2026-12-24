@@ -51,6 +51,17 @@ describe("documentos legais", () => {
     expect(allText("cookies")).toMatch(/Não usamos cookies de análise de desempenho nem de marketing/);
   });
 
+  it("a Política explica a importação por planilha e não atribui ao titular o consentimento declarado pela igreja", () => {
+    const privacy = allText("privacy");
+    expect(privacy).toMatch(/importação por planilha/i);
+    expect(privacy).toContain("data de nascimento");
+    expect(privacy).toContain("O arquivo é lido no navegador e não é enviado nem guardado");
+    expect(privacy).toContain("já vem marcada");
+    expect(privacy).toContain("declaração do gestor");
+    expect(privacy).toMatch(/PARAR/);
+    expect(privacy).not.toContain("Mensagens só são enviadas a quem consentiu");
+  });
+
   it("ids de seção são únicos e a versão segue MAJOR.MINOR.PATCH", () => {
     for (const document of LEGAL_LIST) for (const version of document.versions) {
       const ids = version.sections.map(section => section.id);
