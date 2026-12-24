@@ -105,7 +105,7 @@ export function WhatsappSetupPanel({ organizationId, setup, channels }: { organi
   ];
   return <form className="platform-form" action={action}>
     <input type="hidden" name="organizationId" value={organizationId} />
-    <p className="muted">Canal: WhatsApp oficial (Meta Cloud API). O pareamento por Evolution está indisponível comercialmente e não pode ser escolhido.</p>
+    <p className="muted">Este roteiro é do WhatsApp oficial (Meta Cloud API). A Evolution (gratuita, não oficial) é liberada pelo próprio gestor da igreja, na Central de Comunicação.</p>
     <div role="status"><strong>Estado real do canal (informado pelo backend)</strong>
       {channels.length ? <ul>{channels.map(c => <li key={`${c.provider}-${c.last_state_change_at}`}>{CHANNEL_PROVIDER[c.provider] ?? c.provider}: {channelStateLabel(c.state)}{c.simulated ? " (simulado)" : ""} · desde {date(c.last_state_change_at)}</li>)}</ul> : <p className="muted">Nenhum canal criado para esta igreja.</p>}
       <p className="muted">O roteiro abaixo é um controle manual e não comprova conexão: a conexão só vale quando o estado acima for “Conectado” em um canal não simulado.</p></div>

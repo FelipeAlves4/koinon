@@ -52,7 +52,7 @@ describe("Flow delivery clarity", () => {
     expect(lost.detail).toMatch(/não será enviada depois/);
     expect(lost.detail).toMatch(/próxima semana/);
     expect(lost.detail).toContain(`${flowWeeklyGraceMinutes} minutos`);
-    expect(flowOccurrenceResult("aguardando", "piloto_indisponivel", null).detail).toMatch(/piloto Evolution/);
+    expect(flowOccurrenceResult("aguardando", "piloto_indisponivel", null).detail).toMatch(/Evolution não está liberado/);
     expect(flowOccurrenceResult("preparada", null, 3).detail).toMatch(/3 mensagem/);
     expect(flowOccurrenceResult("preparada", null, 3).detail).toMatch(/só "Enviada" ou "Entregue" confirmam/);
     expect(flowOccurrenceResult("sem_elegiveis", null, 0).detail).toMatch(/Nada foi preparado/);

@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-24 · Evolution sem prazo, liberada pela própria igreja (branch `feat/evolution-self-service`; merge autorizado; sem deploy)
+
+- Decisão do usuário: oferecer duas opções, Meta (paga) e Evolution (gratuita, com aviso de risco), sem liberação periódica.
+- Migration `20261231130000_evolution_self_service.sql` (NÃO aplicada): aceite versionado por gestor; as funções de piloto passam a aceitar o termo. Piloto antigo vale até vencer; `enabled=false` segue bloqueando. Consentimento e limites (5/min, 100/dia) inalterados.
+- Tela: cartão de aceite na Central de Comunicação, aba Conexões. Termos e Política (minutas) atualizados; o texto de responsabilidade precisa de revisão jurídica.
+- Teste SQL novo `supabase/tests/evolution_self_service.sql` roda só no CI (sem Docker local). A tela nova não foi conferida no navegador com sessão real.
+- Para valer em produção: aplicar migrations antes do app e conferir as quatro flags `KOINON_EVOLUTION_*` (ver `docs/operations/wa01-evolution-lab.md`). Após publicar, cada igreja piloto precisa aceitar o termo até 2026-12-29 para não parar.
+
 ## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`, PR #57 aberto; sem merge, deploy ou migração)
 
 - Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`. Código das 5 tarefas implementado e revisado por um revisor independente.

@@ -109,3 +109,11 @@ Evidência a guardar (sem QR, chave, telefone ou texto): estados por etapa, cont
 ## Limites desta etapa
 
 Sem disparo em massa, sem fallback automático para outro provedor, flags desligadas por padrão, produção intocada. O termo de ciência de riscos (versionado, persistido, auditável) e o onboarding assistido da Meta Cloud ficam para as etapas seguintes, sem atrasar esta demonstração.
+
+## Evolution para as igrejas, sem prazo (2026-12-24)
+
+O gestor aceita o aviso de risco na Central de Comunicação (aba Conexões) e conecta sozinho. Não há validade para renovar. A versão do aviso fica em `koinon_private.evolution_terms_version()`; ao mudar o texto, suba a versão e a data usada no teste SQL.
+
+Para publicar: aplicar a migration `20261231130000_evolution_self_service.sql` antes do app e manter ligadas no servidor `KOINON_EVOLUTION_ENABLED`, `KOINON_EVOLUTION_COMMERCIAL_ENABLED`, `KOINON_EVOLUTION_SINGLE_SEND_ENABLED` e `KOINON_EVOLUTION_CAMPAIGNS_ENABLED`.
+
+Para bloquear uma igreja (abuso, pedido do cliente), o operador grava `enabled = false` em `koinon_whatsapp.evolution_campaign_pilots`; o bloqueio vence o aceite.

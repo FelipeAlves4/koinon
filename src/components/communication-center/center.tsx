@@ -62,7 +62,7 @@ export function CommunicationCenter({ organizationId, simulationEnabled, api: in
         {!local && channel?.simulated && <p className="cc-banner" role="note"><strong>Modo de demonstração.</strong> Este canal é simulado: nada é enviado de verdade por ele.</p>}
         {tab === "overview" && channels !== null && <Overview api={api} channel={channel} onGo={setTab} />}
         {tab === "campaigns" && (canCreateDrafts ? <div data-campaign-schedule-requested={scheduleRequested ? "true" : "false"}>{campaignsContent}</div> : <section className="cc-card" role="status"><h2>Campanhas</h2><p>A criação de rascunhos está disponível apenas para gestores desta organização.</p></section>)}
-        {tab === "connections" && channels !== null && <Connections api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
+        {tab === "connections" && channels !== null && <Connections organizationId={organizationId} api={api} channels={channels} simulationEnabled={simulationEnabled} onChanged={reload} />}
         {tab === "messages" && channels !== null && <Messages api={api} channel={channel} simulationEnabled={simulationEnabled} onGo={setTab} />}
         {tab === "templates" && templatesContent}
         {tab === "activity" && channels !== null && <Activity api={api} channel={channel} onGo={setTab} />}

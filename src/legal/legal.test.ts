@@ -47,7 +47,7 @@ describe("documentos legais", () => {
   it("não declara certificações nem integrações inexistentes como ativas", () => {
     const privacy = allText("privacy");
     expect(privacy).not.toMatch(/ISO ?27001|SOC ?2|certificad[ao]/i);
-    expect(privacy).toMatch(/Evolution API[^\n]*[\s\S]*?Não habilitada comercialmente/);
+    expect(privacy).toMatch(/Evolution API[^\n]*[\s\S]*?só após aceite dos riscos/);
     expect(allText("cookies")).toMatch(/Não usamos cookies de análise de desempenho nem de marketing/);
   });
 
