@@ -10,22 +10,24 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { qrSvg } from "@/components/signup-qr";
+import { EvolutionTermsCard } from "./evolution-terms";
 
-type Props = { api: CenterApi; channels: Channel[]; simulationEnabled: boolean; onChanged: () => Promise<void> | void };
+type Props = { organizationId: string; api: CenterApi; channels: Channel[]; simulationEnabled: boolean; onChanged: () => Promise<void> | void };
 
-export function Connections({ api, channels, simulationEnabled, onChanged }: Props) {
+export function Connections({ organizationId, api, channels, simulationEnabled, onChanged }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pairing, setPairing] = useState<Channel | null>(null);
   const [providers, setProviders] = useState<("mock" | "cloud" | "evolution")[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [termsRound, setTermsRound] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     void api.providers(controller.signal).then(result => {
       if (!controller.signal.aborted) setProviders(result.ok ? result.data.items.map(item => item.provider) : []);
     });
     return () => controller.abort();
-  }, [api]);
+  }, [api, termsRound]);
 
   async function run(name: string, action: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) {
     if (busy) return;
@@ -40,7 +42,7 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
   return <div className="cc-stack">
     <section className="cc-card">
       <div className="cc-row">
-        <div><h2>Conexões</h2><p className="cc-note">Escolha como conectar o WhatsApp da igreja. Cada conexão guarda o próprio histórico.</p></div>
+        <div><h2>Conexões</h2><p className="cc-note">Escolha como conectar o WhatsApp da igreja. WhatsApp oficial (Meta) é pago por mensagem, direto à Meta. A Evolution é gratuita, não oficial e tem risco de bloqueio. Cada conexão guarda o próprio histórico.</p></div>
         <div className="cc-actions">
           {providers === null ? <span className="cc-note" role="status">Verificando opções…</span>
             : providers.length === 0 ? <span className="cc-note">Ainda não há uma forma de conexão liberada para a sua igreja.</span>
@@ -53,6 +55,7 @@ export function Connections({ api, channels, simulationEnabled, onChanged }: Pro
       </div>
       <p className={message?.tone === "error" ? "cc-alert" : "cc-ok"} role={message?.tone === "error" ? "alert" : "status"}>{message?.text}</p>
     </section>
+    <EvolutionTermsCard organizationId={organizationId} onAccepted={() => setTermsRound(value => value + 1)}/>
     {channels.length === 0 ? <section className="cc-card" role="status"><EmptyState level={2} title="Nenhuma conexão" body="Crie a primeira conexão para começar."/></section>
       : channels.map(channel => <section className="cc-card" key={channel.id} aria-label={`Conexão ${channelStateLabels[channel.state]}`}>
         <div className="cc-row">

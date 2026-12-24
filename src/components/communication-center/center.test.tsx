@@ -5,6 +5,7 @@ import { CommunicationCenter } from "./center";
 import { EmptyConnection } from "./shared";
 import type { CenterApi } from "@/lib/whatsapp-center-client";
 
+vi.mock("@/app/area/comunicacao/evolution-actions", () => ({ getEvolutionTerms: vi.fn(), acceptEvolutionTerms: vi.fn() }));
 vi.mock("@/components/signup-qr", () => ({ qrSvg: () => "<svg/>" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 

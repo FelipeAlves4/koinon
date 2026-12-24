@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-24 · Evolution sem prazo, liberada pela própria igreja (branch `feat/evolution-self-service`; merge autorizado; sem deploy)
+
+- Decisão do usuário: oferecer duas opções, Meta (paga) e Evolution (gratuita, com aviso de risco), sem liberação periódica.
+- Migration `20261231130000_evolution_self_service.sql` (NÃO aplicada): aceite versionado por gestor; as funções de piloto passam a aceitar o termo. Piloto antigo vale até vencer; `enabled=false` segue bloqueando. Consentimento e limites (5/min, 100/dia) inalterados.
+- Tela: cartão de aceite na Central de Comunicação, aba Conexões. Termos e Política (minutas) atualizados; o texto de responsabilidade precisa de revisão jurídica.
+- Teste SQL novo `supabase/tests/evolution_self_service.sql` roda só no CI (sem Docker local). A tela nova não foi conferida no navegador com sessão real.
+- Para valer em produção: aplicar migrations antes do app e conferir as quatro flags `KOINON_EVOLUTION_*` (ver `docs/operations/wa01-evolution-lab.md`). Após publicar, cada igreja piloto precisa aceitar o termo até 2026-12-29 para não parar.
+
 ## 2026-12-24 · Canal comercial: botões levam ao WhatsApp (branch `feat/sales-contact`, de `origin/main` `e19239c`; PR #58; merge autorizado pelo usuário; sem deploy)
 
 - Venda é assistida (conversa, reunião, contrato): sem checkout nem preços na página, por decisão do usuário.

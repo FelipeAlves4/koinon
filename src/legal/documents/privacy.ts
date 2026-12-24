@@ -108,7 +108,7 @@ export const PRIVACY_0_1_0: LegalVersion = {
           ["Meta (WhatsApp Cloud API)", "Enviar e receber mensagens oficiais do WhatsApp.", "Disponível mediante habilitação por organização; envio real só quando habilitado."],
           ["Google / Firebase (login com Google)", "Autenticação por conta Google.", "Ainda não habilitado."],
           ["Provedor de inteligência artificial (Google Gemini)", "Sugestões de texto com revisão humana.", "Ainda não habilitado em ambiente real."],
-          ["Evolution API (integração não oficial do WhatsApp)", "Alternativa ao WhatsApp oficial.", "Não habilitada comercialmente."],
+          ["Evolution API (integração não oficial do WhatsApp)", "Alternativa ao WhatsApp oficial.", "Opcional; só após aceite dos riscos pela organização."],
         ] },
         { type: "p", text: "Não vendemos dados pessoais. Podemos divulgar dados quando a lei ou uma ordem de autoridade exigir." },
       ],

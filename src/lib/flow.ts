@@ -63,10 +63,10 @@ export const flowIsExpired = (lastError: string | null | undefined) => lastError
 export const flowOverdueAfterMs = 5 * 60_000;
 export const flowIsOverdue = (scheduledAt: string, now: string) => new Date(now).getTime() - new Date(scheduledAt).getTime() > flowOverdueAfterMs;
 
-/** Aviso da rotina semanal: reflete só o que a tela enxerga (canal e piloto). As flags de envio ficam no servidor. */
+/** Aviso da rotina semanal: reflete só o que a tela enxerga (canal e liberação). As flags de envio ficam no servidor. */
 export function flowWeeklyNotice(channelAuthorized: boolean) {
   return channelAuthorized
-    ? "o canal Evolution está conectado e o piloto autorizado. Se o envio também estiver liberado no servidor, as mensagens saem no horário; esta tela não consegue ver essa liberação. “Aceita pelo provedor” ainda não é entrega."
+    ? "o canal Evolution está conectado e liberado para a igreja. Se o envio também estiver liberado no servidor, as mensagens saem no horário; esta tela não consegue ver essa liberação. “Aceita pelo provedor” ainda não é entrega."
     : "nenhum canal Evolution conectado e autorizado foi encontrado, então nada será enviado. A ocorrência fica registrada no Histórico.";
 }
 
@@ -91,7 +91,7 @@ export type FlowOccurrence = { id: string; automation_id: string; occurrence_at:
 
 const occurrenceCause: Record<string, string> = {
   canal_indisponivel: "o canal Evolution está desconectado, pausado ou sem telefone",
-  piloto_indisponivel: "o piloto Evolution da organização não está autorizado",
+  piloto_indisponivel: "o Evolution não está liberado para a igreja (termo de risco não aceito ou bloqueado)",
   organizacao_inativa: "a organização não está ativa",
   modelo_inativo: "o modelo de mensagem está inativo",
   atrasada: "a rotina não foi processada no horário (por exemplo, o agendador estava parado)",

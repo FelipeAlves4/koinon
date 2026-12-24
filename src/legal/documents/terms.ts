@@ -97,7 +97,7 @@ export const TERMS_0_1_0: LegalVersion = {
         { type: "p", text: "Integrações com serviços de terceiros (por exemplo, WhatsApp) estão sujeitas aos termos do respectivo fornecedor e só funcionam quando habilitadas para a organização." },
         { type: "ul", items: [
           "WhatsApp oficial (API da Meta): integração suportada, usada conforme as políticas da Meta, sujeita a habilitação e aprovação de modelos de mensagem.",
-          "Integrações alternativas não oficiais, como a Evolution API: não estão habilitadas comercialmente. Se vierem a ser oferecidas, dependerão de termo específico, informado e versionado, com os riscos de bloqueio de número e de instabilidade.",
+          "Integração alternativa não oficial (Evolution API): opcional e sem cobrança por mensagem. Depende de aceite específico, versionado, por um gestor da organização. O número pode ser desconectado, limitado ou banido pelo WhatsApp e o serviço pode falhar; a organização assume a escolha do provedor, o número utilizado e o conteúdo enviado.",
         ] },
       ],
     },
