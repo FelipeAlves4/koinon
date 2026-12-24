@@ -7,5 +7,7 @@ export const BRAND = {
   name: "Salmo23",
   tagline: "Tecnologia que conecta vidas",
   description: "Uma plataforma para conectar pessoas, organizar sua comunidade e transformar gestão em cuidado.",
+  // Canal comercial: a venda é assistida (conversa, reunião e contrato), sem checkout.
+  contactUrl: "https://wa.me/5514998598589?text=" + encodeURIComponent("Olá! Quero conhecer o Salmo23 para a minha igreja."),
   modules: { care: "Cuidado Pastoral", connect: "Salmo23 Conexão", flow: "Salmo23 Fluxo" },
 } as const;

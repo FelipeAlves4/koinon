@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Brand } from "@/components/brand";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { authConfigured } from "@/lib/pilot-auth";
+import { BRAND } from "@/lib/brand";
 import { safeNextPath } from "@/lib/firebase/session-exchange";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { signUp } from "./actions";
@@ -45,6 +46,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       </>}
       <div className="auth-foot">
         <Link className="text-link" href={loginHref}>Já tenho conta</Link>
+        <a className="text-link" href={BRAND.contactUrl}>Sua igreja ainda não usa o Salmo23? Agende uma apresentação</a>
         <small className="muted">No primeiro acesso, pediremos que você leia os Termos de Uso e a Política de Privacidade.</small>
         <LegalLinks />
       </div>

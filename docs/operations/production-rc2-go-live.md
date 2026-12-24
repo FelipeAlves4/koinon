@@ -222,4 +222,4 @@ cd /opt/koinon/app && ./scripts/deploy/rollback.sh cb462460d66cd960797053febf2e0
 | 4 vulnerabilidades altas na cadeia Firebase (`docs/reviews/px-06-npm-audit.md`) | Abertas; Firebase segue desligado |
 | WhatsApp oficial (webhook, canal por igreja) | Desligado; runbook `commercial-launch-03-runbook.md` §4 e §5 |
 | IP fixo, capacidade da VPS e plano do Supabase | Confirmar |
-| Canal comercial na landing (`NEXT_PUBLIC_SALMO23_CONTACT_URL`) | O build de produção não recebe a variável; o botão leva à demonstração |
+| Canal comercial na landing | WhatsApp comercial fixo em `BRAND.contactUrl` (`src/lib/brand.ts`); trocar o número exige novo deploy |
