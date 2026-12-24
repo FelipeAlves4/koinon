@@ -1,12 +1,23 @@
 # Handoff entre agentes
 
-## 2026-12-24 · Canal comercial: botões levam ao WhatsApp (branch `feat/sales-contact`, de `origin/main` `e19239c`; sem push, merge ou deploy)
+## 2026-12-24 · Canal comercial: botões levam ao WhatsApp (branch `feat/sales-contact`, de `origin/main` `e19239c`; PR #58; merge autorizado pelo usuário; sem deploy)
 
 - Venda é assistida (conversa, reunião, contrato): sem checkout nem preços na página, por decisão do usuário.
 - `BRAND.contactUrl` (`src/lib/brand.ts`) usa o WhatsApp comercial informado pelo usuário. Usado no topo e no fim de `/igrejas` e em `/cadastro`. `NEXT_PUBLIC_SALMO23_CONTACT_URL` deixou de existir (o build de produção nunca a recebia e o botão levava à demonstração).
 - Verificado: `tests/access-central.spec.ts` 11/11, `tsc`, ESLint dos arquivos, navegador a 375 px; `npm test` 413 passaram, só `connect-ai.integration` falha (precisa do servidor Flask).
-- PR #57 (importação por planilha) revisado em leitura: CI verde, mergeável, sem conflito com esta branch. Antes de publicar o app, aplicar `20261231120000_people_import.sql`; confirmar também se as migrations financeiras `20261230*` estão em produção (o último registro vai até `20261229150000`).
+- PR #57 (importação por planilha) revisado em leitura e juntado à `main`. Antes de publicar o app, aplicar `20261231120000_people_import.sql`; confirmar também se as migrations financeiras `20261230*` estão em produção (o último registro vai até `20261229150000`).
 - Operação pendente: pilotos Evolution vencem em 2026-12-29; correção do healthcheck do worker (PR #55) sem registro de publicação.
+
+## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`, PR #57 aberto; sem merge, deploy ou migração)
+
+- Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`. Código das 5 tarefas implementado e revisado por um revisor independente.
+- Decisão do usuário: autorização de WhatsApp vem marcada para todos (risco informado e aceito). Importado não dispara "novo membro/visitante".
+- Migration `20261231120000_people_import.sql` NÃO aplicada em lugar nenhum. `supabase/tests/people_import.sql` nunca rodou (sem Docker local); a prova é o CI descartável.
+- Ordem de publicação: aplicar a migration antes do app. Sem ela o perfil abre sem a data de nascimento, mas a importação sempre falha.
+- Verificado localmente: typecheck, lint, Vitest (só `connect-ai.integration` falha, servidor Flask não sobe aqui), build e conferência da janela no navegador com dados sintéticos.
+- CI do PR #57: o SQL de importação passou. `finance-mvp-auth` falhou por teste intermitente já existente na `main` (membro redirecionado de `/area` para `/comunidade`); o teste agora aceita o destino final.
+- Política de Privacidade (minuta 0.1.0, sem vigência) descreve a importação e a autorização declarada pelo gestor; inventário e pendências jurídicas (2.10) atualizados. A validade dessa autorização como consentimento depende do jurídico.
+- Pendências: menores adiados da revisão (datas com 2 dígitos ou traço, telefone sem DDD, CSV de recusadas sem as colunas originais, título vazio de .xlsx aparece como "null", erro lançado pelo servidor aparece em inglês, tempo de 2.000 linhas sem índice nem teste, `when others` genérico, 8/9 dígitos não contam como repetida, `denied()` do teste SQL aceita qualquer erro).
 
 ## 2026-12-22 · Worker geral: processos zumbis do healthcheck (branch `fix/worker-zombie-reaping`; sem deploy)
 

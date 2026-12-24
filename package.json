@@ -29,6 +29,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.66.0",
+    "read-excel-file": "^9.3.32",
     "recharts": "^3.11.2",
     "tailwind-merge": "^3.4.0",
     "zod": "^4.1.12"

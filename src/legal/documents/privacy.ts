@@ -30,7 +30,7 @@ export const PRIVACY_0_1_0: LegalVersion = {
       blocks: [
         { type: "table", head: ["Categoria", "Exemplos"], rows: [
           ["Conta e autenticação", "E-mail, identificador da conta, vínculos e papéis em organizações, sessão de acesso."],
-          ["Pessoas cadastradas pela igreja", "Nome, telefone/WhatsApp, e-mail, situação (membro, visitante ou arquivado), congregação, grupo familiar, origem do cadastro."],
+          ["Pessoas cadastradas pela igreja", "Nome, telefone/WhatsApp, e-mail, data de nascimento (opcional), situação (membro, visitante ou arquivado), congregação, grupo familiar, origem do cadastro."],
           ["Cuidado pastoral", "Jornadas e etapas de acompanhamento, responsáveis, tarefas e histórico de contatos."],
           ["Comunicação", "Preferências de contato por finalidade, mensagens preparadas e enviadas, estado de entrega e respostas recebidas pelo WhatsApp."],
           ["Cadastro público por QR ou link", "Dados que a pessoa preenche no formulário da igreja e a confirmação de contato, quando marcada."],
@@ -38,6 +38,14 @@ export const PRIVACY_0_1_0: LegalVersion = {
           ["Preferências do navegador", "Escolhas de cookies e preferências de exibição, conforme a Política de Cookies."],
         ] },
         { type: "p", text: "Não coletamos dados de pagamento por cartão. O pagamento por Pix é tratado conforme as condições comerciais." },
+        { type: "p", text: "Importação por planilha. O gestor da igreja pode cadastrar várias pessoas de uma vez, a partir de um arquivo Excel (.xlsx) ou CSV:" },
+        { type: "ul", items: [
+          "Os dados aproveitados são nome, telefone, e-mail, situação (membro ou visitante), congregação, data de nascimento e a resposta sobre WhatsApp. Só o nome é obrigatório na planilha.",
+          "O arquivo é lido no navegador e não é enviado nem guardado. Colunas que o gestor não relaciona a esses dados não são enviadas.",
+          "Antes da confirmação, os telefones e e-mails das linhas sem erro são enviados ao servidor para apontar cadastros que já existem. Essa conferência não grava nada.",
+          "Ao confirmar, as pessoas selecionadas são cadastradas na organização, para a gestão da comunidade pela igreja, e marcadas como cadastro importado. Elas não recebem mensagem automática de boas-vindas, mas podem ser incluídas em envios programados depois, se autorizadas.",
+          "O sistema guarda um registro de cada importação (nome do arquivo, quem importou, quando, quantidades, se o gestor declarou a autorização e o número e o motivo das linhas recusadas na gravação) e o histórico de cada cadastro criado. Não há exclusão automática desses registros.",
+        ] },
       ],
     },
     {
@@ -62,11 +70,12 @@ export const PRIVACY_0_1_0: LegalVersion = {
           ["Conta e autenticação", "Permitir o acesso seguro e identificar o usuário.", "Execução de contrato (art. 7º, V) e cumprimento do dever de segurança."],
           ["Cadastro e gestão de pessoas pela igreja", "Organizar a comunidade e o cuidado das pessoas.", "A definir pela igreja controladora; dado sensível exige hipótese do art. 11."],
           ["Cuidado pastoral", "Acompanhar visitantes e membros.", "A definir pela igreja; dado sensível exige hipótese do art. 11."],
-          ["Mensagens pelo WhatsApp", "Comunicar-se com quem autorizou o contato.", "Consentimento do titular, registrado por finalidade (acolhimento, eventos, comunicados)."],
+          ["Mensagens pelo WhatsApp", "Comunicar-se com quem tem autorização registrada.", "Consentimento do titular, registrado por finalidade (acolhimento, eventos, comunicados). Na importação por planilha, o registro vem da declaração do gestor, explicada na seção WhatsApp."],
           ["Registros de auditoria e segurança", "Proteger a plataforma e comprovar ações.", "Legítimo interesse (não sensível) e exercício regular de direitos."],
           ["Aceites e ciência de documentos", "Comprovar quando e qual versão foi aceita.", "Execução de contrato e exercício regular de direitos."],
         ] },
-        { type: "p", text: "A ciência desta Política não é um consentimento para todos os tratamentos. Quando uma finalidade depende de consentimento, ele é pedido de forma separada, específica e revogável." },
+        { type: "p", text: "A ciência desta Política não é um consentimento para todos os tratamentos. Quando uma finalidade depende de consentimento, ele é registrado por finalidade e pode ser revogado. Na importação por planilha, o sistema não pede o consentimento diretamente à pessoa (ver a seção WhatsApp)." },
+        { type: "pending", text: "Validade, como consentimento, da autorização declarada pela igreja na importação, e o que a igreja deve comprovar: a validar pelo jurídico antes da publicação." },
       ],
     },
     {
@@ -108,7 +117,15 @@ export const PRIVACY_0_1_0: LegalVersion = {
       id: "whatsapp",
       title: "8. WhatsApp",
       blocks: [
-        { type: "p", text: "Mensagens só são enviadas a quem consentiu com a finalidade correspondente, e o consentimento pode ser revogado. Pelo WhatsApp oficial, a Meta também trata os dados da conversa, conforme sua própria política. Integrações não oficiais, se vierem a ser oferecidas, terão termo específico e riscos informados." },
+        { type: "p", text: "Mensagens só são enviadas a quem tem autorização registrada para a finalidade correspondente, e a autorização pode ser revogada. Pelo WhatsApp oficial, a Meta também trata os dados da conversa, conforme sua própria política. Integrações não oficiais, se vierem a ser oferecidas, terão termo específico e riscos informados." },
+        { type: "p", text: "Na importação por planilha, a autorização é registrada a partir da declaração do gestor, e não de um pedido feito pelo sistema à pessoa:" },
+        { type: "ul", items: [
+          "A opção \"Estas pessoas autorizam receber mensagens da igreja pelo WhatsApp\" já vem marcada. O gestor pode desmarcá-la para toda a importação ou retirar pessoas uma a uma antes de confirmar.",
+          "Com a opção marcada, cada pessoa importada com telefone, e que não foi retirada nem recusou na planilha, fica autorizada para acolhimento, eventos e comunicados.",
+          "Se a planilha tem uma coluna sobre essa autorização, a recusa é respeitada e uma resposta que o sistema não reconhece conta como recusa. Resposta em branco segue a opção geral.",
+          "Depois, o gestor pode revogar cada finalidade no perfil da pessoa. Com o número da igreja conectado ao WhatsApp oficial, quem responder PARAR ou SAIR também deixa de receber.",
+          "Um número que já pediu para não receber continua bloqueado no envio, mesmo que a planilha o marque como autorizado.",
+        ] },
       ],
     },
     {

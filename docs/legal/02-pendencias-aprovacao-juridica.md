@@ -27,6 +27,7 @@ O portão de aceite agora vale no banco: `koinon_private.is_non_anonymous()`, ch
 | 2.7 | Se contratação manual + Pix exige informações pré-contratuais adicionais (CDC) |
 | 2.8 | Texto de consentimento do WhatsApp (`whatsapp-acolhimento-v1`) |
 | 2.9 | Se a ciência da Política deve ser exigida a quem apenas recebe convite e se o aceite precisa repetir por organização |
+| 2.10 | Autorização de WhatsApp na importação por planilha: declarada pelo gestor e marcada por padrão. Se vale como consentimento, o que a igreja precisa comprovar e se o contrato/DPA deve dizer isso |
 
 ## 3. Confirmações técnicas com a operação
 
