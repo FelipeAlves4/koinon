@@ -40,6 +40,13 @@ test.describe("central de acesso na raiz", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/igrejas$/);
   });
 
+  test("os botões de contato da landing abrem o WhatsApp comercial", async ({ page }) => {
+    await page.goto("/igrejas");
+    for (const name of [/Agendar uma apresentação/, /Quero conhecer o Salmo23/]) {
+      await expect(page.getByRole("link", { name })).toHaveAttribute("href", /^https:\/\/wa\.me\/5514998598589\?text=/);
+    }
+  });
+
   for (const width of [360, 390, 768, 1024, 1440]) {
     test(`sem rolagem lateral, fontes carregadas e alvos de 44 px a ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width >= 1024 ? 900 : 844 });
