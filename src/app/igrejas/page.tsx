@@ -10,10 +10,6 @@ import { WelcomeJourney } from "@/components/landing/welcome-journey";
 import { BRAND } from "@/lib/brand";
 import "../landing.css";
 
-/**
- * Destino do convite comercial. A venda é assistida: o operador define `NEXT_PUBLIC_SALMO23_CONTACT_URL`
- * (mailto: ou https:) quando o canal comercial existir; sem isso o botão leva à demonstração, nunca a um destino vazio.
- */
 // Mesmos título e descrição que a landing tinha como raiz (herdados do layout), agora com canonical próprio.
 export const metadata: Metadata = {
   title: { absolute: `${BRAND.name} — ${BRAND.tagline}` },
@@ -21,9 +17,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/igrejas" },
   openGraph: { siteName: BRAND.name, title: `${BRAND.name} — ${BRAND.tagline}`, description: BRAND.description, locale: "pt_BR", type: "website" },
 };
-
-const rawContact = process.env.NEXT_PUBLIC_SALMO23_CONTACT_URL ?? "";
-const CONTACT = /^(mailto:|https:\/\/)/.test(rawContact) ? rawContact : "/demo/gestor";
 
 const problems = [
   { t: "Visitantes sem continuidade", b: "Alguém deixa o contato no domingo. Na quinta, ninguém lembra quem ficou de ligar." },
@@ -63,7 +56,7 @@ export default function ChurchesLanding() {
           <h1 id="h-hero">Sua missão é cuidar de pessoas. <em>A nossa é facilitar esse cuidado.</em></h1>
           <p className="l-lead">Organize membros, acompanhe visitantes, conecte sua equipe e mantenha sua igreja mais próxima de cada pessoa. Tudo em uma única plataforma.</p>
           <div className="l-actions">
-            <a className="l-btn l-btn-primary" href="#solucao">Conheça o Salmo23 <ArrowRight size={18} aria-hidden="true" /></a>
+            <a className="l-btn l-btn-primary" href={BRAND.contactUrl}>Agendar uma apresentação <ArrowRight size={18} aria-hidden="true" /></a>
             <Link className="l-link-strong" href="/demo/gestor">Explorar demonstração</Link>
           </div>
           <p className="l-fine">A demonstração usa dados fictícios e não exige cadastro.</p>
@@ -218,7 +211,7 @@ export default function ChurchesLanding() {
         <div className="l-close-copy l-wrap" data-reveal>
           <h2 id="h-close">Mais tempo para o que realmente importa.</h2>
           <p className="l-lead">Conheça uma nova maneira de organizar sua igreja, acompanhar pessoas e fortalecer sua comunidade.</p>
-          <a className="l-btn l-btn-gold" href={CONTACT}>Quero conhecer o Salmo23 <ArrowRight size={18} aria-hidden="true" /></a>
+          <a className="l-btn l-btn-gold" href={BRAND.contactUrl}>Quero conhecer o Salmo23 <ArrowRight size={18} aria-hidden="true" /></a>
         </div>
       </section>
 
