@@ -1,5 +1,13 @@
 # Handoff entre agentes
 
+## 2026-12-24 · Canal comercial: botões levam ao WhatsApp (branch `feat/sales-contact`, de `origin/main` `e19239c`; PR #58; merge autorizado pelo usuário; sem deploy)
+
+- Venda é assistida (conversa, reunião, contrato): sem checkout nem preços na página, por decisão do usuário.
+- `BRAND.contactUrl` (`src/lib/brand.ts`) usa o WhatsApp comercial informado pelo usuário. Usado no topo e no fim de `/igrejas` e em `/cadastro`. `NEXT_PUBLIC_SALMO23_CONTACT_URL` deixou de existir (o build de produção nunca a recebia e o botão levava à demonstração).
+- Verificado: `tests/access-central.spec.ts` 11/11, `tsc`, ESLint dos arquivos, navegador a 375 px; `npm test` 413 passaram, só `connect-ai.integration` falha (precisa do servidor Flask).
+- PR #57 (importação por planilha) revisado em leitura e juntado à `main`. Antes de publicar o app, aplicar `20261231120000_people_import.sql`; confirmar também se as migrations financeiras `20261230*` estão em produção (o último registro vai até `20261229150000`).
+- Operação pendente: pilotos Evolution vencem em 2026-12-29; correção do healthcheck do worker (PR #55) sem registro de publicação.
+
 ## 2026-12-23 · Importação de pessoas por planilha (branch `feat/people-import`, PR #57 aberto; sem merge, deploy ou migração)
 
 - Desenho: `docs/superpowers/specs/2026-12-23-people-import-design.md`. Plano: `docs/superpowers/plans/2026-12-23-people-import.md`. Código das 5 tarefas implementado e revisado por um revisor independente.
